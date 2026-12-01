@@ -636,7 +636,7 @@ case object DyadicOperationPlus extends DyadicOperation {
     */
   val functions: DyadicFunctions = {
     val fInt = tryF[Int, Int, Int](math.addExact)
-    val fRational = tryF[Rational, Rational, Rational](implicitly[Numeric[Rational]].plus)
+    val fRational = tryF[Rational, Rational, Rational](summon[Numeric[Rational]].plus)
     val fDouble = tryF[Double, Double, Double](implicitly[Numeric[Double]].plus)
     (fInt, fRational, fDouble)
   }

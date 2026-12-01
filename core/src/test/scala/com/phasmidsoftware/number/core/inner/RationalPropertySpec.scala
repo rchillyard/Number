@@ -23,7 +23,7 @@ class RationalPropertySpec extends Properties("Rational") {
   import com.phasmidsoftware.number.core.inner.Rational.r
 
   property("FromString") = forAll { (a: Int, b: Short) =>
-    val r = r"$a/$b"
+    val r: Rational = r"$a/$b"
     Rational.hasCorrectRatio(r, a, b.toLong)
   }
 
