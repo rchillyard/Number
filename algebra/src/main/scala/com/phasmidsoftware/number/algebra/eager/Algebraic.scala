@@ -246,9 +246,9 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     */
   lazy val normalize: Eager = (base.normalize, offset.normalize) match {
     case (x: eager.Number, y: eager.Number) =>
-      (x add y.scale(coefficient)).getOrElse(this)
+      x.add(y * coefficient).getOrElse(this)
     case (x: Structure, y: Scalar) if x.isZero =>
-      y.scale(coefficient)
+      y * Rational(coefficient)
     case (x, y: Structure) if y.isZero =>
       x
     case (x: Structure, y) if x.isZero =>
@@ -381,7 +381,7 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
       for {
         x <- base.convert(Real.one)
         y <- offset.convert(Real.one)
-        z <- y.scale(coefficient).convert(Real.one)
+        z <- (y * coefficient).convert(Real.one)
       } yield (x + z).normalize
     )
 
@@ -439,8 +439,8 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
       Success(QuadraticSolution((bx + by).asMonotone, Eager.zero.asMonotone, cx + cy, ix)(None))
     case (QuadraticSolution(bx: eager.Number, ox: Scalar, nx, ix), QuadraticSolution(by: eager.Number, oy: Scalar, ny, iy)) if ix == iy =>
       val basePart: Eager = bx + by
-      val qx = ox.scale(nx)
-      val qy = oy.scale(ny)
+      val qx = ox * Rational(nx)
+      val qy = oy * Rational(ny)
       (qx, qy) match {
         case (q: RationalNumber, r: RationalNumber) if q.isZero && r.isZero =>
           Success(QuadraticSolution(basePart.asMonotone, (q + r).asMonotone, 1, ix)(None))
@@ -522,12 +522,12 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     */
   def *(r: Rational): Algebraic = (base, offset) match {
     case (b: Scalar, o: Scalar) =>
-      QuadraticSolution(b.scale(r), o.scale(r), coefficient, imaginary)
+      QuadraticSolution(b * r, o * r, coefficient, imaginary)
     case (b: Scalar, InversePower(2, x)) =>
       val number = RationalNumber(r)
       val br: Int = if (number.signum < 0) -coefficient else coefficient
       val offsetValue: Structure = if (number.isZero) WholeNumber.zero else InversePower(2, x * number * number)
-      val value = QuadraticSolution(b.scale(r), offsetValue, br, imaginary)
+      val value = QuadraticSolution(b * r, offsetValue, br, imaginary)
       value
     case _ =>
       throw AlgebraException(s"QuadraticSolution: *($r) not supported for $base, $offset")
@@ -813,7 +813,7 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
     */
   def scale(r: Rational): Solution = value match {
     case scalar: Scalar =>
-      LinearSolution(scalar.scale(r))
+      LinearSolution(scalar * r)
     case _ =>
       throw AlgebraException(s"LinearSolution: scale($r) not supported")
   }
@@ -938,7 +938,7 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
     */
   def *(r: Rational): Algebraic = value match {
     case b: Scalar =>
-      LinearSolution(b.scale(r))
+      LinearSolution(b * r)
     case _ =>
       throw AlgebraException(s"LinearSolution: *($r) not supported")
   }

@@ -391,15 +391,6 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
     copy(value = value * factor.toDouble)(None)
 
   /**
-    * Scales the current scalar instance by the specified rational factor.
-    * NOTE no normalization is performed or required.
-    *
-    * @param r the `Rational` factor by which to scale the scalar
-    * @return a new `Scalar` instance representing the scaled value
-    */
-  def scale(r: Rational): Scalar = copy(value = value * r.toDouble)(None)
-
-  /**
     * Adds the current `Real` instance to the specified `other` `Real` instance and returns the result.
     * The addition process is wrapped in a `Try` to safely handle potential failures.
     *

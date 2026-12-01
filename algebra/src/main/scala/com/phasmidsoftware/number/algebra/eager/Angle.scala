@@ -239,7 +239,7 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
   lazy val render: String = maybeName getOrElse {
     val value = normalize.number
     if (degrees)
-      value.scale(r180).render + "°" // CONSIDER switching to interpolation (#501)
+      (value * r180).render + "°" // CONSIDER switching to interpolation (#501)
     else {
       val prefix = value.render
       val suffix = "𝛑"
@@ -250,7 +250,7 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
   override lazy val show: String = maybeName getOrElse {
     val value = normalize.number
     if (degrees)
-      value.scale(r180).show + "°"
+      (value * r180).show + "°"
     else if value.isExact then
       val prefix = value.show
       (if prefix == "1" then "" else prefix) + "𝛑"
@@ -317,7 +317,7 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     case r: Real =>
       Angle(r * factor)
     case w: WholeNumber =>
-      Angle(w.scale(factor))
+      Angle(w * factor)
   }
 
   /**
@@ -370,14 +370,6 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     * @return a `Try[Angle]`, which will always be a `Failure` containing an `AlgebraException`
     */
   def divide(@unused n: Number): Try[Angle] = Failure(AlgebraException("Angle.divide: not supported"))
-
-  /**
-    * Scales the current scalar instance by the specified rational factor.
-    *
-    * @param r the `Rational` factor by which to scale the scalar
-    * @return a new `Angle` instance representing the scaled value
-    */
-  def scale(r: Rational): Angle = *(r)
 
   /**
     * Provides an approximation of this number, if applicable.
@@ -491,7 +483,7 @@ object Angle {
     * @return an `Angle` instance corresponding to the given numeric value in degrees
     */
   def degrees(x: Number): Angle =
-    Angle(x.scale(r180.invert).asInstanceOf[Number], true)()// TODO tidy this up! (#537)
+    Angle((x * r180.invert).asInstanceOf[Number], true)()// TODO tidy this up! (#537)
 
   /**
     * Converts a `Value` into an `Angle` represented as degrees.

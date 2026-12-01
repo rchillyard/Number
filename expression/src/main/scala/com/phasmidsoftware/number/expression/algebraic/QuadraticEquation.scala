@@ -404,7 +404,7 @@ object QuadraticEquation {
     val coefficient = Solution.quadraticOffsetCoefficient(branch, branches)
     imagCoefficient match {
       case scalar: Scalar =>
-        val imaginaryPart = Valuable.valuableToMaybeField(scalar.scale(coefficient)).flatMap(x => x.asNumber)
+        val imaginaryPart = Valuable.valuableToMaybeField(scalar * Rational(coefficient)).flatMap(x => x.asNumber)
         FP.recover(
           for (x <- realPart; y <- imaginaryPart) yield ComplexCartesian(x, y))(
           ExpressionException(s"Quadratic equation has bad complex roots: $equation")

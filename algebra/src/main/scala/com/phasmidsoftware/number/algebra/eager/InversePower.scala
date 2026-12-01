@@ -209,7 +209,7 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     * @return the scaled instance of type `T`
     */
   infix def *(factor: Rational): InversePower = {
-    val scaledNumber = Range(0,n).foldLeft(number)((a,_) => a.scale(factor).asInstanceOf[Number])
+    val scaledNumber = Range(0,n).foldLeft(number)((a,_) => (a * factor).asInstanceOf[Number])
     InversePower(n, scaledNumber)
   }
 
