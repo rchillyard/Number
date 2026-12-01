@@ -156,7 +156,30 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Number$FuzzOps"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Number$FuzzStringOps"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Number.FuzzOps(Double)com.phasmidsoftware.number.core.numerical.Number#FuzzOps"),
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Number.FuzzStringOps(java.lang.String)com.phasmidsoftware.number.core.numerical.Number#FuzzStringOps")
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Number.FuzzStringOps(java.lang.String)com.phasmidsoftware.number.core.numerical.Number#FuzzStringOps"),
+
+    // #248, #291, #295: the Markov constant is no longer an input to the epsilon-driven methods of
+    // ConFrac and ContinuedFraction. The gap between successive convergents (ConFrac.errorBounds)
+    // is a bound at every step, where the Hurwitz estimate it replaces was not one at all, so the
+    // `markov` parameter has nothing left to do and is gone from both types and from Evaluatable.
+    // ContinuedFraction.Hurwitz survives: it is a mathematical constant, not a tuning knob.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ConFrac.toRational(Double,Double)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ConFrac.toDouble(Double,Double)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ConFrac.hurwitz(Double,Double,com.phasmidsoftware.number.core.inner.Rational)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction.this(com.phasmidsoftware.number.core.misc.ConFrac,Boolean,Double)Unit"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction.markov()Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction.copy(com.phasmidsoftware.number.core.misc.ConFrac,Boolean,Double)com.phasmidsoftware.number.core.misc.ContinuedFraction"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction.copy$default$3()Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction._3()Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction.apply(com.phasmidsoftware.number.core.misc.ConFrac,Boolean,Double)com.phasmidsoftware.number.core.misc.ContinuedFraction"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction.<init>$default$3()Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction.apply(scala.collection.immutable.LazyList,Boolean,Double)com.phasmidsoftware.number.core.misc.ContinuedFraction"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction.apply(scala.Function0,Boolean,Double)com.phasmidsoftware.number.core.misc.ContinuedFraction"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction.createInfiniteWithMarkov(scala.collection.immutable.List,scala.Function1,Double)com.phasmidsoftware.number.core.misc.ContinuedFraction"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction.createInfiniteWithMarkov(com.phasmidsoftware.number.core.misc.Pair,scala.Function1,Double)com.phasmidsoftware.number.core.misc.ContinuedFraction"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction.createInfiniteWithMarkov(scala.collection.immutable.List,Double)com.phasmidsoftware.number.core.misc.ContinuedFraction"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.Evaluatable.toDouble(Double,Double)scala.Option"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.misc.Evaluatable.toDouble(Double)scala.Option")
   )
 )
 
