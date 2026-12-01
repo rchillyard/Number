@@ -488,6 +488,34 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
     an[IllegalArgumentException] should be thrownBy ConFrac.phi.markovEstimate(0)
   }
 
+  behavior of "ContinuedFraction.apply(Int => Pair)"
+
+  it should "build phi from an index function" in {
+    val target = ContinuedFraction((_: Int) => Pair(1), infinite = true)
+    target.convergents.take(8).toList shouldBe ContinuedFraction.phi.convergents.take(8).toList
+  }
+
+  it should "build root2 from an index function" in {
+    val target = ContinuedFraction((n: Int) => Pair(if (n == 0) 1L else 2L), infinite = true)
+    target.toDouble(1E-9).get shouldBe math.sqrt(2) +- 1E-9
+  }
+
+  it should "apply f lazily" in {
+    // NOTE: an f which throws beyond index 20 still yields the first eight convergents, so the
+    // infinite list behind it is never evaluated in full. The margin is deliberate: building a
+    // ConFrac cell has to look one coefficient ahead to know whether the list has ended.
+    val target = ContinuedFraction((n: Int) => if (n > 20) throw new NoSuchElementException(s"$n") else Pair(1), infinite = true)
+    target.convergents.take(8).toList.length shouldBe 8
+  }
+
+  it should "prefer the LazyList overload for a LazyList argument" in {
+    // NOTE: Seq extends Function1[Int, A], so a LazyList[Pair] is also an Int => Pair. Overload
+    // resolution must pick the more specific LazyList method, which is also the one that copes
+    // with a FINITE list -- the index function would run off the end.
+    val target = ContinuedFraction(LazyList(Pair(1), Pair(2)), infinite = false)
+    target.convergents.toList shouldBe List(Rational.one, r"3/2")
+  }
+
   behavior of "ContinuedFraction.phi"
 
   it should "toDouble" in {
