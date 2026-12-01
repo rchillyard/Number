@@ -4,7 +4,6 @@ import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical.CoreException
 
 import scala.annotation.tailrec
-import scala.util.Try
 
 /**
   * This Class defines a Continued Fraction. See [[https://en.wikipedia.org/wiki/Continued_fraction Continued Fraction]].
@@ -18,10 +17,8 @@ import scala.util.Try
   *
   * @param cf       the ConFrac that defines this ContinuedFraction.
   * @param infinite whether this ContinuedFraction is infinite (defaults to true).
-  * @param markov   the Markov constant for this particular ContinuedFraction
-  *                 (defaults to Hurwitz, i.e. the square root of 5)
   */
-case class ContinuedFraction(cf: ConFrac, infinite: Boolean = true, markov: Double = Hurwitz) {
+case class ContinuedFraction(cf: ConFrac, infinite: Boolean = true) {
 
   /**
     * Method to prepend a pair to the start of a continued fraction.
@@ -30,7 +27,7 @@ case class ContinuedFraction(cf: ConFrac, infinite: Boolean = true, markov: Doub
     * @return a new ContinuedFraction with x prepended.
     */
   def +:(p: Pair): ContinuedFraction =
-    ContinuedFraction(p +: cf, infinite, markov)
+    ContinuedFraction(p +: cf, infinite)
 
   /**
     * Yield a finite ContinuedFraction from this by considering only a prefix of the coefficients.
@@ -40,7 +37,7 @@ case class ContinuedFraction(cf: ConFrac, infinite: Boolean = true, markov: Doub
     * @return a ContinuedFraction which is a prefix of this.
     */
   def prefix(n: Int): ContinuedFraction =
-    ContinuedFraction(cf.take(n), infinite = false, markov)
+    ContinuedFraction(cf.take(n), infinite = false)
 
   /**
     * Method to get the coefficient pairs.
@@ -59,6 +56,34 @@ case class ContinuedFraction(cf: ConFrac, infinite: Boolean = true, markov: Doub
     */
   lazy val convergents: LazyList[Rational] =
     cf.convergents
+
+  /**
+    * Method to get the error bounds of the convergents.
+    *
+    * @see ConFrac#errorBounds.
+    * @return a LazyList of positive Rationals, one shorter than `convergents`.
+    */
+  lazy val errorBounds: LazyList[Rational] =
+    cf.errorBounds
+
+  /**
+    * Method to get the approximation quality of each convergent.
+    *
+    * @see ConFrac#qualities.
+    * @return a LazyList of Doubles.
+    */
+  lazy val qualities: LazyList[Double] =
+    cf.qualities
+
+  /**
+    * Method to estimate the Markov constant of the value of this ContinuedFraction.
+    *
+    * @see ConFrac#markovEstimate.
+    * @param n the number of convergents to consider.
+    * @return a lower bound on the Markov constant.
+    */
+  def markovEstimate(n: Int): Double =
+    cf.markovEstimate(n)
 
   /**
     * Method to get the coefficients in reverse order, providing that this ContinuedFraction is not infinite.
@@ -84,21 +109,23 @@ case class ContinuedFraction(cf: ConFrac, infinite: Boolean = true, markov: Doub
 
   /**
     * Method to approximate this ContinuedFraction according to the value of epsilon.
-    * The result should be close to the value of the represented irrational by less than 1/d/d/markov.
+    * The result is the first convergent whose error bound is less than epsilon.
     *
+    * @see ConFrac#errorBounds.
     * @param epsilon a small positive number.
     * @return an optional Rational approximation to the value of the infinite series.
     */
-  def toRational(epsilon: Double): Option[Rational] = cf.toRational(epsilon)(markov)
+  def toRational(epsilon: Double): Option[Rational] = cf.toRational(epsilon)
 
   /**
     * Method to approximate this ContinuedFraction according to the value of epsilon.
-    * The result should be close to the value of the represented irrational by less than 1/d/d/markov.
+    * The result is the first convergent whose error bound is less than epsilon.
     *
+    * @see ConFrac#errorBounds.
     * @param epsilon a small positive number.
     * @return an optional Double approximation to the value of the infinite series.
     */
-  def toDouble(epsilon: Double): Option[Double] = cf.toDouble(epsilon, markov)
+  def toDouble(epsilon: Double): Option[Double] = cf.toDouble(epsilon)
 
   override lazy val toString: String = s"${cf.render(5)}"
 }
@@ -114,11 +141,10 @@ object ContinuedFraction {
     *
     * @param ps       a lazy list of Pairs.
     * @param infinite true if xs is infinite (defaults to true).
-    * @param markov   the value of Markov constant (defaults to Hurwitz).
     * @return a ContinuedFraction
     */
-  def apply(ps: LazyList[Pair], infinite: Boolean, markov: Double): ContinuedFraction =
-    ContinuedFraction(ConFrac(ps), infinite, markov)
+  def apply(ps: LazyList[Pair], infinite: Boolean): ContinuedFraction =
+    ContinuedFraction(ConFrac(ps), infinite)
 
   /**
     * Construct a ContinuedFraction based on a function.
@@ -127,17 +153,22 @@ object ContinuedFraction {
     *
     * @param f        a function which yields a `LazyList` of `Pairs`.
     * @param infinite true if xs is infinite (defaults to true).
-    * @param markov   the value of the `Markov` constant (defaults to `Hurwitz`).
     * @return a `ContinuedFraction`
     */
-  def apply(f: () => LazyList[Pair], infinite: Boolean, markov: Double): ContinuedFraction =
-    ContinuedFraction(f(), infinite, markov)
+  def apply(f: () => LazyList[Pair], infinite: Boolean): ContinuedFraction =
+    ContinuedFraction(f(), infinite)
 
   /**
-    * The Markov constant for all irrational numbers.
-    * Many individual irrationals can use a smaller value for their Markov number.
-    * See https://en.wikipedia.org/wiki/Hurwitz%27s_theorem_(number_theory)
-    * See https://en.wikipedia.org/wiki/Markov_constant
+    * The Hurwitz bound: the smallest Markov constant of any irrational number, i.e. the square root of 5.
+    *
+    * Hurwitz's theorem states that, for every irrational x, there are infinitely many rationals p/q with
+    * |x - p/q| < 1 / (Hurwitz * q * q), and that no constant larger than Hurwitz has that property.
+    * Equality is achieved only by those numbers equivalent to the golden ratio, so this is a universal
+    * FLOOR on `markovEstimate`, never a bound on the error of any PARTICULAR convergent.
+    *
+    * @see ConFrac#markovEstimate for the Markov constant of an individual continued fraction.
+    * @see https://en.wikipedia.org/wiki/Hurwitz%27s_theorem_(number_theory)
+    * @see https://en.wikipedia.org/wiki/Markov_constant
     */
   val Hurwitz: Double = math.sqrt(5)
 
@@ -149,7 +180,7 @@ object ContinuedFraction {
     * @return a ContinuedFraction.
     */
   def createInfinite(sequence: List[Pair], f: List[Pair] => List[Pair]): ContinuedFraction =
-    createInfiniteWithMarkov(sequence, f, Hurwitz)
+    ContinuedFraction(LazyList.iterate(sequence)(f).flatten, infinite = true)
 
   /**
     * Construct a ContinuedFraction based on an initial pattern and a transforming function.
@@ -159,7 +190,7 @@ object ContinuedFraction {
     * @return a ContinuedFraction
     */
   def createInfinite(start: Pair, f: Pair => Pair): ContinuedFraction =
-    createInfiniteWithMarkov(start, f, Hurwitz)
+    ContinuedFraction(LazyList.iterate(start)(f), infinite = true)
 
   /**
     * Construct a ContinuedFraction based on a function.
@@ -168,7 +199,7 @@ object ContinuedFraction {
     * @return a ContinuedFraction
     */
   def createInfinite(sequence: List[Pair]): ContinuedFraction =
-    createInfiniteWithMarkov(sequence, Hurwitz)
+    ContinuedFraction(LazyList.continually(sequence).flatten, infinite = true)
 
   /**
     * Construct a ContinuedFraction based on a repeated pair.
@@ -177,7 +208,7 @@ object ContinuedFraction {
     * @return a ContinuedFraction
     */
   def createInfinite(p: Pair): ContinuedFraction =
-    ContinuedFraction(LazyList.continually(p), infinite = true, Hurwitz)
+    ContinuedFraction(LazyList.continually(p), infinite = true)
 
   /**
     * Construct a simple ContinuedFraction based on a repeated constant.
@@ -188,38 +219,6 @@ object ContinuedFraction {
     */
   def createInfinite(x: Long): ContinuedFraction =
     createInfinite(Pair(x))
-
-  /**
-    * Construct a ContinuedFraction based on an initial pattern and a transforming function.
-    *
-    * @param sequence a sequence of Pairs which will be form the initial pattern.
-    * @param f        a function which repeatedly transforms the current sequence.
-    * @param markov   the value of Markov constant (defaults to Hurwitz).
-    * @return a ContinuedFraction
-    */
-  def createInfiniteWithMarkov(sequence: List[Pair], f: List[Pair] => List[Pair], markov: Double): ContinuedFraction =
-    ContinuedFraction(LazyList.iterate(sequence)(f).flatten, infinite = true, markov)
-
-  /**
-    * Construct a ContinuedFraction based on an initial pattern and a transforming function.
-    *
-    * @param start  a starting Pair value.
-    * @param f      a function which repeatedly transforms the current Pair value.
-    * @param markov the value of Markov constant (defaults to Hurwitz).
-    * @return a ContinuedFraction
-    */
-  def createInfiniteWithMarkov(start: Pair, f: Pair => Pair, markov: Double): ContinuedFraction =
-    ContinuedFraction(LazyList.iterate(start)(f), infinite = true, markov)
-
-  /**
-    * Construct a ContinuedFraction based on a repeated sequence.
-    *
-    * @param sequence a sequence of Pairs which will be repeated.
-    * @param markov   the value of Markov constant (defaults to Hurwitz).
-    * @return a ContinuedFraction
-    */
-  def createInfiniteWithMarkov(sequence: List[Pair], markov: Double): ContinuedFraction =
-    ContinuedFraction(LazyList.continually(sequence).flatten, infinite = true, markov)
 
   /**
     * ContinuedFaction representing the square root of 19.
@@ -249,7 +248,7 @@ object ContinuedFraction {
   /**
     * ContinuedFaction representing pi.
     */
-  val PiSimple: ContinuedFraction = ContinuedFraction(ConFrac.PiSimple, infinite = true, Hurwitz)
+  val PiSimple: ContinuedFraction = ContinuedFraction(ConFrac.PiSimple, infinite = true)
 
   /**
     * This is the Leibniz formula for pi.
@@ -259,9 +258,11 @@ object ContinuedFraction {
     * Represents the continued fraction for 4 divided by Pi, derived using the Leibniz series.
     *
     * This is an infinite continued fraction built using the function `fPiBy4Leibniz`.
-    * The default Markov constant, `Hurwitz`, is used.
+    *
+    * NOTE: this is a GENERALIZED continued fraction, so its `errorBounds` are the gaps between
+    * successive convergents and are very much larger than `1 / (q_n * q_n+1)` would suggest.
     */
-  val FourOverPiLeibniz: ContinuedFraction = ContinuedFraction(fPiBy4Leibniz, infinite = true, Hurwitz)
+  val FourOverPiLeibniz: ContinuedFraction = ContinuedFraction(fPiBy4Leibniz, infinite = true)
 
   /**
     * This is the Somayaji formula for pi.
@@ -271,9 +272,12 @@ object ContinuedFraction {
     * Represents an infinite continued fraction of Pi based on the fPiSomayaji function.
     *
     * This specific continued fraction is constructed using the fPiSomayaji generator function,
-    * designating it to be infinite and associated with the Hurwitz Markov constant.
+    * designating it to be infinite.
+    *
+    * NOTE: this is a GENERALIZED continued fraction, and a slowly converging one: its convergents
+    * are far less accurate than their denominators suggest.
     */
-  val PiSomayaji: ContinuedFraction = ContinuedFraction(fPiSomayaji, infinite = true, Hurwitz)
+  val PiSomayaji: ContinuedFraction = ContinuedFraction(fPiSomayaji, infinite = true)
 
   /**
     * This is the most direct and fastest-converging formula for pi (I think).
@@ -284,9 +288,9 @@ object ContinuedFraction {
     * denoting an infinite continued fraction approximation of the mathematical constant π.
     *
     * This value is built using the `fPi` function as its series function and specifies that the
-    * continued fraction is infinite. The Markov constant used in this instance is `Hurwitz`.
+    * continued fraction is infinite.
     */
-  val PiA: ContinuedFraction = ContinuedFraction(fPi, infinite = true, Hurwitz)
+  val PiA: ContinuedFraction = ContinuedFraction(fPi, infinite = true)
 
   /**
     * NOTE: match may not be exhaustive.
@@ -375,6 +379,95 @@ class ConFrac(val b: Long, co: => Option[CF]) extends Evaluatable with Takeable 
   }
 
   /**
+    * The error bound of each convergent: `errorBounds(n)` is the distance from `convergents(n)`
+    * to `convergents(n + 1)`.
+    *
+    * Successive convergents of a continued fraction straddle its value, so this gap is a strict
+    * upper bound on the error of the earlier of the two:
+    * {{{
+    *   | value - convergents(n) | < errorBounds(n)
+    * }}}
+    *
+    * For a SIMPLE continued fraction, the determinant identity `p_n+1 q_n - p_n q_n+1 = +-1` makes
+    * this exactly `1 / (q_n * q_n+1)`, and the bound is tight to within a factor of
+    * `1 + q_n / q_n+1`, which is always less than two.
+    *
+    * For a GENERALIZED continued fraction the determinant is the product of the `a` coefficients
+    * rather than one, so the gap is `(a_1 * ... * a_n+1) / (q_n * q_n+1)`, which can be larger than
+    * `1 / (q_n * q_n+1)` by many orders of magnitude. That is why this is defined as the gap between
+    * convergents, which is correct in both cases, rather than by the simple-fraction formula.
+    *
+    * NOTE: the straddling property is automatic for a simple continued fraction and holds for the
+    * alternating generalized fractions defined in the companion object of `ContinuedFraction`, but
+    * it is not guaranteed for an arbitrary generalized fraction. Where it does not hold, read this
+    * as a measure of convergence rather than as a bound.
+    *
+    * NOTE: this list is one shorter than `convergents`, because the final convergent of a finite
+    * continued fraction has no successor. For an infinite continued fraction, it is infinite.
+    *
+    * @return a LazyList of non-negative Rationals.
+    */
+  lazy val errorBounds: LazyList[Rational] =
+    convergents.zip(convergents.tail).map { case (x, y) => (y - x).abs }
+
+  /**
+    * The approximation quality of each convergent, i.e. the number of units of `1 / (d * d)` of
+    * accuracy that convergent buys, where `d` is its (fully reduced) denominator:
+    * {{{
+    *   qualities(n) = 1 / (errorBounds(n) * d * d)
+    * }}}
+    *
+    * For a simple continued fraction this is `q_n+1 / q_n`, which is `a_n+1 + q_n-1 / q_n`: a large
+    * partial quotient yields an unusually good convergent, which is why 355/113 approximates pi so
+    * well (the following partial quotient is 292).
+    *
+    * NOTE: because `errorBounds` is an upper bound on the error, this is a LOWER bound on the true
+    * quality `1 / (d * d * |value - convergents(n)|)`, and understates it by less than one unit.
+    *
+    * @return a LazyList of Doubles, each one positive.
+    */
+  lazy val qualities: LazyList[Double] =
+    convergents.zip(errorBounds).map { case (c, e) => (e * c.d * c.d).invert.toDouble }
+
+  /**
+    * An estimate of the Markov constant of the value of this ConFrac.
+    *
+    * The Markov (or Lagrange) constant of an irrational x is `limsup 1 / (q * q * |x - p/q|)`: how well
+    * x can be approximated by rationals infinitely often, measured in units of `1 / (q * q)`.
+    * Hurwitz's theorem puts it at or above the square root of 5 for every irrational, with equality only
+    * for those numbers equivalent to the golden ratio; numbers with unbounded partial quotients, such as
+    * pi and e, have an infinite Markov constant, for which this returns ever larger values as n grows.
+    *
+    * Note that this is NOT the maximum of `qualities`, for two reasons. First, `qualities` is built on
+    * `errorBounds`, which overstates the error, so it would understate the constant: for the golden
+    * ratio it would converge to 1.618 rather than to the correct 2.236. This method therefore measures
+    * each convergent against a much later convergent, which stands in for the true value. Secondly, a
+    * limsup is a property of the tail, whereas the first few convergents of any continued fraction are
+    * a transient which can exceed it, so the first n convergents are skipped.
+    *
+    * In total, `3 * n` convergents are evaluated: n of burn-in, then the n which are measured, and the
+    * last of all as the stand-in for the true value. For a finite ConFrac with fewer than `2 * n + 2`
+    * convergents, the window shrinks accordingly and the result is correspondingly less reliable.
+    *
+    * @see ContinuedFraction#Hurwitz
+    * @see https://en.wikipedia.org/wiki/Markov_constant
+    * @param n the number of convergents to measure (must be positive). Values around 20 are plenty for
+    *          a periodic continued fraction.
+    * @return an estimate of the Markov constant, or NaN if this ConFrac is too short to measure.
+    */
+  def markovEstimate(n: Int): Double = {
+    require(n > 0, s"markovEstimate: n must be positive: $n")
+    val cs: Vector[Rational] = convergents.take(3 * n).toVector
+    val reference: Rational = cs.last
+    val qs = for {
+      k <- n until math.min(2 * n, cs.length - 1)
+      gap = (reference - cs(k)).abs
+      if !gap.isZero
+    } yield (gap * cs(k).d * cs(k).d).invert.toDouble
+    qs.maxOption.getOrElse(Double.NaN)
+  }
+
+  /**
     * Method to get the coefficients.
     *
     * NOTE: this method is not tail-recursive but it will only recurse as deeply
@@ -448,27 +541,30 @@ class ConFrac(val b: Long, co: => Option[CF]) extends Evaluatable with Takeable 
   /**
     * Method to convert this ConFrac to an (optional) Rational, according to the epsilon value.
     *
-    * Note that, if epsilon is too small, the result may be None.
+    * The result is the first convergent whose error bound is less than epsilon, so the error of
+    * the result really is less than epsilon (subject to the straddling caveat on `errorBounds`).
     *
-    * NOTE: this method invokes toRationalOption, which is not tail-recursive.
+    * Note that, if this ConFrac is finite and too short to achieve epsilon, the result is None.
     *
+    * NOTE: for an infinite ConFrac which does not converge at all, this does not terminate. Every
+    * such fraction defined in the companion objects does converge.
+    *
+    * @see ConFrac#errorBounds.
     * @param epsilon the desired tolerance from the ideal values.
-    * @param markov  the Markov constant for this ConFrac.
     * @return either Some(r), where r approximates this ConFrac, or None if the tolerance value could not be achieved.
     */
-  def toRational(epsilon: Double)(markov: Double): Option[Rational] =
-    Try(takeWhile(ConFrac.hurwitz(epsilon, markov)).toRational).toOption
+  def toRational(epsilon: Double): Option[Rational] =
+    convergents.zip(errorBounds).collectFirst { case (c, e) if e.toDouble < epsilon => c }
 
   /**
     * Method to convert this ConFrac to an (optional) Double, according to the epsilon value.
     *
-    * NOTE: this method invokes toNominalRational(Double), which is not tail-recursive.
-    *
+    * @see ConFrac#toRational(Double).
     * @param epsilon the maximum allowable error.
     * @return an optional approximate value.
     */
-  def toDouble(epsilon: Double, markov: Double): Option[Double] =
-    toRational(epsilon)(markov).map(_.toDouble)
+  def toDouble(epsilon: Double): Option[Double] =
+    toRational(epsilon).map(_.toDouble)
 
   def render(depth: Int): String = (depth, tailOption) match {
     case (0, _) | (_, None) => s"..."
@@ -554,19 +650,6 @@ object ConFrac {
     case _ =>
       None
   }
-
-  /**
-    * Method to measure the Hurwitz factor.
-    *
-    * CONSIDER factoring the markov constant into the epsilon so that we could eliminate one parameter. (#291)
-    *
-    * @param epsilon the allowable error (must be positive).
-    * @param markov  the Markov constant to be considered.
-    * @param r       the Rational value to be tested (we only look at the denominator).
-    * @return true if the error estimate is greater than the epsilon value.
-    */
-  def hurwitz(epsilon: Double, markov: Double)(r: Rational): Boolean =
-    1.0 / r.d.toDouble / r.d.toDouble / markov > epsilon
 
   /**
     * CONSIDER most if not all of the following definitions should be in the Spec file (they are duplicated in ContinuousFraction). (#292)
@@ -761,15 +844,12 @@ trait Takeable {
 trait Evaluatable {
   /**
     * Evaluate this Evaluatable object as a Double such that the absolute error between the true value and the result
-    * * is less than epsilon.
-    *
-    * CONSIDER removing the markov parameter. (#295)
+    * is less than epsilon.
     *
     * @param epsilon the maximum allowable error.
-    * @param markov  the Markov constant for this Evaluatable.
     * @return an optional approximate value.
     */
-  def toDouble(epsilon: Double, markov: Double): Option[Double]
+  def toDouble(epsilon: Double): Option[Double]
 }
 
 /**

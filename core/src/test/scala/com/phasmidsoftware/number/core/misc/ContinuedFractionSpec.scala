@@ -218,15 +218,18 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
     val cf: ConFrac = ConFrac.simple(one)
 
     import Rational.r
-    cf.toRational(0.05)(Hurwitz) shouldBe Some(r"10/7")
-    cf.toRational(0.01)(Hurwitz) shouldBe Some(r"43/30")
-    cf.toRational(0.005)(Hurwitz) shouldBe Some(r"43/30")
-    cf.toRational(0.001)(Hurwitz) shouldBe Some(r"225/157")
-    cf.toRational(0.0001)(Hurwitz) shouldBe Some(r"1393/972")
-    cf.toRational(0.000005)(Hurwitz) shouldBe Some(r"9976/6961")
-    cf.toRational(0.0000001)(Hurwitz) shouldBe Some(r"81201/56660")
-    cf.toRational(0.000000002)(Hurwitz) shouldBe Some(r"740785/516901")
-    cf.toRational(0.00000000005)(Hurwitz) shouldBe Some(r"7489051/5225670")
+    // NOTE: the convergents here are one earlier than they used to be, because the error bound is
+    // now the gap between successive convergents rather than the (unsound) Hurwitz estimate. The
+    // partial quotients of this fraction grow without limit, so the gap is much the tighter bound.
+    cf.toRational(0.05) shouldBe Some(r"10/7")
+    cf.toRational(0.01) shouldBe Some(r"10/7")
+    cf.toRational(0.005) shouldBe Some(r"10/7")
+    cf.toRational(0.001) shouldBe Some(r"43/30")
+    cf.toRational(0.0001) shouldBe Some(r"225/157")
+    cf.toRational(0.000005) shouldBe Some(r"1393/972")
+    cf.toRational(0.0000001) shouldBe Some(r"9976/6961")
+    cf.toRational(0.000000002) shouldBe Some(r"81201/56660")
+    cf.toRational(0.000000000001) shouldBe Some(r"740785/516901")
   }
 
   it should "define implement coefficients for FourOverPiLeibniz" in {
@@ -239,7 +242,7 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
   behavior of "ConFrac.phi"
 
   it should "toDouble" in {
-    ConFrac.phi.toDouble(1E-9, Hurwitz).get shouldBe goldenRatio +- 1E-4
+    ConFrac.phi.toDouble(1E-9).get shouldBe goldenRatio +- 1E-9
   }
 
   import Ordering.Double.TotalOrdering
@@ -247,7 +250,7 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
   it should "implement toDouble(Double)" in {
     def checkValue(epsilon: Double): Unit = {
       // NOTE: we need a fairly large power because phi converges so slowly.
-      val maybeDouble = ConFrac.phi.toDouble(epsilon, Hurwitz)
+      val maybeDouble = ConFrac.phi.toDouble(epsilon)
       maybeDouble match {
         case Some(x) => math.abs(x - goldenRatio) should be < epsilon: Unit
         case None => fail("unable to get Double from phi")
@@ -326,17 +329,19 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
   }
 
   it should "toDouble" in {
-    val maybeDouble = ConFrac.root19.toDouble(1E-6, Hurwitz)
+    // NOTE: #248 (the missing precision, and the divisor of 6 below) was the Hurwitz estimate
+    // being applied to a single convergent, where it is not a bound at all. The gap between
+    // successive convergents is a bound at every step, so epsilon is now honoured exactly.
+    val maybeDouble = ConFrac.root19.toDouble(1E-6)
     maybeDouble.nonEmpty shouldBe true
-    // TODO: find out why we don't get precision of 1E-6 (#248)
-    maybeDouble.get shouldBe root19 +- 1.0E-4
+    maybeDouble.get shouldBe root19 +- 1.0E-6
   }
 
   it should "implement toDouble(Double)" in {
     def checkValue(epsilon: Double): Unit = {
-      // TODO: find out why we need this divisor of 6 (#248)
-      ConFrac.root19.toDouble(epsilon / 6, Hurwitz).foreach {
-        x => math.abs(x - root19) should be < epsilon
+      ConFrac.root19.toDouble(epsilon) match {
+        case Some(x) => math.abs(x - root19) should be < epsilon: Unit
+        case None => fail(s"unable to get Double from root19 for epsilon $epsilon")
       }
     }
 
@@ -400,12 +405,87 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
     val cf: ContinuedFraction = ContinuedFraction.phi
 
     import Rational.r
-    cf.toRational(0.05) shouldBe Some(r"5/3")
+    cf.toRational(0.05) shouldBe Some(r"8/5")
     cf.toRational(0.01) shouldBe Some(r"13/8")
     cf.toRational(0.005) shouldBe Some(r"21/13")
     cf.toRational(0.002) shouldBe Some(r"34/21")
     cf.toRational(0.001) shouldBe Some(r"55/34")
     cf.toRational(0.0001) shouldBe Some(r"144/89")
+  }
+
+  behavior of "ConFrac.errorBounds"
+
+  it should "give the gaps between successive convergents of phi" in {
+    ConFrac.phi.errorBounds.take(5).toList shouldBe List(Rational.one, r"1/2", r"1/6", r"1/15", r"1/40")
+  }
+
+  it should "equal 1/(q_n q_n+1) for a simple continued fraction" in {
+    val cs: LazyList[Rational] = ConFrac.root2.convergents
+    val expected: LazyList[Rational] =
+      cs.zip(cs.tail).map { case (x, y) => Rational(BigInt(1), x.d * y.d) }
+    ConFrac.root2.errorBounds.take(12).toList shouldBe expected.take(12).toList
+  }
+
+  it should "bound the error of every convergent of root2" in {
+    val root2 = math.sqrt(2)
+    ConFrac.root2.convergents.zip(ConFrac.root2.errorBounds).take(15).foreach {
+      case (c, e) => math.abs(c.toDouble - root2) should be < e.toDouble
+    }
+  }
+
+  it should "bound the error of every convergent of root19" in {
+    ConFrac.root19.convergents.zip(ConFrac.root19.errorBounds).take(15).foreach {
+      case (c, e) => math.abs(c.toDouble - root19) should be < e.toDouble
+    }
+  }
+
+  it should "bound the error of a GENERALIZED continued fraction" in {
+    val target = ContinuedFraction.PiSomayaji
+    val pairs = target.convergents.zip(target.errorBounds).take(8).toList
+    pairs.foreach { case (c, e) => math.abs(c.toDouble - math.Pi) should be < e.toDouble }
+    // NOTE: for a generalized fraction the gap carries the product of the a coefficients, so the
+    // simple-fraction formula 1/(q_n q_n+1) is far too small to be a bound. Here it understates the
+    // true gap by a factor of some 6600. This is the regression guard for that distinction.
+    val (c4, e4) = pairs(4)
+    val naive: Double = 1.0 / c4.d.toDouble / pairs(5)._1.d.toDouble
+    e4.toDouble should be > naive * 1E3
+  }
+
+  it should "be empty for a singleton ConFrac" in {
+    ConFrac.simple(LongLazyListFrom(1).take(1)).errorBounds.toList shouldBe Nil
+  }
+
+  behavior of "ConFrac.qualities"
+
+  it should "tend to phi for the golden ratio" in {
+    ConFrac.phi.qualities(20) shouldBe goldenRatio +- 1E-6
+  }
+
+  it should "tend to 1 + root2 for root2" in {
+    ConFrac.root2.qualities(20) shouldBe 1 + math.sqrt(2) +- 1E-6
+  }
+
+  behavior of "ConFrac.markovEstimate"
+
+  it should "yield Hurwitz for the golden ratio" in {
+    // NOTE: phi is the unique (up to equivalence) worst-approximable irrational, so its Markov
+    // constant is exactly the Hurwitz bound.
+    ConFrac.phi.markovEstimate(20) shouldBe Hurwitz +- 1E-6
+  }
+
+  it should "yield twice the root for root2, root3 and root19" in {
+    ConFrac.root2.markovEstimate(20) shouldBe 2 * math.sqrt(2) +- 1E-6
+    ConFrac.root3.markovEstimate(20) shouldBe 2 * math.sqrt(3) +- 1E-6
+    ConFrac.root19.markovEstimate(20) shouldBe 2 * math.sqrt(19) +- 1E-6
+  }
+
+  it should "be large for pi, whose partial quotients are unbounded" in {
+    // NOTE: pi is believed to have an infinite Markov constant, so this grows without limit.
+    ConFrac.PiSimple.markovEstimate(20) should be > 50.0
+  }
+
+  it should "reject a non-positive n" in {
+    an[IllegalArgumentException] should be thrownBy ConFrac.phi.markovEstimate(0)
   }
 
   behavior of "ContinuedFraction.phi"
