@@ -446,7 +446,9 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
 
   /**
     * Scales the current `Real` instance by the mathematical constant π (pi).
-    * CONSIDER make this package private again (#566)
+    *
+    * NOTE: package private (#566). It is an implementation detail of this package, not part of the
+    * published surface, and nothing outside `eager` uses it.
     *
     * This method creates a new `Real` by multiplying the internal value of
     * the current instance with the constant π.
@@ -454,7 +456,7 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
     *
     * @return a new `Real` instance with its value scaled by π
     */
-  lazy val scaleByPi: Real =
+  private[eager] lazy val scaleByPi: Real =
     multiply(Real.pi).getOrElse(throw AlgebraException(s"scaleByPi: logic error: cannot multiply $this by π"))
 
   /**

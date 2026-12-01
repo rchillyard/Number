@@ -179,7 +179,16 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction.createInfiniteWithMarkov(com.phasmidsoftware.number.core.misc.Pair,scala.Function1,Double)com.phasmidsoftware.number.core.misc.ContinuedFraction"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction.createInfiniteWithMarkov(scala.collection.immutable.List,Double)com.phasmidsoftware.number.core.misc.ContinuedFraction"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.Evaluatable.toDouble(Double,Double)scala.Option"),
-    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.misc.Evaluatable.toDouble(Double)scala.Option")
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.misc.Evaluatable.toDouble(Double)scala.Option"),
+
+    // #516: the RationalPowers trait is deleted. Nothing in any module referenced it -- it was
+    // declared and never used -- so this removes dead weight from the published surface.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.RationalPowers"),
+
+    // #566: Real.scaleByPi becomes private[eager]. MiMa reports this as "no longer checked" rather
+    // than as a missing method, but it is a break for anyone calling it today, which is why it is
+    // accepted here rather than merely noted. Nothing outside the eager package used it.
+    ProblemFilters.exclude[MethodNoLongerCheckedProblem]("com.phasmidsoftware.number.algebra.eager.Real.scaleByPi()com.phasmidsoftware.number.algebra.eager.Real")
   )
 )
 
