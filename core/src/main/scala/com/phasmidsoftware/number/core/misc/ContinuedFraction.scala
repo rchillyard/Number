@@ -773,7 +773,9 @@ object ConFrac {
 /**
   * Scaled ConFrac.  The "value" of the ConFrac is "divided" by a.
   *
-  * CONSIDER making CF a trait. (#293)
+  * NOTE: this is deliberately a case class and not a trait (#293). It is a two-field carrier used
+  * only within this file, and the laziness one might want a trait for is already provided by the
+  * by-name `co` parameter of `ConFrac`.
   *
   * @param a the coefficient to apply to c`.
   * @param c a `ConFrac`.
@@ -787,7 +789,10 @@ case class CF(a: Long, c: ConFrac) {
   * The a value is always 1 in the case of a simple Continued Fraction.
   * The b value is always positive (except for the b which precedes a Continue Fraction, which may be negative).
   *
-  * CONSIDER representing this by a Rational. However, these coefficients are really independent entities. (#294)
+  * NOTE: deliberately NOT represented as a Rational (#294). The two values are independent
+  * coefficients of a generalized continued fraction, not the numerator and denominator of a ratio,
+  * so a Rational would assert a relationship that is not there and would reduce by any common
+  * factor. Use `toRational` on the rare occasion the ratio itself is wanted.
   *
   * @param b the `b` value.
   * @param a the `a` value.
