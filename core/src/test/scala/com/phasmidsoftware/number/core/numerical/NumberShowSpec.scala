@@ -187,7 +187,7 @@ class NumberShowSpec extends AnyFlatSpec with Matchers {
   behavior of "Cats Show[NumberLike]"
 
   it should "be available implicitly" in {
-    val show = implicitly[Show[NumberLike]]
+    val show = summon[Show[NumberLike]]
     show.show(Number(Rational(1, 2))) shouldBe "½"
   }
 

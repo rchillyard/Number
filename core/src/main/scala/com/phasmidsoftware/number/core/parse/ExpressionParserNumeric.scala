@@ -14,7 +14,7 @@ import scala.util.Try
 abstract class ExpressionParserNumeric[T: Numeric] extends ExpressionParser[T] {
   self =>
 
-  val num: Numeric[T] = implicitly[Numeric[T]]
+  val num: Numeric[T] = summon[Numeric[T]]
 
   def div: (T, T) => T = num match {
     case value: Fractional[T] => value.div

@@ -19,7 +19,7 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
   /** Tolerance for fuzzy-double comparisons in tests that examine raw Double values. */
   private val eps = 1e-10
 
-  private val rr: Ring[Real] = implicitly[Ring[Real]]
+  private val rr: Ring[Real] = summon[Ring[Real]]
 
   private def rational(n: Int, d: Int): Rational = Rational(n, d)
 

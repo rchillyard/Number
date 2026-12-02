@@ -323,7 +323,7 @@ class RealSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
 
   // NOTE: Following are tests of Numeric[Real]
-  private val nn: Numeric[Real] = implicitly[Numeric[Real]]
+  private val nn: Numeric[Real] = summon[Numeric[Real]]
 
   behavior of "Numeric toInt"
   it should "work for 1" in {
@@ -401,7 +401,7 @@ class RealSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
 
   // NOTE: Following are tests of Fractional[Real]
-  private val nf: Fractional[Real] = implicitly[Fractional[Real]]
+  private val nf: Fractional[Real] = summon[Fractional[Real]]
 
   behavior of "Real div"
   it should "work for 1/2" in {

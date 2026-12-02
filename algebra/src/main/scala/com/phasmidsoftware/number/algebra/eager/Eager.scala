@@ -617,13 +617,13 @@ object Eager {
     def op[B <: Eager, Z](f: (Eager, B) => Try[Z])(x: Eager, y: B): Try[Z] = (x, y) match {
       // Same-type operations:
       case (a: Structure, b: Structure) =>
-        implicitly[DyadicOperator[Structure]].op(f)(a, b)
+        summon[DyadicOperator[Structure]].op(f)(a, b)
       case (a: Complex, b: Complex) =>
-        implicitly[DyadicOperator[Complex]].op(f)(a, b)
+        summon[DyadicOperator[Complex]].op(f)(a, b)
       case (a: Algebraic, b: Algebraic) =>
-        implicitly[DyadicOperator[Algebraic]].op(f)(a, b)
+        summon[DyadicOperator[Algebraic]].op(f)(a, b)
       case (a: Nat, b: Nat) =>
-        implicitly[DyadicOperator[Nat]].op(f)(a, b)
+        summon[DyadicOperator[Nat]].op(f)(a, b)
 
       // Cross-type operations:
       case (a: Structure, b: Complex) =>

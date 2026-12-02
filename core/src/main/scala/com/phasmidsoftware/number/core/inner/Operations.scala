@@ -66,8 +66,8 @@ case object MonadicOperationNegate extends MonadicOperation {
     */
   val functions: MonadicFunctions = {
     val fInt = tryF[Int, Int](math.negateExact)
-    val fRational = tryF[Rational, Rational](implicitly[Numeric[Rational]].negate)
-    val fDouble = tryF[Double, Double](implicitly[Numeric[Double]].negate)
+    val fRational = tryF[Rational, Rational](summon[Numeric[Rational]].negate)
+    val fDouble = tryF[Double, Double](summon[Numeric[Double]].negate)
     (fInt, fRational, fDouble)
   }
 
@@ -128,7 +128,7 @@ case object MonadicOperationInvert extends MonadicOperation {
     * A lazy implicit `Fractional[Double]` instance, used for performing fractional operations
     * on double precision floating-point numbers within the context of monadic operations.
     */
-  private lazy val xf: Fractional[Double] = implicitly[Fractional[Double]]
+  private lazy val xf: Fractional[Double] = summon[Fractional[Double]]
 
   /**
     * Attempts to compute the inverse of a double-precision floating-point number.
@@ -637,7 +637,7 @@ case object DyadicOperationPlus extends DyadicOperation {
   val functions: DyadicFunctions = {
     val fInt = tryF[Int, Int, Int](math.addExact)
     val fRational = tryF[Rational, Rational, Rational](summon[Numeric[Rational]].plus)
-    val fDouble = tryF[Double, Double, Double](implicitly[Numeric[Double]].plus)
+    val fDouble = tryF[Double, Double, Double](summon[Numeric[Double]].plus)
     (fInt, fRational, fDouble)
   }
 
@@ -666,8 +666,8 @@ case object DyadicOperationTimes extends DyadicOperation {
     */
   val functions: DyadicFunctions = {
     val fInt = tryF[Int, Int, Int](math.multiplyExact)
-    val fRational = tryF[Rational, Rational, Rational](implicitly[Numeric[Rational]].times)
-    val fDouble = tryF[Double, Double, Double](implicitly[Numeric[Double]].times)
+    val fRational = tryF[Rational, Rational, Rational](summon[Numeric[Rational]].times)
+    val fDouble = tryF[Double, Double, Double](summon[Numeric[Double]].times)
     (fInt, fRational, fDouble)
   }
 

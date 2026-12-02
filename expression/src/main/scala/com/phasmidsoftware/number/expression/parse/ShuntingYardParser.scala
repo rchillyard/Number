@@ -92,7 +92,7 @@ object ShuntingYardParser extends BaseMillParser {
           case op +: xs =>
             op match {
               case o2@Dyadic(_, _) =>
-                if (implicitly[Ordering[Dyadic]].compare(o1, o2) < 0)
+                if (summon[Ordering[Dyadic]].compare(o1, o2) < 0)
                   ShuntingYard(values :+ o2, xs) :+ operator
                 else
                   ShuntingYard(values, o1 +: o2 +: xs)

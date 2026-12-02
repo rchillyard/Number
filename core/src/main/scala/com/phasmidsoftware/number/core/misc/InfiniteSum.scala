@@ -10,7 +10,7 @@ package com.phasmidsoftware.number.core.misc
   */
 case class InfiniteSum[X: Numeric](x0: X, f: (Long, X) => X) extends (Int => X) {
 
-  private val xn = implicitly[Numeric[X]]
+  private val xn = summon[Numeric[X]]
 
   private def getNext(i: Long, x: X): (Long, X) = (i + 1, f(i, x))
 

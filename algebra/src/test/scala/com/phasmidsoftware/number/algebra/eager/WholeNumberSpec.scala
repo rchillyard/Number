@@ -120,7 +120,7 @@ class WholeNumberSpec extends AnyFlatSpec with Matchers {
   }
 
   behavior of "CommutativeGroup[WholeNumber]"
-  private val ac: CommutativeRing[WholeNumber] = implicitly[CommutativeRing[WholeNumber]]
+  private val ac: CommutativeRing[WholeNumber] = summon[CommutativeRing[WholeNumber]]
 
   it should "plus" in {
     ac.plus(zero, one) shouldBe one

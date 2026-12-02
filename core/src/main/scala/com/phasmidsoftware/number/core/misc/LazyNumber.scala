@@ -21,7 +21,7 @@ import com.phasmidsoftware.number.core.inner.Rational
 abstract class LazyNumber[X: Fractional](x: => X, f: X => X) extends Valuable[X] with Fractional[LazyNumber[X]] {
   // The following println is for debugging purposes
   //  println(s"""LazyNumber: $x, f: $f; f(x)=${get}""")
-  val z: Fractional[X] = implicitly[Fractional[X]]
+  val z: Fractional[X] = summon[Fractional[X]]
 
   lazy val get: X = f(x)
 
@@ -89,7 +89,7 @@ object LazyNumber {
       case r@Rational(_, _) => LazyRational(r, identity).asInstanceOf[LazyNumber[X]]
       case l: Long => LazyRational(l).asInstanceOf[LazyNumber[X]]
       case i: Int => LazyRational(i).asInstanceOf[LazyNumber[X]]
-      case d => LazyDouble(implicitly[Numeric[X]].toDouble(d)).asInstanceOf[LazyNumber[X]]
+      case d => LazyDouble(summon[Numeric[X]].toDouble(d)).asInstanceOf[LazyNumber[X]]
     }
 
   implicit object RationalIsLazyNumber extends LazyRational(Rational.zero, identity)

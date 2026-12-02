@@ -14,7 +14,7 @@ import org.scalatest.matchers.should.Matchers
 
 class RationalNumberSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
 
-  private val rf: Field[RationalNumber] = implicitly[Field[RationalNumber]]
+  private val rf: Field[RationalNumber] = summon[Field[RationalNumber]]
 
   behavior of "RationalNumber"
 

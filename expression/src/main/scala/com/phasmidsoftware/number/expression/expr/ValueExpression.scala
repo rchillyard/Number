@@ -269,7 +269,7 @@ object ValueExpression {
     *
     */
   implicit val valueExpressionLatexRenderer: LatexRenderer[ValueExpression] = LatexRenderer.instance { ve =>
-    ve.maybeName.getOrElse(implicitly[LatexRenderer[Eager]].toLatex(ve.value))
+    ve.maybeName.getOrElse(summon[LatexRenderer[Eager]].toLatex(ve.value))
   }
 }
 

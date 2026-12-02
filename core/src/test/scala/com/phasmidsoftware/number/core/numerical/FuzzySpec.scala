@@ -32,7 +32,7 @@ class FuzzySpec extends AnyFlatSpec with should.Matchers {
   private val slightlyLighterPurple = Color(242, 242, 242)
   it should "same" in {
     val requiredConfidence = 0.8 // 80% confidence
-    val f: (Color, Color) => Boolean = implicitly[Fuzzy[Color]].same(requiredConfidence)
+    val f: (Color, Color) => Boolean = summon[Fuzzy[Color]].same(requiredConfidence)
     f(white, red) shouldBe false
     f(white, veryLightBlue) shouldBe true
     f(white, lightPurple) shouldBe false

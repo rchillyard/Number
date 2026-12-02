@@ -14,7 +14,7 @@ import org.scalatest.matchers.should.Matchers
 
 class RealSpec extends AnyFlatSpec with Matchers {
 
-  private val rr: Ring[Real] = implicitly[Ring[Real]]
+  private val rr: Ring[Real] = summon[Ring[Real]]
 
   behavior of "Real"
 

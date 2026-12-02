@@ -87,7 +87,7 @@ abstract class Exponential(val number: Number) extends Transformed with CanAdd[E
     * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the input is not a Real number.
     */
   def transformation[T: ClassTag]: Option[T] =
-    if (implicitly[ClassTag[T]].runtimeClass == classOf[Real]) {
+    if (summon[ClassTag[T]].runtimeClass == classOf[Real]) {
       val result: Real =
         number match {
           case IsUnity(_) =>
@@ -499,7 +499,7 @@ object Exponential {
   given DyadicOperator[Exponential] = new DyadicOperator[Exponential] {
     def op[B <: Exponential, Z](f: (Exponential, B) => Try[Z])(x: Exponential, y: B): Try[Z] = (x, y) match {
       case (a: NaturalExponential, b: NaturalExponential) =>
-        implicitly[DyadicOperator[NaturalExponential]].op(f)(a, b)
+        summon[DyadicOperator[NaturalExponential]].op(f)(a, b)
       case (a, b) =>
         f(a, b)
     }

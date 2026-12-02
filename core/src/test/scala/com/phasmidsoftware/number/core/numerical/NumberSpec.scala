@@ -1314,7 +1314,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
 
   // NOTE: Following are tests of Numeric[Number]
-  private val nn: Numeric[Number] = implicitly[Numeric[Number]]
+  private val nn: Numeric[Number] = summon[Numeric[Number]]
 
   behavior of "Numeric toInt"
   it should "work for 1" in {
@@ -1450,7 +1450,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
 
   // NOTE: Following are tests of Fractional[Number]
-  private val nf: Fractional[Number] = implicitly[Fractional[Number]]
+  private val nf: Fractional[Number] = summon[Fractional[Number]]
 
   behavior of "Numeric div"
   it should "work for 1/2" in {

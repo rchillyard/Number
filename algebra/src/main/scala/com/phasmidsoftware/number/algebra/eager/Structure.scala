@@ -339,9 +339,9 @@ object Structure {
   given DyadicOperator[Structure] = new DyadicOperator[Structure] {
     def op[B <: Structure, Z](f: (Structure, B) => Try[Z])(x: Structure, y: B): Try[Z] = (x, y) match {
       case (a: Scalar, b: Scalar) =>
-        implicitly[DyadicOperator[Scalar]].op(f)(a, b)
+        summon[DyadicOperator[Scalar]].op(f)(a, b)
       case (a: Functional, b: Functional) =>
-        implicitly[DyadicOperator[Functional]].op(f)(a, b)
+        summon[DyadicOperator[Functional]].op(f)(a, b)
 
       // Cross-type operations:
       case (x: Scalar, y: Functional) =>
@@ -455,9 +455,9 @@ object Functional {
   given DyadicOperator[Functional] = new DyadicOperator[Functional] {
     def op[B <: Functional, Z](f: (Functional, B) => Try[Z])(x: Functional, y: B): Try[Z] = (x, y) match {
       case (a: Radians, b: Radians) =>
-        implicitly[DyadicOperator[Radians]].op(f)(a, b)
+        summon[DyadicOperator[Radians]].op(f)(a, b)
       case (a: Transformed, b: Transformed) =>
-        implicitly[DyadicOperator[Transformed]].op(f)(a, b)
+        summon[DyadicOperator[Transformed]].op(f)(a, b)
 
       // Cross-type operations:
       case (x: Radians, y: Transformed) =>
@@ -509,9 +509,9 @@ object Transformed {
   given DyadicOperator[Transformed] = new DyadicOperator[Transformed] {
     def op[B <: Transformed, Z](f: (Transformed, B) => Try[Z])(x: Transformed, y: B): Try[Z] = (x, y) match {
       case (a: Exponential, b: Exponential) =>
-        implicitly[DyadicOperator[Exponential]].op(f)(a, b)
+        summon[DyadicOperator[Exponential]].op(f)(a, b)
       case (a: InversePower, b: InversePower) =>
-        implicitly[DyadicOperator[InversePower]].op(f)(a, b)
+        summon[DyadicOperator[InversePower]].op(f)(a, b)
 
       // Cross-type operations:
       case (a: Exponential, b: InversePower) =>
