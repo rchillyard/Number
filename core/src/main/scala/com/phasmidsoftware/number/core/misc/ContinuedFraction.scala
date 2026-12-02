@@ -147,16 +147,21 @@ object ContinuedFraction {
     ContinuedFraction(ConFrac(ps), infinite)
 
   /**
-    * Construct a ContinuedFraction based on a function.
+    * Construct a ContinuedFraction whose nth coefficient pair is given by a function of n.
     *
-    * CONSIDER changing the f to be Int => Pair. (#290)
+    * This is the natural way to express a generated fraction, where the coefficients are defined by
+    * position rather than listed: the series for pi below are all of this shape. Compare the overload
+    * above, which takes the `LazyList` directly.
     *
-    * @param f        a function which yields a `LazyList` of `Pairs`.
-    * @param infinite true if xs is infinite (defaults to true).
+    * NOTE: `f` is applied lazily, so an `f` defined for every non-negative Int gives an infinite
+    * fraction, and the caller pays only for the coefficients actually evaluated.
+    *
+    * @param f        a function from a zero-based index to the `Pair` at that index.
+    * @param infinite true if `f` is defined for every non-negative index (defaults to true).
     * @return a `ContinuedFraction`
     */
-  def apply(f: () => LazyList[Pair], infinite: Boolean): ContinuedFraction =
-    ContinuedFraction(f(), infinite)
+  def apply(f: Int => Pair, infinite: Boolean): ContinuedFraction =
+    ContinuedFraction(LazyList.from(0).map(f), infinite)
 
   /**
     * The Hurwitz bound: the smallest Markov constant of any irrational number, i.e. the square root of 5.
@@ -265,9 +270,10 @@ object ContinuedFraction {
   val FourOverPiLeibniz: ContinuedFraction = ContinuedFraction(fPiBy4Leibniz, infinite = true)
 
   /**
-    * This is the Somayaji formula for pi.
+    * This is the Somayaji formula for pi: b is 3 then 6 for ever, and the nth a is the square of
+    * the nth odd number.
     */
-  private val fPiSomayaji: LazyList[Pair] = Pair.zip(3L +: LazyList.continually(6L), LazyList.from(0).map(2L * _ + 1).map(x => x * x))
+  private val fPiSomayaji: Int => Pair = n => Pair(if (n == 0) 3L else 6L, square(2L * n + 1))
   /**
     * Represents an infinite continued fraction of Pi based on the fPiSomayaji function.
     *
@@ -280,9 +286,21 @@ object ContinuedFraction {
   val PiSomayaji: ContinuedFraction = ContinuedFraction(fPiSomayaji, infinite = true)
 
   /**
-    * This is the most direct and fastest-converging formula for pi (I think).
+    * This is the most direct and fastest-converging formula for pi (I think): after the leading
+    * Pair(0, 4), the nth b is the nth odd number and the nth a is n squared.
     */
-  private val fPi: LazyList[Pair] = Pair.zip(0L +: LazyList.from(0).map(2L * _ + 1), 4L +: LazyList.from(1).map(x => 1L * x * x))
+  private val fPi: Int => Pair = {
+    case 0 => Pair(0L, 4L)
+    case n => Pair(2L * n - 1, square(n))
+  }
+
+  /**
+    * Utility to square a Long, used by the generated series above.
+    *
+    * @param x the value to square.
+    * @return x * x.
+    */
+  private def square(x: Long): Long = x * x
   /**
     * Represents the continued fraction representation of π (Pi) using a specific functional series,
     * denoting an infinite continued fraction approximation of the mathematical constant π.
@@ -755,7 +773,9 @@ object ConFrac {
 /**
   * Scaled ConFrac.  The "value" of the ConFrac is "divided" by a.
   *
-  * CONSIDER making CF a trait. (#293)
+  * NOTE: this is deliberately a case class and not a trait (#293). It is a two-field carrier used
+  * only within this file, and the laziness one might want a trait for is already provided by the
+  * by-name `co` parameter of `ConFrac`.
   *
   * @param a the coefficient to apply to c`.
   * @param c a `ConFrac`.
@@ -769,7 +789,10 @@ case class CF(a: Long, c: ConFrac) {
   * The a value is always 1 in the case of a simple Continued Fraction.
   * The b value is always positive (except for the b which precedes a Continue Fraction, which may be negative).
   *
-  * CONSIDER representing this by a Rational. However, these coefficients are really independent entities. (#294)
+  * NOTE: deliberately NOT represented as a Rational (#294). The two values are independent
+  * coefficients of a generalized continued fraction, not the numerator and denominator of a ratio,
+  * so a Rational would assert a relationship that is not there and would reduce by any common
+  * factor. Use `toRational` on the rare occasion the ratio itself is wanted.
   *
   * @param b the `b` value.
   * @param a the `a` value.
