@@ -140,16 +140,16 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
   }
 
   /**
-    * Scales the current Complex instance by a given Rational value.
+    * Multiplies this Complex by a pure number.
     *
     * This method multiplies the internal representation of the Complex number
     * by the specified Rational value, returning a new Solution instance that represents
-    * the resulting scaled value.
+    * the resulting value.
     *
-    * @param r the Rational value by which to scale the Complex number
-    * @return a Complex instance representing the scaled value
+    * @param factor the Rational by which to multiply the Complex number
+    * @return a Complex instance representing the product
     */
-  def scale(r: Rational): Solution = Complex(complex.numberProduct(ExactNumber(r)))
+  infix def *(factor: Rational): Solution = Complex(complex.numberProduct(ExactNumber(factor)))
 
   /**
     * Computes and returns the conjugate of the current `Solution` instance.
@@ -306,17 +306,23 @@ trait Solution extends Eager with Negatable[Solution] {
   def +(other: Solution): Solution
 
   /**
-    * Scales the current `Solution` instance by a given `Rational` factor.
-    * CONSIDER this could be merged with `*`. (#576)
+    * Multiplies this `Solution` by a pure number, yielding a new `Solution`.
     *
-    * The scaling operation adjusts the `Solution` based on the value of the provided
-    * `Rational` parameter, resulting in a new `Solution` instance that reflects
-    * the modification.
+    * NOTE: this was `scale(Rational)` until #525/#528/#576, which asked in three places
+    * whether a `Solution` needed both that and `*`. It did not. The distinction worth
+    * drawing is between multiplying by a pure number and multiplying two members of an
+    * algebra together, and the codebase draws it by the ARGUMENT type rather than by the
+    * method name: compare `*(other: Solution)` below. `scale` was a second spelling of the
+    * first of those, and on `QuadraticSolution` it was literally `def scale(r) = *(r)`,
+    * while on `LinearSolution` it was a second copy of the same body. See also #569, which
+    * settled the same question for `Scalar`.
     *
-    * @param r the `Rational` value by which to scale the current `Solution`
-    * @return a new `Solution` instance representing the result of the scaling operation
+    * @param factor the `Rational` by which to multiply this `Solution`
+    * @return a new `Solution` representing the product
+    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the
+    *       operation is not supported for this implementation.
     */
-  def scale(r: Rational): Solution
+  infix def *(factor: Rational): Solution
 }
 
 /**

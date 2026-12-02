@@ -271,7 +271,25 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.CoreException"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.CoreException$"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.CoreExceptionWithCause"),
-    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.CoreExceptionWithCause$")
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.CoreExceptionWithCause$"),
+
+    // #525/#528/#576, the same question recorded in three places: Solution.scale(Rational) is
+    // replaced by an abstract *(Rational), finishing for Solution what #569 did for Scalar.
+    // QuadraticSolution.scale was literally `*(r)`; LinearSolution.scale was a second copy of
+    // the body of its own `*`, differing only in the exception message. Also #559:
+    // ExactNumber.scale(Rational) is deleted rather than renamed, because ExactNumber is
+    // already Scalable[ExactNumber] and so a rename would collide with the `*` it declares.
+    //
+    // NOTE the ReversedMissingMethodProblem is the new abstract `*` on the Solution trait:
+    // anything outside this build that implemented Solution must now implement it.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Complex.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Solution"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.ExactNumber.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Number"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.LinearSolution.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Solution"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Solution"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Number"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Solution.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Solution"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Solution.*(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Solution"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Number")
   )
 )
 

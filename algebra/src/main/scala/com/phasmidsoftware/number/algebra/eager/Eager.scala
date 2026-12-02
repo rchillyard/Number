@@ -217,9 +217,9 @@ trait Eager extends Valuable with Approximate with DyadicOps {
     case (a: Algebraic, b: Algebraic) =>
       Success(a * b)
     case (a: Solution, b: RationalNumber) =>
-      Success(a.scale(b.r))
+      Success(a * b.r)
     case (a: RationalNumber, b: Solution) =>
-      Success(b.scale(a.r))
+      Success(b * a.r)
     case _ =>
       Failure(AlgebraException(s"Cannot multiply $x and $y"))
 
