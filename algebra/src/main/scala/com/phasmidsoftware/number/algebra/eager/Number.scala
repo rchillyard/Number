@@ -14,7 +14,7 @@ import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.algebra.eager.WholeNumber.WholeNumberIsCommutativeRing
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representation}
+import com.phasmidsoftware.number.core.inner.{PureNumber, Representation}
 
 import scala.annotation.tailrec
 import scala.language.implicitConversions
@@ -349,16 +349,12 @@ trait ExactNumber extends Number with Exact with Q with Scalable[ExactNumber] wi
     */
   lazy val asDouble: Double = toRational.toDouble
 
-  /**
-    * Scales the current `WholeNumber` by a given Rational multiplier and returns the result
-    * wrapped as an `Option[Structure]`.
-    * CONSIDER renaming as `*` (#559)
-    *
-    * @param scale the Rational multiplier to scale the current `WholeNumber`
-    * @return an `Option[Structure]` representing the scaled result
-    */
-  def scale(scale: Rational): Number =
-    toRationalNumber * scale
+  // NOTE: scale(Rational) is gone (#559). The issue asked for it to be renamed `*`, but that
+  // is not possible and was not what it needed: ExactNumber is already Scalable[ExactNumber],
+  // which declares `*(factor: Rational): ExactNumber`, so a rename would collide with it. The
+  // old method was the weaker of the two anyway -- it routed through `toRationalNumber`, so it
+  // returned the wider `Number` and discarded the receiver's own type -- and nothing in any
+  // module called it. Use `*`.
 
   /**
     * Raises the current `ExactNumber` to the power of the given `ExactNumber`.

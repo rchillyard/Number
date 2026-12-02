@@ -92,7 +92,7 @@ case class QuadraticEquation(p: Rational, q: Rational) extends Equation {
     */
   def evaluate(solution: Solution): Eager = solution match {
     case s: (QuadraticSolution & Algebraic) =>
-      (s.multiply(s), s.scale(p)) match {
+      (s.multiply(s), s * p) match {
         case (Some(z: Algebraic), r: Algebraic) =>
           r.add(z).map(_.normalize) match {
             case scala.util.Success(solution: QuadraticSolution) =>

@@ -533,14 +533,8 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
       throw AlgebraException(s"QuadraticSolution: *($r) not supported for $base, $offset")
   }
 
-  /**
-    * Scales the current solution by a given rational number.
-    * CONSIDER do we really need both `*` and `scale`? (#525)
-    *
-    * @param r The rational number by which to scale the current solution.
-    * @return A new scaled solution.
-    */
-  def scale(r: Rational): Solution = *(r)
+  // NOTE: scale(Rational) is gone (#525). It was literally `def scale(r) = *(r)`, and the
+  // `*(r: Rational)` above now implements Solution's own `*`.
 
   /**
     * Determines equivalence between the current `Eager` instance and another `Eager` instance.
@@ -799,24 +793,8 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
     */
   def coefficient: Int = 0
 
-  /**
-    * Scales the current `Solution` instance by a given `Rational` factor.
-    * CONSIDER this could be merged with the method whose name is the asterisk. (#528)
-    *
-    * The scaling operation adjusts the `Solution` based on the value of the provided
-    * `Rational` parameter, resulting in a new `Solution` instance that reflects
-    * the modification.
-    *
-    * @param r the `Rational` value by which to scale the current `Solution`
-    * @return a new `Solution` instance representing the result of the scaling operation
-    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the scaling operation is not supported for the current `Solution` implementation.
-    */
-  def scale(r: Rational): Solution = value match {
-    case scalar: Scalar =>
-      LinearSolution(scalar * r)
-    case _ =>
-      throw AlgebraException(s"LinearSolution: scale($r) not supported")
-  }
+  // NOTE: scale(Rational) is gone (#528, which asked for exactly this merge). Its body was a
+  // second copy of `*(r: Rational)` below, differing only in the exception message.
 
   /**
     * Determines whether the solution is zero.
