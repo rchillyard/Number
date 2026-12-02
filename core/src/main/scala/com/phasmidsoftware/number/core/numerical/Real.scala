@@ -295,13 +295,6 @@ case class Real(x: Number) extends Field {
         createFromRealField(this)
     }
 
-  def compare(that: Field): Int = that match {
-    case Real(y) =>
-      x.compare(y)
-    case z: Complex =>
-      asComplex.compare(z)
-  }
-
   /**
     * Method to return the x of this Real.
     *

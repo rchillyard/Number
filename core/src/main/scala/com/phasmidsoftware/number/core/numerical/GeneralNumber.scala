@@ -30,22 +30,6 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
   self =>
 
   /**
-    * Method to compare this Number with that Field.
-    * Required by implementing Ordered[Field].
-    *
-    * @param that (a Field).
-    * @return the comparison.
-    */
-  def compare(that: Field): Int = (this, that) match {
-    case (x: FuzzyNumber, Real(y)) =>
-      x.compare(y)
-    case (x: ExactNumber, Real(y)) =>
-      x.compare(y)
-    case _ =>
-      that.compare(Real(this))
-  }
-
-  /**
     * Method to determine if this is a valid Number.
     * An invalid number has a value of form Left(Left(Left(None)))
     *
