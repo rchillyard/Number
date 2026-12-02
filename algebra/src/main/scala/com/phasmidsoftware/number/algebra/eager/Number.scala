@@ -608,7 +608,7 @@ object Number {
           case None => throw AlgebraException("Number.div: logic error: cannot divide by zero")
         }
       case (a: Number, b: ExactNumber) =>
-        a.scale(b.toRational.invert) match {
+        a * b.toRational.invert match {
           case number: Number => number
           case x => throw AlgebraException(s"Number.div: logic error: result of division is not a Number: $x")
         }

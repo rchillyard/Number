@@ -188,7 +188,29 @@ lazy val mimaSettings = Seq(
     // #566: Real.scaleByPi becomes private[eager]. MiMa reports this as "no longer checked" rather
     // than as a missing method, but it is a break for anyone calling it today, which is why it is
     // accepted here rather than merely noted. Nothing outside the eager package used it.
-    ProblemFilters.exclude[MethodNoLongerCheckedProblem]("com.phasmidsoftware.number.algebra.eager.Real.scaleByPi()com.phasmidsoftware.number.algebra.eager.Real")
+    ProblemFilters.exclude[MethodNoLongerCheckedProblem]("com.phasmidsoftware.number.algebra.eager.Real.scaleByPi()com.phasmidsoftware.number.algebra.eager.Real"),
+
+    // #569: Scalar.scale(Rational) and scale(Int) are gone, replaced by an abstract *(Rational).
+    // The distinction worth drawing is between multiplying by a pure number and multiplying two
+    // members of an algebra together, and the codebase already draws it by the ARGUMENT type:
+    // Scalable[T] declares *(Rational), CanMultiply[T, U] declares *(that: T). `scale` was a third
+    // spelling of the first, which existed only because Scalar was not declared Scalable.
+    //
+    // NOTE scale(Int) has no replacement on Scalar. Scalable already provides a concrete *(Int),
+    // so declaring one on Scalar too would make every type extending both inherit two concrete
+    // members with the same erased signature. The three call sites that passed an Int now pass a
+    // Rational explicitly.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Angle.scale(Int)com.phasmidsoftware.number.algebra.eager.Scalar"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Angle.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Angle"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.NoScalar.scale(Int)com.phasmidsoftware.number.algebra.eager.Scalar"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.NoScalar.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Scalar"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber.scale(Int)com.phasmidsoftware.number.algebra.eager.Scalar"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.scale(Int)com.phasmidsoftware.number.algebra.eager.Scalar"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Scalar"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Scalar.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Scalar"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Scalar.scale(Int)com.phasmidsoftware.number.algebra.eager.Scalar"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Scalar.*(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Scalar"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.scale(Int)com.phasmidsoftware.number.algebra.eager.Scalar")
   )
 )
 

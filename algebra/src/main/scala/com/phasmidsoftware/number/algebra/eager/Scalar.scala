@@ -73,21 +73,23 @@ trait Scalar extends Structure {
   def scaleFactor: Double
 
   /**
-    * Scales the current scalar instance by the specified rational factor.
-    * TODO eliminate this method and replace it with * (below). (#569)
+    * Multiplies this `Scalar` by a pure number, which is the scalar action: the result is a
+    * quantity of the same kind, scaled.
     *
-    * @param r the `Rational` factor by which to scale the scalar
-    * @return a new `Scalar` instance representing the scaled value
-    */
-  def scale(r: Rational): Scalar
-
-  /**
-    * Scales the current scalar instance by a factor derived from the specified integer.
+    * NOTE: this is deliberately spelled `*` and not `scale` (#569). The distinction that matters
+    * is the one between multiplying by a pure number and multiplying two members of an algebra
+    * together, and the codebase already draws it by the ARGUMENT type rather than by the method
+    * name: `Scalable[T]` declares `*(Rational)` for the scalar action, while `CanMultiply[T, U]`
+    * declares `*(that: T)(using MultiplicativeMonoid[T])` for the algebra multiplication. Angle
+    * is the clearest case: it is `Scalable` and `CanAdd` but NOT `CanMultiply`, because an angle
+    * may be scaled by a pure number and added to another angle, but two angles cannot be
+    * multiplied. `scale` was a third spelling of the first of those, which existed only because
+    * `Scalar` itself was not declared `Scalable`.
     *
-    * @param x the integer factor by which to scale the scalar
-    * @return a new `Scalar` instance representing the scaled value
+    * @param factor the `Rational` factor by which to scale this `Scalar`
+    * @return a new `Scalar` representing the scaled value
     */
-  def scale(x: Int): Scalar = scale(Rational(x))
+  infix def *(factor: Rational): Scalar
 
   /**
     * Returns a new instance of `Structure` that is the negation of the current instance.
@@ -95,7 +97,7 @@ trait Scalar extends Structure {
     *
     * @return a `Structure` representing the negation of this instance
     */
-  def negate: Structure = scale(Rational.negOne)
+  def negate: Structure = this * Rational.negOne
 
   /**
     * Adds the specified `Scalar` instance to this `Scalar` and returns the result.
@@ -425,11 +427,14 @@ case object NoScalar extends Scalar with Exact {
   /**
     * Scales the current scalar instance by the specified rational factor.
     *
-    * @param r the `Rational` factor by which to scale the scalar
-    * @return a new `Scalar` instance representing the scaled value
+    * NOTE: NoScalar stands for the absence of a scalar, so there is nothing to scale. It is not
+    * `Scalable`, which is why it must spell this out rather than inherit it.
+    *
+    * @param factor the `Rational` factor by which to scale the scalar
+    * @return never returns normally
     *         @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if called
     */
-  def scale(r: Rational): Scalar = throw AlgebraException(s"NoScalar.scale: unsupported operation")
+  infix def *(factor: Rational): Scalar = throw AlgebraException(s"NoScalar.*: unsupported operation")
 
   /**
     * Method to render this `Valuable` for presentation to the user.
