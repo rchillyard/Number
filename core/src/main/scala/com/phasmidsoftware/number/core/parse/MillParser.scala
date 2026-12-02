@@ -7,7 +7,6 @@ package com.phasmidsoftware.number.core.parse
 import com.phasmidsoftware.number.core.mill.{CoreMill, CoreMillItem, Expr, TerminalExpression}
 import com.phasmidsoftware.number.core.numerical.*
 
-import scala.annotation.nowarn
 import scala.util.Try
 
 /**
@@ -17,8 +16,11 @@ import scala.util.Try
   * The purpose of this strange little dance is to reverse the order of the tokens without reversing the tokens themselves.
   *
   * CONSIDER using a TokenParser instead of a RegexParser. (#242)
+  *
+  * NOTE: this was deprecated in 1.6.5 in favour of `expression.parse.BaseMillParser`, but the two
+  * are different implementations -- this one builds a `CoreMill`, that one a `Mill` -- and the
+  * callers of this one sit below `expression`, so the advice could not be followed (issue #396).
   */
-@deprecated("use com.phasmidsoftware.number.expression.parse.BaseMillParser instead", "1.6.5")
 abstract class BaseMillParser extends BaseNumberParser {
 
   /**
@@ -138,7 +140,5 @@ abstract class BaseMillParser extends BaseNumberParser {
 
 }
 
-// core can't use the replacement, which is in the expression module, so it keeps the deprecated parser.
-@nowarn("cat=deprecation")
 object MillParser extends BaseMillParser
 

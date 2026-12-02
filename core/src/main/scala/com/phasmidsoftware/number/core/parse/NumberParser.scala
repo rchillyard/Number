@@ -15,8 +15,12 @@ import scala.util.Try
   *
   * NOTE when we specify an exact number by following an integer by an exponent, we must precede the "E" with a decimal point.
   * CONSIDER Try to eliminate that requirement. (#375)
+  *
+  * NOTE: this was deprecated in 1.6.5 in favour of the copy in the `expression` module, but every
+  * caller is in `core` or `algebra`, both of which sit below `expression`, so the advice could not
+  * be followed by anyone it applied to (issue #396). The duplicate has been deleted and this is now
+  * the one implementation.
   */
-@deprecated("use com.phasmidsoftware.number.expression.parse.BaseNumberParser instead", "1.6.5")
 abstract class BaseNumberParser extends BaseRationalParser {
 
   /**
@@ -153,7 +157,8 @@ abstract class BaseNumberParser extends BaseRationalParser {
   //  Any number with a longer fractional part is assumed to be fuzzy.
   private val DecimalPlacesExact = 14
 
-  private def optionalNumber(ro: Option[ValuableNumber], fo: Option[Representation]): Option[Number] =
+  // NOTE: protected rather than private because `expression.parse.ShuntingYardParser` calls it (#396).
+  protected def optionalNumber(ro: Option[ValuableNumber], fo: Option[Representation]): Option[Number] =
     if (ro.isDefined || fo.isDefined)
       for (
         r <- ro.orElse(Some(WholeNumber.one));
@@ -214,6 +219,5 @@ abstract class BaseNumberParser extends BaseRationalParser {
   * and exponents, and encapsulates results within domain-specific types, such
   * as `Number`, `NumberWithFuzziness`, and `ValuableNumber`.
   */
-@deprecated("use com.phasmidsoftware.number.expression.parse.NumberParser instead", "1.6.5")
 object NumberParser extends BaseNumberParser
 

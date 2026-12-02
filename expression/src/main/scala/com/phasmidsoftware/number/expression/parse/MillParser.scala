@@ -1,6 +1,7 @@
 package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.core.numerical.*
+import com.phasmidsoftware.number.core.parse.BaseNumberParser
 import com.phasmidsoftware.number.expression.mill.{Expr, Item, Mill, TerminalExpression}
 
 import scala.util.Try
@@ -11,7 +12,11 @@ import scala.util.Try
   * The input is then converted to an IndexedSeq of Strings which is then reversed and rendered as a single String.
   * The purpose of this strange little dance is to reverse the order of the tokens without reversing the tokens themselves.
   *
-  * CONSIDER using a TokenParser instead of a RegexParser. (#396)
+  * CONSIDER using a TokenParser instead of a RegexParser. (#242)
+  *
+  * NOTE: this builds a `Mill`, where `core.parse.BaseMillParser` builds a `CoreMill`, so the two
+  * are genuinely different parsers. The number-parsing they share now comes from core's
+  * `BaseNumberParser`, the expression copy of which was deleted in #396.
   */
 abstract class BaseMillParser extends BaseNumberParser {
 
