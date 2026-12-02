@@ -29,32 +29,6 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
   lazy val asComplex: Complex = this
 
   /**
-    * Method to compare this BaseComplex with that Field.
-    * Required by implementing Ordered[Field].
-    * NOTE if the difference is a Complex number, we try to do fuzzy comparison (with confidence of 0.5).
-    *
-    * TODO Complex should not implement compare (that's to say Field should not extend Ordering). (#253)
-    *
-    * @param that (a Field).
-    * @return the comparison.
-    */
-  def compare(that: Field): Int = that match {
-    case y: Complex =>
-      val difference: Field = this + -y
-      if (difference.isZero) 0
-      else difference match {
-        case c: Complex if c.modulus.isProbablyZero() =>
-          0
-        case c: Complex if c.isImaginary =>
-          c.modulus.signum
-        case c =>
-          c.signum
-      }
-    case Real(y) =>
-      compare(ComplexCartesian(y))
-  }
-
-  /**
     * Method to determine if this Field is equivalent to another Field (x).
     *
     * @param x the other field.
@@ -188,7 +162,9 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
       invert
     case (_, Constants.two) =>
       square
-    case (c, p) if c.compare(Constants.e) == 0 && isIPi(p) =>
+    // NOTE: this asked whether c equals e, formerly spelled compare(...) == 0 (#253). isSame is
+    // the direct way to ask that, and is what the old compare reduced to for two Complex values.
+    case (c, p) if c.isSame(Constants.e) && isIPi(p) =>
       Constants.minusOne // ASIDE Euler's identity
     case (ComplexCartesian(_, Number.zeroR), x) =>
       power(x)

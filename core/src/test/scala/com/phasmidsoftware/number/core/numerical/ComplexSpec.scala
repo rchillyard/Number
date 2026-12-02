@@ -139,13 +139,13 @@ class ComplexSpec extends AnyFlatSpec with should.Matchers {
         modulus shouldBe 1.495348781221220 +- 1E-9
         c.theta.scale(PureNumber).toNominalDouble.get shouldBe 0.553574358897045 +- 1E-9
     }
-    (result * result).compare(c1_2) shouldBe 0
+    (result * result).isSame(c1_2) shouldBe true
   }
   it should "c2_0∧1/2" in {
     val result: Field = c2_0 `power` half
     result should matchPattern { case ComplexPolar(_, _, 2) => }
     val squaredResult = result * result
-    squaredResult.compare(c2_0) shouldBe 0
+    squaredResult.isSame(c2_0) shouldBe true
   }
   it should "p1_pi_2∧1" in {
     val z: Field = p1_pi_2 `power` 1
@@ -208,8 +208,8 @@ class ComplexSpec extends AnyFlatSpec with should.Matchers {
   it should "convertToPolar" in {
     val expected: Complex = ComplexPolar(√(5), Number(0.35241638235, Radian))
     val actual: ComplexPolar = convertToPolar(c1_2).asInstanceOf[ComplexPolar]
-    convertToCartesian(actual).compare(c1_2) shouldBe 0
-    actual.compare(c1_2) shouldBe 0
+    convertToCartesian(actual).isSame(c1_2) shouldBe true
+    actual.isSame(c1_2) shouldBe true
     actual shouldEqual expected
   }
   it should "convertToPolar 2" in {

@@ -210,7 +210,35 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Scalar.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Scalar"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Scalar.scale(Int)com.phasmidsoftware.number.algebra.eager.Scalar"),
     ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Scalar.*(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Scalar"),
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.scale(Int)com.phasmidsoftware.number.algebra.eager.Scalar")
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.scale(Int)com.phasmidsoftware.number.algebra.eager.Scalar"),
+
+    // #253: Field no longer extends Ordered[Field]. A field has no intrinsic order -- the complex
+    // numbers cannot be ordered compatibly with their arithmetic, and Complex is a Field here --
+    // so the three compare(Field) implementations go, and with them the <, >, <=, >= and compareTo
+    // that Ordered contributed to every Field. Comparison stays where it is meaningful, on Number,
+    // which still extends Ordered[Number], and in the Ordering instances beside it. The
+    // MissingTypesProblem entries are Ordered and Comparable leaving each type's hierarchy.
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.BaseComplex"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.BaseComplex.<(java.lang.Object)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.BaseComplex.>(java.lang.Object)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.BaseComplex.<=(java.lang.Object)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.BaseComplex.>=(java.lang.Object)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.BaseComplex.compareTo(java.lang.Object)Int"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.BaseComplex.compare(com.phasmidsoftware.number.core.numerical.Field)Int"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.Complex"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.ComplexCartesian"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.ComplexPolar"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.Field"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.GeneralNumber.compare(com.phasmidsoftware.number.core.numerical.Field)Int"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.Multivariate"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Real.<(java.lang.Object)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Real.>(java.lang.Object)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Real.<=(java.lang.Object)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Real.>=(java.lang.Object)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Real.compareTo(java.lang.Object)Int"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Real.compare(com.phasmidsoftware.number.core.numerical.Field)Int"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.Real$NaN$")
   )
 )
 

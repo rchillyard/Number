@@ -17,9 +17,12 @@ import scala.language.implicitConversions
   * The operations supported are addition, subtraction, multiplication and division.
   * By inference, we should be able to raise an instance of Field to a numeric power.
   *
-  * TODO it is inappropriate to extend Ordered here since complex numbers do not have an intrinsic order. (#253)
+  * NOTE: `Field` deliberately does NOT extend `Ordered` (#253). A field has no intrinsic order:
+  * the complex numbers cannot be ordered in any way compatible with their arithmetic, and
+  * `Complex` is a `Field` here. Comparison lives on the subtypes that really are ordered, such as
+  * `Number`, which extends `Ordered[Number]`, and in the `Ordering` instances beside them.
   */
-trait Field extends Numerical with Approximatable with Ordered[Field] {
+trait Field extends Numerical with Approximatable {
 
   /**
     * Determines if this Field instance is algebraic.
