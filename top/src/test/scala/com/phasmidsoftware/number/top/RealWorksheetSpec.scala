@@ -26,7 +26,7 @@ class RealWorksheetSpec extends AnyFlatSpec with should.Matchers {
     val twoFuzzy: Field = (root3 add one) multiply (root3 add -one)
     twoFuzzy.isSame(ComplexCartesian(Number.two, Number.zero)) shouldBe true
 
-    val ok = implicitly[Fuzzy[Field]].same()(twoFuzzy, Constants.two)
+    val ok = summon[Fuzzy[Field]].same()(twoFuzzy, Constants.two)
     ok shouldBe true
 
     val two: Real = 1 + one

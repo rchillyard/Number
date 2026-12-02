@@ -71,7 +71,9 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
 
   /**
     * Converts the current instance to a Double representation.
-    * CONSIDER changing to maybeDouble returning Option[Double]. (#499)
+    *
+    * NOTE: the identity on `value`, which is already a `Double`. See `R.asDouble` for why this
+    * is total rather than an `Option` (#499).
     *
     * @return the Double value corresponding to the current instance
     */

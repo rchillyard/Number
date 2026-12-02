@@ -397,11 +397,11 @@ object Number {
   given DyadicOperator[Number] = new DyadicOperator[Number] {
     def op[B <: Number, Z](f: (Number, B) => Try[Z])(x: Number, y: B): Try[Z] = (x, y) match {
       case (a: RationalNumber, b: RationalNumber) =>
-        implicitly[DyadicOperator[RationalNumber]].op(f)(a, b)
+        summon[DyadicOperator[RationalNumber]].op(f)(a, b)
       case (a: WholeNumber, b: WholeNumber) =>
-        implicitly[DyadicOperator[WholeNumber]].op(f)(a, b)
+        summon[DyadicOperator[WholeNumber]].op(f)(a, b)
       case (a: Real, b: Real) =>
-        implicitly[DyadicOperator[Real]].op(f)(a, b)
+        summon[DyadicOperator[Real]].op(f)(a, b)
 
       // Cross-type operations:
       case (x: RationalNumber, y: WholeNumber) =>

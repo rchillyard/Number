@@ -97,7 +97,7 @@ object Series {
   def composeFuzz[X: HasValue](ratio: Double)(triedX: Try[X]): Try[Fuzz[Double]] =
     triedX map {
       case f: Fuzz[X] @unchecked =>
-        val r = implicitly[HasValue[X]].fromDouble(ratio)
+        val r = summon[HasValue[X]].fromDouble(ratio)
         f.fuzz match {
           case Some(z) =>
             f.addFuzz(z.asInstanceOf[Fuzziness[X]].uncertainty(r))
@@ -133,7 +133,7 @@ abstract class AbstractSeries[X: Numeric](terms: Seq[X]) extends Series[X] {
     * @note Throws java.lang.ClassCastException if `X` is not `Fuzz[Double]`.
     */
   def evaluateToTolerance(epsilon: Double): Try[X] = {
-    val triedX: Try[X] = Try(terms.takeWhile(x => math.abs(implicitly[Numeric[X]].toDouble(x)) > epsilon).sum)
+    val triedX: Try[X] = Try(terms.takeWhile(x => math.abs(summon[Numeric[X]].toDouble(x)) > epsilon).sum)
     val result: Try[Fuzz[Double]] = triedX map {
       case f: Fuzz[Double] @unchecked =>
         f.fuzz match {
@@ -179,7 +179,7 @@ abstract class AbstractSeries[X: Numeric](terms: Seq[X]) extends Series[X] {
     * @return An `Option[X]` containing the result of the summation if all terms are successfully evaluated, or `None` if any term evaluation fails.
     */
   def evaluate(maybeN: Option[Int] = None): Option[X] = {
-    val xn = implicitly[Numeric[X]]
+    val xn = summon[Numeric[X]]
     maybeN.orElse(nTerms) flatMap {
       n =>
         val nTerms: Seq[X] = for {
@@ -292,7 +292,7 @@ abstract class AbstractInfiniteSeries[X: Numeric](terms: LazyList[X]) extends Se
     }
   }
 
-  private val xn: Numeric[X] = implicitly[Numeric[X]]
+  private val xn: Numeric[X] = summon[Numeric[X]]
 }
 
 /**

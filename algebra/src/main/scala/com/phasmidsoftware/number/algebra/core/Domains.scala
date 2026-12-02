@@ -14,7 +14,11 @@ import com.phasmidsoftware.number.core.inner.Rational
 trait R {
   /**
     * Converts the current instance to a Double representation.
-    * CONSIDER changing to maybeDouble returning Option[Double]. (#499)
+    *
+    * NOTE: this is total, and deliberately not an `Option` (#499). An `R` has a `Double`
+    * representation by definition, which is why this differs from `maybeQ` below and from
+    * `Q.maybeZ`: those NARROW, down towards the rationals and the integers, and narrowing can
+    * fail. `asDouble` widens, and widening cannot. Every implementation returns a value.
     *
     * @return the Double value corresponding to the current instance
     */

@@ -90,7 +90,7 @@ trait StructuralEquality {
 
     def areEqual(a: Angle, b: Any): Boolean = b match {
       case y: Angle =>
-        implicitly[cats.kernel.Eq[Angle]].eqv(a, y)
+        summon[cats.kernel.Eq[Angle]].eqv(a, y)
       case _ =>
         a == b
     }
@@ -110,7 +110,7 @@ trait StructuralEquality {
 
     def areEqual(a: RationalNumber, b: Any): Boolean = b match {
       case y: RationalNumber =>
-        implicitly[Eq[RationalNumber]].eqv(a, y)
+        summon[Eq[RationalNumber]].eqv(a, y)
       case _ =>
         a == b
     }

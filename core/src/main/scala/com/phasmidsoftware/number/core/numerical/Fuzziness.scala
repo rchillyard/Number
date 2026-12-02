@@ -147,7 +147,7 @@ sealed trait Fuzziness[T] {
     * @return a Fuzziness[U] instance with zero fuzziness and Gaussian shape.
     */
   def noFuzz[U >: T : HasValue]: Fuzziness[U] =
-    AbsoluteFuzz(implicitly[HasValue[U]].fromDouble(0), Gaussian)
+    AbsoluteFuzz(summon[HasValue[U]].fromDouble(0), Gaussian)
 
   /**
     * Creates a fuzziness value using the given input magnitude and applies a Gaussian distribution.
@@ -171,7 +171,7 @@ sealed trait Fuzziness[T] {
   */
 case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fuzziness[T] {
 
-  private val tv: HasValue[T] = implicitly[HasValue[T]]
+  private val tv: HasValue[T] = summon[HasValue[T]]
 
   /**
     * Transform this Fuzziness[T] according to func.
@@ -185,8 +185,8 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
     */
   def transform[U: HasValue, V: HasValue](func: T => V)(t: T): Fuzziness[U] = {
     val duByDt: V = func(t)
-    val dU: U = implicitly[HasValue[U]].multiply(implicitly[HasValue[T]].fromDouble(tolerance), duByDt)
-    RelativeFuzz[U](implicitly[HasValue[U]].toDouble(dU), shape)
+    val dU: U = summon[HasValue[U]].multiply(summon[HasValue[T]].fromDouble(tolerance), duByDt)
+    RelativeFuzz[U](summon[HasValue[U]].toDouble(dU), shape)
   }
 
   /**
@@ -213,7 +213,7 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
     else
       absolute(t) match {
         case Some(AbsoluteFuzz(mag, _)) if {
-          val magDouble = implicitly[HasValue[T]].toDouble(mag)
+          val magDouble = summon[HasValue[T]].toDouble(mag)
           !magDouble.isInfinite && !magDouble.isNaN
         } =>
           absolute(t)
@@ -349,7 +349,7 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
   * @tparam T the underlying type of the fuzziness. Usually Double for fuzzy numerics.
   */
 case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzziness[T] {
-  private val tv = implicitly[HasValue[T]]
+  private val tv = summon[HasValue[T]]
 
   /**
     * This method takes a value of T on which to base a relative fuzz value.
@@ -373,7 +373,7 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
     */
   def transform[U: HasValue, V: HasValue](func: T => V)(t: T): Fuzziness[U] = {
     val duByDt: V = func(t)
-    val dU: U = implicitly[HasValue[U]].multiply(magnitude, duByDt)
+    val dU: U = summon[HasValue[U]].multiply(magnitude, duByDt)
     AbsoluteFuzz(dU, shape)
   }
 
@@ -594,7 +594,7 @@ object Fuzziness {
     * @return a function which will transform a Fuzziness[T] into a Fuzziness[T].
     */
   def scaleTransform[T: HasValue](k: Double): Fuzziness[T] => Fuzziness[T] =
-    tf => tf.transform(_ => implicitly[HasValue[T]].fromDouble(k))(implicitly[HasValue[T]].fromInt(1))
+    tf => tf.transform(_ => summon[HasValue[T]].fromDouble(k))(summon[HasValue[T]].fromInt(1))
 
   /**
     * Method to represent an optional Fuzziness as a String.
@@ -615,8 +615,8 @@ object Fuzziness {
   def applyCoefficients[T: HasValue](fuzz: (Option[Fuzziness[T]], Option[Fuzziness[T]]), coefficients: Option[(T, T)]): (Option[Fuzziness[T]], Option[Fuzziness[T]]) =
     coefficients match {
       case Some((a, b)) =>
-        val f1o = sanitize(fuzz._1 map scaleTransform(implicitly[HasValue[T]].toDouble(a)))
-        val f2o = sanitize(fuzz._2 map scaleTransform(implicitly[HasValue[T]].toDouble(b)))
+        val f1o = sanitize(fuzz._1 map scaleTransform(summon[HasValue[T]].toDouble(a)))
+        val f2o = sanitize(fuzz._2 map scaleTransform(summon[HasValue[T]].toDouble(b)))
         (f1o, f2o)
       case _ => fuzz
     }
@@ -809,7 +809,7 @@ object Fuzziness {
         components <- parseComponents(w)
         f <- toTry(components._3)(Failure(CoreException(s"no fractional part: " + w)))
         exp = components._4.getOrElse("0")
-        e <- toTry(implicitly[Numeric[Int]].parseString(exp))(Failure(CoreException(s"Logic error: " + exp)))
+        e <- toTry(summon[Numeric[Int]].parseString(exp))(Failure(CoreException(s"Logic error: " + exp)))
         y <- toTry(optional[Int](x => x >= 10 && x < 100)(n))(Failure(CoreException(s"The ~ operator for defining fuzz for numbers must be followed by two digits: " + n)))
       } yield x.make(Some(lastPlaceDigits(y, f.length, e)))
 
@@ -916,10 +916,10 @@ object Fuzziness {
     */
   private def sanitize[T: HasValue](f: Option[Fuzziness[T]]): Option[Fuzziness[T]] =
     f.map {
-      case AbsoluteFuzz(m, s) => AbsoluteFuzz(implicitly[HasValue[T]].normalize(m), s) // normalize = abs
+      case AbsoluteFuzz(m, s) => AbsoluteFuzz(summon[HasValue[T]].normalize(m), s) // normalize = abs
       case RelativeFuzz(t, s) => RelativeFuzz(math.abs(t), s)
     }.filter {
-      case AbsoluteFuzz(m, _) => val x = implicitly[HasValue[T]].toDouble(m); !x.isNaN && !x.isInfinite && x >= 0
+      case AbsoluteFuzz(m, _) => val x = summon[HasValue[T]].toDouble(m); !x.isNaN && !x.isInfinite && x >= 0
       case RelativeFuzz(t, _) => !t.isNaN && !t.isInfinite && t >= 0
     }
   /**
@@ -1107,7 +1107,7 @@ case object Box extends Shape {
     * @return t/2 which will be used as the standard deviation.
     */
   def toGaussianAbsolute[T: HasValue](t: T): T =
-    implicitly[HasValue[T]].scale(t, uniformToGaussian)
+    summon[HasValue[T]].scale(t, uniformToGaussian)
 
   /**
     * Calculates an adjusted scale or measure for a given size or range, based on the specified confidence level.
@@ -1186,7 +1186,7 @@ case class Trapezoid(a: Double, b: Double) extends Shape {
     * Used when further convolution is required (n >= 3 Box distributions).
     */
   def toGaussianAbsolute[T: HasValue]: T =
-    implicitly[HasValue[T]].fromDouble(sigma)
+    summon[HasValue[T]].fromDouble(sigma)
 
   /**
     * Computes a value based on the given confidence level. The method distinguishes between two regions:
@@ -1407,7 +1407,7 @@ trait Fuzz[T] extends WithFuzziness {
     * @return a Fuzziness[U] instance with zero magnitude and Gaussian shape.
     */
   def noFuzz[U >: T : HasValue]: Fuzziness[U] =
-    AbsoluteFuzz(implicitly[HasValue[U]].fromDouble(0), Gaussian)
+    AbsoluteFuzz(summon[HasValue[U]].fromDouble(0), Gaussian)
 }
 
 /**
@@ -1464,7 +1464,7 @@ trait HasValue[T] extends Fractional[T] {
     * @return a T whose value is u * v.
     */
   def multiply[U: HasValue, V: HasValue](u: U, v: V): T =
-    fromDouble(implicitly[HasValue[U]].toDouble(u) * implicitly[HasValue[V]].toDouble(v))
+    fromDouble(summon[HasValue[U]].toDouble(u) * summon[HasValue[V]].toDouble(v))
 }
 
 /**

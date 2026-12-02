@@ -1070,22 +1070,22 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
 
   behavior of "Rat..."
   it should "parse a String" in {
-    implicitly[Numeric[Rational]].parseString("3.1415927") shouldBe Some(Rational(31415927, 10000000))
+    summon[Numeric[Rational]].parseString("3.1415927") shouldBe Some(Rational(31415927, 10000000))
   }
   it should "convert from an Int" in {
-    implicitly[Numeric[Rational]].fromInt(299792458) shouldBe Rational(299792458, 1)
+    summon[Numeric[Rational]].fromInt(299792458) shouldBe Rational(299792458, 1)
   }
   it should "convert to an Int" in {
-    implicitly[Numeric[Rational]].toInt(Rational(299792458)) shouldBe 299792458
+    summon[Numeric[Rational]].toInt(Rational(299792458)) shouldBe 299792458
   }
   it should "convert to a Long" in {
-    implicitly[Numeric[Rational]].toLong(Rational(299792458000L)) shouldBe 299792458000L
+    summon[Numeric[Rational]].toLong(Rational(299792458000L)) shouldBe 299792458000L
   }
   it should "convert to a Float" in {
-    implicitly[Numeric[Rational]].toFloat(createExact(3.1415927).get) shouldBe 3.1415927f
+    summon[Numeric[Rational]].toFloat(createExact(3.1415927).get) shouldBe 3.1415927f
   }
   it should "convert infinity to a Double" in {
-    implicitly[Numeric[Rational]].toDouble(Rational.infinity) shouldBe Double.PositiveInfinity
+    summon[Numeric[Rational]].toDouble(Rational.infinity) shouldBe Double.PositiveInfinity
   }
 
   behavior of "renderExact"

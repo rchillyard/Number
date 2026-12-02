@@ -233,9 +233,9 @@ object Scalar {
   given DyadicOperator[Scalar] = new DyadicOperator[Scalar] {
     def op[B <: Scalar, Z](f: (Scalar, B) => Try[Z])(x: Scalar, y: B): Try[Z] = (x, y) match {
       case (a: Number, b: Number) =>
-        implicitly[DyadicOperator[Number]].op(f)(a, b)
+        summon[DyadicOperator[Number]].op(f)(a, b)
       case (a: Angle, b: Angle) =>
-        implicitly[DyadicOperator[Angle]].op(f)(a, b)
+        summon[DyadicOperator[Angle]].op(f)(a, b)
 
       // Cross-type operations:
       case (x: Number, y: Angle) =>

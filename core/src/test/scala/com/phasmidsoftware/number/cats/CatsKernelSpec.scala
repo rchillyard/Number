@@ -18,7 +18,7 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
   behavior of "Cats instances for Rational"
 
   it should "provide Eq/Order/Show for Rational" in {
-    val r1: Option[Rational] = implicitly[Numeric[Rational]].parseString("3.1415927")
+    val r1: Option[Rational] = summon[Numeric[Rational]].parseString("3.1415927")
     val r2: Option[Rational] = Some(Rational(31415927, 10000000))
     val r3: Option[Rational] = Some(Rational(4))
 

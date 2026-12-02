@@ -786,7 +786,7 @@ object Radians {
   given DyadicOperator[Radians] = new DyadicOperator[Radians] {
     def op[B <: Radians, Z](f: (Radians, B) => Try[Z])(x: Radians, y: B): Try[Z] = (x, y) match {
       case (a: Angle, b: Angle) =>
-        implicitly[DyadicOperator[Angle]].op(f)(a, b)
+        summon[DyadicOperator[Angle]].op(f)(a, b)
       case (a, b) =>
         f(a, b)
     }

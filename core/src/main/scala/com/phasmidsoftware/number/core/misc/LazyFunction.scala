@@ -44,7 +44,7 @@ case class Identity[X: Numeric]() extends Known[X]("Identity") {
 
 // This (or something like it) is required if we have filter in LazyNumber
 //case class NoFunction[X : Numeric]() extends Known[X]("NoFunction") {
-//    def apply(x: X): X = implicitly[Numeric[X]].zero
+//    def apply(x: X): X = summon[Numeric[X]].zero
 //}
 
 /**
@@ -83,17 +83,17 @@ case class AndThen[X: Numeric](f: X => X, g: X => X) extends LazyFunction[X] {
 }
 
 case class Sum[X: Numeric](y: X) extends Known[X](s"add $y") {
-  def apply(x: X): X = implicitly[Numeric[X]].plus(x, y)
+  def apply(x: X): X = summon[Numeric[X]].plus(x, y)
 }
 
 case class Product[X: Numeric](y: X) extends Known[X](s"times $y") {
-  def apply(x: X): X = implicitly[Numeric[X]].times(x, y)
+  def apply(x: X): X = summon[Numeric[X]].times(x, y)
 }
 
 case class ExpDifferentiable[X]()(ev: FuzzyIsFractional) extends KnownDifferentiableFunction[X](
   s"exp",
-  Exp[X]()(using implicitly[FuzzyIsFractional].asInstanceOf[Numeric[X]]),
-  x => MathFunctions.exp(implicitly[FuzzyIsFractional].asInstanceOf[Numeric[X]].toDouble(x)).get // NOTE we allow get in this context
+  Exp[X]()(using summon[FuzzyIsFractional].asInstanceOf[Numeric[X]]),
+  x => MathFunctions.exp(summon[FuzzyIsFractional].asInstanceOf[Numeric[X]].toDouble(x)).get // NOTE we allow get in this context
 )
 
 case class Exp[X]()(implicit ev: Numeric[X]) extends Known[X]("exp") {
@@ -108,7 +108,7 @@ case class Exp[X]()(implicit ev: Numeric[X]) extends Known[X]("exp") {
       }
 
     case _ =>
-      MathFunctions.exp(implicitly[Numeric[X]].toDouble(x)).asInstanceOf[X]
+      MathFunctions.exp(summon[Numeric[X]].toDouble(x)).asInstanceOf[X]
   }
 }
 
@@ -121,7 +121,7 @@ case class Named[X: Numeric](name: String, f: X => X) extends LazyFunction[X] {
 
 object LazyFunction {
   def merge[X: Numeric](f: Known[X], g: X => X): Option[X => X] = {
-    val q = implicitly[Numeric[X]]
+    val q = summon[Numeric[X]]
     f match {
       case Sum(a) => g match {
         case Sum(b) => val r = q.plus(a, b); Some(if (r == q.zero) Identity() else Sum(r));

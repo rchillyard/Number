@@ -157,7 +157,7 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     * @return a transformation that maps a `Structure` object to a `Scalar` result
     */
   def transformation[T: ClassTag]: Option[T] =
-    if (implicitly[ClassTag[T]].runtimeClass == classOf[Real])
+    if (summon[ClassTag[T]].runtimeClass == classOf[Real])
       Some(toReal.asInstanceOf[T])
     else
       None

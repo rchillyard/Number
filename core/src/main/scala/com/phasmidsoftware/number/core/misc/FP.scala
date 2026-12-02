@@ -363,7 +363,7 @@ object FP {
   def readFromResource(filename: String, function: Array[String] => Option[String]): Try[Seq[BigInt]] =
     TryUsing.tryIt(FP.resource[FP.type](filename).map(Source.fromURL(_))) {
       source =>
-        val bn = implicitly[math.Numeric[BigInt]]
+        val bn = summon[math.Numeric[BigInt]]
         val wos: Iterator[Option[String]] = source.getLines().map(l => function(l.split("""\s""")))
         val bos: Iterator[Option[BigInt]] = for p <- wos yield for q <- p; qq <- bn.parseString(q) yield qq
         FP.toTry(FP.sequence(bos.toList))(Failure(CoreException(s"invalid input in file: $filename")))
@@ -390,7 +390,7 @@ object FP {
     * @return a Try[URL].
     */
   def resource[C: ClassTag](resourceName: String): Try[URL] =
-    resourceForClass(resourceName, implicitly[ClassTag[C]].runtimeClass)
+    resourceForClass(resourceName, summon[ClassTag[C]].runtimeClass)
 
   /**
     * Method to yield a Try[URL] for a resource name and a given class.
@@ -452,9 +452,9 @@ object FP {
     */
   def power[X: math.Numeric](x: X, n: Int): X =
     if n == 0 then
-      implicitly[math.Numeric[X]].one
+      summon[math.Numeric[X]].one
     else
-      implicitly[math.Numeric[X]].times(x, power(x, n - 1))
+      summon[math.Numeric[X]].times(x, power(x, n - 1))
 
 }
 

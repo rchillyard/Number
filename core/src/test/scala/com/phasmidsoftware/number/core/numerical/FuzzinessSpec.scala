@@ -186,7 +186,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   }
 
   behavior of "render"
-  private val z = implicitly[HasValue[Double]]
+  private val z = summon[HasValue[Double]]
   it should "render Pi" in {
     z.render(3.1415927) shouldBe "3.141592700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
   }
@@ -390,7 +390,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     // threshold = a/b = 0.5; ramp region when confidence < threshold
     for (confidence <- Seq(0.1, 0.2, 0.3, 0.4)) {
       val w = f.wiggle(confidence)
-      t.probability(0, implicitly[HasValue[Double]].toDouble(w)) shouldBe (1 - confidence) +- 1E-10
+      t.probability(0, summon[HasValue[Double]].toDouble(w)) shouldBe (1 - confidence) +- 1E-10
     }
   }
 

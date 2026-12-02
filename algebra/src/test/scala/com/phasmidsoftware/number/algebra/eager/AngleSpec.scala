@@ -105,7 +105,7 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
   }
 
   behavior of "AdditiveCommutativeGroup[Angle]"
-  private val ac: AdditiveCommutativeGroup[Angle] = implicitly[AdditiveCommutativeGroup[Angle]]
+  private val ac: AdditiveCommutativeGroup[Angle] = summon[AdditiveCommutativeGroup[Angle]]
 
   it should "combine" in {
     ac.plus(-pi, pi) shouldBe zero

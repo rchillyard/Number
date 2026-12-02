@@ -145,7 +145,11 @@ sealed trait Nat extends Eager with N {
 
   /**
     * Converts the current instance to a Double representation.
-    * CONSIDER changing to maybeDouble returning Option[Double]. (#499)
+    *
+    * NOTE: this is the one `asDouble` that can fail, and not because a `Double` cannot hold the
+    * value -- it can, approximately, for any `Nat` reachable by unary recursion -- but because it
+    * routes through `toInt`, which promises an `Int` it cannot always deliver. That is #555; the
+    * fix belongs there and not here (#499).
     *
     * @return the Double value corresponding to the current instance
     */

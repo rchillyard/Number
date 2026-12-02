@@ -55,8 +55,8 @@ abstract class LazyPowerSeries[X: Numeric, Y: Numeric](coefficients: LazyList[Y]
     InfiniteSeries(terms, 0.01)
   }
 
-  val xn: Numeric[X] = implicitly[Numeric[X]]
-  val yn: Numeric[Y] = implicitly[Numeric[Y]]
+  val xn: Numeric[X] = summon[Numeric[X]]
+  val yn: Numeric[Y] = summon[Numeric[Y]]
 }
 
 /**
@@ -84,8 +84,8 @@ case class FinitePowerSeries[X: Numeric, Y: Numeric](coefficients: Seq[Y])(f: X 
     FiniteSeries(terms)
   }
 
-  val xn: Numeric[X] = implicitly[Numeric[X]]
-  val yn: Numeric[Y] = implicitly[Numeric[Y]]
+  val xn: Numeric[X] = summon[Numeric[X]]
+  val yn: Numeric[Y] = summon[Numeric[Y]]
 }
 
 case class SeriesFunction(f: Number => Number, name: String) extends (Number => Number) {

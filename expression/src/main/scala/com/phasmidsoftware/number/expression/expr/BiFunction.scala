@@ -714,7 +714,7 @@ object BiFunction {
     *
     */
   implicit val biFunctionLatexRenderer: LatexRenderer[BiFunction] = LatexRenderer.instance { bi =>
-    val latexRenderer = implicitly[LatexRenderer[Expression]]
+    val latexRenderer = summon[LatexRenderer[Expression]]
     s"{${latexRenderer.toLatex(bi.a)} ${bi.f} ${latexRenderer.toLatex(bi.b)}}"
   }
 }
