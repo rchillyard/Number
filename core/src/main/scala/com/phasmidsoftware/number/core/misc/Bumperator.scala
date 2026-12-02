@@ -4,7 +4,6 @@
 
 package com.phasmidsoftware.number.core.misc
 
-import com.phasmidsoftware.number.core.numerical.CoreException
 import scala.annotation.tailrec
 
 /**

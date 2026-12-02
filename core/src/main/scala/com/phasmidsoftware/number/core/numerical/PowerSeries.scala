@@ -5,6 +5,7 @@
 package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.misc.Factorial
 
 /**

@@ -4,7 +4,8 @@
 
 package com.phasmidsoftware.number.core.parse
 
-import com.phasmidsoftware.number.core.numerical.{Complex, CoreException}
+import com.phasmidsoftware.number.core.misc.CoreException
+import com.phasmidsoftware.number.core.numerical.Complex
 import scala.annotation.nowarn
 import scala.util.Try
 

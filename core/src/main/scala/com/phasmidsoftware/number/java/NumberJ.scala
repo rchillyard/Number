@@ -4,8 +4,9 @@
 
 package com.phasmidsoftware.number.java
 
+import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.misc.FP.getOrThrow
-import com.phasmidsoftware.number.core.numerical.{CoreException, Number}
+import com.phasmidsoftware.number.core.numerical.Number
 import java.math.BigInteger
 
 object NumberJ {

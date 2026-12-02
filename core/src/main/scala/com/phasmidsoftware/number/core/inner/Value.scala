@@ -6,8 +6,9 @@ package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.Operations.doComposeValueDyadic
 import com.phasmidsoftware.number.core.inner.Render.renderValue
+import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.misc.FP.*
-import com.phasmidsoftware.number.core.numerical.{CoreException, WithFuzziness}
+import com.phasmidsoftware.number.core.numerical.WithFuzziness
 
 import java.lang
 import scala.util.*
@@ -144,7 +145,7 @@ object Value {
     * CONSIDER using query (#241)
     */
   def maybeRational(value: Value): Option[Rational] = {
-    import com.phasmidsoftware.number.core.misc.Converters.*
+    import com.phasmidsoftware.number.core.inner.Converters.*
     // Value is Either[Either[Option[Double], Rational], Int]
     val ry = tryMap[Either[Option[Double], Rational], Int, Rational](value)(tryF(Rational.apply(_: Int)), x => tryMap(x)(identityTry, failF("no Double=>Rational conversion")))
     ry.toOption
@@ -176,7 +177,7 @@ object Value {
       case Some(n) => Failure(CoreException(s"toInt: $n is not integral"))
       case None => Failure(new NoSuchElementException())
     }
-    import com.phasmidsoftware.number.core.misc.Converters.*
+    import com.phasmidsoftware.number.core.inner.Converters.*
     val xToZy1: Either[Option[Double], Rational] => Try[Int] = y => tryMap(y)(tryF(y => y.toInt), xToZy0)
     tryMap(value)(identityTry, xToZy1).toOption
   }

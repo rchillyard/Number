@@ -14,6 +14,7 @@ import com.phasmidsoftware.number.algebra.eager.Eager.eagerToField
 import com.phasmidsoftware.number.algebra.eager.RationalNumber.half
 import com.phasmidsoftware.number.algebra.eager.Real.∞
 import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar}
 import com.phasmidsoftware.number.expression.algebraic.QuadraticEquation
@@ -287,7 +288,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   }
   it should "fail to evaluate log 1 x or log 0 x" in {
     val base = Expression(1)
-    a[numerical.CoreException] should be thrownBy Two.log(base).materialize
+    a[CoreException] should be thrownBy Two.log(base).materialize
   }
   // TODO Issue #140
   it should "evaluate ln E" in {

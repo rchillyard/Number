@@ -4,8 +4,7 @@
 
 package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.inner.Rational.{MAX_PRIME_FACTORS, NaN, bigNegOne, bigOne, bigZero, half, minus, one, rootOfBigInt, times, toInts}
-import com.phasmidsoftware.number.core.misc.ContinuedFraction
+import com.phasmidsoftware.number.core.inner.Rational.{MAX_PRIME_FACTORS, NaN, bigNegOne, bigOne, bigZero, half, minus, one, rootOfBigInt, times, toInts, toTryWithRationalException}
 import com.phasmidsoftware.number.core.misc.FP.*
 import com.phasmidsoftware.number.core.numerical.WithFuzziness.{Ellipsis, RepeatClose, RepeatOpen}
 import com.phasmidsoftware.number.core.numerical.{BigNumber, Number, NumberLike, Prime}
@@ -1408,6 +1407,21 @@ object Rational {
       Success(x.n.toInt)
     else
       Failure(RationalException(s"$x is not whole"))
+
+  /**
+    * Method to convert an `Option` into a `Try`, failing with a `RationalException`.
+    *
+    * NOTE: this used to live in `FP`, the core module's general functional-programming
+    * utility. It is `Rational`-specific and every call site is in this file, so keeping
+    * it in `FP` only gave a bottom-level utility a dependency on `Rational` (issue #632).
+    *
+    * @param xo      an `Option[X]`.
+    * @param default the message for the `RationalException` raised when `xo` is `None`.
+    * @tparam X the underlying type of both input and output.
+    * @return if `xo` is `Some(x)` then `Success(x)` else `Failure(RationalException(default))`.
+    */
+  def toTryWithRationalException[X](xo: Option[X], default: => String): Try[X] =
+    toTryWithThrowable(xo)(RationalException(default))
 
   /**
     * Get Rational x as a pair of Ints (if possible).

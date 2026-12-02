@@ -7,7 +7,6 @@ package com.phasmidsoftware.number.core.misc
 import com.phasmidsoftware.number.core.inner.RationalException
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.misc.FP.*
-import com.phasmidsoftware.number.core.numerical.CoreException
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 import org.scalatest.tagobjects.Slow
@@ -246,11 +245,6 @@ class FPSpec extends AnyFlatSpec with should.Matchers {
 
     TryUsing.tryIt(resource)(r => Success(r.value)) shouldBe Success(42)
     evaluations.size shouldBe 1
-  }
-
-  it should "toTryWithRationalException" in {
-    toTryWithRationalException(Some(1), hello) should matchPattern { case Success(1) => }
-    toTryWithRationalException(None, hello) should matchPattern { case Failure(RationalException(`hello`)) => }
   }
 
 }

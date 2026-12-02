@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.misc
 
-import com.phasmidsoftware.number.core.misc.{ContinuedFraction, Newton}
+import com.phasmidsoftware.number.core.inner.ContinuedFraction
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 

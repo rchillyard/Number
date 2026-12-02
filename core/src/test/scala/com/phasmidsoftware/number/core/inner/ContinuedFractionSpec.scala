@@ -2,13 +2,11 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.misc
+package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.inner.Rational.r
-import com.phasmidsoftware.number.core.misc.*
-import com.phasmidsoftware.number.core.misc.ConFrac.LongLazyListFrom
-import com.phasmidsoftware.number.core.misc.ContinuedFraction.{Hurwitz, fPiBy4Leibniz}
+import com.phasmidsoftware.number.core.inner.ConFrac.LongLazyListFrom
+import com.phasmidsoftware.number.core.inner.ContinuedFraction.{Hurwitz, fPiBy4Leibniz}
 import com.phasmidsoftware.number.core.numerical.Fuzziness.showPercentage
 import com.phasmidsoftware.number.core.numerical.Number
 import org.scalatest.flatspec
@@ -639,7 +637,7 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
   it should "" in {
 
     import com.phasmidsoftware.number.core.inner.Rational
-    import com.phasmidsoftware.number.core.misc.ConFrac
+    import com.phasmidsoftware.number.core.inner.ConFrac
 
     val ones = LazyList.continually(1L)
     val targetPhi = ConFrac.simple(ones)
