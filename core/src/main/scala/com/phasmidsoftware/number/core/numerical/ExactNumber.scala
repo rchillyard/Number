@@ -5,6 +5,7 @@
 package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.*
+import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.numerical.Fuzziness.oneSigma
 
 import java.util.Objects

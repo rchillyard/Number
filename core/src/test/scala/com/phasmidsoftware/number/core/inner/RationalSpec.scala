@@ -1162,4 +1162,12 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   it should "handle -2.46863775799797E-309" in {
     Rational("-2.46863775799797E-309") shouldBe a[Rational]
   }
+
+  // NOTE moved here from FPSpec when toTryWithRationalException left FP (issue #632).
+  behavior of "toTryWithRationalException"
+  it should "convert Some and None" in {
+    val hello = "hello"
+    Rational.toTryWithRationalException(Some(1), hello) should matchPattern { case Success(1) => }
+    Rational.toTryWithRationalException(None, hello) should matchPattern { case Failure(RationalException(`hello`)) => }
+  }
 }

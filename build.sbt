@@ -238,7 +238,40 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Real.>=(java.lang.Object)Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Real.compareTo(java.lang.Object)Int"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Real.compare(com.phasmidsoftware.number.core.numerical.Field)Int"),
-    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.Real$NaN$")
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.Real$NaN$"),
+
+    // #632: three moves that take core.misc out of the core dependency knot. CoreException and
+    // CoreExceptionWithCause go from core.numerical to core.misc, because they are two
+    // dependency-free case classes that happened to be declared at the foot of Number.scala and
+    // so dragged the numeric tower into every bottom-level utility that throws one.
+    // ContinuedFraction and ConFrac (with Pair, Evaluatable, Takeable, Approximate, CF and
+    // ConFracException beside them in that file) go from core.misc to core.inner, beside Rational,
+    // with which they are genuinely mutually dependent. Converters and
+    // FP.toTryWithRationalException go from core.misc to core.inner, where their call sites are.
+    //
+    // NOTE every one of these is a MOVE, not a deletion: MiMa sees only the departure, since the
+    // arrival is a new class it has no previous version of. The types still exist, under the
+    // package names given in docs/HISTORY.md.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Approximate"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.CF"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.CF$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.ConFrac"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.ConFrac$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.ConFracException"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.ConFracException$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.ContinuedFraction$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Converters"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Converters$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Evaluatable"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.FP.toTryWithRationalException(scala.Option,scala.Function0)scala.util.Try"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Pair"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Pair$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Takeable"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.CoreException"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.CoreException$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.CoreExceptionWithCause"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.CoreExceptionWithCause$")
   )
 )
 

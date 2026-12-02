@@ -6,6 +6,7 @@ package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.inner.Value.{fromDouble, fromInt, fromRational}
+import com.phasmidsoftware.number.core.misc.{CoreException, CoreExceptionWithCause}
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.numerical.Fuzziness.oneSigma
 import com.phasmidsoftware.number.core.numerical.Number.{inverse, negate}
@@ -1791,7 +1792,3 @@ object Number {
     n.make(Value.fromDouble(yo), rep).specialize
   }
 }
-
-case class CoreException(str: String) extends Exception(str)
-
-case class CoreExceptionWithCause(str: String, e: Throwable) extends Exception(str, e)

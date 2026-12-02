@@ -4,9 +4,6 @@
 
 package com.phasmidsoftware.number.core.misc
 
-import com.phasmidsoftware.number.core.inner.{Rational, RationalException}
-import com.phasmidsoftware.number.core.numerical.CoreException
-
 import java.net.URL
 import scala.Option.when
 import scala.io.Source
@@ -237,15 +234,8 @@ object FP {
     case Left(_) => lRe
   }
 
-  /**
-    * Method to convert an `Option` into a `Try` where the default is a `String`.
-    *
-    * @param xo      an `Option[X]`.
-    * @param default a `Throwable`.
-    * @tparam X the underlying type of both input and output.
-    * @return if `xo` is `Some(x)` then `Success(x)` else `Failure(RationalException(default))`.
-    */
-  def toTryWithRationalException[X](xo: Option[X], default: => String): Try[X] = toTryWithThrowable(xo)(RationalException(default))
+  // NOTE: toTryWithRationalException moved to the Rational companion (issue #632):
+  // it is Rational-specific and its only call sites are in core.inner.
 
   /**
     * Method to convert an `Option` into a `Try` where the default is an exception, i.e., a `Throwable`.
@@ -456,15 +446,6 @@ object FP {
     else
       summon[math.Numeric[X]].times(x, power(x, n - 1))
 
-}
-
-/**
-  * These converters are used by the tryMap and transpose.
-  */
-object Converters {
-  implicit def convertIntToRational(x: Int): Either[Option[Double], Rational] = Right(Rational(x))
-
-  implicit def convertRationalToOptionalDouble(x: Rational): Option[Double] = Try(x.toDouble).toOption
 }
 
 object TryUsing {

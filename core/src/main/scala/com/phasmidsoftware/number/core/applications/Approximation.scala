@@ -4,6 +4,7 @@
 
 package com.phasmidsoftware.number.core.applications
 
+import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.NumberIsFuzzy
 import com.phasmidsoftware.number.core.numerical.Number.{createFromDouble, negate}
@@ -126,6 +127,6 @@ object Approximation {
         correction = fDashDash `doDivide` fDash `doMultiply` h `doDivide` Number.two `doAdd` Number.one
       } yield h `doDivide` correction
     case n =>
-      Failure(com.phasmidsoftware.number.core.numerical.CoreException(s"Approximation.iterate: does not implement correction with $n functions"))
+      Failure(CoreException(s"Approximation.iterate: does not implement correction with $n functions"))
   }
 }
