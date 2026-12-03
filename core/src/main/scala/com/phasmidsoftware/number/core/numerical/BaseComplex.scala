@@ -10,7 +10,7 @@ import com.phasmidsoftware.number.core.misc.FP.*
 import com.phasmidsoftware.number.core.numerical.BaseComplex.narrow
 import com.phasmidsoftware.number.core.numerical.Complex.{convertToCartesian, convertToPolar}
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
-import com.phasmidsoftware.number.core.numerical.Fuzziness.oneSigma
+import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
 import com.phasmidsoftware.number.core.numerical.Number.{negate, two, zero, zeroR}
 
 /**

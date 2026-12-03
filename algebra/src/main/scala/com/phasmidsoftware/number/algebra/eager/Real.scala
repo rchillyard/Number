@@ -17,7 +17,8 @@ import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.sGamma
-import com.phasmidsoftware.number.core.numerical.{Fuzziness, FuzzyNumber}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
+import com.phasmidsoftware.number.core.inner.Fuzziness
 import com.phasmidsoftware.number.core.parse.NumberParser
 import org.slf4j.LoggerFactory
 

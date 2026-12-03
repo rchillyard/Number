@@ -4,8 +4,9 @@
 
 package com.phasmidsoftware.number.core.numerical
 
+import com.phasmidsoftware.number.core.inner.{Fuzz, Fuzziness, HasValue}
 import com.phasmidsoftware.number.core.inner.Notation
-import com.phasmidsoftware.number.core.numerical.HasValue.DoubleHasValue
+import com.phasmidsoftware.number.core.inner.HasValue.DoubleHasValue
 
 import scala.Option.when
 import scala.util.Try

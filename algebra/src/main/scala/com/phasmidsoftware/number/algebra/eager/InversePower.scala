@@ -18,7 +18,8 @@ import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.inner.Rational.toIntOption
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, Fuzziness, WithFuzziness}
+import com.phasmidsoftware.number.core.numerical.ComplexCartesian
+import com.phasmidsoftware.number.core.inner.{Fuzziness, WithFuzziness}
 import org.slf4j.{Logger, LoggerFactory}
 
 import scala.reflect.ClassTag

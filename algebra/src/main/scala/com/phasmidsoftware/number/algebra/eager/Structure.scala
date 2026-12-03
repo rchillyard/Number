@@ -14,7 +14,8 @@ import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.numerical.{AbsoluteFuzz, Fuzziness, FuzzyDouble, RelativeFuzz, WithFuzziness}
+import com.phasmidsoftware.number.core.numerical.FuzzyDouble
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness, RelativeFuzz, WithFuzziness}
 import org.slf4j.{Logger, LoggerFactory}
 
 import scala.annotation.{tailrec, unused}

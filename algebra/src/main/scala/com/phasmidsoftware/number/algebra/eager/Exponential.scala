@@ -15,7 +15,7 @@ import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representation}
-import com.phasmidsoftware.number.core.numerical.{Fuzziness, WithFuzziness}
+import com.phasmidsoftware.number.core.inner.{Fuzziness, WithFuzziness}
 import org.slf4j.{Logger, LoggerFactory}
 
 import scala.reflect.ClassTag

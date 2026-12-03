@@ -2,7 +2,7 @@ package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.numerical.Constants.sG
-import com.phasmidsoftware.number.core.numerical.Fuzziness.{createFuzz, monadicFuzziness}
+import com.phasmidsoftware.number.core.inner.Fuzziness.{createFuzz, monadicFuzziness}
 import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
 import com.phasmidsoftware.number.core.parse.NumberParser
 import org.scalatest.flatspec.AnyFlatSpec
@@ -88,7 +88,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "the ~ operator on Double"
   it should "understand ..." in {
-    import Fuzziness.~
+    import Number.~
     val x = 3.1415927 ~ 12
     x.isExact shouldBe false
     x.toString shouldBe "FuzzyNumber(Left(Left(Some(3.1415927))),,Some(AbsoluteFuzz(1.2E-6,Gaussian)))"

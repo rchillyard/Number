@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.misc.CoreException
-import com.phasmidsoftware.number.core.numerical.Fuzziness.{combine, oneSigma}
+import com.phasmidsoftware.number.core.inner.Fuzziness.{combine, oneSigma}
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.withinWiggleRoom
 import com.phasmidsoftware.number.core.numerical.Number.prepareWithSpecialize
 import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
@@ -536,4 +536,3 @@ object FuzzyNumber {
   *
   * @param str The error message that provides details about the exception.
   */
-case class FuzzyNumberException(str: String) extends Exception(str)

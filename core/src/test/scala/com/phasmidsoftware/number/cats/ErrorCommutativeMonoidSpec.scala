@@ -4,7 +4,8 @@ import cats.syntax.semigroup.*
 import com.phasmidsoftware.number.cats.ErrorCommutativeMonoid.*
 import com.phasmidsoftware.number.core.inner.{PureNumber, Value}
 import com.phasmidsoftware.number.core.misc.Benchmark.*
-import com.phasmidsoftware.number.core.numerical.{AbsoluteFuzz, FuzzyNumber, Gaussian, Number, RelativeFuzz}
+import com.phasmidsoftware.number.core.numerical.{FuzzyNumber, Number}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Gaussian, RelativeFuzz}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.tagobjects.Slow

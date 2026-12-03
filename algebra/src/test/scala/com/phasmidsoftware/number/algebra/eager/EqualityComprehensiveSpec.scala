@@ -120,7 +120,7 @@ class EqualityComprehensiveSpec extends AnyFlatSpec with Matchers {
 
   // Real fuzzy tests
   it should "compare fuzzy Reals with ~==" in {
-    import com.phasmidsoftware.number.core.numerical.Fuzziness
+    import com.phasmidsoftware.number.core.inner.Fuzziness
 
     val fuzzy1 = Real(5.0)
     val fuzzy2 = Real(5)
@@ -131,7 +131,7 @@ class EqualityComprehensiveSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "compare exact Real with fuzzy Real using ~==" in {
-    import com.phasmidsoftware.number.core.numerical.Fuzziness
+    import com.phasmidsoftware.number.core.inner.Fuzziness
 
     val exact = Real(5.0, None)
     val fuzzy = Real(5.0000000000000001, Some(Fuzziness.doublePrecision))
@@ -175,7 +175,7 @@ class EqualityComprehensiveSpec extends AnyFlatSpec with Matchers {
 
   // Cross-type fuzzy tests
   it should "compare WholeNumber with fuzzy Real using ~==" in {
-    import com.phasmidsoftware.number.core.numerical.Fuzziness
+    import com.phasmidsoftware.number.core.inner.Fuzziness
 
     val whole = WholeNumber(5)
     val fuzzy = Real(5.0000000000000001, Some(Fuzziness.doublePrecision))
@@ -184,7 +184,7 @@ class EqualityComprehensiveSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "compare RationalNumber with fuzzy Real using ~==" in {
-    import com.phasmidsoftware.number.core.numerical.Fuzziness
+    import com.phasmidsoftware.number.core.inner.Fuzziness
 
     val rational = RationalNumber(1, 2)
     val fuzzy = Real(0.50000000000000001, Some(Fuzziness.doublePrecision))
@@ -282,7 +282,7 @@ class EqualityComprehensiveSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "be symmetric for ~==" in {
-    import com.phasmidsoftware.number.core.numerical.Fuzziness
+    import com.phasmidsoftware.number.core.inner.Fuzziness
 
     val fuzzy1 = Real(5.0, Some(Fuzziness.doublePrecision))
     val fuzzy2 = Real(5.0000000001, Some(Fuzziness.doublePrecision))
@@ -322,7 +322,7 @@ class EqualityComprehensiveSpec extends AnyFlatSpec with Matchers {
 
   // Note: Fuzzy equality is NOT necessarily transitive for fuzzy types!
   it should "note that ~== may not be transitive for fuzzy values" in {
-    import com.phasmidsoftware.number.core.numerical.Fuzziness
+    import com.phasmidsoftware.number.core.inner.Fuzziness
 
     @unused
     val (a, b, c) = (Real(1.0, Some(Fuzziness.doublePrecision)), Real(1.0 + 1e-15, Some(Fuzziness.doublePrecision)), Real(1.0 + 2e-15, Some(Fuzziness.doublePrecision)))
@@ -351,7 +351,7 @@ class EqualityComprehensiveSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "be reflexive for ~==" in {
-    import com.phasmidsoftware.number.core.numerical.Fuzziness
+    import com.phasmidsoftware.number.core.inner.Fuzziness
 
     val values: Seq[Eager] = Seq(
       WholeNumber(5),

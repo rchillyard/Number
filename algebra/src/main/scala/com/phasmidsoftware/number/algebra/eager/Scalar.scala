@@ -12,7 +12,8 @@ import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.{Rational, Representation}
-import com.phasmidsoftware.number.core.numerical.{ExactNumber, Fuzziness, FuzzyNumber}
+import com.phasmidsoftware.number.core.numerical.{ExactNumber, FuzzyNumber}
+import com.phasmidsoftware.number.core.inner.Fuzziness
 import com.phasmidsoftware.number.core.{inner, numerical}
 
 import scala.annotation.unused

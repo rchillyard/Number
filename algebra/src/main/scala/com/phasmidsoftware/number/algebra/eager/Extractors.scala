@@ -4,7 +4,8 @@ import com.phasmidsoftware.number.algebra.core.{CanPower, Q, Z}
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Complex.convertToCartesian
-import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar, Fuzziness}
+import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar}
+import com.phasmidsoftware.number.core.inner.Fuzziness
 
 import scala.annotation.tailrec
 

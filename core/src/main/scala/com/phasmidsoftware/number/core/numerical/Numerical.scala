@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.numerical.Fuzziness.oneSigma
+import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
 
 /**
   * Trait defining the behavior of "numerical" objects.

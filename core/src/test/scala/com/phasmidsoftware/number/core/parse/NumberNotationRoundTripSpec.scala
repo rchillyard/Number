@@ -2,7 +2,7 @@ package com.phasmidsoftware.number.core.parse
 
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.AbsoluteFuzz
+import com.phasmidsoftware.number.core.inner.AbsoluteFuzz
 import com.phasmidsoftware.number.core.numerical.Number.NumberIsFractional.mkNumericOps
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers

@@ -4,6 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
+import com.phasmidsoftware.number.core.inner.{Fuzz, Fuzziness}
 import scala.language.implicitConversions
 
 

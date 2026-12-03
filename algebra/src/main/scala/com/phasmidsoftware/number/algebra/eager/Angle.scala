@@ -14,7 +14,7 @@ import com.phasmidsoftware.number.algebra.eager.Angle.{angleIsCommutativeGroup, 
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.core.inner.{Radian, Rational, Representation, Value}
-import com.phasmidsoftware.number.core.numerical.{AbsoluteFuzz, Fuzziness}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness}
 
 import scala.annotation.unused
 import scala.reflect.ClassTag

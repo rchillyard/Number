@@ -1,5 +1,6 @@
 package com.phasmidsoftware.number.core.numerical
 
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Gaussian}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
