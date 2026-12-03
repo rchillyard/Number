@@ -61,6 +61,16 @@ jobs:
           name: MiMa
           command: cat /dev/null | sbt mimaReportBinaryIssues
 
+      # Package-level architecture. Fails if the strong components of the package graph differ
+      # from packageGraphKnownCycles in build.sbt, in either direction, or if
+      # docs/diagrams/packages.mmd no longer matches what the build would generate. A new cycle
+      # therefore fails here, and a cycle that has been FIXED fails here too, until the record is
+      # updated to say so -- which is what keeps docs/architecture/package-dependencies.md honest.
+      # See issue #645.
+      - run:
+          name: Package graph
+          command: cat /dev/null | sbt packageGraphCheck
+
       # Generate the unified Scaladoc (catches doc warnings, and it is what GitHub Pages publishes)
       - run:
           name: Doc

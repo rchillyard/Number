@@ -7,18 +7,20 @@ classDiagram
     -def normalize(t:T,relativeStyle:Boolean) Option~Fuzziness~T~~
     -def relative(t:T) Option~RelativeFuzz~T~~
     -def round(x:Double,n:Int) Double
+    -def thresholdConfidence(x:Double) Double
     -def transform~..~ _
     -def wiggle(confidence:Double) T
     -val asPercentage String
     -val magnitude T
-    -val noExponent String
-    ...(4 more)
+    ...(5 more)
   }
   class AbstractInfiniteSeries {
     <<abstract>>
     +def convergenceRate Double
+    +def unit~..~ _
     -def evaluate(maybeN:Option~Int~) Option~X~
     -def evaluateToTolerance(epsilon:Double) Try~X~
+    -def map~..~ _
     -def term(i:Int) Option~X~
     -val terms LazyList~X~
     -val xn Numeric~X~
@@ -37,8 +39,8 @@ classDiagram
   }
   class AnyRoot {
     -def asRoot(value:Value) Option~String~
-    -def canMultiply(f:Factor) Boolean
-    -def convert(v:Value,f:Factor) Option~Value~
+    -def canMultiply(rep:Representation) Boolean
+    -def convert(v:Value,rep:Representation) Option~Value~
     -def doRaiseByPureNumber(x:Value,y:Value) Option~ProtoNumber~
     -val inversePower Rational
   }
@@ -57,8 +59,8 @@ classDiagram
     +def make(a:Number,b:Number) BaseComplex
     +def modulusSquared Number
     -def add(x:Field) Field
+    -def asExponents(x:Number,y:Number) Tuple2~Field,Field~
     -def atan(y:Real) Field
-    -def compare(that:Field) Int
     -def divide(x:Field) Field
     -def doRationalPowerForComplexPolar(n:Number,re:Number,im:Number,w:Int) C
     -def isIPi(p:Field) Boolean
@@ -66,7 +68,6 @@ classDiagram
   }
   class BaseMillParser {
     <<abstract>>
-    <<deprecated>>
     -def anadicOperator Parser~String~
     -def anadicTerm Parser~AnadicTerm~
     -def dyadicOperator Parser~String~
@@ -81,18 +82,17 @@ classDiagram
   }
   class BaseNumberParser {
     <<abstract>>
-    <<deprecated>>
     -def calculateFuzz(exponent:Int,decimalPlaces:Int) Option~Fuzziness~Doubl
     -def exponent Parser~String~
-    -def factor Parser~Factor~
+    -[D] def factor Parser~Representation~
     -def fuzz Parser~Option~String~~
     -def generalNumber Parser~ValuableNumber~
     -def maybeNumber Parser~Option~Number~~
     -def number Parser~Number~
     -def numberWithFuzziness Parser~NumberWithFuzziness~
-    -def optionalNumber(ro:Option~ValuableNumber~,fo:Option~Factor~) Option~N
+    -def optionalNumber(ro:Option~ValuableNumber~,fo:Option~Representation~) 
     -def parseNumber(w:String) Try~Number~
-    ...(2 more)
+    ...(3 more, 1 deprecated)
   }
   class BaseRNG {
     <<abstract>>
@@ -103,7 +103,6 @@ classDiagram
   }
   class BaseRationalParser {
     <<abstract>>
-    <<deprecated>>
     -def WholeNumber WholeNumber$
     -def ratioNumber Parser~RatioNumber~
     -def rationalNumber Parser~ValuableNumber~
@@ -164,7 +163,7 @@ classDiagram
     +def modulus Number
     +def numberProduct(n:Number) Complex
     +def rotate Complex
-    -def maybeFactor Option~Factor~
+    -def maybeRep Option~Representation~
     -val asCartesian ComplexCartesian
     -val isComplex Boolean
   }
@@ -189,7 +188,6 @@ classDiagram
     -val str String
   }
   class ComplexParser {
-    <<deprecated>>
     -def complexNumber Parser~Complex~
     -def doParse(w:String) Try~Complex~
     -val sign Parser~String~
@@ -220,22 +218,23 @@ classDiagram
   }
   class ConFrac {
     -def +:(p:Pair) ConFrac
+    -def markovEstimate(n:Int) Double
     -def render(depth:Int) String
     -def renderConvergents(length:Int) String
     -def take(n:Int) ConFrac
     -def takeWhile(predicate:Function1~Rational,Boolean~) ConFrac
-    -def toDouble(epsilon:Double,markov:Double) Option~Double~
-    -def toRational(epsilon:Double) _
+    -def toDouble(epsilon:Double) Option~Double~
+    -def toRational(epsilon:Double) Option~Rational~
     -def toRationalOption(z:Rational) Option~Rational~
     -val b Long
-    -val co =
-    ...(5 more)
+    ...(8 more)
   }
   class ConFracException {
     -val str String
   }
   class ContinuedFraction {
     -def +:(p:Pair) ContinuedFraction
+    -def markovEstimate(n:Int) Double
     -def prefix(n:Int) ContinuedFraction
     -def toDouble(epsilon:Double) Option~Double~
     -def toRational(epsilon:Double) Option~Rational~
@@ -243,14 +242,14 @@ classDiagram
     -val cf ConFrac
     -val coefficients LazyList~Pair~
     -val convergents LazyList~Rational~
-    -val infinite Boolean
-    -val markov Double
-    ...(1 more)
+    -val errorBounds LazyList~Rational~
+    ...(3 more)
   }
   class CoreContext {
     <<trait>>
-    +def factorQualifies(f:Factor) Boolean
+    +def repQualifies(rep:Representation) Boolean
     -def and(that:CoreContext) CoreContext
+    -[D] def factorQualifies(f:Representation) Boolean
     -def fieldQualifies(f:Field) Boolean
     -def not CoreContext
     -def or(that:CoreContext) CoreContext
@@ -323,7 +322,7 @@ classDiagram
   }
   class Evaluatable {
     <<trait>>
-    +def toDouble(epsilon:Double,markov:Double) Option~Double~
+    +def toDouble(epsilon:Double) Option~Double~
   }
   class Exact {
     -def combine(o:Fuzzy,f:PairFunction,df_dx:PairFunction,df_dy:PairFunction
@@ -338,12 +337,12 @@ classDiagram
     -def doMultiply(n:Number) Number
     -def doPower(p:Number) Number
     -def isProbablyZero(confidence:Double) Boolean
-    -def isSame(x:Numerical) Boolean
+    -def isSame(x:Numerical,confidence:Double) Boolean
     -def make(fo:Option~Fuzziness~Double~~) Number
-    -def make(v:Double,f:Factor,fo:Option~Fuzziness~Double~~) Number
-    -def make(v:Value,f:Factor) Number
-    -def signum(p:Double) Int
-    ...(8 more)
+    -def make(v:Double,rep:Representation,fo:Option~Fuzziness~Double~~) Numbe
+    -def make(v:Value,rep:Representation) Number
+    -def probabilityOfZero Option~Double~
+    ...(10 more)
   }
   class Exp {
     -val ev Numeric~X~
@@ -379,24 +378,6 @@ classDiagram
     -val num Numeric~T~
     -val one T
     -val zero T
-  }
-  class Factor {
-    <<trait>>
-    +def add(x:Value,y:Value,f:Factor,negative:Boolean) Option~ProtoNumber~
-    +def canMultiply(f:Factor) Boolean
-    +def canShow(value:Value) Boolean
-    +def convert(v:Value,f:Factor) Option~Value~
-    +def doRaiseByPureNumber(x:Value,y:Value) Option~ProtoNumber~
-    +def invert(x:Value) Option~ProtoNumber~
-    +def isA(context:CoreContext) Boolean
-    +def isAdditive Boolean
-    +def isExact Boolean
-    +def modulate(v:Value) Value
-    +def multiply(x:Value,y:Value,f:Factor) Option~ProtoNumber~
-    +def negate(x:Value) Option~ProtoNumber~
-    +def render(v:String) String
-    +val value Double
-    ...(5 more)
   }
   class Field {
     <<trait>>
@@ -444,16 +425,12 @@ classDiagram
     +def getQualifiedString(t:T,forceScientific:Boolean) Tuple2~Boolean,Strin
     +def normalize(t:T,relative:Boolean) Option~Fuzziness~T~~
     +def normalizeShape Fuzziness~T~
+    +def thresholdConfidence(x:Double) Double
     +def transform~..~ _
     +def wiggle(confidence:Double) T
     +val shape Shape
     +val style Boolean
-    -def noFuzz~..~ _
-    ...(2 more)
-  }
-  class Fuzzy {
-    <<trait>>
-    +def same(p:Double) _
+    ...(4 more)
   }
   class Fuzzy {
     <<trait>>
@@ -465,6 +442,10 @@ classDiagram
     +def power(x:Fuzzy) Fuzzy
     +def prob(x:Double,delta:Double) Try~Double~
     -def compare(x:Fuzzy,y:Fuzzy) Int
+  }
+  class Fuzzy {
+    <<trait>>
+    +def same(confidence:Double) _
   }
   class FuzzyBase {
     <<abstract>>
@@ -487,16 +468,16 @@ classDiagram
   }
   class FuzzyNumber {
     -def compare(other:Number) Int
-    -def composeDyadicFuzzy(other:Number,f:Factor) _
+    -def composeDyadicFuzzy(other:Number,rep:Representation) _
     -def doAdd(x:Number) Number
     -def doMultiply(x:Number) Number
     -def doPower(p:Number) Number
     -def isProbablyZero(confidence:Double) Boolean
-    -def isSame(x:Numerical) Boolean
+    -def isSame(x:Numerical,confidence:Double) Boolean
     -def make(fo:Option~Fuzziness~Double~~) Number
-    -def make(v:Double,f:Factor,fo:Option~Fuzziness~Double~~) Number
-    -def make(v:Value,f:Factor) Number
-    ...(11 more)
+    -def make(v:Double,rep:Representation,fo:Option~Fuzziness~Double~~) Numbe
+    -def make(v:Value,rep:Representation) Number
+    ...(13 more)
   }
   class FuzzyNumberException {
     -val str String
@@ -522,16 +503,16 @@ classDiagram
   class GeneralNumber {
     <<abstract>>
     -def addFuzz(f:Fuzziness~Double~) Number
-    -def alignFactors(x:Number) Tuple2~Number,Number~
+    -[D] def alignFactors(x:Number) Tuple2~Number,Number~
+    -def alignRepresentations(x:Number) Tuple2~Number,Number~
     -def alignTypes(q:Number) Tuple2~Number,Number~
     -def applyFunc(f:Function1~Double,Double~,dfByDx:Function1~Double,Double~
     -def asComparedWith(other:Number) Option~Fuzziness~Double~~
     -def asReal Option~Real~
     -def atan(y:Number) Number
-    -def compare(that:Field) Int
-    -def composeDyadic(other:Number,f:Factor) _
+    -def composeDyadic(other:Number,rep:Representation) _
     -def createNumberFromDouble(d:Value,x:Double) Number
-    ...(45 more)
+    ...(45 more, 1 deprecated)
   }
   class HasValue {
     <<trait>>
@@ -557,7 +538,9 @@ classDiagram
     -val xn Numeric~X~
   }
   class InfiniteSeries {
+    -def map~..~ _
     -def nTerms Option~Int~
+    -def unit~..~ _
     -val convergenceRate Double
     -val terms LazyList~X~
   }
@@ -574,7 +557,7 @@ classDiagram
     <<trait>>
     +def asRoot(value:Value) Option~String~
     +def inversePower Rational
-    -def add(x:Value,y:Value,f:Factor,negative:Boolean) Option~ProtoNumber~
+    -def add(x:Value,y:Value,rep:Representation,negative:Boolean) Option~Prot
     -def asImaginary(value:Value) Option~String~
     -def canShow(value:Value) Boolean
     -def doRaiseByPureNumber(x:Value,y:Value) Option~ProtoNumber~
@@ -641,36 +624,25 @@ classDiagram
     -val f Function1~Rational,Rational~
     -val x Rational
   }
-  class LinearSolution {
-    <<deprecated>>
-    -def add(addend:Rational) Solution
-    -def add(solution:Solution) Option~Solution~
-    -def scale(r:Rational) Option~Solution~
-    -val asField Field
-    -val base Value
-    -val branch Int
-    -val factor Factor
-    -val isPureNumber Boolean
-    -val isUnity Boolean
-    -val isZero Boolean
-    ...(5 more)
-  }
   class LogLevel {
     <<trait>>
   }
   class Logarithmic {
     <<trait>>
     +val base String
-    -def add(x:Value,y:Value,f:Factor,negative:Boolean) Option~ProtoNumber~
+    -def add(x:Value,y:Value,rep:Representation,negative:Boolean) Option~Prot
     -def asPower(v:Value) Option~String~
-    -def canMultiply(f:Factor) Boolean
+    -def canMultiply(rep:Representation) Boolean
     -def canShow(value:Value) Boolean
-    -def convert(v:Value,f:Factor) Option~Value~
-    -def convertRationalToMaybeLog(b:Rational,base:String,f:Factor) Option~Ra
+    -def convert(v:Value,rep:Representation) Option~Value~
+    -def convertRationalToMaybeLog(b:Rational,base:String,f:Representation) O
     -def doRaiseByPureNumber(x:Value,y:Value) Option~ProtoNumber~
     -def invert(x:Value) Option~ProtoNumber~
     -def isA(context:CoreContext) Boolean
     ...(6 more)
+  }
+  class MathFunctionsException {
+    -val s String
   }
   class MillException {
     -val s String
@@ -751,9 +723,9 @@ classDiagram
   }
   class NthRoot {
     <<abstract>>
-    -def canMultiply(f:Factor) Boolean
-    -def canRaise(f:Factor,exponent:Field) Boolean
-    -def convert(v:Value,f:Factor) Option~Value~
+    -def canMultiply(rep:Representation) Boolean
+    -def canRaise(rep:Representation,exponent:Field) Boolean
+    -def convert(v:Value,rep:Representation) Option~Value~
     -def inversePower Rational
     -val n Int
   }
@@ -763,14 +735,13 @@ classDiagram
     +def applyFunc(f:Function1~Double,Double~,dfByDx:Function1~Double,Double~
     +def asComparedWith(other:Number) Option~Fuzziness~Double~~
     +def atan(y:Number) Number
-    +def composeDyadic(other:Number,f:Factor) _
+    +def composeDyadic(other:Number,rep:Representation) _
     +def cosh Number
     +def doAdd(n:Number) Number
     +def doDivide(n:Number) Number
     +def doMultiply(n:Number) Number
     +def doPower(p:Number) Number
     +def exp Number
-    +def factor Factor
     +def fuzzyCompare(other:Number,confidence:Double) Int
     +def isImaginary Boolean
     +def isInteger Boolean
@@ -780,45 +751,49 @@ classDiagram
     +def isValid Boolean
     +def ln Field
     +def log(b:Number) Number
-    +def make(f:Factor) Number
     +def make(fo:Option~Fuzziness~Double~~) Number
-    +def make(r:Rational,f:Factor) Number
-    +def make(v:Double,f:Factor) Number
-    +def make(v:Double,f:Factor,fo:Option~Fuzziness~Double~~) Number
+    +def make(r:Rational,rep:Representation) Number
+    +def make(rep:Representation) Number
+    +def make(v:Double,rep:Representation) Number
+    +def make(v:Double,rep:Representation,fo:Option~Fuzziness~Double~~) Numbe
     +def make(v:Int) Number
-    +def make(v:Int,f:Factor) Number
+    +def make(v:Int,rep:Representation) Number
     +def make(v:Rational) Number
     +def make(v:Value) Number
-    +def make(v:Value,f:Factor) Number
+    +def make(v:Value,rep:Representation) Number
     +def makeNegative Number
     +def maybeNominalDouble Option~Double~
     +def modulate Number
     +def nominalValue Value
+    +def probabilityOfZero Option~Double~
     +def query~..~ _
-    +def scale(f:Factor) Number
+    +def rep Representation
+    +def scale(f:Representation) Number
     +def signum Int
-    +def signum(p:Double) Int
+    +def signum(confidence:Double) Int
     +def simplify Number
     +def sinh Number
     +def specialize Number
     +def tanh Number
+    +def thresholdConfidence Option~Double~
     +def toBigDecimal Option~BigDecimal~
     +def toBigInt Option~BigInt~
     +def toInt Option~Int~
     +def toNominalRational Option~Rational~
-    +def transformMonadic(f:Factor) _
+    +def transformMonadic(rep:Representation) _
     +val cos Number
     +val sin Number
     +val sqrt Number
-    ...(20 more)
+    ...(21 more, 1 deprecated)
   }
   class NumberLike {
     <<trait>>
     +def asNumber Option~Number~
     +def isExact Boolean
-    +def maybeFactor Option~Factor~
+    +def maybeRep Option~Representation~
     +def render String
     -def asJavaNumber Option~Number~
+    -[D] def maybeFactor Option~Representation~
     -def memberOf Option~NumberSet~
     -def memberOf(set:NumberSet) Boolean
     -def show String
@@ -845,7 +820,7 @@ classDiagram
     +def invert Field
     +def isInfinite Boolean
     +def isProbablyZero(confidence:Double) Boolean
-    +def isSame(x:Numerical) Boolean
+    +def isSame(x:Numerical,confidence:Double) Boolean
     +def isUnity Boolean
     +def isZero Boolean
     +def normalize Field
@@ -884,7 +859,6 @@ classDiagram
     <<trait>>
   }
   class Prime {
-    -def *(o:Prime) BigInt
     -def Lucas(c:BigInt,qs:Seq~Prime~) _
     -def doLucas(c:BigInt,qs:Seq~Prime~) _
     -def fermat(a:BigInt) BigInt
@@ -894,27 +868,20 @@ classDiagram
     -def remainder(x:BigInt) BigInt
     -def testPrimitiveRoot(a:BigInt) Boolean
     -def toIntOption Option~Int~
-    ...(11 more)
+    -def totient(r:Int) BigInt
+    ...(10 more)
   }
   class PrimeException {
     -val str String
   }
+  class PrimePower {
+    -def reducedTotient BigInt
+    -def totient BigInt
+    -val p Prime
+    -val r Int
+  }
   class Product {
     -val y X
-  }
-  class QuadraticSolution {
-    <<deprecated>>
-    -def add(addend:Rational) Solution
-    -def add(solution:Solution) Option~Solution~
-    -def convertFromNumber(x:Number) Field
-    -def multiply(solution:Solution) Option~Solution~
-    -def scale(r:Rational) Option~Solution~
-    -val asField Field
-    -val base Value
-    -val branch Int
-    -val conjugate QuadraticSolution
-    -val factor Factor
-    ...(7 more)
   }
   class QueryFunctions {
     <<trait>>
@@ -940,25 +907,10 @@ classDiagram
     -val value Long
   }
   class RandomState {
-    <<trait>>
-    +def get T
-    +def map~..~ _
-    +def next RandomState~T~
-    -def flatMap~..~ _
-    -def lazyList LazyList~T~
-  }
-  class RandomState {
     -def value(bits:Int) BigInt
     -def value(x:BigInt) BigInt
     -val next RandomState
     -val r Random
-  }
-  class RandomState_Java {
-    -def get T
-    -def map~..~ _
-    -def next RandomState~T~
-    -val g Function1~Long,T~
-    -val n Long
   }
   class Rational {
     -def *(that:BigInt) Rational
@@ -971,7 +923,7 @@ classDiagram
     -def -(that:BigInt) Rational
     -def -(that:Rational) Rational
     -def /(that:Long) Rational
-    ...(51 more, 1 deprecated)
+    ...(52 more, 1 deprecated)
   }
   class RationalAlgebraicInstances {
     <<trait>>
@@ -994,15 +946,15 @@ classDiagram
   class Real {
     -def add(y:Field) Field
     -def atan(y:Real) Field
-    -def compare(that:Field) Int
     -def divide(y:Field) Field
     -def isProbablyZero(confidence:Double) Boolean
-    -def isSame(f:Numerical) Boolean
+    -def isSame(f:Numerical,confidence:Double) Boolean
     -def multiply(y:Field) Field
     -def power(p:Field) Field
     -def power(p:Number) Field
     -def unary_- Field
-    ...(31 more)
+    -val abs Real
+    ...(30 more)
   }
   class RealAlgebraicInstances {
     <<trait>>
@@ -1015,12 +967,12 @@ classDiagram
     -def asPercentage String
     -def getQualifiedString(t:T,forceScientific:Boolean) Tuple2~Boolean,Strin
     -def normalize(t:T,relative:Boolean) Option~Fuzziness~T~~
+    -def thresholdConfidence(x:Double) Double
     -def transform~..~ _
     -def wiggle(confidence:Double) T
     -val normalizeShape Fuzziness~T~
     -val shape Shape
-    -val style Boolean
-    ...(2 more)
+    ...(3 more)
   }
   class RepeatingDecimal {
     -def value Try~Rational~
@@ -1029,16 +981,34 @@ classDiagram
     -val repeatingPart String
     -val sign Boolean
   }
+  class Representation {
+    <<trait>>
+    +def add(x:Value,y:Value,rep:Representation,negative:Boolean) Option~Prot
+    +def canMultiply(rep:Representation) Boolean
+    +def canShow(value:Value) Boolean
+    +def convert(v:Value,rep:Representation) Option~Value~
+    +def doRaiseByPureNumber(x:Value,y:Value) Option~ProtoNumber~
+    +def invert(x:Value) Option~ProtoNumber~
+    +def isA(context:CoreContext) Boolean
+    +def isAdditive Boolean
+    +def isExact Boolean
+    +def modulate(v:Value) Value
+    +def multiply(x:Value,y:Value,rep:Representation) Option~ProtoNumber~
+    +def negate(x:Value) Option~ProtoNumber~
+    +def render(v:String) String
+    +val value Double
+    ...(5 more)
+  }
   class RestrictedContext {
-    -def factorQualifies(f:Factor) Boolean
-    -val context Factor
+    -def repQualifies(rep:Representation) Boolean
+    -val context Representation
   }
   class Scalar {
     <<trait>>
-    -def add(x:Value,y:Value,f:Factor,negative:Boolean) Option~ProtoNumber~
-    -def canMultiply(f:Factor) Boolean
+    -def add(x:Value,y:Value,rep:Representation,negative:Boolean) Option~Prot
+    -def canMultiply(rep:Representation) Boolean
     -def canShow(value:Value) Boolean
-    -def convert(v:Value,f:Factor) Option~Value~
+    -def convert(v:Value,rep:Representation) Option~Value~
     -def isA(context:CoreContext) Boolean
     -def negate(x:Value) Option~ProtoNumber~
     -val isAdditive Boolean
@@ -1060,6 +1030,7 @@ classDiagram
     <<trait>>
     +def effectiveMagnitude(l:Double) Double
     +def probability(l:Double,x:Double) Double
+    +def thresholdConfidence(x:Double,l:Double) Double
     +def wiggle(l:Double,confidence:Double) Double
   }
   class SignificantSpaceParserException {
@@ -1067,7 +1038,6 @@ classDiagram
   }
   class SignificantSpaceParsers {
     <<abstract>>
-    <<deprecated>>
     -def ParserOps~..~ _
     -def ParserOptionOps~..~ _
     -def RegexOps(r:Regex) RegexOps
@@ -1079,24 +1049,6 @@ classDiagram
     -def skipWhitespace Boolean
     -def stringParser~..~ _
     ...(3 more)
-  }
-  class Solution {
-    <<trait>>
-    <<deprecated>>
-    +def add(addend:Rational) Solution
-    +def add(solution:Solution) Option~Solution~
-    +def asField Field
-    +def base Value
-    +def branch Int
-    +def factor Factor
-    +def isPureNumber Boolean
-    +def isUnity Boolean
-    +def isZero Boolean
-    +def negate Solution
-    +def offset Value
-    +def scale(r:Rational) Option~Solution~
-    +def signum Int
-    ...(4 more)
   }
   class Stack {
     -def calculateDyadic(f:Dyadic,x1:CoreMillExpression,x2:CoreMillExpression
@@ -1141,6 +1093,7 @@ classDiagram
   class Trapezoid {
     -def effectiveMagnitude(l:Double) Double
     -def probability(l:Double,x:Double) Double
+    -def thresholdConfidence(x:Double,l:Double) Double
     -def toGaussianAbsolute~..~ _
     -def wiggle(l:Double,confidence:Double) Double
     -val a Double
@@ -1210,7 +1163,7 @@ classDiagram
   HasValue <|-- HasValueDouble
   Known <|-- Identity
   AbstractInfiniteSeries <|-- InfiniteSeries
-  Factor <|-- InversePower
+  Representation <|-- InversePower
   LazyFunction <|-- Known
   DifferentiableFunction <|-- KnownDifferentiableFunction
   LazyNumber <|-- LazyDouble
@@ -1218,8 +1171,7 @@ classDiagram
   Valuable <|-- LazyNumber
   PowerSeries <|-- LazyPowerSeries
   LazyNumber <|-- LazyRational
-  Solution <|-- LinearSolution
-  Factor <|-- Logarithmic
+  Representation <|-- Logarithmic
   CoreMillItem <|-- Monadic
   CoreMillExpression <|-- MonadicExpression
   Operation <|-- MonadicOperation
@@ -1236,17 +1188,14 @@ classDiagram
   NumberLike <|-- Numerical
   DiFuncBase <|-- Power
   Known <|-- Product
-  Solution <|-- QuadraticSolution
   BaseRNG <|-- RandomLong
-  RandomState <|-- RandomState_Java
   NumberLike <|-- Rational
   Polynomial <|-- RationalPolynomial
   Field <|-- Real
   Fuzziness <|-- RelativeFuzz
   ValuableNumber <|-- RepeatingDecimal
   CoreContext <|-- RestrictedContext
-  Factor <|-- Scalar
-  NumberLike <|-- Solution
+  Representation <|-- Scalar
   CoreMill <|-- Stack
   Known <|-- Sum
   PowerSeries <|-- TaylorSeries
