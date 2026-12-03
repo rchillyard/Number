@@ -2,9 +2,7 @@
  * Copyright (c) 2023-2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.numerical;
-
-import com.phasmidsoftware.number.core.inner.Rational;
+package com.phasmidsoftware.number.core.inner;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;

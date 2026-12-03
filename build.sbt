@@ -123,6 +123,48 @@ lazy val mimaSettings = Seq(
   // Every line below was copied from MiMa's own failing output. Do not hand-write them: a filter
   // that does not match is silent, so a wrong one looks like it worked until the break resurfaces.
   mimaBinaryIssueFilters ++= Seq(
+    // #636: five relocations that remove upward edges from core.inner to core.numerical, which is
+    // step 1 of #631. Divides has no imports at all; Prime imports only core.misc.FP and Divides
+    // and never mentions Rational, Number, Field or Real; BigNumber is the build's one Java file
+    // and its only Scala user is Rational. All three move down to core.inner, taking the Goldbach,
+    // MillerRabin, Primes, PrimePower, PrimeException and RandomState declarations in those files
+    // with them.
+    //
+    // #638: core.misc.RandomState, a monadic random-state trait that nothing referred to in main
+    // or test. Unrelated to the core.numerical.RandomState above beyond the name.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.RandomState"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.RandomState$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.RandomState_Java"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.RandomState_Java$"),
+
+    // The WithFuzziness companion goes because its contents -- Asterisk, Ellipsis, the bracket
+    // forms and the repeat brackets -- are notation rather than fuzziness, and are now
+    // core.inner.Notation. The SquareRoot#IntToImaginary entries are the implicit class that
+    // yielded a Number from inside the representation layer; it is now `i` on Number.NumberOps.
+   ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.SquareRoot.IntToImaginary(Int)com.phasmidsoftware.number.core.inner.SquareRoot#IntToImaginary"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.SquareRoot$IntToImaginary"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.BigNumber"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.BigNumber$BigNumberException"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Divides"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Divides$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Divides$BigIntDivides"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Divides$IntDivides"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Goldbach"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Goldbach$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.MillerRabin"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.MillerRabin$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Prime"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Prime$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.PrimeException"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.PrimeException$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.PrimePower"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.PrimePower$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Primes"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Primes$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.RandomState"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.RandomState$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.WithFuzziness$"),
+
     // #396: the four duplicated parsers in expression.parse are deleted and core.parse is
     // un-deprecated. Every file in core.parse has carried a @deprecated since 1.6.5 pointing at
     // the expression copy, but the module graph is core <- algebra <- expression and every caller

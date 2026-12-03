@@ -6,8 +6,8 @@ package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.Rational.{MAX_PRIME_FACTORS, NaN, bigNegOne, bigOne, bigZero, half, minus, one, rootOfBigInt, times, toInts, toTryWithRationalException}
 import com.phasmidsoftware.number.core.misc.FP.*
-import com.phasmidsoftware.number.core.numerical.WithFuzziness.{Ellipsis, RepeatClose, RepeatOpen}
-import com.phasmidsoftware.number.core.numerical.{BigNumber, Number, NumberLike, Prime}
+import com.phasmidsoftware.number.core.inner.Notation.{Ellipsis, RepeatClose, RepeatOpen}
+import com.phasmidsoftware.number.core.numerical.{Number, NumberLike}
 import com.phasmidsoftware.number.core.parse.RationalParser
 
 import java.lang.Math.*
@@ -316,7 +316,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) extends NumberLike {
     */
   lazy val isDecimal: Boolean =
     isWhole || {
-      import com.phasmidsoftware.number.core.numerical.Divides.IntDivides
+      import com.phasmidsoftware.number.core.inner.Divides.IntDivides
       (2 |> d) || (5 |> d)
     }
 

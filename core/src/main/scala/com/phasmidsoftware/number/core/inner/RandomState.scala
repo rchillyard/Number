@@ -2,7 +2,7 @@
  * Copyright (c) 2023. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.numerical
+package com.phasmidsoftware.number.core.inner
 
 import java.math.BigInteger
 import java.util.Random

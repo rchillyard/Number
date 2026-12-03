@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.core.parse
 
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representation}
 import com.phasmidsoftware.number.core.numerical.*
-import com.phasmidsoftware.number.core.numerical.WithFuzziness.{Asterisk, Ellipsis}
+import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
 
 import scala.util.Try
 
