@@ -12,7 +12,7 @@ import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, InversePower, Who
 import com.phasmidsoftware.number.core.inner.Rational.infinity
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational}
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.Number.{piBy2, root2, root3, √}
+import com.phasmidsoftware.number.core.numerical.Number.{piBy2, root2, √}
 import com.phasmidsoftware.number.core.numerical.{Constants, Field, FuzzyNumber}
 import com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.expression.expr.BiFunction.asAggregate
@@ -765,31 +765,6 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     val x: Expression = Literal(Eager.pi)
     val result = p(x)
     result shouldBe em.Match(Pi)
-  }
-
-  behavior of "representationsMatch"
-  it should "match expression Sum" in {
-    em.representationsMatch(Sum, One, MinusOne) shouldBe true
-    em.representationsMatch(Sum, MinusOne, One) shouldBe true
-    em.representationsMatch(Sum, One, Pi) shouldBe false
-    em.representationsMatch(Sum, Pi, One) shouldBe false
-    em.representationsMatch(Sum, One, Literal(root2)) shouldBe false
-    em.representationsMatch(Sum, Literal(root2), One) shouldBe false
-    //    em.representationsMatch(Sum, Literal(root2), Literal(root2) * MinusOne) shouldBe false // TODO fix this (#398)
-    //    em.representationsMatch(Sum, Literal(root2) * MinusOne, Literal(root2)) shouldBe false // TODO fix this (#398)
-  }
-  it should "match expression Product" in {
-    em.representationsMatch(Product, Pi, MinusOne) shouldBe true
-    em.representationsMatch(Product, MinusOne, Pi) shouldBe true
-    em.representationsMatch(Product, Literal(root2), MinusOne) shouldBe false
-    em.representationsMatch(Product, MinusOne, Literal(root2)) shouldBe false
-    em.representationsMatch(Product, Literal(root3), Literal(root2)) shouldBe true
-  }
-  it should "match expression Power" in {
-    em.representationsMatch(Power, Pi, MinusOne) shouldBe false
-    em.representationsMatch(Power, MinusOne, Pi) shouldBe true
-    em.representationsMatch(Power, Literal(root2), MinusOne) shouldBe false
-    em.representationsMatch(Power, MinusOne, Literal(root2)) shouldBe false
   }
 
   behavior of "simplify aggregate, etc."

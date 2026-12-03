@@ -577,7 +577,76 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Number"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Solution.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Solution"),
     ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Solution.*(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Solution"),
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Number")
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.scale(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Number"),
+    // #228: the five "do we need this?" methods on Representation, removed. canAdd, canMultiply
+    // and canRaise each asked whether two representations were compatible with an operation, and
+    // each was superseded by the three-argument add/multiply/raise, which answer the same
+    // question by returning None. Their only caller was ExpressionMatchers.representationsMatch,
+    // whose only caller was its own spec, so both of those go too (with the deprecated alias
+    // factorsMatch). Removing canRaise is what finally takes the exponent: Field out of
+    // core.inner, which is the last of #631's Field edges.
+    //
+    // Also here, and from the same sweep: CoreContext.fieldQualifies and qualifyingField, which
+    // had no production caller either. The live equivalents are one level up on
+    // algebra.core.Context, as valuableQualifies and qualifyingEagerValue. Note that
+    // algebra.core's own contexts extend CoreContext, so MiMa reports the removal there as well.
+    //
+    // With these gone, Rational extends NumberLike is the only remaining dependency of
+    // core.inner on core.numerical, which is what #631 concluded it should be.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AnyContext.fieldQualifies(com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AnyContext.qualifyingField(scala.Option)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AnyRoot.canAdd(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AnyRoot.canRaise(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AnyRoot.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Composite.canAdd(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Composite.canRaise(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Composite.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.CoreContext.fieldQualifies(com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.CoreContext.qualifyingField(scala.Option)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Degree.canAdd(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Degree.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Degree.canRaise(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Euler.canAdd(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Euler.canRaise(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Euler.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ImpossibleContext.fieldQualifies(com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ImpossibleContext.qualifyingField(scala.Option)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Log10.canAdd(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Log10.canRaise(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Log10.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Log2.canAdd(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Log2.canRaise(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Log2.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Logarithmic.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.NatLog.canAdd(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.NatLog.canRaise(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.NatLog.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.NthRoot.canAdd(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.NthRoot.canRaise(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.NthRoot.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Percent.canAdd(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Percent.canRaise(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Percent.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.PureNumber.canAdd(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.PureNumber.canRaise(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.PureNumber.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Radian.canAdd(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Radian.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Radian.canRaise(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Representation.canAdd(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Representation.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Representation.canRaise(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RestrictedContext.fieldQualifies(com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RestrictedContext.qualifyingField(scala.Option)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Scalar.canMultiply(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.AnyContext.fieldQualifies(com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.AnyContext.qualifyingField(scala.Option)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.ImpossibleContext.fieldQualifies(com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.ImpossibleContext.qualifyingField(scala.Option)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.RestrictedContext.fieldQualifies(com.phasmidsoftware.number.core.numerical.Field)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.RestrictedContext.qualifyingField(scala.Option)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ExpressionMatchers.representationsMatch(com.phasmidsoftware.number.expression.expr.ExpressionBiFunction,com.phasmidsoftware.number.expression.expr.Expression,com.phasmidsoftware.number.expression.expr.Expression)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ExpressionMatchers.factorsMatch(com.phasmidsoftware.number.expression.expr.ExpressionBiFunction,com.phasmidsoftware.number.expression.expr.Expression,com.phasmidsoftware.number.expression.expr.Expression)Boolean")
   )
 )
 

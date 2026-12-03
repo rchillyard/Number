@@ -4,14 +4,19 @@
 
 package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.numerical.Field
-
 /**
   * Represents a trait for specifying in which evaluation-contexts a particular expression may be evaluated.
   *
   * The `Context` trait provides an abstraction for determining whether a particular
-  * representation or field qualifies within the scope of a specific context. It supports
+  * representation qualifies within the scope of a specific context. It supports
   * logical operations (`or`, `and`, `not`) to compose complex contexts from simpler ones.
+  *
+  * NOTE: this trait asks its question of a `Representation` only. It used to ask it of a
+  * `Field` as well, via `fieldQualifies` and `qualifyingField`, which were removed in 1.12.0:
+  * neither had a production caller, and the live equivalents are one level up on
+  * `algebra.core.Context`, as `valuableQualifies` and `qualifyingEagerValue`. That is the right
+  * place for them, because a `Field` belongs to the numeric tower and this package sits below
+  * it (#631).
   */
 trait CoreContext {
 
@@ -28,41 +33,6 @@ trait CoreContext {
     */
   @deprecated("Use repQualifies", since = "1.11.0")
   def factorQualifies(f: Representation): Boolean = repQualifies(f)
-
-  /**
-    * Checks if the given `Field` qualifies based on its associated representation, if any.
-    *
-    * NOTE: this used to say "CONSIDER moving Field into inner package (#266)". It was tried and
-    * declined: `Field` is this file's only `core.numerical` import, so moving it down would
-    * clear this one file, but `Field` itself references `Number` 11 times, `Real` 10 and
-    * `Complex` 3, all of which stay in `core.numerical`. The move removes ONE upward edge and
-    * introduces THREE. #631 measured the layering properly instead; `Rational.scala` carries
-    * the conclusion.
-    *
-    * NOTE: neither this method nor `qualifyingField` below has a production caller, and the
-    * live equivalents are one level up, on `algebra.core.Context`, as `valuableQualifies` and
-    * `qualifyingEagerValue`. Both need only `maybeRep`, so both could go; that would leave
-    * `Rational` as the single source of the `core.inner -> core.numerical` edge, though it
-    * would not change the package graph, since that edge survives either way (#631).
-    *
-    * @param f the field to evaluate.
-    * @return true if the field's associated representation qualifies, or if no representation is associated; false otherwise.
-    */
-  def fieldQualifies(f: Field): Boolean =
-    f.maybeRep.exists(repQualifies)
-
-  /**
-    * Determines whether a given optional field qualifies based on its associated representation.
-    *
-    * This method evaluates an optional `Field` to determine if it can be considered
-    * a qualifying field within the given context. The `Field` must have an associated
-    * representation, and that representation must qualify based on the `fieldQualifies` logic.
-    *
-    * @param fo an optional `Field` to be evaluated.
-    * @return an optional `Field` if it qualifies; otherwise, `None`.
-    */
-  def qualifyingField(fo: Option[Field]): Option[Field] =
-    for (f <- fo; value <- f.maybeRep if repQualifies(value)) yield f
 
   /**
     * Combines this `Context` with another `Context` using a logical OR operation.
@@ -170,7 +140,7 @@ case object ImpossibleContext extends CoreContext {
 /**
   * Companion object for the `Context` class.
   *
-  * Provides predefined contexts for evaluating and qualifying representations or fields
+  * Provides predefined contexts for evaluating and qualifying representations
   * under specific mathematical or functional conditions. This includes contexts
   * for scalars, logarithms, and roots, along with utility functions for determining qualification.
   */
