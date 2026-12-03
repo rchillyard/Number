@@ -26,9 +26,9 @@ trait FuzzyEquality {
     */
   implicit object NumberLikeEquality extends Equality[NumberLike] {
 
+    // NOTE: a `case r: Rational` was here until 1.12.0, and went with
+    // `Rational extends NumberLike` (#653): a Rational can no longer be a NumberLike.
     def areEqual(a: NumberLike, b: Any): Boolean = a match {
-      case r: Rational =>
-        NumberEquality.areEqual(Number(r), b)
       case f: Field =>
         FieldEquality.areEqual(f, b)
       case n: Number =>

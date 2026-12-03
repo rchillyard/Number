@@ -752,14 +752,18 @@ object Number {
   /**
     * Applies the given input to create a Number instance.
     *
-    * @param x the input value of type NumberLike, which can be a Rational,
+    * NOTE: there was a `case r@Rational(_, _)` here until 1.12.0, which went with
+    * `Rational extends NumberLike` (#653). The compiler did not object to it — a `case class`
+    * is not `final`, so it could not rule out a subclass that was both — but it had become
+    * unreachable. Callers holding a `Rational` want the `apply(Rational)` overload.
+    *
+    * @param x the input value of type NumberLike, which can be
     *          a Number, or another acceptable form from which a Number
     *          can be created.
     * @return a Number instance created from the input x if its type matches
     *         the expected forms. Throws a CoreException otherwise.
     */
   def apply(x: NumberLike): Number = x match {
-    case r@Rational(_, _) => zero.make(r)
     case n: Number => n
     case _ => throw CoreException(s"Cannot create a Number from $x")
   }
