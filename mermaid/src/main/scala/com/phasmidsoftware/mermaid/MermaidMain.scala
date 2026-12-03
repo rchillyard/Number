@@ -236,6 +236,20 @@ object MermaidMain {
 
     println(s"[MermaidMain] Extracted ${typeInfos.size} distinct types.")
 
+    // Every symbol lookup above is wrapped in a Try whose failure is discarded, so a total
+    // failure to read the TASTy files -- which is what a tasty-query too old for the compiler's
+    // TASTy version produces -- is indistinguishable from a project with no types in it. Without
+    // this guard the run reported success and wrote six empty diagrams over the real ones, and
+    // that is how docs/diagrams went stale after the Scala 3.9.0 bump. See issue #645, and #217
+    // for the same shape of bug in the test run.
+    if (typeInfos.isEmpty) {
+      System.err.println(
+        "[MermaidMain] No types were extracted, so nothing will be written. The usual cause is a " +
+          "tasty-query version that cannot read this compiler's TASTy: check that the tasty-query " +
+          "dependency in build.sbt is built against scalaVersionNumber.")
+      sys.exit(1)
+    }
+
     // -----------------------------------------------------------------------
     // Reachability
     // -----------------------------------------------------------------------

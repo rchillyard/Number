@@ -8,7 +8,7 @@ classDiagram
     -def evaluate(context:Context) Option~Eager~
     -def isUnity Boolean
     -def isZero Boolean
-    -def maybeFactor(context:Context) Option~Factor~
+    -def maybeRep(context:Context) Option~Representation~
     -def negate Expression
     -def power(r:Rational) Expression
     -def reciprocal Expression
@@ -20,7 +20,7 @@ classDiagram
     -def approximation(force:Boolean) Option~Real~
     -def evaluate(context:Context) Option~Eager~
     -def function(f:ExpressionMonoFunction) Transcendental
-    -def maybeFactor(context:Context) Option~Factor~
+    -def maybeRep(context:Context) Option~Representation~
     -val expression Expression
     -val isExact Boolean
     -val isUnity Boolean
@@ -36,7 +36,7 @@ classDiagram
     -def contains~..~ _
     -def eliminateComplementaryTerms(complementaryPredicate:Function3~Express
     -def evaluate(context:Context) Option~Eager~
-    -def maybeFactor(context:Context) Option~Factor~
+    -def maybeRep(context:Context) Option~Representation~
     -val depth Int
     -val function ExpressionBiFunction
     -val identitiesMatcher AutoMatcher~Expression~
@@ -89,36 +89,7 @@ classDiagram
     -def parseMill(w:String) Try~Mill~
     ...(1 more)
   }
-  class BaseNumberParser {
-    <<abstract>>
-    -def calculateFuzz(exponent:Int,decimalPlaces:Int) Option~Fuzziness~Doubl
-    -def exponent Parser~String~
-    -def factor Parser~Factor~
-    -def fuzz Parser~Option~String~~
-    -def generalNumber Parser~ValuableNumber~
-    -def maybeNumber Parser~Option~Number~~
-    -def number Parser~Number~
-    -def numberWithFuzziness Parser~NumberWithFuzziness~
-    -def optionalNumber(ro:Option~ValuableNumber~,fo:Option~Factor~) Option~N
-    -def parseNumber(w:String) Try~Number~
-    ...(2 more)
-  }
-  class BaseRationalParser {
-    <<abstract>>
-    -def WholeNumber WholeNumber$
-    -def ratioNumber Parser~RatioNumber~
-    -def rationalNumber Parser~ValuableNumber~
-    -def realNumber Parser~RealNumber~
-    -def repeatingDecimal Parser~RepeatingDecimal~
-    -def simpleNumber Parser~WholeNumber~
-    -def unsignedWholeNumber Parser~String~
-    -def vulgarFraction Parser~VulgarFractionNumber~
-    -val E Regex
-  }
   class BiFunction {
-    -def approximation(force:Boolean) Option~Real~
-    -def approximationComplex(force:Boolean) Option~Eager~
-    -def evaluate(context:Context) Option~Eager~
     -def leaveOperandsAsIs Boolean
     -def matchBiFunctionIdentitiesAtan(a:Expression,b:Expression) MatchResult
     -def matchBiFunctionIdentitiesLog(a:Expression,b:Expression) MatchResult~
@@ -126,17 +97,28 @@ classDiagram
     -def matchBiFunctionIdentitiesProduct(a:Expression,b:Expression) MatchRes
     -def matchBiFunctionIdentitiesSum(a:Expression,b:Expression) MatchResult~
     -def matchLiteral(l:Expression,x:Expression,f:ExpressionBiFunction) Match
-    ...(18 more)
+    -def matchingIdentity(exp:Expression,f:ExpressionBiFunction,left:Boolean)
+    -def minusXSquared(x:Expression) Match~Expression~
+    -def operandsMatch(op1:Expression,op2:Expression) Boolean
+    ...(10 more)
+  }
+  class BinaryFunction {
+    <<abstract>>
+    -def approximation(force:Boolean) Option~Real~
+    -def approximationComplex(force:Boolean) Option~Eager~
+    -def evaluate(context:Context) Option~Eager~
+    -def maybeRep(context:Context) Option~Representation~
+    -val a Expression
+    -val b Expression
+    -val depth Int
+    -val f ExpressionBiFunction
+    -val isExact Boolean
+    -val terms Seq~Expression~
   }
   class CommutativeExtractor {
     <<abstract>>
     +def extractLeft(e:Expression) Option~A~
     +def extractRight(e:Expression) Option~B~
-  }
-  class ComplexParser {
-    -def complexNumber Parser~Complex~
-    -def doParse(w:String) Try~Complex~
-    -val sign Parser~String~
   }
   class CompositeExpression {
     <<trait>>
@@ -174,7 +156,7 @@ classDiagram
     -def approximation(force:Boolean) Option~Real~
     -def ensureRadian(n:Number) Number
     -def evaluate(context:Context) Option~Eager~
-    -def maybeFactor(context:Context) Option~Factor~
+    -def maybeRep(context:Context) Option~Representation~
     -val depth Int
     -val identitiesMatcher AutoMatcher~Expression~
     -val isExact Boolean
@@ -187,6 +169,20 @@ classDiagram
     -def *(multiplicand:Expr) Expression
     -def +(addend:Expr) Expression
     -val x Expression
+  }
+  class Expression {
+    <<trait>>
+    +def depth Int
+    +def evaluate(context:Context) Option~Eager~
+    +def isAtomic Boolean
+    -def multiply(other:Lazy) Lazy
+    -def normalizeIfAppropriate(e:Eager) Eager
+    -def unit(x:Eager) Lazy
+    -val approximation Option~Real~
+    -val approximationComplex Option~Eager~
+    -val asCoreNumber Option~Number~
+    -val containsI Boolean
+    ...(6 more)
   }
   class Expression {
     <<trait>>
@@ -208,25 +204,11 @@ classDiagram
     +def tokens Seq~ExpressionToken~
     -def +(expression:Expression) Expression
   }
-  class Expression {
-    <<trait>>
-    +def depth Int
-    +def evaluate(context:Context) Option~Eager~
-    +def isAtomic Boolean
-    -def multiply(other:Lazy) Lazy
-    -def normalizeIfAppropriate(e:Eager) Eager
-    -def unit(x:Eager) Lazy
-    -val approximation Option~Real~
-    -val approximationComplex Option~Eager~
-    -val asCoreNumber Option~Number~
-    -val containsI Boolean
-    ...(6 more)
-  }
   class ExpressionBiFunction {
     <<abstract>>
     +def applyExact(a:Eager,b:Eager) Option~Eager~
     +def leftContext(context:Context) Context
-    +def rightContext(factor:Factor) _
+    +def rightContext(rep:Representation) _
     -def applyExact(p:Tuple2~Eager,Eager~) Option~Eager~
     -def evaluate(a:Expression,b:Expression) _
     -def evaluateAsIs(x:Expression,y:Expression) Option~Eager~
@@ -252,11 +234,11 @@ classDiagram
     -def complementaryMonadic(f:ExpressionMonoFunction,g:ExpressionMonoFuncti
     -def complementaryTermsEliminatorAggregate Matcher~Aggregate,Expression~
     -def complementaryTermsEliminatorBiFunction(complementaryPredicate:Functi
-    -def factorsMatch(f:ExpressionBiFunction,x:Expression,y:Expression) Boole
+    -[D] def factorsMatch(f:ExpressionBiFunction,x:Expression,y:Expression) Boole
     -def isComplementary(f:ExpressionBiFunction,x:Expression,y:Expression) Bo
     -def literalsCombiner Matcher~Expression,Expression~
     -def matchAdditiveIdentity(x:Expression) Match~Literal|_~
-    ...(9 more)
+    ...(10 more, 1 deprecated)
   }
   class ExpressionMonoFunction {
     <<abstract>>
@@ -329,9 +311,6 @@ classDiagram
     -val maybeName Option~String~
     -val value Eager
   }
-  class LogLevel {
-    <<trait>>
-  }
   class MatchersExtras {
     <<trait>>
     -def matchOptionFunc2~..~ _
@@ -376,11 +355,11 @@ classDiagram
     -def isUnity Boolean
     -def isZero Boolean
     -def maybeDouble Option~Double~
-    -def maybeFactor(context:Context) Option~Factor~
+    -def maybeRep(context:Context) Option~Representation~
     -def signum Int
     -def simplifyAtomic AutoMatcher~Expression~
-    -val maybeName Option~String~
-    ...(2 more)
+    -val evaluateAsIs Option~Eager~
+    ...(3 more)
   }
   class Parity {
     <<abstract>>
@@ -412,16 +391,6 @@ classDiagram
     -val equ Equation
     -val maybeName Option~String~
   }
-  class RationalParserException {
-    -val m String
-  }
-  class RepeatingDecimal {
-    -def value Try~Rational~
-    -val integerPart String
-    -val nonRepeatingPart Option~String~
-    -val repeatingPart String
-    -val sign Boolean
-  }
   class Root {
     <<trait>>
     +def add(other:Root) Option~Root~
@@ -439,23 +408,6 @@ classDiagram
     <<abstract>>
     -val name String
     -val x Eager
-  }
-  class SignificantSpaceParserException {
-    -val m String
-  }
-  class SignificantSpaceParsers {
-    <<abstract>>
-    -def ParserOps~..~ _
-    -def ParserOptionOps~..~ _
-    -def RegexOps(r:Regex) RegexOps
-    -def composeOption~..~ _
-    -def compose~..~ _
-    -def debug~..~ _
-    -def logit~..~ _
-    -def repSepSp~..~ _
-    -def skipWhitespace Boolean
-    -def stringParser~..~ _
-    ...(3 more)
   }
   class SineCos {
     <<abstract>>
@@ -492,17 +444,13 @@ classDiagram
     -def approximationComplex(force:Boolean) Option~Eager~
     -def evaluate(context:Context) Option~Eager~
     -def matchExponential(x:Expression) MatchResult~Expression~
-    -def maybeFactor(context:Context) Option~Factor~
+    -def maybeRep(context:Context) Option~Representation~
     -val depth Int
     -val f ExpressionMonoFunction
     -val identitiesMatcher AutoMatcher~Expression~
     -val isExact Boolean
     -val operandsMatcher AutoMatcher~Expression~
     ...(4 more)
-  }
-  class ValuableNumber {
-    <<trait>>
-    +def value Try~Rational~
   }
   class ValueExpression {
     <<abstract>>
@@ -514,17 +462,16 @@ classDiagram
     -def isUnity Boolean
     -def isZero Boolean
     -def maybeDouble Option~Double~
-    -def maybeFactor(context:Context) Option~Factor~
+    -def maybeRep(context:Context) Option~Representation~
     -def signum Int
     ...(3 more)
-  }
-  class VulgarFractionNumber {
-    -def value Try~Rational~
-    -val fraction String
   }
   %% cross-module parents
   class Approximate {
     <<trait>>
+  }
+  class BaseNumberParser {
+    <<abstract>>
   }
   class Branched {
     <<trait>>
@@ -553,10 +500,8 @@ classDiagram
   Expression <|-- AtomicExpression
   Nameable <|-- AtomicExpression
   BaseNumberParser <|-- BaseMillParser
-  BaseRationalParser <|-- BaseNumberParser
-  SignificantSpaceParsers <|-- BaseRationalParser
-  Multiple <|-- BiFunction
-  BaseNumberParser <|-- ComplexParser
+  BinaryFunction <|-- BiFunction
+  Multiple <|-- BinaryFunction
   Expression <|-- CompositeExpression
   Item <|-- Dyadic
   Expression <|-- DyadicExpression
@@ -582,7 +527,6 @@ classDiagram
   AtomicExpression <|-- Noop
   Equation <|-- QuadraticEquation
   AbstractRoot <|-- QuadraticRoot
-  ValuableNumber <|-- RepeatingDecimal
   AtomicExpression <|-- Root
   Branched <|-- Root
   Zeroable <|-- Root
@@ -593,4 +537,3 @@ classDiagram
   AtomicExpression <|-- Transcendental
   CompositeExpression <|-- UniFunction
   AtomicExpression <|-- ValueExpression
-  ValuableNumber <|-- VulgarFractionNumber

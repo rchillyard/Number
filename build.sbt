@@ -548,12 +548,18 @@ lazy val mermaid = (project in file("mermaid"))
     // Build tooling, never published, so there is no previous artifact for MiMa to compare against.
     mimaFailOnNoPrevious := false,
     Test / test      := {},
-    libraryDependencies += "ch.epfl.scala" %% "tasty-query" % "1.6.1",
+    // NOTE this version tracks scalaVersionNumber and is not free to lag behind it. tasty-query
+    // reads a fixed TASTy format version, and 1.6.1 reads at most 28.7 (Scala 3.7) while this
+    // build now emits 28.9. Every lookup therefore threw, MermaidMain caught each one in a Try
+    // and wrote six empty diagrams over the real ones, and exited 0 while doing it -- the same
+    // silent-zero failure as issue #217. See issue #645. 1.10.0 is built against Scala 3.10 and
+    // crashes the 3.9 compiler (`asTerm called on not-a-Term`), so 1.9.0 is the one that matches.
+    libraryDependencies += "ch.epfl.scala" %% "tasty-query" % "1.9.0",
     testScalacOptions
   )
 
 lazy val root = (project in file("."))
-  .enablePlugins(ScalaUnidocPlugin, MermaidDiagramGenerator, GhpagesPlugin)
+  .enablePlugins(ScalaUnidocPlugin, MermaidDiagramGenerator, PackageGraph, GhpagesPlugin)
   .aggregate(core, algebra, expression, parse, dimensions, top)
   // mermaid is NOT in aggregate: it is build tooling, not a library module
   .dependsOn(top)
@@ -573,6 +579,41 @@ lazy val root = (project in file("."))
       "-doc-version", version.value,
       "-sourcepath", (LocalRootProject / baseDirectory).value.getAbsolutePath,
       "-doc-root-content", (LocalRootProject / baseDirectory).value + "/rootdoc.txt"
+    ),
+
+    // ------------------------------------------------------------------------
+    // PACKAGE-LEVEL ARCHITECTURE (#645)
+    // ------------------------------------------------------------------------
+    // The strong components of the package graph that are known and accepted. This is the same
+    // device as mimaBinaryIssueFilters above: a written-down baseline that has to be edited
+    // deliberately. `sbt packageGraphCheck` fails if the measured components differ from this
+    // list IN EITHER DIRECTION -- a new cycle fails, and so does a cycle that has been fixed,
+    // until this list and docs/diagrams/packages.mmd are updated to say so. That second half is
+    // what keeps the record honest; docs/diagrams went stale precisely because nothing checked it.
+    //
+    // The graph is read from the compiled classes, not from import clauses: core.mill names
+    // nothing from core.parse or core.inner and still depends on both, through forwarders for
+    // members inherited down the parser tower. See project/PackageGraph.scala and
+    // docs/architecture/package-dependencies.md.
+    packageGraphKnownCycles := Seq(
+      // #631, and after it #641. core.numerical <-> core.inner is the knot the whole sweep is
+      // about; core.misc is pulled in by LazyNumber and LazyFunction, which reach up to Rational.
+      //
+      // NOTE this one does not go away. Rational extends NumberLike, which declares
+      // asNumber: Option[Number], so core.inner depends on core.numerical by design. #641 takes
+      // this Set down to {core.inner, core.numerical}, and that is the end of it unless #360
+      // changes what asNumber returns. Removing the Field edges in CoreContext.scala and
+      // Representation.scala changes no count on its own.
+      Set("core.inner", "core.misc", "core.numerical"),
+      // Approximate, Can, Context, TypeSafe and Valuable are meant to be the abstractions, and
+      // all five name concrete eager types (Eager, Complex, Real, Nat, Structure) directly.
+      Set("algebra.core", "algebra.eager"),
+      // Equation and QuadraticEquation are stated in terms of Expression, and Root, BiFunction
+      // and ExpressionExtractors pattern-match on them.
+      Set("expression.algebraic", "expression.expr"),
+      // The same parser-beside-its-type knot that #643 untied inside core, still tied in
+      // expression: Mill.parse(String) goes through MillParser, which builds a Mill.
+      Set("expression.mill", "expression.parse")
     ),
 
     // The unified Scaladoc is published to https://rchillyard.github.io/Number/latest/api/ by `sbt ghpagesPushSite`
