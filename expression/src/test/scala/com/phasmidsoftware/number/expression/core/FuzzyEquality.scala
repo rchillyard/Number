@@ -39,8 +39,8 @@ trait FuzzyEquality {
         FieldEquality.areEqual(eagerToField(e.materialize), b)
       case s: Solution =>
         FieldEquality.areEqual(eagerToField(s), b)
-      case r: Rational =>
-        NumberEquality.areEqual(Number(r), b)
+      // NOTE: a `case r: Rational` was here until 1.12.0, and went with
+      // `Rational extends NumberLike` (#653): a Rational can no longer be a NumberLike.
       case f: Field =>
         FieldEquality.areEqual(f, b)
       case n: Number =>

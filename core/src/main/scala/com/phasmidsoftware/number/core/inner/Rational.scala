@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.core.inner
 import com.phasmidsoftware.number.core.inner.Rational.{MAX_PRIME_FACTORS, NaN, bigNegOne, bigOne, bigZero, half, minus, one, rootOfBigInt, times, toInts, toTryWithRationalException}
 import com.phasmidsoftware.number.core.misc.FP.*
 import com.phasmidsoftware.number.core.inner.Notation.{Ellipsis, RepeatClose, RepeatOpen}
-import com.phasmidsoftware.number.core.numerical.{Number, NumberLike}
+import com.phasmidsoftware.number.core.numerical.Number
 import com.phasmidsoftware.number.core.inner.RationalParser
 
 import java.lang.Math.*
@@ -28,20 +28,24 @@ import scala.util.{Failure, Success, Try}
   * The domain of `Rational` includes values with a zero value in the denominator and any numerator (either -ve or +ve infinity)
   * as well as the value with 0 as both the numerator and denominator (`NaN`).
   *
-  * NOTE: `extends NumberLike` is the one deliberate dependency from `core.inner` up into
-  * `core.numerical`, and it is why `{core.inner, core.numerical}` is a permanent cycle rather
-  * than a defect (issue #631, step 4). `NumberLike` declares `asNumber: Option[Number]`, so
-  * anything implementing it necessarily depends on the numeric tower; `Rational` cannot
-  * implement it from below without `Number` itself moving down, which is the whole tower. It is
-  * kept because a `Rational` genuinely is number-like: it answers `maybeRep`, `isExact` and
-  * `asNumber` as the rest of the tower does, and callers rely on that. See
-  * `docs/architecture/package-dependencies.md`, and #360 for the only change that would alter
-  * it. `build.sbt` records the cycle in `packageGraphKnownCycles` so that CI does not report it
+  * NOTE: `Rational` used to extend `NumberLike`, and used to declare `asNumber: Option[Number]`
+  * with it. Both were removed in 1.12.0 (#653). `NumberLike` had exactly two implementors,
+  * `Rational` and `trait Numerical`, so `Rational` was the only one of them outside the numeric
+  * tower; nothing anywhere used a `Rational` *through* the trait, and the four `case r: Rational`
+  * branches in matches on a `NumberLike` were dead the moment it stopped being one. `asNumber`
+  * was `Some(this)`, which typechecked only via `convertToNumber` below, so it was a second
+  * spelling of a conversion the companion already offers.
+  *
+  * NOTE: this did **not** make `core` acyclic, and was not done in the hope that it would.
+  * `{core.inner, core.numerical}` remains a cycle, because `convertToNumber` below returns a
+  * `Number` and is applied throughout the codebase. That implicit, not `NumberLike`, is what
+  * ties this package to the tower; see `docs/architecture/package-dependencies.md` and #631.
+  * `build.sbt` records the cycle in `packageGraphKnownCycles` so that CI does not report it
   * as new.
   *
   * @author scalaprof
   */
-case class Rational private[inner](n: BigInt, d: BigInt) extends NumberLike {
+case class Rational private[inner](n: BigInt, d: BigInt) {
 
   // Pre-conditions
 
@@ -645,13 +649,10 @@ case class Rational private[inner](n: BigInt, d: BigInt) extends NumberLike {
       }
   }
 
-  /**
-    * Method to determine if this Field is actually a real Number (i.e. not complex).
-    * NOTE: to force this as a Number, use convertToNumber in the companion Object.
-    *
-    * @return a Some(x) if this is a Number; otherwise return None.
-    */
-  lazy val asNumber: Option[Number] = Some(this)
+  // NOTE: `asNumber: Option[Number]` was declared here, as `Some(this)`, until 1.12.0 (#653).
+  // It came from `NumberLike`, which `Rational` no longer extends, and it typechecked only by
+  // applying `convertToNumber` to `this`. To get a `Number` from a `Rational`, use
+  // `convertToNumber` in the companion object, or let it be applied implicitly.
 
   /**
     * Converts a number to a percentage representation with a specified number of decimal places.

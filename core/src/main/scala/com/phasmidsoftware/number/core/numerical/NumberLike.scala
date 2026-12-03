@@ -11,6 +11,12 @@ import com.phasmidsoftware.number.core.inner.{PureNumber, Representation, Value}
   * Trait to define the behavior of things that are number-like.
   *
   * CONSIDER extending Ordered[NumberLike] (#359)
+  *
+  * NOTE: since 1.12.0 (#653) this trait has exactly one implementor, `trait Numerical`, so
+  * `NumberLike` and `Numerical` now describe the same set of values. `Rational` was the other
+  * one, and was the only `NumberLike` outside the numeric tower; nothing used it through this
+  * trait. Whether the two should therefore be merged is a question in its own right and has
+  * not been decided — see #653.
   */
 trait NumberLike {
 
@@ -46,10 +52,13 @@ trait NumberLike {
     *
     * CONSIDER redefining this as Option[Field] or Option[Real]. (#360)
     *
-    * NOTE: this one declaration is what ties `core.inner` to `core.numerical`. `Rational`
-    * extends `NumberLike`, so it must see `Number`, and that is the whole of the permanent
-    * `{core.inner, core.numerical}` cycle (#631). Whatever #360 decides, it should be decided
-    * on what `asNumber` ought to return; the layering is a consequence, not an argument.
+    * NOTE: this declaration was once described here as what ties `core.inner` to
+    * `core.numerical`, because `Rational` extended `NumberLike` and so had to see `Number`.
+    * That was measured in 1.12.0 and was wrong (#653): `Rational` no longer extends this trait,
+    * and `{core.inner, core.numerical}` is a cycle regardless, because
+    * `Rational.convertToNumber` returns a `Number` and is applied throughout the codebase.
+    * So #360 should be decided on what `asNumber` ought to return and on nothing else; the
+    * layering never did depend on it.
     *
     * @return a Some(x) if this is a Number; otherwise return None.
     */

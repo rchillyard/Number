@@ -424,9 +424,13 @@ object Real {
     * Converts a `NumberLike` instance into a `Real`.
     *
     * The conversion operation determines the specific subtype of `NumberLike` and handles it accordingly.
-    * If the input is a `Rational`, it delegates the processing to `apply(Rational)`.
     * If the input is a `Number`, it delegates the processing to `apply(Number)`.
     * Throws a `CoreException` if the input `NumberLike` cannot be converted into a `Real`.
+    *
+    * NOTE: there was a `case r: Rational` here until 1.12.0, delegating to `apply(Rational)`.
+    * It went with `Rational extends NumberLike` (#653): a `Rational` can no longer arrive here,
+    * and callers holding one should use the `apply(Rational)` overload above, which they would
+    * have resolved to anyway.
     *
     * @param n the `NumberLike` instance to be converted to a `Real`.
     * @return a `Real` representing the converted `NumberLike` input.
@@ -435,8 +439,6 @@ object Real {
   def apply(n: NumberLike): Real = n match {
     case x: Real =>
       x
-    case r: Rational =>
-      apply(r)
     case x: Number =>
       apply(x)
     case _ =>

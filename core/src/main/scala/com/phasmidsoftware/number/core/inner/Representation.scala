@@ -52,8 +52,9 @@ sealed trait Representation {
     * `None`. They were removed in 1.12.0 (#228); with them went the two unchecked
     * `this == PureNumber` assumptions inside `canRaise` (#389), and the question of rewriting
     * `isAdditive` in terms of `canAdd` (#230). `canRaise` took the exponent as a `Field`, so its
-    * removal is also what leaves `Rational extends NumberLike` as the only dependency of
-    * `core.inner` on `core.numerical` (#631).
+    * removal is what took the last `core.numerical` import out of this file (#631). The
+    * remaining dependency of `core.inner` on `core.numerical` is `Rational.convertToNumber`
+    * (#653), not the `Rational extends NumberLike` this NOTE first named.
     *
     * @param v the value to be modulated
     * @return the modulated value

@@ -646,7 +646,28 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.RestrictedContext.fieldQualifies(com.phasmidsoftware.number.core.numerical.Field)Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.RestrictedContext.qualifyingField(scala.Option)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ExpressionMatchers.representationsMatch(com.phasmidsoftware.number.expression.expr.ExpressionBiFunction,com.phasmidsoftware.number.expression.expr.Expression,com.phasmidsoftware.number.expression.expr.Expression)Boolean"),
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ExpressionMatchers.factorsMatch(com.phasmidsoftware.number.expression.expr.ExpressionBiFunction,com.phasmidsoftware.number.expression.expr.Expression,com.phasmidsoftware.number.expression.expr.Expression)Boolean")
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ExpressionMatchers.factorsMatch(com.phasmidsoftware.number.expression.expr.ExpressionBiFunction,com.phasmidsoftware.number.expression.expr.Expression,com.phasmidsoftware.number.expression.expr.Expression)Boolean"),
+    // #653: Rational no longer extends NumberLike, and no longer declares asNumber. Nothing used
+    // a Rational through the trait: the only four sites that could were `case r: Rational`
+    // branches inside matches on a NumberLike, each of which became unreachable. asNumber was
+    // `Some(this)`, which typechecked only by applying Rational.convertToNumber, so it was a
+    // second spelling of a conversion the companion already offers.
+    //
+    // Seven problems: the lost supertype, asNumber itself, and the five concrete members
+    // Rational inherited from NumberLike and never overrode. All of them still COMPILE at a
+    // call site, because the implicit conversion supplies a Number and a Number has them, so
+    // the break is binary rather than source: existing bytecode calling Rational.show() will
+    // not link.
+    //
+    // NOTE this did NOT make core acyclic and was not expected to: see
+    // docs/architecture/package-dependencies.md. convertToNumber sustains the edge on its own.
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.inner.Rational"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.asNumber()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.maybeFactor()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.asJavaNumber()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.show()java.lang.String"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.memberOf()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.memberOf(com.phasmidsoftware.number.core.numerical.NumberSet)Boolean")
   )
 )
 

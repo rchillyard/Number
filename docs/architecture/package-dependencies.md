@@ -71,13 +71,23 @@ return edges are:
 |---|---|---|
 | `core.inner -> core.numerical` | ~~`CoreContext.scala` imports `Field` for `fieldQualifies` and `qualifyingField`~~ | gone in 1.12.0 ([#228](https://github.com/rchillyard/Number/issues/228)) |
 | | ~~`Representation.scala` imports `Field`, `Number` and `Real` for `canRaise`~~ | gone in 1.12.0 ([#228](https://github.com/rchillyard/Number/issues/228)) |
-| | `Rational.scala`: `case class Rational ... extends NumberLike`, with `asNumber: Option[Number]` and `implicit def convertToNumber` | **no — deliberate** |
+| | ~~`Rational.scala`: `case class Rational ... extends NumberLike`, with `asNumber: Option[Number]`~~ | gone in 1.12.0 ([#653](https://github.com/rchillyard/Number/issues/653)) |
+| | `Rational.scala`: `implicit def convertToNumber(x: Rational): Number` | **no — deliberate** |
 
-**This component has an edge that is there by design, so `core` does not become acyclic.**
-`NumberLike` declares `asNumber: Option[Number]`, so anything in `core.inner` that implements it
-necessarily depends on `core.numerical`, and `Rational` implementing it is intended — step 4 of
-[#631](https://github.com/rchillyard/Number/issues/631) wrote that down and closed it. This
-two-package cycle is the end state, not nothing.
+**This component has an edge that is there by design, so `core` does not become acyclic.** The
+edge is the implicit conversion `Rational => Number`, which is applied throughout the codebase
+and is how a `Rational` is used wherever a `Number` is wanted. This two-package cycle is the end
+state, not nothing.
+
+**The cause named here was wrong until 1.12.0**, and the correction is worth keeping.
+[#631](https://github.com/rchillyard/Number/issues/631) step 4 recorded `Rational extends
+NumberLike` as the deliberate edge, on the reasoning that `NumberLike` declares
+`asNumber: Option[Number]` so any implementor in `core.inner` must see `core.numerical`. That
+reasoning is sound and the conclusion was still wrong, because it stopped at the first cause it
+found. [#653](https://github.com/rchillyard/Number/issues/653) removed the `extends` and
+`asNumber` with it, compiled and tested the result, and measured **no change at all**: 20
+packages, 65 edges, the same four components. `convertToNumber` was underneath it the whole
+time.
 
 `core.misc` was a third member until [#641](https://github.com/rchillyard/Number/issues/641),
 which moved `LazyNumber.scala` and `LazyFunction.scala` into `core.inner`. They were the only two
@@ -88,12 +98,22 @@ The two `Field` rows above are struck through because
 [#228](https://github.com/rchillyard/Number/issues/228) removed what created them: the five
 `can…` methods on `Representation` and the two `Field` methods on `CoreContext` all turned out to
 be dead in production, so they went rather than being rewritten. That changed no count — as
-predicted, `Rational`'s edge survives it — but it means the one remaining row is the deliberate
-one, which is the point.
+predicted, `Rational`'s edge survives it.
 
-Going below two packages would mean revisiting `asNumber`, which
-[#360](https://github.com/rchillyard/Number/issues/360) already CONSIDERs redefining as
-`Option[Field]` or `Option[Real]`. Nobody has agreed to that.
+Going below two packages would mean giving up `convertToNumber`, which is not on the table.
+[#360](https://github.com/rchillyard/Number/issues/360) CONSIDERs redefining `asNumber` as
+`Option[Field]` or `Option[Real]`; nobody has agreed to that, and since
+[#653](https://github.com/rchillyard/Number/issues/653) it would not affect this component
+either way, because `Rational` no longer declares `asNumber`.
+
+There is one other way to zero, which is not a refactor of the code but of the boundary:
+**merge `core.inner` and `core.numerical` back into a single package**, which is how they
+began. A cycle between two packages that are mutually dependent by design is, read another
+way, evidence that the boundary between them is not real — the same argument #632 and #643
+made about a parser and the type it parses, applied to packages rather than files. It is not
+the preferred answer, because the layering `inner < numerical` does describe something true
+about the types most of the time, but it is the only remaining route to an acyclic `core` and
+should be on the table rather than quietly absent from it.
 
 An earlier projection in [#631](https://github.com/rchillyard/Number/issues/631),
 [#643](https://github.com/rchillyard/Number/issues/643) and the body of
