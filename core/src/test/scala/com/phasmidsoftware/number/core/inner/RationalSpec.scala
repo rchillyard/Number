@@ -6,6 +6,7 @@ package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.Rational.{bigTen, createExact, findRepeatingSequence, half, negZeroDouble, pi_5000, r, third, zero}
 import org.scalatest.matchers.should
+import org.scalatest.tagobjects.Slow
 import org.scalatest.{PrivateMethodTester, flatspec}
 
 import scala.language.postfixOps
@@ -775,6 +776,36 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   it should "fail with two parameters" in {
     a[RationalException] should be thrownBy pi_5000.renderApproximate(1, Some(5))
   }
+  // NOTE: the next two are salvaged from core/src/it/.../inner/RationalFuncSpec, which was never
+  // compiled or run (#639). They are the only place where `renderApproximate` is exercised on a
+  // rational that is genuinely long: everything above renders `one` or `0.11`, and uses pi_5000
+  // only to assert that it throws.
+  //
+  // NOTE the deleted file carried "the following works but is very slow" over each of them and
+  // tagged both Slow. Measured on the current code, each runs in **under a millisecond**. They
+  // are not tagged here, because the tag would be describing 2025.
+  it should "work with one parameter (pi)" in {
+    pi_5000.renderApproximate(2) shouldBe " 3"
+    pi_5000.renderApproximate(3) shouldBe "3.1"
+    pi_5000.renderApproximate(4) shouldBe "3.14"
+    pi_5000.renderApproximate(5) shouldBe "3.142"
+    pi_5000.renderApproximate(6) shouldBe "3.1416"
+    pi_5000.renderApproximate(7) shouldBe "3.14159"
+    pi_5000.renderApproximate(8) shouldBe "3.141593"
+    pi_5000.renderApproximate(9) shouldBe "3.1415927"
+    pi_5000.renderApproximate(10) shouldBe "3.14159265"
+  }
+  it should "work with two parameters (pi)" in {
+    pi_5000.renderApproximate(2, Some(0)) shouldBe " 3"
+    pi_5000.renderApproximate(3, Some(1)) shouldBe "3.1"
+    pi_5000.renderApproximate(4, Some(2)) shouldBe "3.14"
+    pi_5000.renderApproximate(5, Some(2)) shouldBe " 3.14"
+    pi_5000.renderApproximate(6, Some(2)) shouldBe "  3.14"
+    pi_5000.renderApproximate(7, Some(2)) shouldBe "   3.14"
+    pi_5000.renderApproximate(8, Some(2)) shouldBe "    3.14"
+    pi_5000.renderApproximate(9, Some(2)) shouldBe "     3.14"
+    pi_5000.renderApproximate(10, Some(2)) shouldBe "      3.14"
+  }
 
   behavior of "renderAsPercent"
   it should "work" in {
@@ -988,6 +1019,14 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   it should "work for specific epsilon" in {
     implicit val epsilon: Tolerance = Tolerance(1E-7, BigInt(1000000000))
     Rational.approximateAny(Math.PI) shouldBe Rational(75948, 24175)
+  }
+  // NOTE: salvaged from core/src/it/.../inner/RationalFuncSpec (#639). This one uses the default
+  // Tolerance rather than supplying one, which is the case the test above does not reach, and it
+  // is the slow one of the three: the default is tight enough to need a large denominator, and
+  // it takes about half a second. The other two, which that file also called "very slow", now
+  // take under a millisecond each.
+  it should "work for 3.1416 at the default tolerance" taggedAs Slow in {
+    Rational.approximateAny(3.1416) shouldBe Rational(3141600355L, 1000000113)
   }
 
   behavior of "convertDouble"

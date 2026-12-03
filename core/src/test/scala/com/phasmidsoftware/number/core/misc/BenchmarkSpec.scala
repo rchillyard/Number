@@ -13,7 +13,9 @@ import scala.util.Random
 /**
   * A class representing a specification for benchmarking tests.
   *
-  * TODO move this into functional specs. (#243)
+  * NOTE: this used to ask to be moved into functional specs (#243). There is nowhere to move it
+  * to: `core/src/it` was never on a source path, so nothing in it was ever compiled or run, and
+  * it is deleted in 1.12.0 (#639). A slow test that is worth having is a slow test that runs.
   *
   * This class is based on ScalaTest's `AnyFlatSpec` and `should.Matchers` for behavior-driven development.
   * It includes a test case written for benchmarking a computation that calculates the value of Pi using random sampling.
