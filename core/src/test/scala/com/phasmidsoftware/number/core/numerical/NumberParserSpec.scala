@@ -2,13 +2,13 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.parse
-
+package com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.*
 import com.phasmidsoftware.number.core.inner.Notation.Asterisk
-import com.phasmidsoftware.number.core.parse.{NumberParser, ValuableNumber}
+import com.phasmidsoftware.number.core.inner.ValuableNumber
+import com.phasmidsoftware.number.core.numerical.NumberParser
 import org.scalatest.flatspec
 import org.scalatest.matchers.should
 

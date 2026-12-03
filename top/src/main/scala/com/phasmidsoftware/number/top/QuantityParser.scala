@@ -3,7 +3,7 @@ package com.phasmidsoftware.number.top
 import com.phasmidsoftware.number.algebra.eager.Scalar
 import com.phasmidsoftware.number.dimensions.core.*
 import com.phasmidsoftware.number.expression.expr.{Expression, Literal}
-import com.phasmidsoftware.number.core.parse.NumberParser
+import com.phasmidsoftware.number.core.numerical.NumberParser
 import com.phasmidsoftware.number.parse.*
 
 import scala.util.parsing.combinator.RegexParsers

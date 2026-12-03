@@ -8,7 +8,7 @@ import com.phasmidsoftware.number.core.inner.{PureNumber, Radian, Representation
 import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.misc.FP.*
 import com.phasmidsoftware.number.core.numerical.Complex.convertToCartesian
-import com.phasmidsoftware.number.core.parse.ComplexParser
+import com.phasmidsoftware.number.core.numerical.ComplexParser
 
 import scala.util.*
 

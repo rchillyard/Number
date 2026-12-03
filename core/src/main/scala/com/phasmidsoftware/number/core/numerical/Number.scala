@@ -11,8 +11,8 @@ import com.phasmidsoftware.number.core.misc.{CoreException, CoreExceptionWithCau
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
 import com.phasmidsoftware.number.core.numerical.Number.{inverse, negate}
-import com.phasmidsoftware.number.core.parse.NumberParser
-import com.phasmidsoftware.number.core.parse.RationalParser.parseComponents
+import com.phasmidsoftware.number.core.numerical.NumberParser
+import com.phasmidsoftware.number.core.inner.RationalParser.parseComponents
 
 import scala.annotation.tailrec
 import scala.language.{implicitConversions, postfixOps}

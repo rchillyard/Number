@@ -243,6 +243,68 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.Number"),
     ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.parse.BaseNumberParser$NumberWithFuzziness"),
 
+
+    // #643: each type-specific parser moves into the package of the type it parses, which is
+    // step 3 of #631 -- and it replaces the step 3 that issue describes. The Field edges turn
+    // out not to be the binding constraint; these are. Measured over the import graph, the
+    // largest strong component in core was all five of its packages, and deleting every
+    // core.inner -> core.numerical edge left it intact, because every cycle also ran through
+    // core.parse: core.numerical <-> core.parse, core.inner <-> core.parse, core.mill <->
+    // core.parse. This change takes that component from five packages to three.
+    //
+    // RationalParser and ExpressionParserNumeric go to core.inner; NumberParser and
+    // ComplexParser to core.numerical; MillParser and ShuntingYardParser to core.mill.
+    // SignificantSpaceParsers and ExpressionParser stay, because they parse nothing in
+    // particular and depend on nothing in the project, so core.parse becomes the generic
+    // parsing toolkit and sits at the bottom beside core.misc.
+    //
+    // NOTE this does not undo #396, which was about which MODULE holds the shared parsers.
+    // core.parse is still that home; it just no longer holds the per-type ones.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseMillParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseMillParser$AnadicTerm"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseMillParser$AnadicTerm$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseMillParser$MonadicTerm"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseMillParser$MonadicTerm$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseMillParser$Term"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseNumberParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseNumberParser$NumberWithFuzziness"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseNumberParser$NumberWithFuzziness$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseRationalParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseRationalParser$RatioNumber"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseRationalParser$RatioNumber$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseRationalParser$RealNumber"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseRationalParser$RealNumber$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseRationalParser$WholeNumber"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.BaseRationalParser$WholeNumber$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.ComplexParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.ComplexParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.DoubleExpressionParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.DoubleExpressionParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.ExpressionParserNumeric"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.IntExpressionParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.IntExpressionParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.MillParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.MillParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.NumberParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.NumberParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.RationalExpressionParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.RationalExpressionParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.RationalParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.RationalParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.RationalParserException"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.RationalParserException$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.RepeatingDecimal"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.RepeatingDecimal$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.ShuntingYardParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.ShuntingYardParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.ShuntingYardParser$InfixToken"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.ShuntingYardParser$InfixToken$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.ShuntingYardParser$ShuntingYard"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.ShuntingYardParser$ShuntingYard$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.ValuableNumber"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.VulgarFractionNumber"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.parse.VulgarFractionNumber$"),
+
     // #396: the four duplicated parsers in expression.parse are deleted and core.parse is
     // un-deprecated. Every file in core.parse has carried a @deprecated since 1.6.5 pointing at
     // the expression copy, but the module graph is core <- algebra <- expression and every caller

@@ -17,7 +17,7 @@ import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, Field}
-import com.phasmidsoftware.number.core.parse.NumberParser
+import com.phasmidsoftware.number.core.numerical.NumberParser
 import com.phasmidsoftware.number.{algebra, core}
 
 import scala.Option.when

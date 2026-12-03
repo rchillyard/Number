@@ -2,11 +2,10 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.parse
-
+package com.phasmidsoftware.number.core.mill
 import com.phasmidsoftware.number.core.mill.CoreMill
 import com.phasmidsoftware.number.core.numerical.Number
-import com.phasmidsoftware.number.core.parse.ShuntingYardParser
+import com.phasmidsoftware.number.core.mill.ShuntingYardParser
 import org.scalactic.Equality
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should

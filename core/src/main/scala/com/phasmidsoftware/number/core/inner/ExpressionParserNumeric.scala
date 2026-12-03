@@ -2,8 +2,8 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.parse
-
+package com.phasmidsoftware.number.core.inner
+import com.phasmidsoftware.number.core.parse.ExpressionParser
 import com.phasmidsoftware.number.core.inner.Rational
 
 import scala.util.Try

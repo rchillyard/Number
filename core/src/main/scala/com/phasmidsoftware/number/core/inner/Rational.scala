@@ -8,7 +8,7 @@ import com.phasmidsoftware.number.core.inner.Rational.{MAX_PRIME_FACTORS, NaN, b
 import com.phasmidsoftware.number.core.misc.FP.*
 import com.phasmidsoftware.number.core.inner.Notation.{Ellipsis, RepeatClose, RepeatOpen}
 import com.phasmidsoftware.number.core.numerical.{Number, NumberLike}
-import com.phasmidsoftware.number.core.parse.RationalParser
+import com.phasmidsoftware.number.core.inner.RationalParser
 
 import java.lang.Math.*
 import scala.annotation.tailrec
