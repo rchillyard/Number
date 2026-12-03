@@ -244,6 +244,55 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.parse.BaseNumberParser$NumberWithFuzziness"),
 
 
+
+    // #641: LazyNumber and LazyFunction move from core.misc to core.inner, taking core's largest
+    // strong component from three packages to two. core.misc is meant to be the dependency-free
+    // utility layer, and these two files were the only members of it that were not: both import
+    // Rational, and nothing else in core.misc does.
+    //
+    // NOTE nothing is deleted. The issue proposed deleting them on a scan that reported no tests;
+    // the scan matched whole words, so LazyFunctionSpec was invisible to it. There are three
+    // suites, and they move too. Nothing anywhere depends on these files, so they could sit at
+    // any layer at or above inner; inner is the lowest that can hold them.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.AndThen"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.AndThen$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Composed"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Composed$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.ComposedDifferentiable"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.ComposedDifferentiable$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.DifferentiableFunction"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Exp"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Exp$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.ExpDifferentiable"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.ExpDifferentiable$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Identity"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Identity$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Known"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.KnownDifferentiableFunction"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyDouble"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyDouble$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyFunction"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyFunction$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyFunction$DoubleLazyFunction$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyFunction$FuzzyLazyFunction$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyFunction$IntLazyFunction$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyFunction$RationalLazyFunction$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyFuzzy"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyFuzzy$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyNumber"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyNumber$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyNumber$DoubleIsLazyNumber$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyNumber$FuzzyIsLazyNumber$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyNumber$RationalIsLazyNumber$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyRational"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.LazyRational$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Named"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Named$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Product"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Product$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Sum"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Sum$"),
+
     // #643: each type-specific parser moves into the package of the type it parses, which is
     // step 3 of #631 -- and it replaces the step 3 that issue describes. The Field edges turn
     // out not to be the binding constraint; these are. Measured over the import graph, the
@@ -596,15 +645,15 @@ lazy val root = (project in file("."))
     // members inherited down the parser tower. See project/PackageGraph.scala and
     // docs/architecture/package-dependencies.md.
     packageGraphKnownCycles := Seq(
-      // #631, and after it #641. core.numerical <-> core.inner is the knot the whole sweep is
-      // about; core.misc is pulled in by LazyNumber and LazyFunction, which reach up to Rational.
+      // #631. core.numerical <-> core.inner is the knot the whole sweep is about. core.misc was
+      // a third member until #641 moved LazyNumber and LazyFunction, the only two files in it
+      // that reached up to Rational, into core.inner; core.misc is now a leaf.
       //
       // NOTE this one does not go away. Rational extends NumberLike, which declares
-      // asNumber: Option[Number], so core.inner depends on core.numerical by design. #641 takes
-      // this Set down to {core.inner, core.numerical}, and that is the end of it unless #360
-      // changes what asNumber returns. Removing the Field edges in CoreContext.scala and
-      // Representation.scala changes no count on its own.
-      Set("core.inner", "core.misc", "core.numerical"),
+      // asNumber: Option[Number], so core.inner depends on core.numerical by design. This is
+      // the end of it unless #360 changes what asNumber returns. Removing the Field edges in
+      // CoreContext.scala and Representation.scala changes no count on its own.
+      Set("core.inner", "core.numerical"),
       // Approximate, Can, Context, TypeSafe and Valuable are meant to be the abstractions, and
       // all five name concrete eager types (Eager, Complex, Real, Nat, Structure) directly.
       Set("algebra.core", "algebra.eager"),

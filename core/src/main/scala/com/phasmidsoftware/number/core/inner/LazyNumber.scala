@@ -2,10 +2,9 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.misc
+package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.inner.Rational
-
+import com.phasmidsoftware.number.core.misc.{Exact, Fuzzy, Valuable}
 /**
   * LazyNumber is an abstract (base) class for HasValue objects.
   * The value of a LazyNumber is determined by applying the function f to the nominal value x.
