@@ -130,6 +130,13 @@ lazy val mimaSettings = Seq(
     // MillerRabin, Primes, PrimePower, PrimeException and RandomState declarations in those files
     // with them.
     //
+    // #638: core.misc.RandomState, a monadic random-state trait that nothing referred to in main
+    // or test. Unrelated to the core.numerical.RandomState above beyond the name.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.RandomState"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.RandomState$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.RandomState_Java"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.RandomState_Java$"),
+
     // The WithFuzziness companion goes because its contents -- Asterisk, Ellipsis, the bracket
     // forms and the repeat brackets -- are notation rather than fuzziness, and are now
     // core.inner.Notation. The SquareRoot#IntToImaginary entries are the implicit class that
