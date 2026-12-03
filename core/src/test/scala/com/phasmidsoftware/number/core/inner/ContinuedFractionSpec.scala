@@ -11,6 +11,7 @@ import com.phasmidsoftware.number.core.inner.Fuzziness.showPercentage
 import com.phasmidsoftware.number.core.numerical.Number
 import org.scalatest.flatspec
 import org.scalatest.matchers.should
+import org.scalatest.tagobjects.Slow
 
 class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
 
@@ -235,6 +236,17 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
     val z: LazyList[Pair] = target.coefficients
     z.head shouldBe Pair(1, 0)
     z.tail.head shouldBe Pair(2, 1)
+  }
+
+  // NOTE: salvaged from core/src/it/.../misc/ContinuedFractionFuncSpec, which was never compiled
+  // or run (#639). The test above checks the first two coefficients; this one actually converges
+  // the series, a thousand terms of it, and is the only check that FourOverPiLeibniz converges to
+  // the thing it is named after. Leibniz converges very slowly, which is why a thousand terms buy
+  // only four figures; the test itself takes about half a second.
+  it should "converge FourOverPiLeibniz to pi over 4" taggedAs Slow in {
+    val z: ContinuedFraction = ContinuedFraction.FourOverPiLeibniz
+    val q: Rational = z.toRational(1000).invert
+    q.toDouble shouldBe math.Pi / 4 +- 2.5E-4
   }
 
   behavior of "ConFrac.phi"

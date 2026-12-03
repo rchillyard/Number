@@ -5,7 +5,14 @@ import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
 /**
-  * CONSIDER moving this to an integration testing directory since it is a bit slow. (#243)
+  * NOTE: this spec used to ask to be moved to an integration testing directory, because it is
+  * slow (#243). The answer, taken in 1.12.0, is that it stays here (#639). There was such a
+  * directory, `core/src/it`, but no `IntegrationTest` configuration ever put it on a source
+  * path, so for a year nothing in it was compiled or run and its eight files rotted; they are
+  * deleted, and what they alone covered was brought here instead. The `Slow` tag does not help
+  * either: CircleCI runs a plain `sbt test` with no tag exclusion, deliberately, because the
+  * `testOnly -- -l` form silently ran none of the 140 Java tests (#217). So a slow test that is
+  * worth having is a slow test that runs.
   */
 class PrimesSpec extends AnyFlatSpec with should.Matchers {
 
@@ -172,6 +179,21 @@ class PrimesSpec extends AnyFlatSpec with should.Matchers {
     Prime.createMersennePrime(5) map (_.validated) shouldBe Some(true)
     Prime.createMersennePrime(6) map (_.validated) shouldBe Some(true)
 //    Prime.createMersennePrime(7) map (_.validate) shouldBe Some(true)
+  }
+  // NOTE: salvaged from core/src/it/.../PrimeFuncSpec, which was never compiled or run (#639).
+  // It asks a cheaper question than the test above: `isDefined` says whether the ith Mersenne
+  // number is prime, without then validating the Prime it builds. That is what lets it reach 7,
+  // 8 and 9, which the test above cannot. M7 = 2^19 - 1 is prime, M8 = 2^23 - 1 and M9 = 2^29 - 1
+  // are not.
+  //
+  // NOTE the deleted file put this in an integration directory and tagged it Slow, and said that
+  // past 9 "it just takes too long to validate". Measured on the current code it runs in **1 ms**,
+  // so it is neither slow nor tagged. Whatever was true when that was written is not true now,
+  // and nobody found out because the file was never run.
+  it should "create Mersenne prime, 7 through 9" in {
+    Prime.createMersennePrime(7).isDefined shouldBe true
+    Prime.createMersennePrime(8).isDefined shouldBe false
+    Prime.createMersennePrime(9).isDefined shouldBe false
   }
   it should "get first 100 primes" in {
     val first100: Seq[Prime] = Primes.allPrimes.take(100).toList
