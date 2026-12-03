@@ -32,7 +32,18 @@ trait CoreContext {
   /**
     * Checks if the given `Field` qualifies based on its associated representation, if any.
     *
-    * CONSIDER moving Field into inner package. (#266)
+    * NOTE: this used to say "CONSIDER moving Field into inner package (#266)". It was tried and
+    * declined: `Field` is this file's only `core.numerical` import, so moving it down would
+    * clear this one file, but `Field` itself references `Number` 11 times, `Real` 10 and
+    * `Complex` 3, all of which stay in `core.numerical`. The move removes ONE upward edge and
+    * introduces THREE. #631 measured the layering properly instead; `Rational.scala` carries
+    * the conclusion.
+    *
+    * NOTE: neither this method nor `qualifyingField` below has a production caller, and the
+    * live equivalents are one level up, on `algebra.core.Context`, as `valuableQualifies` and
+    * `qualifyingEagerValue`. Both need only `maybeRep`, so both could go; that would leave
+    * `Rational` as the single source of the `core.inner -> core.numerical` edge, though it
+    * would not change the package graph, since that edge survives either way (#631).
     *
     * @param f the field to evaluate.
     * @return true if the field's associated representation qualifies, or if no representation is associated; false otherwise.

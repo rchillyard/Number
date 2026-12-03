@@ -28,6 +28,17 @@ import scala.util.{Failure, Success, Try}
   * The domain of `Rational` includes values with a zero value in the denominator and any numerator (either -ve or +ve infinity)
   * as well as the value with 0 as both the numerator and denominator (`NaN`).
   *
+  * NOTE: `extends NumberLike` is the one deliberate dependency from `core.inner` up into
+  * `core.numerical`, and it is why `{core.inner, core.numerical}` is a permanent cycle rather
+  * than a defect (issue #631, step 4). `NumberLike` declares `asNumber: Option[Number]`, so
+  * anything implementing it necessarily depends on the numeric tower; `Rational` cannot
+  * implement it from below without `Number` itself moving down, which is the whole tower. It is
+  * kept because a `Rational` genuinely is number-like: it answers `maybeRep`, `isExact` and
+  * `asNumber` as the rest of the tower does, and callers rely on that. See
+  * `docs/architecture/package-dependencies.md`, and #360 for the only change that would alter
+  * it. `build.sbt` records the cycle in `packageGraphKnownCycles` so that CI does not report it
+  * as new.
+  *
   * @author scalaprof
   */
 case class Rational private[inner](n: BigInt, d: BigInt) extends NumberLike {
