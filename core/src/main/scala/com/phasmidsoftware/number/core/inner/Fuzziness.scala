@@ -2,21 +2,17 @@
  * Copyright (c) 2023. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.numerical
+package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.inner.{MonadicOperation, Percent, PureNumber, Rational}
-import com.phasmidsoftware.number.core.misc.CoreException
-import com.phasmidsoftware.number.core.misc.FP.{optional, toTry}
+import com.phasmidsoftware.number.core.misc.FuzzyNumberException
 import com.phasmidsoftware.number.core.misc.Variance.{convolution, rootSumSquares}
-import com.phasmidsoftware.number.core.numerical.Fuzziness.{oneSigma, toDecimalPower, zipStrings}
-import com.phasmidsoftware.number.core.numerical.HasValue.DoubleHasValue
-import com.phasmidsoftware.number.core.numerical.Number.NumberIsFractional
-import com.phasmidsoftware.number.core.parse.RationalParser.parseComponents
+import com.phasmidsoftware.number.core.inner.Fuzziness.{oneSigma, toDecimalPower, zipStrings}
+import com.phasmidsoftware.number.core.inner.HasValue.DoubleHasValue
 import org.apache.commons.math3.special.Erf.{erf, erfInv}
 
 import scala.annotation.{nowarn, unused}
 import scala.math.Numeric.DoubleIsFractional
-import scala.util.{Failure, Try}
+import scala.util.Try
 
 /**
   * This trait models the behavior of fuzziness.
@@ -404,7 +400,7 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
     * @param convolute   The `Fuzziness[T]` instance to convolve with the current instance.
     * @param independent A boolean indicating whether the two fuzzy distributions are independent.
     * @return A new `Fuzziness[T]` instance as the result of the convolution operation.
-    * @throws FuzzyNumberException If the operation involves incompatible styles of fuzzy distributions.
+    * @throws com.phasmidsoftware.number.core.misc.FuzzyNumberException If the operation involves incompatible styles of fuzzy distributions.
     */
   def *(convolute: Fuzziness[T], independent: Boolean): Fuzziness[T] = convolute match {
     case AbsoluteFuzz(m, Box) if this.shape == Box =>
@@ -758,62 +754,6 @@ object Fuzziness {
     AbsoluteFuzz(Rational(digits).applyExponent(exponent - decimalPlaces).toDouble, Gaussian)
 
   /**
-    * Attaches a stated uncertainty to a `Double`, yielding a fuzzy `Number`: an alternative to
-    * parsing a fuzzy number from a String.
-    *
-    * NOTE this lives here, beside `lastPlaceDigits`, rather than in `Number`, so that the Box and
-    * Gaussian ways of making fuzz sit together and the choice between them is visible (#619).
-    *
-    * NOTE use the String counterpart below, rather than this, where the fractional part ends in
-    * a zero: a `Double` cannot preserve that, and the precision would be understated.
-    *
-    * @param x a Double.
-    */
-  extension (x: Double)
-    /**
-      * Yields a scalar `Number` whose value is x and whose fuzziness is Gaussian, with the given
-      * two digits standing in the last two places of x as written.
-      *
-      * @param y a two-digit Int.
-      * @return a Number with absolute, Gaussian fuzziness.
-      */
-    def ~(y: Int): Number =
-      if (y >= 10 && y < 100)
-        Number(x, PureNumber, Some(lastPlaceDigits(y, BigDecimal(x).scale)))
-      else
-        throw CoreException(s"The ~ operator for defining fuzz for numbers must be followed by two digits: " + y)
-
-  /**
-    * Attaches a stated uncertainty to a number written as a String, yielding a fuzzy `Number`.
-    *
-    * This differs from the `Double` form in two ways. The input is a String, so that trailing
-    * zeros in the fractional part are not lost, which would otherwise understate the precision.
-    * And the result is a `Try[Number]`, because the String may not parse.
-    *
-    * NOTE the string is parsed twice, once by `Number.parse` for the value and once by
-    * `parseComponents` for the written precision. See #621.
-    *
-    * @param w a String.
-    */
-  extension (w: String)
-    /**
-      * Yields a scalar `Number` whose value is w and whose fuzziness is Gaussian, with the given
-      * two digits standing in the last two places of w as written.
-      *
-      * @param n a two-digit Int.
-      * @return a Try of a Number with absolute, Gaussian fuzziness.
-      */
-    def ~(n: Int): Try[Number] =
-      for {
-        x <- Number.parse(w)
-        components <- parseComponents(w)
-        f <- toTry(components._3)(Failure(CoreException(s"no fractional part: " + w)))
-        exp = components._4.getOrElse("0")
-        e <- toTry(summon[Numeric[Int]].parseString(exp))(Failure(CoreException(s"Logic error: " + exp)))
-        y <- toTry(optional[Int](x => x >= 10 && x < 100)(n))(Failure(CoreException(s"The ~ operator for defining fuzz for numbers must be followed by two digits: " + n)))
-      } yield x.make(Some(lastPlaceDigits(y, f.length, e)))
-
-  /**
     * The fuzziness implied by a bare `Double`, i.e. by one that did not come from a String and so
     * carries no record of how many digits were actually written.
     *
@@ -938,7 +878,7 @@ object Fuzziness {
     * @tparam T the underlying fuzz type.
     * @return the result of applying the appropriate rule.
     */
-  private[numerical] def applyRules[T](m1: Double, m2: Double)(convolve: => T): Either[Double, T] = {
+  private[inner] def applyRules[T](m1: Double, m2: Double)(convolve: => T): Either[Double, T] = {
     if (m1.isNaN || m2.isNaN || m1 == 0.0 || m2 == 0.0)
       Left(math.max(m1, m2)) // Guard: NaN or zero — keep the valid one
     else {
@@ -1499,50 +1439,6 @@ trait HasValueDouble extends HasValue[Double] with DoubleIsFractional with Order
     */
   def normalize(x: Double): Double =
     math.abs(x)
-}
-
-/**
-  * Trait HasValueNumber. Not used at present.
-  *
-  * Extends the HasValue trait for values of type Number and provides additional
-  * operations specific to handling numeric values.
-  */
-trait HasValueNumber extends HasValue[Number] with NumberIsFractional {
-  /**
-    * Method to return a String representation of a T value.
-    *
-    * @param t a T value.
-    * @return the corresponding String.
-    */
-  def render(t: Number): String = t.render
-
-  /**
-    * Method to yield a T from a Double.
-    *
-    * @param x a Double.
-    * @return the corresponding value of T.
-    */
-  def fromDouble(x: Double): Number = Number(x)
-
-  /**
-    * Method to scale a T value, according to a constant.
-    *
-    * This is essentially the inverse of the ratio method.
-    *
-    * @param t a T value.
-    * @param f a factor (a Double, i.e., dimensionless).
-    * @return a scaled value of T.
-    */
-  def scale(t: Number, f: Double): Number = t.doMultiply(Number(f))
-
-  /**
-    * Method to yield a "normalized" version of x.
-    * For a Numeric object, this implies the absolute value, i.e., with no sign.
-    *
-    * @param x the value.
-    * @return the value, without any sign.
-    */
-  def normalize(x: Number): Number = x.abs
 }
 
 /**

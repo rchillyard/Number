@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.algebra.eager
 import algebra.ring.Ring
 import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.numerical.{AbsoluteFuzz, Box}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.{Assertion, Inside}

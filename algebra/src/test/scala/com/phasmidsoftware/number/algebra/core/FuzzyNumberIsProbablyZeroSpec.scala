@@ -8,7 +8,8 @@ import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber, Real, Sc
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
-import com.phasmidsoftware.number.core.numerical.{AbsoluteFuzz, Box, FuzzyNumber, Number}
+import com.phasmidsoftware.number.core.numerical.{FuzzyNumber, Number}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.prop.TableDrivenPropertyChecks

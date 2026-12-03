@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.numerical.Fuzziness.oneSigma
+import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
 
 /**
   * Type class which adds fuzzy behavior to a type X.

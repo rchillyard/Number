@@ -3,7 +3,8 @@
   */
 
 import com.phasmidsoftware.number.core.inner.{Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{AbsoluteFuzz, Box, Number}
+import com.phasmidsoftware.number.core.numerical.Number
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box}
 
 def inverseSquare(x: Int): Rational = Rational.one / (x * x)
 

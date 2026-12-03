@@ -10,7 +10,8 @@ import com.phasmidsoftware.number.core.inner.Representation.{composeDyadic, sPer
 import com.phasmidsoftware.number.core.inner.Value.{fromDouble, scaleDouble, valueToString}
 import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.misc.FP.*
-import com.phasmidsoftware.number.core.numerical.{Field, Fuzziness, Number, Real}
+import com.phasmidsoftware.number.core.numerical.{Field, Number, Real}
+import com.phasmidsoftware.number.core.inner.Fuzziness
 
 import scala.annotation.unused
 import scala.util.*

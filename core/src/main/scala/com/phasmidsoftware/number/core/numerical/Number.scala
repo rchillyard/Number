@@ -6,11 +6,13 @@ package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.inner.Value.{fromDouble, fromInt, fromRational}
+import com.phasmidsoftware.number.core.misc.FP.{optional, toTry}
 import com.phasmidsoftware.number.core.misc.{CoreException, CoreExceptionWithCause}
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
-import com.phasmidsoftware.number.core.numerical.Fuzziness.oneSigma
+import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
 import com.phasmidsoftware.number.core.numerical.Number.{inverse, negate}
 import com.phasmidsoftware.number.core.parse.NumberParser
+import com.phasmidsoftware.number.core.parse.RationalParser.parseComponents
 
 import scala.annotation.tailrec
 import scala.language.{implicitConversions, postfixOps}
@@ -867,6 +869,68 @@ object Number {
 
   // NOTE the `~` operators for attaching fuzz now live in Fuzziness, beside the Box and
   // Gaussian constructors they are built from. Import Fuzziness.~ for them (#619).
+
+  /**
+    * Attaches a stated uncertainty to a `Double`, yielding a fuzzy `Number`: an alternative to
+    * parsing a fuzzy number from a String.
+    *
+    * NOTE this and its String counterpart below live here, beside the type they build, rather
+    * than beside `lastPlaceDigits`, which they call. `lastPlaceDigits` moved to
+    * `core.inner.Fuzziness` with the rest of the fuzz model, which cannot know about `Number`
+    * (issues #640 and #631); these cannot follow it, because a `Number` is exactly what they
+    * return. What #619 asked to keep visible is the contrast between `Fuzziness.halfLastPlace`,
+    * which is **Box** because it says only how many digits were written, and
+    * `Fuzziness.lastPlaceDigits`, which is **Gaussian** because the author is stating a measured
+    * uncertainty; those two are still side by side, and `~` is the Gaussian one.
+    *
+    * NOTE use the String counterpart below, rather than this, where the fractional part ends in
+    * a zero: a `Double` cannot preserve that, and the precision would be understated.
+    *
+    * @param x a Double.
+    */
+  extension (x: Double)
+    /**
+      * Yields a scalar `Number` whose value is x and whose fuzziness is Gaussian, with the given
+      * two digits standing in the last two places of x as written.
+      *
+      * @param y a two-digit Int.
+      * @return a Number with absolute, Gaussian fuzziness.
+      */
+    def ~(y: Int): Number =
+      if (y >= 10 && y < 100)
+        Number(x, PureNumber, Some(Fuzziness.lastPlaceDigits(y, BigDecimal(x).scale)))
+      else
+        throw CoreException(s"The ~ operator for defining fuzz for numbers must be followed by two digits: " + y)
+
+  /**
+    * Attaches a stated uncertainty to a number written as a String, yielding a fuzzy `Number`.
+    *
+    * This differs from the `Double` form in two ways. The input is a String, so that trailing
+    * zeros in the fractional part are not lost, which would otherwise understate the precision.
+    * And the result is a `Try[Number]`, because the String may not parse.
+    *
+    * NOTE the string is parsed twice, once by `Number.parse` for the value and once by
+    * `parseComponents` for the written precision. See #621.
+    *
+    * @param w a String.
+    */
+  extension (w: String)
+    /**
+      * Yields a scalar `Number` whose value is w and whose fuzziness is Gaussian, with the given
+      * two digits standing in the last two places of w as written.
+      *
+      * @param n a two-digit Int.
+      * @return a Try of a Number with absolute, Gaussian fuzziness.
+      */
+    def ~(n: Int): Try[Number] =
+      for {
+        x <- Number.parse(w)
+        components <- parseComponents(w)
+        f <- toTry(components._3)(Failure(CoreException(s"no fractional part: " + w)))
+        exp = components._4.getOrElse("0")
+        e <- toTry(summon[Numeric[Int]].parseString(exp))(Failure(CoreException(s"Logic error: " + exp)))
+        y <- toTry(optional[Int](x => x >= 10 && x < 100)(n))(Failure(CoreException(s"The ~ operator for defining fuzz for numbers must be followed by two digits: " + n)))
+      } yield x.make(Some(Fuzziness.lastPlaceDigits(y, f.length, e)))
 
   /**
     * Implicit class to operate on Numbers introduced as integers.

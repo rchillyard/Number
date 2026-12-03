@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.algebra.core
 
-import com.phasmidsoftware.number.core.numerical.Fuzziness
+import com.phasmidsoftware.number.core.inner.Fuzziness
 
 /**
   * A trait representing an optional association with a `Fuzziness[Double]`.

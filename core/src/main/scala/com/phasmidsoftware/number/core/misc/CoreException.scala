@@ -23,3 +23,13 @@ case class CoreException(str: String) extends Exception(str)
   * @param e   the cause.
   */
 case class CoreExceptionWithCause(str: String, e: Throwable) extends Exception(str, e)
+
+/**
+  * The exception thrown when two fuzzy quantities cannot be combined.
+  *
+  * NOTE: this used to be declared at the foot of `numerical/FuzzyNumber.scala`, which put the
+  * fuzziness model -- which throws it and which has no other business with `FuzzyNumber` -- in
+  * `core.numerical` purely by association (issues #640 and #631). The same arrangement sent
+  * `CoreException` above down here in #632.
+  */
+case class FuzzyNumberException(str: String) extends Exception(str)

@@ -165,6 +165,84 @@ lazy val mimaSettings = Seq(
    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.RandomState$"),
    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.WithFuzziness$"),
 
+    // #640: the fuzz model moves from core.numerical to core.inner, which is step 2 of #631.
+    // Fuzziness, Fuzz, RelativeFuzz, AbsoluteFuzz, Shape, Box, Gaussian, Trapezoid, HasValue,
+    // HasValueDouble and the WithFuzziness trait say nothing about Number, Field or Real, and
+    // core.inner's own ProtoNumber alias already assumed they would be reachable from below.
+    // The IncompatibleMethTypeProblem and MissingTypesProblem entries are the signatures and
+    // supertypes of everything that takes or returns one of them, which is most of the tower.
+    //
+    // HasValueNumber goes rather than moving: its own scaladoc said "Not used at present" and
+    // nothing referred to it. FuzzyNumberException moves to core.misc beside CoreException, as
+    // #632 did for that one. DoublePrecisionTolerance moves from the core.numerical package
+    // object to core.inner's, because the fuzz model is its only caller.
+    //
+    // NOTE what did NOT move: the two `~` extensions, which return a Number and so cannot live
+    // below it. They go back to `object Number` -- see the #617/#621 note above. That loses the
+    // adjacency with lastPlaceDigits that #619 asked for, so a NOTE in each place now carries
+    // the Box-versus-Gaussian contrast that the adjacency used to show.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.package.DoublePrecisionTolerance()Double"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.FuzzyDouble.addFuzz(com.phasmidsoftware.number.core.numerical.Fuzziness)com.phasmidsoftware.number.core.numerical.Fuzz"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.FuzzyDouble.noFuzz(com.phasmidsoftware.number.core.numerical.HasValue)com.phasmidsoftware.number.core.numerical.Fuzziness"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.FuzzyNumber.addFuzz(com.phasmidsoftware.number.core.numerical.Number,com.phasmidsoftware.number.core.numerical.Fuzziness)com.phasmidsoftware.number.core.numerical.Number"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.GeneralNumber.addFuzz(com.phasmidsoftware.number.core.numerical.Fuzziness)com.phasmidsoftware.number.core.numerical.Number"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.GeneralNumber.noFuzz(com.phasmidsoftware.number.core.numerical.HasValue)com.phasmidsoftware.number.core.numerical.Fuzziness"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.Number.create(scala.util.Either,com.phasmidsoftware.number.core.numerical.Fuzziness)com.phasmidsoftware.number.core.numerical.Number"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.Series.composeFuzz(Double,scala.util.Try,com.phasmidsoftware.number.core.numerical.HasValue)scala.util.Try"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.algebra.eager.Functional.fuzz()scala.Option"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.algebra.eager.Number.fuzz()scala.Option"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.algebra.eager.Radians.fuzz()scala.Option"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.algebra.eager.Scalar.fuzz()scala.Option"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.algebra.eager.Structure.fuzz()scala.Option"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.algebra.eager.Transformed.fuzz()scala.Option"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.core.numerical.Number.addFuzz(com.phasmidsoftware.number.core.inner.Fuzziness)com.phasmidsoftware.number.core.inner.Fuzz"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.AbsoluteFuzz"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.AbsoluteFuzz$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Box"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Box$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Fuzz"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Fuzziness"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Fuzziness$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.FuzzyNumberException"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.FuzzyNumberException$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Gaussian"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Gaussian$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.HasValue"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.HasValue$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.HasValue$DoubleHasValue$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.HasValueDouble"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.HasValueNumber"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.RelativeFuzz"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.RelativeFuzz$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Shape"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Trapezoid"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Trapezoid$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.WithFuzziness"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Angle"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.BinaryExponential"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Exact"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.ExactNumber"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Exponential"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Functional"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.InversePower"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.NaturalExponential"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.NoScalar$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Number"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Radians"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Real"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Real$Infinity$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Scalar"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Transformed"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.ExactNumber"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.FuzzyDouble"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.FuzzyNumber"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.GeneralNumber"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.Number"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.parse.BaseNumberParser$NumberWithFuzziness"),
+
     // #396: the four duplicated parsers in expression.parse are deleted and core.parse is
     // un-deprecated. Every file in core.parse has carried a @deprecated since 1.6.5 pointing at
     // the expression copy, but the module graph is core <- algebra <- expression and every caller
@@ -243,8 +321,12 @@ lazy val mimaSettings = Seq(
 
     // ALREADY ON MAIN when MiMa was added, and unnoticed because nothing was checking: the
     // implicit class Rational.RationalHelper became the extension method `r` (d0618999), and
-    // Number.FuzzOps / Number.FuzzStringOps moved to Fuzziness as extensions (#617, #621).
+    // Number.FuzzOps / Number.FuzzStringOps became extensions (#617, #621).
     // All three are binary breaks against 1.11.0, and all three belong to this same 1.12.0.
+    //
+    // NOTE the two `~` extensions went to Fuzziness when #617 and #621 made that change, and
+    // #640 below brings them back to `object Number`. Both hops are inside this unpublished
+    // window, so against 1.11.0 there is still exactly one break each -- the implicit class.
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Rational$RationalHelper"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Rational$RationalHelper$"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.RationalHelper(scala.StringContext)scala.StringContext"),

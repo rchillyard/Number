@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.core.inner
 import com.phasmidsoftware.number.core.inner.Rational.r
 import com.phasmidsoftware.number.core.inner.ConFrac.LongLazyListFrom
 import com.phasmidsoftware.number.core.inner.ContinuedFraction.{Hurwitz, fPiBy4Leibniz}
-import com.phasmidsoftware.number.core.numerical.Fuzziness.showPercentage
+import com.phasmidsoftware.number.core.inner.Fuzziness.showPercentage
 import com.phasmidsoftware.number.core.numerical.Number
 import org.scalatest.flatspec
 import org.scalatest.matchers.should

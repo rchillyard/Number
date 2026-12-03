@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.core.AnyContext
 import com.phasmidsoftware.number.algebra.eager.InversePower.{cubeRoot, squareRoot}
 import com.phasmidsoftware.number.core.inner.{CubeRoot, PureNumber, Rational, SquareRoot}
-import com.phasmidsoftware.number.core.numerical.{Box, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{Box, RelativeFuzz}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 

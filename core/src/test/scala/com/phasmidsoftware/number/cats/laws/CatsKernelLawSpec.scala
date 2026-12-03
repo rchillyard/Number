@@ -3,7 +3,8 @@ package com.phasmidsoftware.number.cats.laws
 import cats.kernel.laws.discipline.{EqTests, OrderTests, PartialOrderTests}
 import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{AbsoluteFuzz, Box, Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, Fuzziness, FuzzyNumber, Gaussian, GeneralNumber, Number, Real, RelativeFuzz}
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, GeneralNumber, Number, Real}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, RelativeFuzz}
 import org.scalacheck.{Arbitrary, Cogen, Gen}
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatestplus.scalacheck.Checkers

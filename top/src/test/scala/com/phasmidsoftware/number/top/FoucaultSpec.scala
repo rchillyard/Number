@@ -2,7 +2,7 @@ package com.phasmidsoftware.number.top
 
 import com.phasmidsoftware.number.algebra.core.FuzzyEq.~=
 import com.phasmidsoftware.number.algebra.eager.{Eager, Real}
-import com.phasmidsoftware.number.core.numerical.{Box, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{Box, RelativeFuzz}
 import com.phasmidsoftware.number.expression.expr.{Expression, Pi}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should

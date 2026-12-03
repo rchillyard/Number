@@ -14,7 +14,7 @@ import com.phasmidsoftware.number.algebra.eager.Eager.{e, half, minusOne, negInf
 import com.phasmidsoftware.number.core
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.{Box, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{Box, RelativeFuzz}
 import com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.expression.expr.{Expression, *}
 import org.scalactic.Equality

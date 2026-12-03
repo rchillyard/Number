@@ -9,7 +9,8 @@ import cats.kernel.{Eq, Order, PartialOrder}
 import cats.syntax.show.*
 import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.core.inner.{PureNumber, Radian, Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{AbsoluteFuzz, Box, ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, Gaussian, Number, Real}
+import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, Number, Real}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Gaussian}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 

@@ -4,7 +4,7 @@ import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.inner.Rational.r
 import com.phasmidsoftware.number.core.numerical.Constants.{sGamma, sPhi}
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
-import com.phasmidsoftware.number.core.numerical.Fuzziness.showPercentage
+import com.phasmidsoftware.number.core.inner.Fuzziness.showPercentage
 import com.phasmidsoftware.number.core.numerical.Number.{negate, twoPi}
 import org.scalactic.Equality
 import org.scalatest.flatspec.AnyFlatSpec

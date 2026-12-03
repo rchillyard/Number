@@ -8,7 +8,8 @@ import cats.Show
 import cats.implicits.catsSyntaxEq
 import cats.kernel.{Eq, Order, PartialOrder}
 import com.phasmidsoftware.number.core.inner.{Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{Box, Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, Gaussian, GeneralNumber, Number, Real}
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, GeneralNumber, Number, Real}
+import com.phasmidsoftware.number.core.inner.{Box, Gaussian}
 
 /**
   * Centralized Cats Kernel instances, kept out of core companion objects
@@ -33,7 +34,7 @@ trait CatsKernelInstances {
 
   // ===== Fuzziness equality/ordering (used by Number partial order fallback) =====
 
-  import com.phasmidsoftware.number.core.numerical.{Fuzziness, AbsoluteFuzz as Abs, RelativeFuzz as Rel}
+  import com.phasmidsoftware.number.core.inner.{Fuzziness, AbsoluteFuzz as Abs, RelativeFuzz as Rel}
 
   // Structural Eq for Fuzziness[Double]: kind/shape/magnitude
   implicit val fuzzEq: Eq[Fuzziness[Double]] = Eq.instance { (f, g) =>

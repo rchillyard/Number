@@ -4,7 +4,8 @@
 
 package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.numerical.{AbsoluteFuzz, FuzzyNumber, *}
+import com.phasmidsoftware.number.core.numerical.{FuzzyNumber, *}
+import com.phasmidsoftware.number.core.inner.AbsoluteFuzz
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
