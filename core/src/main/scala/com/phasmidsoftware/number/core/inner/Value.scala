@@ -8,7 +8,6 @@ import com.phasmidsoftware.number.core.inner.Operations.doComposeValueDyadic
 import com.phasmidsoftware.number.core.inner.Render.renderValue
 import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.misc.FP.*
-import com.phasmidsoftware.number.core.numerical.WithFuzziness
 
 import java.lang
 import scala.util.*
@@ -315,7 +314,7 @@ object Value {
     case ((x, _), false) =>
       x
     case ((x, _), _) =>
-      x + WithFuzziness.Asterisk
+      x + Notation.Asterisk
   }
 
   /**

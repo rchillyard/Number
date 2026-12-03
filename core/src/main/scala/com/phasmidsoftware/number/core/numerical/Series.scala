@@ -4,6 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
+import com.phasmidsoftware.number.core.inner.Notation
 import com.phasmidsoftware.number.core.numerical.HasValue.DoubleHasValue
 
 import scala.Option.when
@@ -74,7 +75,7 @@ trait Series[X] {
     val sb = new StringBuilder().append("Series: ")
     nTerms.foreach(n => sb.append(s"($n terms) "))
     terms.take(n).foreach(x => sb.append(s"$x, "))
-    sb.append(WithFuzziness.Ellipsis)
+    sb.append(Notation.Ellipsis)
     sb.toString()
   }
 }

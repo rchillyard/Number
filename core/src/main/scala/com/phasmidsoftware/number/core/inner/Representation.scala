@@ -1566,27 +1566,8 @@ case object SquareRoot extends NthRoot(2) {
         r <- Rational.squareRoots.get(h.toInt) // NOTE this is the only code that depends on this being SquareRoot
       } yield (Value.fromRational(z * g / r), rep, None))
 
-  /**
-    * Provides an implicit conversion from an `Int` to an imaginary number representation.
-    *
-    * This class allows integers to be interpreted as imaginary numbers by appending `.i`
-    * to an integer. The imaginary number is constructed using the square of the integer
-    * negated, combined with the square root notation.
-    *
-    * @param x the integer to be converted into an imaginary number
-    */
-  implicit class IntToImaginary(x: Int) {
-    /**
-      * Converts an integer to its imaginary number representation.
-      *
-      * This method creates an imaginary number by negating the square of the integer
-      * and associating it with the square root operator.
-      *
-      * @return a `Number` instance representing the imaginary number constructed
-      *         from the integer.
-      */
-    lazy val i: Number = Number().make(-x * x, SquareRoot)
-  }
+  // NOTE: `implicit class IntToImaginary` used to be declared here. It yielded a `Number`, which
+  // is not this layer's business, and it is now `i` on `Number.NumberOps` (#636, #631).
 }
 
 /**

@@ -3,7 +3,7 @@ package com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.numerical.Constants.sG
 import com.phasmidsoftware.number.core.numerical.Fuzziness.{createFuzz, monadicFuzziness}
-import com.phasmidsoftware.number.core.numerical.WithFuzziness.{Asterisk, Ellipsis}
+import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
 import com.phasmidsoftware.number.core.parse.NumberParser
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should

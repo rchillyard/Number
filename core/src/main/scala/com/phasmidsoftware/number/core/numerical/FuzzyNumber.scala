@@ -9,7 +9,7 @@ import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.numerical.Fuzziness.{combine, oneSigma}
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.withinWiggleRoom
 import com.phasmidsoftware.number.core.numerical.Number.prepareWithSpecialize
-import com.phasmidsoftware.number.core.numerical.WithFuzziness.{Asterisk, Ellipsis}
+import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
 
 import scala.collection.mutable
 

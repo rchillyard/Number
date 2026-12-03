@@ -878,6 +878,19 @@ object Number {
   implicit class NumberOps(x: Int) {
 
     /**
+      * Treat this x as an imaginary number: the square root of the negated square of x.
+      *
+      * NOTE: this used to be a separate `implicit class IntToImaginary` at the foot of
+      * `inner/Representation.scala`, inside `object SquareRoot`, which put the representation
+      * layer in the business of building a `Number` (issues #636 and #631). It is folded into
+      * `NumberOps` rather than moved as it stood, because a second implicit class on `Int`
+      * beside this one would simply compete with it.
+      *
+      * @return a Number whose value is x times i.
+      */
+    lazy val i: Number = Number().make(-x * x, SquareRoot)
+
+    /**
       * Add this x (a Number) and yield a Number.
       *
       * @param y the addend, a Number.

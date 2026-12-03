@@ -2,7 +2,7 @@ package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.numerical.Number
-import com.phasmidsoftware.number.core.numerical.WithFuzziness.Asterisk
+import com.phasmidsoftware.number.core.inner.Notation.Asterisk
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 

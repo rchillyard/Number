@@ -2,13 +2,13 @@
  * Copyright (c) 2023. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.numerical
+package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.misc.FP.readFromResource
-import com.phasmidsoftware.number.core.numerical.Divides.IntDivides
-import com.phasmidsoftware.number.core.numerical.Prime.{coprime, reciprocalPeriods}
-import com.phasmidsoftware.number.core.numerical.Primes.*
+import com.phasmidsoftware.number.core.inner.Divides.IntDivides
+import com.phasmidsoftware.number.core.inner.Prime.{coprime, reciprocalPeriods}
+import com.phasmidsoftware.number.core.inner.Primes.*
 
 import java.math.BigInteger
 import scala.annotation.tailrec

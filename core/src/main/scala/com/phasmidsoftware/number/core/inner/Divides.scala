@@ -2,7 +2,7 @@
  * Copyright (c) 2023. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.numerical
+package com.phasmidsoftware.number.core.inner
 
 /**
   * Object containing an implicit class which can be used to determine factorization.

@@ -1,7 +1,7 @@
-package com.phasmidsoftware.number.core.numerical
+package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.numerical.Prime.{mersenneNumber, multiplicativeInverse}
-import com.phasmidsoftware.number.core.numerical.Primes.allPrimes
+import com.phasmidsoftware.number.core.inner.Prime.{mersenneNumber, multiplicativeInverse}
+import com.phasmidsoftware.number.core.inner.Primes.allPrimes
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 

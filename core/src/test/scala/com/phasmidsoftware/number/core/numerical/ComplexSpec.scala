@@ -337,7 +337,7 @@ class ComplexSpec extends AnyFlatSpec with should.Matchers {
     Number.i.normalize shouldBe Constants.i
   }
   it should "normalize 11i" in {
-    import SquareRoot.IntToImaginary
+    import Number.NumberOps
     val actual = Number.i.multiply(Real(11)).normalize
     val expected = 11.i
     actual.isSame(expected) shouldBe true
