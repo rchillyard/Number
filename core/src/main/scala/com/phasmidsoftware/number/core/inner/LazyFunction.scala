@@ -1,6 +1,5 @@
-package com.phasmidsoftware.number.core.misc
-
-import com.phasmidsoftware.number.core.inner.Rational
+package com.phasmidsoftware.number.core.inner
+import com.phasmidsoftware.number.core.misc.{Bounded, DiFunc, DiFuncBase, Exact, Fuzzy, MathFunctions}
 import com.phasmidsoftware.number.core.misc.Fuzzy.FuzzyIsFractional
 
 /**

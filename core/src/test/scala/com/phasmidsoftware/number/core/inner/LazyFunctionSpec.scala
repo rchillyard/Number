@@ -2,10 +2,8 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.misc
+package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.misc.*
 import org.scalatest.flatspec
 import org.scalatest.matchers.should
 

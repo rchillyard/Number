@@ -1,8 +1,7 @@
 # Package-level architecture
 
 **Measured 2026-12-03**, over the main sources of the six library modules, from the compiled
-classes: **20 packages, 66 edges, four non-trivial strong components.** The condensation is a DAG
-of 15 nodes and 27 edges.
+classes: **20 packages, 65 edges, four non-trivial strong components**, each of them a pair.
 
 The diagram itself is [`../diagrams/packages.mmd`](../diagrams/packages.mmd), which is generated
 and checked by the build — see [Keeping it true](#keeping-it-true) below. This file is the prose
@@ -41,7 +40,9 @@ flowchart TB
   parses, because a parser and its type are mutually dependent by nature —
   `Rational.apply(String)` is *implemented* in terms of `RationalParser` — so the package boundary
   that used to run across that tower was cutting a real cycle in half rather than removing it.
-- **`core.misc`** is the dependency-free utility layer: `FP`, `RNG`, `Bumperator` and friends.
+- **`core.misc`** is the dependency-free utility layer: `FP`, `RNG`, `Bumperator` and friends. It
+  really is dependency-free as of [#641](https://github.com/rchillyard/Number/issues/641), which
+  moved out the two files that were not.
 - **`core.inner`** is the representation layer: `Value`, `Rational`, `Representation`, the fuzz
   model (moved down by [#642](https://github.com/rchillyard/Number/pull/642)), and `Prime`,
   `Divides` and `BigNumber` (moved down by
@@ -60,7 +61,7 @@ direction — it holds `PotHoles`, which uses only the standard library.
 
 Four, listed in `packageGraphKnownCycles` in `build.sbt` with a note on each.
 
-### `{core.inner, core.misc, core.numerical}`
+### `{core.inner, core.numerical}`
 
 The subject of [#631](https://github.com/rchillyard/Number/issues/631), and the only one the
 1.12.0 sweep has been working on. `core.numerical -> core.inner` is the intended direction; the
@@ -71,18 +72,22 @@ return edges are:
 | `core.inner -> core.numerical` | `CoreContext.scala` imports `Field` for `fieldQualifies` and `qualifyingField` | yes |
 | | `Representation.scala` imports `Field`, `Number` and `Real` for `canRaise` | probably |
 | | `Rational.scala`: `case class Rational ... extends NumberLike`, with `asNumber: Option[Number]` and `implicit def convertToNumber` | **no — deliberate** |
-| `core.misc -> core.inner` | `LazyNumber.scala` and `LazyFunction.scala` both import `Rational` | not yet looked at |
 
 **This component has an edge that is there by design, so `core` does not become acyclic.**
 `NumberLike` declares `asNumber: Option[Number]`, so anything in `core.inner` that implements it
 necessarily depends on `core.numerical`, and `Rational` implementing it is intended — step 4 of
-[#631](https://github.com/rchillyard/Number/issues/631) is to write that down and close it. The
-reachable end state is the two-package cycle `{core.inner, core.numerical}`, not nothing.
+[#631](https://github.com/rchillyard/Number/issues/631) is to write that down and close it. This
+two-package cycle is the end state, not nothing.
 
-What gets there is [#641](https://github.com/rchillyard/Number/issues/641), which removes
-`core.misc`. Removing the `Field` edges — the first two rows above — changes no count on its own,
-because `Rational`'s edge survives it; whether it is still worth doing for its own sake is Robin's
-call and is not assumed here.
+`core.misc` was a third member until [#641](https://github.com/rchillyard/Number/issues/641),
+which moved `LazyNumber.scala` and `LazyFunction.scala` into `core.inner`. They were the only two
+files in `core.misc` that imported `Rational`, and nothing anywhere depends on them, so they could
+sit at any layer at or above `inner` — but not below it, which is what `core.misc` is.
+
+Removing the `Field` edges — the first two rows above — changes no count on its own, because
+`Rational`'s edge survives it. What it would buy is leaving `Rational` as the *single*, documented
+source of the edge rather than one of three, two of which are accidents. Whether that is worth a
+change is Robin's call and is not assumed here.
 
 Going below two packages would mean revisiting `asNumber`, which
 [#360](https://github.com/rchillyard/Number/issues/360) already CONSIDERs redefining as
@@ -138,10 +143,11 @@ a written-down baseline, with the reason beside each entry, that has to be edite
 An import list is not a dependency list. `core.mill.MillParser` names nothing from `core.parse` or
 `core.inner`, and depends on both: its compiled form carries forwarders returning
 `core.parse.SignificantSpaceParsers$ParserOps` and `core.inner.BaseRationalParser$RatioNumber$`,
-inherited down the parser tower. Measured on the same commit, the import graph has 62 edges where
-the compiled graph has 66, and five of the six differences are inherited members of exactly that
-kind. The strong components happen to come out the same either way — but only because the missing
-edges happen not to close a cycle, which is not a thing to build a check on.
+inherited down the parser tower. Measured together on the commit that introduced this check, the
+import graph had 62 edges where the compiled graph had 66, and five of the six differences were
+inherited members of exactly that kind. The strong components happened to come out the same either
+way — but only because the missing edges happened not to close a cycle, which is not a thing to
+build a check on.
 
 Resolving unqualified names against declared names is worse again. `NumberSet` declares `C`, `N`,
 `Q`, `R` and `Z`, which collide with ordinary type parameters; matching on names invents around
