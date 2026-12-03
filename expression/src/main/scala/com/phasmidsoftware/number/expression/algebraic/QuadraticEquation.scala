@@ -360,7 +360,10 @@ object QuadraticEquation {
 
   /**
     * A predefined quadratic equation relating to the golden ratio.
-    * The equation is represented as `x² + x - 1 = 0`.
+    * The equation is represented as `x² - x - 1 = 0`.
+    * NOTE: this scaladoc said `x² + x - 1 = 0` until 1.12.0, which is a different equation:
+    * its positive root is 1/φ ≈ 0.618, not φ ≈ 1.618. The code was always right —
+    * `QuadraticEquation(p, q)` is `x² + px + q = 0`, and the coefficients below are both -1.
     * The roots of this equation are the golden ratio (phi) and its conjugate (psi).
     */
   val goldenRatioEquation: QuadraticEquation = QuadraticEquation(Rational.negOne, Rational.negOne)

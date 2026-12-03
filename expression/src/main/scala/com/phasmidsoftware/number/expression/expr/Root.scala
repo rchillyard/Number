@@ -686,7 +686,7 @@ object Root {
 
   /**
     * Represents the mathematical constant φ (phi), also known as the golden ratio.
-    * The golden ratio is defined as the positive root of the quadratic equation `x² + x - 1 = 0`.
+    * The golden ratio is defined as the positive root of the quadratic equation `x² - x - 1 = 0`.
     * It is an irrational number approximately equal to 1.6180339887498948.
     *
     * This value is modeled using a `QuadraticRoot` instance, which takes the predefined golden ratio quadratic equation
