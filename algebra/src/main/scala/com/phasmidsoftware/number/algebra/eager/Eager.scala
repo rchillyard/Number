@@ -21,7 +21,7 @@ import com.phasmidsoftware.number.core.parse.NumberParser
 import com.phasmidsoftware.number.{algebra, core}
 
 import scala.Option.when
-import scala.annotation.{nowarn, tailrec}
+import scala.annotation.tailrec
 import scala.language.implicitConversions
 import scala.util.{Failure, Success, Try}
 
@@ -467,8 +467,6 @@ object Eager {
     * @return a `Valuable` representation of the parsed `Number`.
     * @note Throws CoreExceptionWithCause if parsing the string fails.
     */
-  // algebra can't use the replacement, which is in the expression module, so it keeps the deprecated parser.
-  @nowarn("cat=deprecation")
   def apply(str: String): Eager =
     NumberParser.parseNumber(str) match {
       case Success(number) =>

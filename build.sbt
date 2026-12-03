@@ -123,6 +123,59 @@ lazy val mimaSettings = Seq(
   // Every line below was copied from MiMa's own failing output. Do not hand-write them: a filter
   // that does not match is silent, so a wrong one looks like it worked until the break resurfaces.
   mimaBinaryIssueFilters ++= Seq(
+    // #396: the four duplicated parsers in expression.parse are deleted and core.parse is
+    // un-deprecated. Every file in core.parse has carried a @deprecated since 1.6.5 pointing at
+    // the expression copy, but the module graph is core <- algebra <- expression and every caller
+    // sits below expression, so the advice was unachievable for everyone it applied to. Shared
+    // code belongs in the lowest module that needs it, so expression's RationalParser,
+    // ComplexParser, NumberParser and SignificantSpaceParsers go and expression uses core's.
+    //
+    // NOTE MillParser, ShuntingYardParser and ExpressionParser survive in both modules, because
+    // those genuinely differ -- core's build a CoreMill, expression's a Mill. The three
+    // MissingTypesProblem entries below are those three losing the deleted expression supertypes
+    // and gaining core's in their place.
+   ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.parse.BaseMillParser"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseNumberParser"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseNumberParser$NumberWithFuzziness"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseNumberParser$NumberWithFuzziness$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseNumberParser$WithFuzziness"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseRationalParser"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseRationalParser$RatioNumber"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseRationalParser$RatioNumber$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseRationalParser$RealNumber"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseRationalParser$RealNumber$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseRationalParser$WholeNumber"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseRationalParser$WholeNumber$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.ComplexParser"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.ComplexParser$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.LogDebug"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.LogDebug$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.LogInfo"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.LogInfo$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.LogLevel"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.LogLevel$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.LogOff"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.LogOff$"),
+   ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.parse.MillParser$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.NumberParser"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.NumberParser$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.RationalParser"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.RationalParser$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.RationalParserException"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.RationalParserException$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.RepeatingDecimal"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.RepeatingDecimal$"),
+   ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.parse.ShuntingYardParser$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.SignificantSpaceParserException"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.SignificantSpaceParserException$"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.SignificantSpaceParsers"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.SignificantSpaceParsers$ParserOps"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.SignificantSpaceParsers$ParserOptionOps"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.SignificantSpaceParsers$RegexOps"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.ValuableNumber"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.VulgarFractionNumber"),
+   ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.VulgarFractionNumber$"),
+
     // #582: core.misc.FP absorbs algebra.util.FP, which is deleted along with the Converters and
     // TryUsing objects beside it. `fail` now returns a Try rather than a function (`failF` is the
     // function form), and `toOption` takes its argument by name.

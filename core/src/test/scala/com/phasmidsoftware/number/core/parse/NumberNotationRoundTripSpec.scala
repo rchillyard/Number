@@ -1,4 +1,4 @@
-package com.phasmidsoftware.number.expression.parse
+package com.phasmidsoftware.number.core.parse
 
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical

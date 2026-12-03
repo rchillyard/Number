@@ -6,7 +6,6 @@ package com.phasmidsoftware.number.core.parse
 
 import com.phasmidsoftware.number.core.inner.{Rational, VulgarFraction}
 
-import scala.annotation.nowarn
 import scala.util.Try
 
 /**
@@ -90,8 +89,12 @@ case class VulgarFractionNumber(fraction: String) extends ValuableNumber {
 
 /**
   * A parser of Rational objects.
+  *
+  * NOTE: this was deprecated in 1.6.5 in favour of the copy in the `expression` module, but every
+  * caller is in `core` or `algebra`, both of which sit below `expression`, so the advice could not
+  * be followed by anyone it applied to (issue #396). The duplicate has been deleted and this is now
+  * the one implementation.
   */
-@deprecated("use com.phasmidsoftware.number.expression.parse.baseRationalParser instead", "1.6.5")
 abstract class BaseRationalParser extends SignificantSpaceParsers {
 
   /**
@@ -170,11 +173,7 @@ abstract class BaseRationalParser extends SignificantSpaceParsers {
   * The `RationalParser` object provides functionality to parse strings into `Rational` objects.
   * It extends the `BaseRationalParser` and implements parsing logic for rational numbers,
   * including components such as sign, integer part, fractional part, and exponent.
-  * 
-  * NOTE unless you are working inside the `core` module, you should prefer com.phasmidsoftware.number.expression.parse.RationalParser instead.
   */
-// core can't use the replacement, which is in the expression module, so it keeps the deprecated parser.
-@nowarn("cat=deprecation")
 object RationalParser extends BaseRationalParser {
   /**
     * Parses the given string into a `Rational` object, if possible.

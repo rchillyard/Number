@@ -6,13 +6,16 @@ package com.phasmidsoftware.number.core.parse
 
 import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.numerical.Complex
-import scala.annotation.nowarn
 import scala.util.Try
 
 /**
   * A parser of Rational objects.
+  *
+  * NOTE: this was deprecated in 1.6.5 in favour of the copy in the `expression` module, but every
+  * caller is in `core` or `algebra`, both of which sit below `expression`, so the advice could not
+  * be followed by anyone it applied to (issue #396). The duplicate has been deleted and this is now
+  * the one implementation.
   */
-@deprecated("use com.phasmidsoftware.number.expression.parse.ComplexParser instead", "1.6.5")
 class ComplexParser extends BaseNumberParser {
 
   def doParse(w: String): Try[Complex] = parseAll(complexNumber, w) match {
@@ -30,8 +33,5 @@ class ComplexParser extends BaseNumberParser {
 
 object ComplexParser {
 
-
-  // core can't use the replacement, which is in the expression module, so it keeps the deprecated parser.
-  @nowarn("cat=deprecation")
   def parse(w: String): Try[Complex] = new ComplexParser().doParse(w)
 }

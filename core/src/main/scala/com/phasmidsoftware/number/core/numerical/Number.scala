@@ -12,7 +12,7 @@ import com.phasmidsoftware.number.core.numerical.Fuzziness.oneSigma
 import com.phasmidsoftware.number.core.numerical.Number.{inverse, negate}
 import com.phasmidsoftware.number.core.parse.NumberParser
 
-import scala.annotation.{nowarn, tailrec}
+import scala.annotation.tailrec
 import scala.language.{implicitConversions, postfixOps}
 import scala.util.*
 
@@ -1251,8 +1251,6 @@ object Number {
     */
   lazy val Infinity: Number = Number(Double.PositiveInfinity)
 
-  // core can't use the replacement, which is in the expression module, so it keeps the deprecated parser.
-  @nowarn("cat=deprecation")
   private val numberParser = NumberParser
 
   /**

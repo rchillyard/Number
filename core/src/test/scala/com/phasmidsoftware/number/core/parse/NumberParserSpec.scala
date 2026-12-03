@@ -12,14 +12,11 @@ import com.phasmidsoftware.number.core.parse.{NumberParser, ValuableNumber}
 import org.scalatest.flatspec
 import org.scalatest.matchers.should
 
-import scala.annotation.nowarn
 import scala.util.{Left, Try}
 
 /**
   * @author scalaprof
   */
-// These tests test the deprecated NumberParser.
-@nowarn("cat=deprecation")
 class NumberParserSpec extends flatspec.AnyFlatSpec with should.Matchers {
   private val p = NumberParser
 

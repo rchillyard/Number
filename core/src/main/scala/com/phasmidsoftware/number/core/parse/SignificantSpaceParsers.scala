@@ -10,8 +10,12 @@ import scala.util.parsing.combinator.JavaTokenParsers
 
 /**
   * This abstract class extends JavaTokenParsers but where white space is not ignored.
+  *
+  * NOTE: this was deprecated in 1.6.5 in favour of the copy in the `expression` module, but every
+  * caller is in `core` or `algebra`, both of which sit below `expression`, so the advice could not
+  * be followed by anyone it applied to (issue #396). The duplicate has been deleted and this is now
+  * the one implementation.
   */
-@deprecated("use com.phasmidsoftware.number.expression.parse.SignificantSpaceParsers instead", "1.6.5")
 abstract class SignificantSpaceParsers extends JavaTokenParsers {
 
   self =>
