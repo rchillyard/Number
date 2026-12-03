@@ -68,8 +68,7 @@ class FibonacciSpec extends AnyFlatSpec with should.Matchers {
   behavior of "fibExpression"
 
   it should "agree with fib, for n up to 30" in {
-    // n = 1 is excluded: see the next test, and issue 655
-    for (n <- (0 to 30) filterNot (_ == 1)) {
+    for (n <- 0 to 30) {
       val d = approx(fibExpression(n))
       BigInt(math.round(d)) shouldBe fib(n)
     }
@@ -82,17 +81,17 @@ class FibonacciSpec extends AnyFlatSpec with should.Matchers {
     d shouldBe 832040.0 +- 1E-6
   }
 
-  // NOTE: this test asserts the WRONG answer, on purpose.
-  //
-  // fibExpression(1) is (phi - psi) / root5, which is 1. It materializes as 0, because
-  // phi - psi simplifies to 0: see https://github.com/rchillyard/Number/issues/655. Pinning
-  // the defect here means that fixing 655 makes this test fail rather than leaving the bug
-  // silently covered by a loop that skips n = 1.
-  //
-  // When 655 is fixed: delete this test, drop the filterNot above, and change
-  // Fibonacci.root5 to be phi - psi.
-  it should "get fibExpression(1) wrong until issue 655 is fixed" in {
-    approx(fibExpression(1)) shouldBe 0.0
-    fib(1) shouldBe BigInt(1) // which is what it should be
+  // NOTE: n = 1 has a test of its own because it was the case that
+  // https://github.com/rchillyard/Number/issues/655 broke. fibExpression(1) is
+  // (phi - psi) / root5, in which numerator and denominator are the same expression, and it
+  // materialized as 0 because phi - psi simplified to 0. Until that was fixed, this spec
+  // pinned the wrong answer here on purpose and the loop above skipped n = 1.
+  it should "give one for n = 1, where numerator and denominator are the same" in {
+    approx(fibExpression(1)) shouldBe 1.0 +- 1E-12
+  }
+
+  it should "give the difference of the two roots, both ways round" in {
+    approx(phi - psi) shouldBe 2.23606797749979 +- 1E-12
+    approx(psi - phi) shouldBe -2.23606797749979 +- 1E-12
   }
 }

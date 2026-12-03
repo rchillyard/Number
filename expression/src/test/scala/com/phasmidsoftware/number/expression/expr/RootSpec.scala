@@ -362,7 +362,16 @@ class RootSpec extends AnyFlatSpec with Matchers {
     val root2 = Root.rootTwo
     val sum = root1.add(root2)
     sum match {
-      case Some(result) => result shouldBe a[QuadraticRoot]
+      case Some(result) =>
+        result shouldBe a[QuadraticRoot]
+        // NOTE the VALUE is asserted, not merely the type. Until #655 this test passed while
+        // returning a root of x² = 0, that is, zero: the cancelling case in
+        // QuadraticSolution.add caught a pair of surds that reinforce and threw the offset
+        // away. √2 + √2 is 2√2, which is √8.
+        result.approximation(force = true).map(_.toDouble) match {
+          case Some(d) => d shouldBe (2 * math.sqrt(2)) +- 1E-10
+          case None => fail("no approximation")
+        }
       case None => fail("not supported")
     }
   }

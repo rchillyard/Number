@@ -247,12 +247,22 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
   lazy val normalize: Eager = (base.normalize, offset.normalize) match {
     case (x: eager.Number, y: eager.Number) =>
       x.add(y * coefficient).getOrElse(this)
+    // NOTE the sign is applied by negating, not by scaling (#655). `Scalable.*` on an
+    // `InversePower` scales the radicand by factor^n, so for a square root a negative factor
+    // cancels with itself: `√5 * -1` is `√5`. An InversePower is a principal root and cannot be
+    // negative, so only the magnitude may be folded in.
     case (x: Structure, y: Scalar) if x.isZero =>
-      y * Rational(coefficient)
+      val magnitude: Structure = y * Rational(math.abs(coefficient))
+      if (coefficient < 0) magnitude.negate else magnitude
     case (x, y: Structure) if y.isZero =>
       x
-    case (x: Structure, y) if x.isZero =>
-      y
+    // NOTE this used to return `y` bare, dropping the coefficient entirely (#655), so
+    // `QuadraticSolution(0, √5, -1)` normalized to `√5`. Only a coefficient of 1 can be dropped.
+    // A negative one cannot be pushed into the offset either: an `InversePower` is a principal
+    // root, its `negate` throws, and `Scalable.*` would square the sign away. So `-√5` has no
+    // monotone form and this stays a QuadraticSolution, which is what `this` says. See #523.
+    case (x: Structure, y: Structure) if x.isZero =>
+      if (coefficient == 1) y else this
     case _ =>
       this
   }
@@ -265,7 +275,10 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     */
   def toMonotone: Option[Structure] = (base, offset) match {
     case (b, o) if o.isZero => Some(b)
-    case (b, o) if b.isZero => Some(o)
+    // NOTE the coefficient used to be dropped here (#655), so `QuadraticSolution(0, √5, -1)`
+    // came back as `√5`. Only a coefficient of 1 may be dropped; anything else cannot be folded
+    // into a principal root without losing it, so there is no monotone form. See #523.
+    case (b, o) if b.isZero && coefficient == 1 => Some(o)
     case _ if isPureNumber => throw AlgebraException("toMonotone: this case not yet implemented")
     case _ => None
   }
@@ -278,7 +291,11 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     * @return a String
     */
   lazy val render: String = maybeName getOrElse (this match {
-    case q@QuadraticSolution(base, offset, _, false) if offset.isZero || base.isZero =>
+    // NOTE the second disjunct used to be simply `base.isZero`, but `normalize` no longer
+    // reduces a zero-base solution whose coefficient is not 1 (it would have to drop the
+    // coefficient to do so, which is #655), so it returns `this` and we would recurse forever.
+    // Such a solution falls through to the general case below, rendering as e.g. `(0 - √5)`.
+    case q@QuadraticSolution(base, offset, c, false) if offset.isZero || (base.isZero && c == 1) =>
       q.normalize.render
     case QuadraticSolution(base, _, 0, _) =>
       base.render
@@ -434,9 +451,22 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     * @return an Option containing the resulting solution after the addition if the conditions are met, or None otherwise
     */
   override def add(solution: Eager): Try[Algebraic] = (this, solution) match {
-    // NOTE special case where we add two different branches of the same pair of solutions (Not sure we really need this special case).
-    case (QuadraticSolution(bx: eager.Number, ox, cx, ix), QuadraticSolution(by: eager.Number, oy, cy, iy)) if ox === oy && ix == iy =>
-      Success(QuadraticSolution((bx + by).asMonotone, Eager.zero.asMonotone, cx + cy, ix)(None))
+    // NOTE special case where we add two different branches of the same pair of solutions, so
+    // that the surd parts cancel and the result is rational.
+    //
+    // NOTE the `cx + cy == 0` guard is load-bearing and was missing until 1.12.0 (#655). The body
+    // discards the offset, which is only sound when the two coefficients cancel; without the
+    // guard this case also caught sums where they reinforce, and threw the surd away. The visible
+    // symptom was that `Root.phi - Root.psi` came out as 0 rather than √5, because negating a
+    // root conjugates it, so phi and -psi are two solutions with the SAME offset and the SAME
+    // coefficient, and 1 + 1 = 2 was written into a QuadraticSolution whose offset had just been
+    // set to zero. That is also why `Fibonacci` could not be made to work by Binet's formula:
+    // its denominator is exactly phi - psi. The old body passed `cx + cy` as the coefficient
+    // while zeroing the offset, which multiplied it by nothing; with the guard it is 0 either
+    // way, so it is written as 0. Sums that reinforce now fall through to the InversePower case
+    // below, which folds `nx + ny` into the offset instead of discarding it.
+    case (QuadraticSolution(bx: eager.Number, ox, cx, ix), QuadraticSolution(by: eager.Number, oy, cy, iy)) if ox === oy && ix == iy && cx + cy == 0 =>
+      Success(QuadraticSolution((bx + by).asMonotone, Eager.zero.asMonotone, 0, ix)(None))
     case (QuadraticSolution(bx: eager.Number, ox: Scalar, nx, ix), QuadraticSolution(by: eager.Number, oy: Scalar, ny, iy)) if ix == iy =>
       val basePart: Eager = bx + by
       val qx = ox * Rational(nx)
@@ -447,10 +477,31 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
         case _ =>
           Failure(AlgebraException(s"QuadraticSolution.add($solution)"))
       }
+    // NOTE the surds reinforce rather than cancel, so the multiplier folds into the offset.
+    //
+    // NOTE two things here were wrong until 1.12.0 (#655), and neither had been noticed because
+    // the case above used to swallow every pair this one can see, making this unreachable.
+    //
+    // First, the SIGN. `InversePower.*(factor)` scales the radicand by factor^n, so for a square
+    // root a negative factor cancels with itself and `√1.25 * -2` returns `√5`, not `-√5`. An
+    // InversePower is a principal root and cannot be negative, so the sign has to be carried by
+    // the coefficient. Only the magnitude is folded in. Without this, `Root.psi - Root.phi` came
+    // out as `+√5`.
+    //
+    // Second, the COEFFICIENT. It used to be written as 0, having folded the multiplier into the
+    // offset; but the rest of this class reads a QuadraticSolution as `base + coefficient *
+    // offset`, so a coefficient of 0 discards the offset again at evaluation time. The symbolic
+    // answer looked right while every numeric one was the base alone. It is now the sign, which
+    // is ±1, and the magnitude is in the offset.
     case (QuadraticSolution(bx: eager.Number, ox: InversePower, nx, ix), QuadraticSolution(by: eager.Number, oy: InversePower, ny, iy)) if ox == oy && ix == iy =>
       val basePart: Eager = bx + by
-      val offsetPart: Eager = ox.*(nx + ny)
-      Success(QuadraticSolution(basePart.asMonotone, offsetPart.asMonotone, 0, ix)(None))
+      val n = nx + ny
+      if (n == 0)
+        Success(QuadraticSolution(basePart.asMonotone, Eager.zero.asMonotone, 0, ix)(None))
+      else {
+        val offsetPart: Eager = ox.*(Rational(math.abs(n)))
+        Success(QuadraticSolution(basePart.asMonotone, offsetPart.asMonotone, math.signum(n), ix)(None))
+      }
     case (QuadraticSolution(bx: eager.Number, ox: Scalable[eager.Number] @unchecked, nx, ix), y: eager.Number) =>
       Success(QuadraticSolution((bx + y).asMonotone, ox, nx, ix)(None))
     // TODO add more cases (see commented code below) (#507)

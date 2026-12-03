@@ -4,7 +4,6 @@
 
 package com.phasmidsoftware.number.expression.applications
 
-import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.expression.expr.Expression.ExpressionOps
 import com.phasmidsoftware.number.expression.expr.{Expression, Root}
 
@@ -38,14 +37,13 @@ object Fibonacci {
   val psi: Expression = Root.psi
 
   /**
-    * √5, which is `φ - ψ`.
+    * √5, written as `φ - ψ`, which is what Binet's denominator actually is.
     *
-    * NOTE: it is written as `5 ∧ ½` rather than as `phi - psi`, which would read better and
-    * would be the same number. `phi - psi` currently simplifies to `0`
-    * (https://github.com/rchillyard/Number/issues/655), so writing it that way makes every
-    * `fibExpression` divide by zero. Change this to `phi - psi` when that issue is fixed.
+    * NOTE: between 1.12.0's revival of this object and the fix for
+    * https://github.com/rchillyard/Number/issues/655 this read `Expression(5) ∧ Expression(½)`,
+    * because `phi - psi` simplified to `0` and made every `fibExpression` divide by zero.
     */
-  val root5: Expression = Expression(5) ∧ Expression(Rational.half)
+  val root5: Expression = phi - psi
 
   /**
     * The nth Fibonacci number as an `Expression`, by Binet's formula.
@@ -53,10 +51,6 @@ object Fibonacci {
     * The result materializes to a fuzzy `Real` whose nominal value is the Fibonacci number:
     * the φⁿ and ψⁿ terms are irrational and the cancellation that makes the answer an integer
     * happens numerically, so the fuzz grows with `n`. For an exact answer, use `fib`.
-    *
-    * NOTE: `fibExpression(1)` is wrong today. It is `(φ - ψ) / √5`, which is 1, but `φ - ψ`
-    * simplifies to `0` (https://github.com/rchillyard/Number/issues/655) so it materializes as
-    * 0. Every other `n` is correct, including `n = 0`. `FibonacciSpec` pins this.
     *
     * @param n the index into the sequence, counting `fib(0) = 0`.
     * @return the expression `(φⁿ - ψⁿ) / √5`.
