@@ -172,20 +172,6 @@ classDiagram
   }
   class Expression {
     <<trait>>
-    +def depth Int
-    +def evaluate(context:Context) Option~Eager~
-    +def isAtomic Boolean
-    -def multiply(other:Lazy) Lazy
-    -def normalizeIfAppropriate(e:Eager) Eager
-    -def unit(x:Eager) Lazy
-    -val approximation Option~Real~
-    -val approximationComplex Option~Eager~
-    -val asCoreNumber Option~Number~
-    -val containsI Boolean
-    ...(6 more)
-  }
-  class Expression {
-    <<trait>>
     +def value Number
     -def *(that:Expression) Expression
     -def +(that:Expression) Expression
@@ -203,6 +189,20 @@ classDiagram
     +def +:(token:ExpressionToken) ExpressionTokens
     +def tokens Seq~ExpressionToken~
     -def +(expression:Expression) Expression
+  }
+  class Expression {
+    <<trait>>
+    +def depth Int
+    +def evaluate(context:Context) Option~Eager~
+    +def isAtomic Boolean
+    -def multiply(other:Lazy) Lazy
+    -def normalizeIfAppropriate(e:Eager) Eager
+    -def unit(x:Eager) Lazy
+    -val approximation Option~Real~
+    -val approximationComplex Option~Eager~
+    -val asCoreNumber Option~Number~
+    -val containsI Boolean
+    ...(6 more)
   }
   class ExpressionBiFunction {
     <<abstract>>
@@ -234,11 +234,11 @@ classDiagram
     -def complementaryMonadic(f:ExpressionMonoFunction,g:ExpressionMonoFuncti
     -def complementaryTermsEliminatorAggregate Matcher~Aggregate,Expression~
     -def complementaryTermsEliminatorBiFunction(complementaryPredicate:Functi
-    -[D] def factorsMatch(f:ExpressionBiFunction,x:Expression,y:Expression) Boole
     -def isComplementary(f:ExpressionBiFunction,x:Expression,y:Expression) Bo
     -def literalsCombiner Matcher~Expression,Expression~
     -def matchAdditiveIdentity(x:Expression) Match~Literal|_~
-    ...(10 more, 1 deprecated)
+    -def matchBiFunctionAsAggregate Matcher~BiFunction,Expression~
+    ...(8 more)
   }
   class ExpressionMonoFunction {
     <<abstract>>

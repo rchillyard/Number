@@ -9,13 +9,11 @@ import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.{AnyContext, RestrictedContext, Valuable}
 import com.phasmidsoftware.number.algebra.eager.{Angle, Number, Structure}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Radian}
-import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.Field
 import com.phasmidsoftware.number.expression.expr.BiFunction.asAggregate
 import com.phasmidsoftware.number.expression.expr.Expression.{em, isIdentityFunction, matchSimpler}
 import com.phasmidsoftware.number.expression.expr.{Aggregate, BiFunction, UniFunction}
 import com.phasmidsoftware.number.expression.matchers.MatchersExtras
-import com.phasmidsoftware.number.{core, expression}
+import com.phasmidsoftware.number.expression
 
 import scala.language.implicitConversions
 import scala.util.{Failure, Success}
@@ -140,38 +138,14 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends MatchersExt
   def ExpressionMatcher[R](f: Expression => MatchResult[R]): ExpressionMatcher[R] = (e: Expression) => f(e)
 
   /**
-    * Determines whether the representations of the given expressions match
-    * according to the specified binary function.
-    * NOTE there's another representationsMatch method in Expression
-    * NOTE this method appears to be used only by ExpressionMatchersSpec
-    *
-    * @param f The binary function that determines the operation type (e.g., Sum, Product, Power).
-    * @param x The first expression to compare.
-    * @param y The second expression to compare.
-    * @return True if the representations match according to the binary function, false otherwise.
+    * NOTE: `representationsMatch`, and its deprecated alias `factorsMatch`, used to be declared
+    * here. The method asked whether two expressions' representations were compatible with a
+    * given operation, by calling `Representation.canAdd`, `canMultiply` and `canRaise`; it had
+    * no caller but its own spec, and those three methods had no caller but it. All five went in
+    * 1.12.0 (#228). The question they asked is answered instead by the three-argument
+    * `add`/`multiply`/`raise` on `Representation`, which return `None` when the operation does
+    * not apply. There is a separate `representationsMatch` in `Expression`, which stays.
     */
-  def representationsMatch(f: ExpressionBiFunction, x: Expression, y: Expression): Boolean =
-    (for fx <- x.maybeRep(AnyContext); fy <- y.maybeRep(AnyContext) yield f match {
-      case Sum =>
-        fx.canAdd(fy)
-      case Product =>
-        fx.canMultiply(fy)
-      case Power =>
-        y.evaluateAsIs match {
-          case Some(Valuable(z: Field)) =>
-            fx.canRaise(fy, z)
-          case _ =>
-            false
-        }
-      case _ =>
-        false
-    }).contains(true)
-
-  /**
-    * Deprecated: use `representationsMatch` instead (renamed in version 1.11.0).
-    */
-  @deprecated("Use representationsMatch", since = "1.11.0")
-  def factorsMatch(f: ExpressionBiFunction, x: Expression, y: Expression): Boolean = representationsMatch(f, x, y)
 
   /**
     * Matcher which matches on Expressions that directly represents a specific given Field.

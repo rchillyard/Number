@@ -10,10 +10,8 @@ import com.phasmidsoftware.number.core.inner.Representation.{composeDyadic, sPer
 import com.phasmidsoftware.number.core.inner.Value.{fromDouble, scaleDouble, valueToString}
 import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.misc.FP.*
-import com.phasmidsoftware.number.core.numerical.{Field, Number, Real}
 import com.phasmidsoftware.number.core.inner.Fuzziness
 
-import scala.annotation.unused
 import scala.util.*
 
 /**
@@ -46,26 +44,16 @@ sealed trait Representation {
   def isExact: Boolean
 
   /**
-    * Determines whether the current representation can be augmented by the given representation.
-    * CONSIDER do we need this method now that we have add(x, y, this)? (#228)
-    *
-    * @param rep the representation to be checked for compatibility with addition.
-    * @return true if the representations can be added; false otherwise.
-    */
-  def canAdd(rep: Representation): Boolean =
-    rep == this
-
-  /**
-    * Determines whether the current representation can be multiplied by the given representation.
-    * CONSIDER do we need this method now that we have multiply(x, y, this)? (#228)
-    *
-    * @param rep the representation to be checked for compatibility with multiplication.
-    * @return true if the representations can be multiplied; false otherwise.
-    */
-  def canMultiply(rep: Representation): Boolean
-
-  /**
     * Modulates the given value according to the context or rules defined by this representation.
+    *
+    * NOTE: `canAdd`, `canMultiply` and `canRaise` used to be declared here. Each asked whether
+    * two representations were compatible with an operation, and each was superseded by the
+    * three-argument `add`/`multiply`/`raise` below, which answer the same question by returning
+    * `None`. They were removed in 1.12.0 (#228); with them went the two unchecked
+    * `this == PureNumber` assumptions inside `canRaise` (#389), and the question of rewriting
+    * `isAdditive` in terms of `canAdd` (#230). `canRaise` took the exponent as a `Field`, so its
+    * removal is also what leaves `Rational extends NumberLike` as the only dependency of
+    * `core.inner` on `core.numerical` (#631).
     *
     * @param v the value to be modulated
     * @return the modulated value
@@ -73,27 +61,7 @@ sealed trait Representation {
   def modulate(v: Value): Value
 
   /**
-    * Determines whether `this` representation can be raised by the given representation `rep`.
-    * CONSIDER do we need this method now that we have raise(x, y, this)? (#228)
-    *
-    * @param rep the representation to be checked for compatibility with raising to a power.
-    * @return true if the representations can be powered; false otherwise.
-    */
-  def canRaise(rep: Representation, @unused exponent: Field): Boolean = rep match {
-    case PureNumber =>
-      true
-    case Radian =>
-      this == PureNumber // CONSIDER CHECK this (#389)
-    case NatLog =>
-      this == PureNumber // CONSIDER CHECK this (#389)
-    case _ =>
-      false
-  }
-
-  /**
     * Determines if the current representation operates additively.
-    *
-    * CONSIDER rewriting in terms of canAdd (#230)
     *
     * @return true if the representation is additive; false otherwise.
     */
@@ -255,19 +223,6 @@ sealed trait Scalar extends Representation {
   def canShow(value: Value): Boolean = true
 
   /**
-    * Determines whether the current representation can be multiplied by the given representation.
-    *
-    * @param rep the representation to be checked for compatibility with multiplication.
-    * @return true if the representations can be multiplied; false otherwise.
-    */
-  def canMultiply(rep: Representation): Boolean = rep match {
-    case _: Scalar =>
-      true
-    case _ =>
-      false
-  }
-
-  /**
     * Determines if the current representation operates additively.
     *
     * @return true if the representation is additive; false otherwise.
@@ -370,16 +325,6 @@ sealed trait Logarithmic extends Representation {
     */
   def canShow(value: Value): Boolean =
     asPower(value).isDefined
-
-  /**
-    * Determines whether the current representation can be multiplied by the given representation.
-    *
-    * TODO implement me properly (#231)
-    *
-    * @param rep the representation to be checked for compatibility with multiplication.
-    * @return true if the representations can be multiplied; false otherwise.
-    */
-  def canMultiply(rep: Representation): Boolean = false
 
   /**
     * Determines if the current representation operates additively.
@@ -903,45 +848,12 @@ abstract class NthRoot(val n: Int) extends InversePower {
         case (x, _, _) =>
           x
       }).orElse(for {
-        q <- doComposeValueDyadic(v, Number(z).specialize.nominalValue)(DyadicOperationPower.functions)
+        q <- doComposeValueDyadic(v, Value.fromInt(z))(DyadicOperationPower.functions)
         inverseV <- Value.inverse(v)
         z <- doComposeValueDyadic(q, inverseV)(DyadicOperationPower.functions)
       } yield z)
     case _ =>
       None
-  }
-
-  /**
-    * Determines whether the current representation can be raised by the given representation.
-    *
-    * @param rep the representation to be checked for compatibility with raising to a power.
-    * @return true if the representations can be powered; false otherwise.
-    */
-  override def canRaise(rep: Representation, exponent: Field): Boolean = rep match {
-    case PureNumber =>
-      exponent match {
-        case Real(z: Number) if z.isInteger =>
-          z.toInt.exists { x => x > 0 && x % n == 0 }
-        case _ =>
-          exponent.isZero || exponent.isUnity
-      }
-    case _ =>
-      super.canRaise(rep, exponent)
-  }
-
-  /**
-    * Determines whether the current representation can be multiplied by the given representation.
-    *
-    * TODO check the logic here (#231)
-    *
-    * @param rep the representation to be checked for compatibility with multiplication.
-    * @return true if the representations can be multiplied; false otherwise.
-    */
-  def canMultiply(rep: Representation): Boolean = rep match {
-    case x: NthRoot =>
-      x.n == this.n
-    case _ =>
-      false
   }
 
 }
@@ -1192,15 +1104,6 @@ case object Radian extends Scalar {
     (for {v <- Operations.doTransformValueMonadic(value)(MonadicOperationModulate(-1, 1, inclusive = false, true).functions)} yield v) getOrElse value
 
   /**
-    * Determines whether `this` representation can be raised by the given representation `rep`.
-    *
-    * @param rep the representation to be checked for compatibility with raising to a power.
-    * @return true if the representations can be powered; false otherwise.
-    */
-  override def canRaise(rep: Representation, exponent: Field): Boolean =
-    exponent.isZero || exponent.isUnity
-
-  /**
     * Returns the string representation of the `Radian` representation.
     *
     * @return a string representation of the mathematical constant π.
@@ -1273,15 +1176,6 @@ case object Degree extends Scalar {
     */
   def modulate(value: Value): Value =
     (for {v <- Operations.doTransformValueMonadic(value)(MonadicOperationModulate(-180, 180, inclusive = false, true).functions)} yield v) getOrElse value
-
-  /**
-    * Determines whether `this` representation can be raised by the given representation `rep`.
-    *
-    * @param rep the representation to be checked for compatibility with raising to a power.
-    * @return true if the representations can be powered; false otherwise.
-    */
-  override def canRaise(rep: Representation, exponent: Field): Boolean =
-    exponent.isZero || exponent.isUnity
 
   /**
     * Returns the string representation of the `Radian` representation.
@@ -1623,16 +1517,6 @@ case object CubeRoot extends NthRoot(3) {
   */
 case class AnyRoot(inversePower: Rational) extends InversePower {
   /**
-    * Determines whether the current representation can be multiplied by the given representation.
-    * CONSIDER do we need this method now that we have multiply(x, y, this)? (#228)
-    *
-    * @param rep the representation to be checked for compatibility with multiplication.
-    * @return true if the representations can be multiplied; false otherwise.
-    */
-  def canMultiply(rep: Representation): Boolean =
-    false // TODO figure this out (#231)
-
-  /**
     * Convert a value x from this representation to rep if possible, using the simplest possible mechanism.
     * If the representations are incompatible, then None will be returned.
     *
@@ -1700,15 +1584,6 @@ case object Composite extends Representation {
   def isExact: Boolean = false
 
   /**
-    * Determines whether the current representation can be multiplied by the given representation.
-    * CONSIDER do we need this method now that we have multiply(x, y, this)? (#228)
-    *
-    * @param rep the representation to be checked for compatibility with multiplication.
-    * @return true if the representations can be multiplied; false otherwise.
-    */
-  def canMultiply(rep: Representation): Boolean = false
-
-  /**
     * Modulates the given value according to the context or rules defined by this representation.
     *
     * @param v the value to be modulated
@@ -1718,8 +1593,6 @@ case object Composite extends Representation {
 
   /**
     * Determines if the current representation operates additively.
-    *
-    * CONSIDER rewriting in terms of canAdd (#230)
     *
     * @return true if the representation is additive; false otherwise.
     */

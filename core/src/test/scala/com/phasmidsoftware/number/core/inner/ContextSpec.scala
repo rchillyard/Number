@@ -5,7 +5,6 @@
 package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.CoreContext.AnyRoot
-import com.phasmidsoftware.number.core.numerical.Constants
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -27,12 +26,6 @@ class ContextSpec extends AnyFlatSpec with should.Matchers {
     ImpossibleContext.repQualifies(representation) shouldBe false
     val contextOr = natLogContext `and` ImpossibleContext
     contextOr.repQualifies(representation) shouldBe false
-  }
-  it should "qualifyingField" in {
-    RestrictedContext(NatLog).qualifyingField(Some(Constants.e)) shouldBe Some(Constants.e)
-  }
-  it should "fieldQualifies" in {
-    RestrictedContext(NatLog).fieldQualifies(Constants.e) shouldBe true
   }
   it should "not" in {
     val notLogContext = RestrictedContext(NatLog).not

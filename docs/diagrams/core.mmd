@@ -39,7 +39,6 @@ classDiagram
   }
   class AnyRoot {
     -def asRoot(value:Value) Option~String~
-    -def canMultiply(rep:Representation) Boolean
     -def convert(v:Value,rep:Representation) Option~Value~
     -def doRaiseByPureNumber(x:Value,y:Value) Option~ProtoNumber~
     -val inversePower Rational
@@ -250,10 +249,8 @@ classDiagram
     +def repQualifies(rep:Representation) Boolean
     -def and(that:CoreContext) CoreContext
     -[D] def factorQualifies(f:Representation) Boolean
-    -def fieldQualifies(f:Field) Boolean
     -def not CoreContext
     -def or(that:CoreContext) CoreContext
-    -def qualifyingField(fo:Option~Field~) Option~Field~
   }
   class CoreException {
     -val str String
@@ -434,6 +431,10 @@ classDiagram
   }
   class Fuzzy {
     <<trait>>
+    +def same(confidence:Double) _
+  }
+  class Fuzzy {
+    <<trait>>
     +def fuzz Double
     +def get Double
     +def getRealDistribution RealDistribution
@@ -442,10 +443,6 @@ classDiagram
     +def power(x:Fuzzy) Fuzzy
     +def prob(x:Double,delta:Double) Try~Double~
     -def compare(x:Fuzzy,y:Fuzzy) Int
-  }
-  class Fuzzy {
-    <<trait>>
-    +def same(confidence:Double) _
   }
   class FuzzyBase {
     <<abstract>>
@@ -632,14 +629,14 @@ classDiagram
     +val base String
     -def add(x:Value,y:Value,rep:Representation,negative:Boolean) Option~Prot
     -def asPower(v:Value) Option~String~
-    -def canMultiply(rep:Representation) Boolean
     -def canShow(value:Value) Boolean
     -def convert(v:Value,rep:Representation) Option~Value~
     -def convertRationalToMaybeLog(b:Rational,base:String,f:Representation) O
     -def doRaiseByPureNumber(x:Value,y:Value) Option~ProtoNumber~
     -def invert(x:Value) Option~ProtoNumber~
     -def isA(context:CoreContext) Boolean
-    ...(6 more)
+    -def modulate(v:Value) Value
+    ...(5 more)
   }
   class MathFunctionsException {
     -val s String
@@ -723,8 +720,6 @@ classDiagram
   }
   class NthRoot {
     <<abstract>>
-    -def canMultiply(rep:Representation) Boolean
-    -def canRaise(rep:Representation,exponent:Field) Boolean
     -def convert(v:Value,rep:Representation) Option~Value~
     -def inversePower Rational
     -val n Int
@@ -984,7 +979,6 @@ classDiagram
   class Representation {
     <<trait>>
     +def add(x:Value,y:Value,rep:Representation,negative:Boolean) Option~Prot
-    +def canMultiply(rep:Representation) Boolean
     +def canShow(value:Value) Boolean
     +def convert(v:Value,rep:Representation) Option~Value~
     +def doRaiseByPureNumber(x:Value,y:Value) Option~ProtoNumber~
@@ -997,7 +991,7 @@ classDiagram
     +def negate(x:Value) Option~ProtoNumber~
     +def render(v:String) String
     +val value Double
-    ...(5 more)
+    ...(3 more)
   }
   class RestrictedContext {
     -def repQualifies(rep:Representation) Boolean
@@ -1006,7 +1000,6 @@ classDiagram
   class Scalar {
     <<trait>>
     -def add(x:Value,y:Value,rep:Representation,negative:Boolean) Option~Prot
-    -def canMultiply(rep:Representation) Boolean
     -def canShow(value:Value) Boolean
     -def convert(v:Value,rep:Representation) Option~Value~
     -def isA(context:CoreContext) Boolean

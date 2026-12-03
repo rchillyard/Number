@@ -69,14 +69,14 @@ return edges are:
 
 | edge | where | removable? |
 |---|---|---|
-| `core.inner -> core.numerical` | `CoreContext.scala` imports `Field` for `fieldQualifies` and `qualifyingField` | yes |
-| | `Representation.scala` imports `Field`, `Number` and `Real` for `canRaise` | probably |
+| `core.inner -> core.numerical` | ~~`CoreContext.scala` imports `Field` for `fieldQualifies` and `qualifyingField`~~ | gone in 1.12.0 ([#228](https://github.com/rchillyard/Number/issues/228)) |
+| | ~~`Representation.scala` imports `Field`, `Number` and `Real` for `canRaise`~~ | gone in 1.12.0 ([#228](https://github.com/rchillyard/Number/issues/228)) |
 | | `Rational.scala`: `case class Rational ... extends NumberLike`, with `asNumber: Option[Number]` and `implicit def convertToNumber` | **no — deliberate** |
 
 **This component has an edge that is there by design, so `core` does not become acyclic.**
 `NumberLike` declares `asNumber: Option[Number]`, so anything in `core.inner` that implements it
 necessarily depends on `core.numerical`, and `Rational` implementing it is intended — step 4 of
-[#631](https://github.com/rchillyard/Number/issues/631) is to write that down and close it. This
+[#631](https://github.com/rchillyard/Number/issues/631) wrote that down and closed it. This
 two-package cycle is the end state, not nothing.
 
 `core.misc` was a third member until [#641](https://github.com/rchillyard/Number/issues/641),
@@ -84,10 +84,12 @@ which moved `LazyNumber.scala` and `LazyFunction.scala` into `core.inner`. They 
 files in `core.misc` that imported `Rational`, and nothing anywhere depends on them, so they could
 sit at any layer at or above `inner` — but not below it, which is what `core.misc` is.
 
-Removing the `Field` edges — the first two rows above — changes no count on its own, because
-`Rational`'s edge survives it. What it would buy is leaving `Rational` as the *single*, documented
-source of the edge rather than one of three, two of which are accidents. Whether that is worth a
-change is Robin's call and is not assumed here.
+The two `Field` rows above are struck through because
+[#228](https://github.com/rchillyard/Number/issues/228) removed what created them: the five
+`can…` methods on `Representation` and the two `Field` methods on `CoreContext` all turned out to
+be dead in production, so they went rather than being rewritten. That changed no count — as
+predicted, `Rational`'s edge survives it — but it means the one remaining row is the deliberate
+one, which is the point.
 
 Going below two packages would mean revisiting `asNumber`, which
 [#360](https://github.com/rchillyard/Number/issues/360) already CONSIDERs redefining as
