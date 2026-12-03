@@ -46,6 +46,11 @@ trait NumberLike {
     *
     * CONSIDER redefining this as Option[Field] or Option[Real]. (#360)
     *
+    * NOTE: this one declaration is what ties `core.inner` to `core.numerical`. `Rational`
+    * extends `NumberLike`, so it must see `Number`, and that is the whole of the permanent
+    * `{core.inner, core.numerical}` cycle (#631). Whatever #360 decides, it should be decided
+    * on what `asNumber` ought to return; the layering is a consequence, not an argument.
+    *
     * @return a Some(x) if this is a Number; otherwise return None.
     */
   def asNumber: Option[Number]
