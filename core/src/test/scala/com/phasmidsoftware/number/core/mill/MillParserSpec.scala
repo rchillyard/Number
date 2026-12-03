@@ -2,12 +2,11 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.parse
-
+package com.phasmidsoftware.number.core.mill
 import com.phasmidsoftware.number.core.inner.PureNumber
 import com.phasmidsoftware.number.core.mill.{Add, Swap}
 import com.phasmidsoftware.number.core.numerical.ExactNumber
-import com.phasmidsoftware.number.core.parse.MillParser
+import com.phasmidsoftware.number.core.mill.MillParser
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 import scala.util.{Failure, Success}

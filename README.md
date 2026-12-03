@@ -163,7 +163,7 @@ val y = 2.i // to give 2i
 
 ## Mermaid Diagrams
 
-See [docs/DIAGRAMS.md](docs/DIAGRAMS.md) for all project diagrams.
+See [docs/diagrams/index.md](docs/diagrams/index.md) for all project diagrams.
 
 ### Monotone vs Non-Monotone Types
 

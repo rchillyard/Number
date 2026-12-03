@@ -2,10 +2,9 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.parse
-
+package com.phasmidsoftware.number.core.inner
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.parse.{DoubleExpressionParser, IntExpressionParser, RationalExpressionParser}
+import com.phasmidsoftware.number.core.inner.{DoubleExpressionParser, IntExpressionParser, RationalExpressionParser}
 import org.scalatest.flatspec
 import org.scalatest.matchers.should
 import scala.util._

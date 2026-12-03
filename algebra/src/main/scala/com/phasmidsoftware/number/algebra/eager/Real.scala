@@ -19,7 +19,7 @@ import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.sGamma
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import com.phasmidsoftware.number.core.inner.Fuzziness
-import com.phasmidsoftware.number.core.parse.NumberParser
+import com.phasmidsoftware.number.core.numerical.NumberParser
 import org.slf4j.LoggerFactory
 
 import scala.reflect.ClassTag

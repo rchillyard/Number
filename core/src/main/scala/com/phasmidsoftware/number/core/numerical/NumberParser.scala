@@ -2,8 +2,9 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.parse
-
+package com.phasmidsoftware.number.core.numerical
+import com.phasmidsoftware.number.core.inner.{BaseRationalParser, ValuableNumber}
+import com.phasmidsoftware.number.core.parse.SignificantSpaceParserException
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, WithFuzziness}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representation}
 import com.phasmidsoftware.number.core.numerical.*

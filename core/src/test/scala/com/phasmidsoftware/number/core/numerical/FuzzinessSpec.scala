@@ -4,7 +4,7 @@ import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.numerical.Constants.sG
 import com.phasmidsoftware.number.core.inner.Fuzziness.{createFuzz, monadicFuzziness}
 import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
-import com.phasmidsoftware.number.core.parse.NumberParser
+import com.phasmidsoftware.number.core.numerical.NumberParser
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
