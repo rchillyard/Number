@@ -16,7 +16,7 @@ classDiagram
   }
   class AbstractInfiniteSeries {
     <<abstract>>
-    +def convergenceRate Double
+    +def convergence Convergence
     +def unit~..~ _
     -def evaluate(maybeN:Option~Int~) Option~X~
     -def evaluateToTolerance(epsilon:Double) Try~X~
@@ -27,7 +27,7 @@ classDiagram
   }
   class AbstractSeries {
     <<abstract>>
-    +def convergenceRate Double
+    +def convergence Convergence
     -def evaluate(maybeN:Option~Int~) Option~X~
     -def evaluateToTolerance(epsilon:Double) Try~X~
     -def term(i:Int) Option~X~
@@ -244,6 +244,10 @@ classDiagram
     -val errorBounds LazyList~Rational~
     ...(3 more)
   }
+  class Convergence {
+    <<trait>>
+    +def tailBound(firstOmittedIndex:Int,firstOmittedTerm:Double) Double
+  }
   class CoreContext {
     <<trait>>
     +def repQualifies(rep:Representation) Boolean
@@ -407,7 +411,7 @@ classDiagram
   }
   class FiniteSeries {
     -def nTerms Option~Int~
-    -val convergenceRate Double
+    -val convergence Convergence
     -val terms Seq~X~
   }
   class Fuzz {
@@ -429,11 +433,8 @@ classDiagram
     +val style Boolean
     ...(4 more)
   }
-  class Fuzzy {
-    <<trait>>
-    +def same(confidence:Double) _
-  }
-  class Fuzzy {
+  %% com.phasmidsoftware.number.core.misc.Fuzzy
+  class misc_Fuzzy {
     <<trait>>
     +def fuzz Double
     +def get Double
@@ -443,6 +444,11 @@ classDiagram
     +def power(x:Fuzzy) Fuzzy
     +def prob(x:Double,delta:Double) Try~Double~
     -def compare(x:Fuzzy,y:Fuzzy) Int
+  }
+  %% com.phasmidsoftware.number.core.numerical.Fuzzy
+  class numerical_Fuzzy {
+    <<trait>>
+    +def same(confidence:Double) _
   }
   class FuzzyBase {
     <<abstract>>
@@ -538,7 +544,7 @@ classDiagram
     -def map~..~ _
     -def nTerms Option~Int~
     -def unit~..~ _
-    -val convergenceRate Double
+    -val convergence Convergence
     -val terms LazyList~X~
   }
   class InfiniteSum {
@@ -918,7 +924,7 @@ classDiagram
     -def -(that:BigInt) Rational
     -def -(that:Rational) Rational
     -def /(that:Long) Rational
-    ...(52 more, 1 deprecated)
+    ...(51 more, 1 deprecated)
   }
   class RationalAlgebraicInstances {
     <<trait>>
@@ -1066,7 +1072,7 @@ classDiagram
   }
   class TaylorSeries {
     -val coefficients LazyList~Number~
-    -val convergence Double
+    -val convergence Convergence
     -val derivative Function1~SeriesFunction,SeriesFunction~
     -val functions LazyList~SeriesFunction~
     -val point Number
@@ -1146,7 +1152,7 @@ classDiagram
   PowerSeries <|-- FinitePowerSeries
   AbstractSeries <|-- FiniteSeries
   WithFuzziness <|-- Fuzz
-  Fuzzy <|-- FuzzyBase
+  misc_Fuzzy <|-- FuzzyBase
   Fuzz <|-- FuzzyDouble
   GeneralNumber <|-- FuzzyNumber
   Fuzz <|-- FuzzyNumber
@@ -1182,7 +1188,6 @@ classDiagram
   DiFuncBase <|-- Power
   Known <|-- Product
   BaseRNG <|-- RandomLong
-  NumberLike <|-- Rational
   Polynomial <|-- RationalPolynomial
   Field <|-- Real
   Fuzziness <|-- RelativeFuzz

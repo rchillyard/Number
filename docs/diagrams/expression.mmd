@@ -170,7 +170,23 @@ classDiagram
     -def +(addend:Expr) Expression
     -val x Expression
   }
-  class Expression {
+  %% com.phasmidsoftware.number.expression.expr.Expression
+  class expr_Expression {
+    <<trait>>
+    +def depth Int
+    +def evaluate(context:Context) Option~Eager~
+    +def isAtomic Boolean
+    -def multiply(other:Lazy) Lazy
+    -def normalizeIfAppropriate(e:Eager) Eager
+    -def unit(x:Eager) Lazy
+    -val approximation Option~Real~
+    -val approximationComplex Option~Eager~
+    -val asCoreNumber Option~Number~
+    -val containsI Boolean
+    ...(6 more)
+  }
+  %% com.phasmidsoftware.number.expression.mill.Expression
+  class mill_Expression {
     <<trait>>
     +def value Number
     -def *(that:Expression) Expression
@@ -184,25 +200,12 @@ classDiagram
     -def sqrt Expression
     ...(1 more)
   }
-  class Expression {
+  %% com.phasmidsoftware.number.expression.parse.Expression
+  class parse_Expression {
     <<trait>>
     +def +:(token:ExpressionToken) ExpressionTokens
     +def tokens Seq~ExpressionToken~
     -def +(expression:Expression) Expression
-  }
-  class Expression {
-    <<trait>>
-    +def depth Int
-    +def evaluate(context:Context) Option~Eager~
-    +def isAtomic Boolean
-    -def multiply(other:Lazy) Lazy
-    -def normalizeIfAppropriate(e:Eager) Eager
-    -def unit(x:Eager) Lazy
-    -val approximation Option~Real~
-    -val approximationComplex Option~Eager~
-    -val asCoreNumber Option~Number~
-    -val containsI Boolean
-    ...(6 more)
   }
   class ExpressionBiFunction {
     <<abstract>>
@@ -497,31 +500,31 @@ classDiagram
   Multiple <|-- Aggregate
   Item <|-- Anadic
   ArithmeticParser <|-- ArithmeticParserNumeric
-  Expression <|-- AtomicExpression
+  expr_Expression <|-- AtomicExpression
   Nameable <|-- AtomicExpression
   BaseNumberParser <|-- BaseMillParser
   BinaryFunction <|-- BiFunction
   Multiple <|-- BinaryFunction
-  Expression <|-- CompositeExpression
+  expr_Expression <|-- CompositeExpression
   Item <|-- Dyadic
-  Expression <|-- DyadicExpression
+  mill_Expression <|-- DyadicExpression
   Branched <|-- Equation
   Scalable <|-- Equation
   Renderable <|-- Equation
   CompositeExpression <|-- Euler
   Item <|-- Expr
-  Lazy <|-- Expression
-  Approximate <|-- Expression
+  Lazy <|-- expr_Expression
+  Approximate <|-- expr_Expression
   ExpressionFunction <|-- ExpressionBiFunction
   MatchersExtras <|-- ExpressionMatchers
   ExpressionFunction <|-- ExpressionMonoFunction
-  Expression <|-- ExpressionTokens
+  parse_Expression <|-- ExpressionTokens
   ExpressionMonoFunction <|-- Hyperbolic
   Equation <|-- LinearEquation
   AbstractRoot <|-- LinearRoot
   ValueExpression <|-- Literal
   Item <|-- Monadic
-  Expression <|-- MonadicExpression
+  mill_Expression <|-- MonadicExpression
   CompositeExpression <|-- Multiple
   ValueExpression <|-- NamedConstant
   AtomicExpression <|-- Noop
@@ -533,7 +536,7 @@ classDiagram
   NamedConstant <|-- ScalarConstant
   ExpressionMonoFunction <|-- SineCos
   Mill <|-- Stack
-  Expression <|-- TerminalExpression
+  mill_Expression <|-- TerminalExpression
   AtomicExpression <|-- Transcendental
   CompositeExpression <|-- UniFunction
   AtomicExpression <|-- ValueExpression

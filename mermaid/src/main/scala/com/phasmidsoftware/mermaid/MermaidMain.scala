@@ -21,7 +21,8 @@ import scala.util.Try
   */
 object MermaidMain {
 
-  private val version = "0.1.2" // Added deprecated indicator for types, properties.
+  private val version = "0.1.3" // Total order on emitted types; distinct ids for same-named types (#650).
+//  private val version = "0.1.2" // Added deprecated indicator for types, properties.
 //  private val version = "0.1.1" // Changed the meaning of args(1); added more output of arguments; eliminate all names containing '$'
 
   def main(rawArgs: Array[String]): Unit = {
@@ -182,9 +183,12 @@ object MermaidMain {
       }
 
     def walkDir(modName: String, classesDir: Path): Seq[TypeInfo] = {
+      // NOTE sorted because Files.walk yields directory entries in whatever order the
+      // filesystem gives them, and everything downstream of here inherits that order (#650).
       val tastyFiles = Files.walk(classesDir)
         .filter(p => p.toString.endsWith(".tasty"))
         .toArray.toSeq.asInstanceOf[Seq[Path]]
+        .sortBy(_.toString)
 
       tastyFiles.flatMap { tf =>
         val rel = classesDir.relativize(tf).toString
@@ -220,11 +224,15 @@ object MermaidMain {
     }
 
     val rawTypes  = moduleClassDirs.flatMap { case (n, p) => walkDir(n, p) }
-    val byFQN     = rawTypes.groupBy(_.fqn).map { case (fqn, dups) => fqn -> dups.head }
-    val knownFQNs = byFQN.keySet
+    // NOTE this was `groupBy(_.fqn).map { case (fqn, dups) => fqn -> dups.head }`, whose result
+    // is a Map, so `.values` below handed the whole rendering pipeline an order determined by
+    // String hash codes. `distinctBy` keeps exactly the same element -- the first of each FQN --
+    // and keeps the encounter order with it (#650).
+    val distinctTypes = rawTypes.distinctBy(_.fqn)
+    val knownFQNs = distinctTypes.map(_.fqn).toSet
 
     // Resolve parent FQNs using the saved ClassSymbol -- avoids re-lookup
-    val typeInfos: Seq[TypeInfo] = byFQN.values.map { ti =>
+    val typeInfos: Seq[TypeInfo] = distinctTypes.map { ti =>
       val parents = ti.symbol match {
         case Some(cls) =>
           Try(cls.parentClasses(using ctx).map(p => p.displayFullName).filter(knownFQNs.contains))
@@ -232,7 +240,7 @@ object MermaidMain {
         case None => Seq.empty
       }
       ti.copy(parentFQNs = parents)
-    }.toSeq
+    }
 
     println(s"[MermaidMain] Extracted ${typeInfos.size} distinct types.")
 
@@ -271,22 +279,25 @@ object MermaidMain {
     // -----------------------------------------------------------------------
     // Groups
     // -----------------------------------------------------------------------
-    val diagramGroups: Map[String, Set[String]] = {
+    // NOTE a Seq, not a Map, and sorted: as a Map the diagrams were written in hash order, which
+    // only showed in the console log, but there is no reason for any part of this to be unordered
+    // (#650).
+    val diagramGroups: Seq[(String, Set[String])] = {
       if (explicitMode) {
         moduleEntries.map { case (groupName, fqnsStr) =>
           val roots    = fqnsStr.split(',').toSeq
           val resolved = typeInfos.filter(t => roots.contains(t.fqn) || roots.contains(t.simpleName)).map(_.fqn)
           groupName -> resolved.flatMap(reachableFrom).toSet
-        }.toMap
+        }
       } else {
         moduleClassDirs.map { case (modName, _) =>
           // Include all types in this module; edges to parents in other modules
           // are shown if the parent is in our known set (cross-module edges)
           val modFQNs = typeInfos.filter(_.moduleName == modName).map(_.fqn).toSet
           modName -> modFQNs
-        }.toMap
+        }
       }
-    }
+    }.distinctBy(_._1).sortBy(_._1)
 
     // -----------------------------------------------------------------------
     // Render .mmd files
@@ -303,15 +314,62 @@ object MermaidMain {
     def sanitise(sig: String): String =
       sig.replace("[", "~").replace("]", "~").replace("<", "").replace(">", "").take(72)
 
+    // -----------------------------------------------------------------------
+    // Node identifiers
+    //
+    // A Mermaid class diagram identifies a class by the name written after `class`, so two types
+    // that share a simple name are ONE box: their members are merged and every edge to either of
+    // them lands on that merged node. Not hypothetical here -- `expression` has three distinct
+    // `Expression` traits (expr, mill and parse) and `core` has two `Fuzzy` (misc and numerical),
+    // and until #650 each was drawn as a single box holding all of their members. It is the same
+    // root cause as the unstable ordering: the generator identified a type by its simple name.
+    //
+    // A type whose simple name is unique within its diagram keeps that name, so the ordinary case
+    // is untouched. The rest get the shortest suffix of their FQN that is unique in that diagram,
+    // with dots as underscores: expr_Expression, mill_Expression, parse_Expression.
+    def nodeIdsFor(types: Seq[TypeInfo]): Map[String, String] = {
+      val countBySimpleName = types.groupBy(_.simpleName).map { case (n, ts) => n -> ts.size }
+      val segments          = types.map(t => t.fqn -> t.fqn.split('.').toSeq).toMap
+      types.map { t =>
+        val id =
+          if (countBySimpleName.getOrElse(t.simpleName, 0) <= 1) t.simpleName
+          else {
+            val parts = segments(t.fqn)
+            (1 to parts.size)
+              .map(n => parts.takeRight(n))
+              .find(suffix => types.count(o => segments(o.fqn).endsWith(suffix)) == 1)
+              .getOrElse(parts)
+              .mkString("_")
+          }
+        t.fqn -> id
+      }.toMap
+    }
+
     val typeInDiagrams = scala.collection.mutable.Map[String, List[String]]().withDefaultValue(Nil)
 
     diagramGroups.foreach { case (diagName, fqns) =>
-      val included     = fqns.flatMap(fqnToInfo.get).toSeq.sortBy(_.simpleName)
+      // NOTE sorted by (simpleName, fqn), where it used to be by simpleName alone. sortBy is
+      // stable, so a key that is not total leaves tied elements in the order of the input -- and
+      // the input is a Set, whose iteration order moves when unrelated types are added or
+      // removed. That is how deleting two methods from ExpressionMatchers swapped two Expression
+      // blocks and churned 32 lines of expression.mmd (#650). The FQN is unique, so it breaks
+      // every tie; leading with the simple name keeps the alphabetical layout these files have
+      // always had, which is why this change moves so few lines.
+      val included     = fqns.flatMap(fqnToInfo.get).toSeq.sortBy(t => (t.simpleName, t.fqn))
       val includedFQNs = included.map(_.fqn).toSet
       val edgePairs    = included.flatMap { t =>
         // Include edges to parents in other modules too, as long as we know about them
         t.parentFQNs.filter(fqnToInfo.contains).map(p => (p, t.fqn))
       }.distinct
+
+      // Parent nodes referenced by edges but not in this module's diagram. Computed here, rather
+      // than after the class blocks are written, so that the node identifiers below can be made
+      // unique across everything the file mentions.
+      val referencedParentFQNs = edgePairs.map(_._1).toSet -- includedFQNs
+      val extraNodes = referencedParentFQNs.flatMap(fqnToInfo.get).toSeq.sortBy(t => (t.simpleName, t.fqn))
+
+      val idOf = nodeIdsFor(included ++ extraNodes)
+      def nodeId(t: TypeInfo): String = idOf.getOrElse(t.fqn, t.simpleName)
 
       val sb = new StringBuilder
       sb.append("classDiagram\n")
@@ -320,7 +378,9 @@ object MermaidMain {
       included.foreach { t =>
         val st      = stereotype(t.kind)
         val members = t.members
-        sb.append(s"  class ${t.simpleName}")
+        val id      = nodeId(t)
+        if (id != t.simpleName) sb.append(s"  %% ${t.fqn}\n")
+        sb.append(s"  class $id")
         if (st.nonEmpty || members.nonEmpty) {
           sb.append(" {\n")
           if (st.nonEmpty) sb.append(s"    $st\n")
@@ -344,19 +404,19 @@ object MermaidMain {
         } else {
           sb.append("\n")
         }
-        typeInDiagrams(t.simpleName) = diagName :: typeInDiagrams(t.simpleName)
+        // NOTE keyed by FQN, not by simple name: three distinct Expression traits used to share
+        // one entry, so the index said each of them appeared in every diagram any of them did.
+        typeInDiagrams(t.fqn) = diagName :: typeInDiagrams(t.fqn)
       }
-
-      // Collect parent nodes referenced by edges but not in this module's diagram
-      val referencedParentFQNs = edgePairs.map(_._1).toSet -- includedFQNs
-      val extraNodes = referencedParentFQNs.flatMap(fqnToInfo.get).toSeq.sortBy(_.simpleName)
 
       // Emit extra parent nodes (without members, just the stereotype)
       if (extraNodes.nonEmpty) {
         sb.append("  %% cross-module parents\n")
         extraNodes.foreach { t =>
           val st = stereotype(t.kind)
-          sb.append(s"  class ${t.simpleName}")
+          val id = nodeId(t)
+          if (id != t.simpleName) sb.append(s"  %% ${t.fqn}\n")
+          sb.append(s"  class $id")
           if (st.nonEmpty) {
             sb.append(s" {\n    $st\n  }\n")
           } else {
@@ -367,9 +427,12 @@ object MermaidMain {
 
 
       sb.append("\n")
+      // NOTE the edge order follows `included`, which is now totally ordered, so it is
+      // deterministic without a sort of its own. Both endpoints go through `nodeId`: writing the
+      // simple name here would have pointed every edge at the merged box.
       edgePairs.foreach { case (pFQN, cFQN) =>
-        val p = fqnToInfo.get(pFQN).map(_.simpleName).getOrElse(pFQN.split('.').last)
-        val c = fqnToInfo.get(cFQN).map(_.simpleName).getOrElse(cFQN.split('.').last)
+        val p = fqnToInfo.get(pFQN).map(nodeId).getOrElse(pFQN.split('.').last)
+        val c = fqnToInfo.get(cFQN).map(nodeId).getOrElse(cFQN.split('.').last)
         sb.append(s"  $p <|-- $c\n")
       }
 
@@ -385,8 +448,8 @@ object MermaidMain {
     idx.append("# Type index\n\n_Auto-generated by MermaidMain -- do not edit._\n\n")
     idx.append("| Type | Kind | Module | Diagrams |\n")
     idx.append("|------|------|--------|----------|\n")
-    typeInfos.sortBy(_.simpleName).foreach { t =>
-      val links = typeInDiagrams(t.simpleName).distinct.sorted.map(d => s"[$d]($d.mmd)").mkString(", ")
+    typeInfos.sortBy(t => (t.simpleName, t.fqn)).foreach { t =>
+      val links = typeInDiagrams(t.fqn).distinct.sorted.map(d => s"[$d]($d.mmd)").mkString(", ")
       idx.append(s"| `${t.simpleName}` | ${t.kind} | ${t.moduleName} | $links |\n")
     }
     Files.writeString(outDir.resolve("index.md"), idx.toString())
