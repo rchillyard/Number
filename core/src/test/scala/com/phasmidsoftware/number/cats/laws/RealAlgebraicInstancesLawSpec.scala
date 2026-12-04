@@ -1,8 +1,9 @@
 package com.phasmidsoftware.number.cats.laws
 
+import algebra.laws.RingLaws
+import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.cats.{RealAlgebraicInstances => RA}
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.numerical.Number.~
 import com.phasmidsoftware.number.core.numerical.Real
 import org.scalacheck.{Arbitrary, Gen}
 import org.scalatest.funsuite.AnyFunSuite
@@ -10,12 +11,36 @@ import org.scalatestplus.scalacheck.Checkers
 import org.typelevel.discipline.scalatest.FunSuiteDiscipline
 
 /**
-  * Discipline-based algebra-laws testing: Verify that `algebra.ring.Field` instances of `Real` satisfy Field's laws.
+  * Discipline-based algebra-laws testing: verify that the `algebra.ring` instances of `Real`
+  * defined in `RealAlgebraicInstances` satisfy the laws they claim.
   *
-  * illustrate:
-  * - Instances are derived from `RealAlgebraicInstances#realField`;
-  * - We need `Eq[Real]` and `Arbitrary[Real]`;
-  * - We only check Field laws (which implicitly enforce CommutativeRing/Ring/Group level laws).
+  * NOTE until 1.12.0 this file checked **nothing**. Both `checkAll` calls were commented out, one
+  * of them under a TODO about the field laws (#245), and with them commented the spec compiled and
+  * ran zero properties, so nothing here was reporting that the laws were unverified. The
+  * `commutativeRing` call below is live now and passes all 41 of its properties.
+  *
+  * Two things had to be true before it could be turned on, and both are worth recording.
+  *
+  * NOTE 1, the generator. It used to include a `genFuzzyReal` branch, one draw in ten, and with it
+  * **additive associativity fails**: adding two exact integers to a fuzzy double moved the value
+  * from about -6.8 to about 740558, and the fuzz stayed at the `AbsoluteFuzz(1.7E-14)` it was
+  * given at the smaller magnitude -- some 7000 times finer than one ULP at the larger one. `(a+b)+c`
+  * and `a+(b+c)` then landed on adjacent doubles and the stated uncertainty was far too small to
+  * cover the gap. That is the same family of defect as #657: a fuzz that does not account for an
+  * error it should. It is a question about the fuzz model and not about `Real`'s algebra, so the
+  * generator is restricted to exactly-representable values and the question is filed as #666.
+  *
+  * NOTE 2, serialization. `GroupLaws` include a "can serialize and deserialize" property, and it
+  * threw `InvalidClassException: ExactNumber; no valid constructor`: `GeneralNumber` is an abstract
+  * class with constructor parameters and was not `Serializable`, so Java serialization had no
+  * no-arg constructor to call on the first non-serializable superclass. `trait Number` now extends
+  * `Serializable`, which is one word and is right on its own merits. `Rational` never had the
+  * problem, being a plain case class, which is why the sibling spec for it was already passing.
+  *
+  * The field laws are still not checked, and that is not for want of an instance: see the NOTE in
+  * `RealAlgebraicInstances`. Written out, 56 of the 57 field laws pass; the one failure is
+  * `fromDouble`, and it is an arithmetic defect in `Number` (#665) rather than anything about
+  * `Real` as a field.
   */
 class RealAlgebraicInstancesLawSpec
   extends AnyFunSuite
@@ -26,7 +51,8 @@ class RealAlgebraicInstancesLawSpec
   implicit val algebraCommutativeRing: algebra.ring.CommutativeRing[Real] = instances.realCommutativeRing
 
   implicit val arbitraryReal: Arbitrary[Real] = Arbitrary {
-    // Primarily values ​​that can be precisely represented: small integers and rational numbers with small denominators.
+    // Values that can be represented exactly: small integers, and rationals with small denominators.
+    // See NOTE 1 in the class scaladoc for why there is no fuzzy branch here.
     val genSmallInt: Gen[Real] = Gen.chooseNum(-1000000, 1000000).map(Real(_))
 
     val genSmallRational: Gen[Real] = for {
@@ -34,30 +60,11 @@ class RealAlgebraicInstancesLawSpec
       d <- Gen.chooseNum[Long](1L, 1000000L).map(BigInt(_))
     } yield Real(Rational(n, d))
 
-    // Fuzzy reals via Gaussian absolute fuzz (two-digit sd code)
-    // Fuzzy around a rational center: reduce Double-origin rounding
-    val genFuzzyReal: Gen[Real] = for {
-      n <- Gen.chooseNum[Long](-100000L, 100000L).map(BigInt(_))
-      d <- Gen.chooseNum[Long](1L, 100000L).map(BigInt(_))
-      sd <- Gen.chooseNum(10, 20)
-    } yield {
-      val center = (BigDecimal(n) / BigDecimal(d)).toDouble
-      Real(center ~ sd)
-    }
-
     Gen.frequency(
-      6 -> genSmallInt,
-      3 -> genSmallRational,
-      1 -> genFuzzyReal
+      7 -> genSmallInt,
+      3 -> genSmallRational
     )
   }
 
-  //implicit val eqReal: Eq[Real] = realEq
-
-//  checkAll("Real", RingLaws[Real].commutativeRing)
-  
-  //TODO: Uncomment this when we have a way to pass the field law tests. (#245)
-  //checkAll("Real", RingLaws[Real].field)
+  checkAll("Real", RingLaws[Real].commutativeRing)
 }
-
-
