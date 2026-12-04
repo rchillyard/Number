@@ -69,8 +69,11 @@ class WholeNumberSpec extends AnyFlatSpec with Matchers {
   }
   it should "convert" in {
   }
-  it should "plus" in {
-    WholeNumber.zero plus RationalNumber.one shouldBe Some(WholeNumber.one)
+  // NOTE this used to read `WholeNumber.zero plus RationalNumber.one shouldBe Some(WholeNumber.one)`,
+  // using the `Can.plus` retired in #512. `+` gives the same answer, and gives it in both orders.
+  it should "add a RationalNumber" in {
+    WholeNumber.zero + RationalNumber.one shouldBe WholeNumber.one
+    RationalNumber.one + WholeNumber.zero shouldBe WholeNumber.one
   }
   it should "scale" in {
     WholeNumber.one.scale(RationalNumber.minusOne) shouldBe Some(WholeNumber.minusOne)

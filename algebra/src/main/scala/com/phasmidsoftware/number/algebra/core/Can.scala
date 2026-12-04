@@ -5,7 +5,6 @@
 package com.phasmidsoftware.number.algebra.core
 
 import algebra.ring.*
-import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.eager.{ExactNumber, Structure}
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.inner.Rational
@@ -28,6 +27,8 @@ import scala.reflect.ClassTag
   *   of an additive commutative monoid.
   * - `U`: A type extending `Structure` that is potentially compatible with `T` in certain addition operations.
   */
+// The ClassTag bound stays, so that the signature doesn't change.
+@nowarn("msg=unused implicit parameter")
 trait CanAdd[T <: Structure : ClassTag, U <: Structure] extends Can[T] {
 
   /**
@@ -51,22 +52,14 @@ trait CanAdd[T <: Structure : ClassTag, U <: Structure] extends Can[T] {
     val t = summon[Convertible[T, U]].convert(this.asT, that)
     acm.additive.combine(asT, t)
 
-  /**
-    * Computes the addition of this object and the given `Structure` object using the additive properties
-    * of an `AdditiveCommutativeMonoid`. The operation returns an optional result where the addition
-    * succeeds if a valid transformation and combination can be performed.
-    *
-    * CONSIDER eliminate this method and use with + instead. (#512)
-    *
-    * @param that the `Structure` object to be added to this object.
-    * @return an `Option` containing the result of the addition if successful, or `None` if the operation
-    *         cannot be completed.
-    */
-  infix def plus(that: Structure)(using AdditiveCommutativeMonoid[T]): Option[T] =
-    that match {
-      case t: T => Some(acm.additive.combine(asT, t))
-      case u => u.convert(asT).flatMap(x => Some(acm.additive.combine(asT, x)))
-    }
+  // NOTE there was a second addition method here until 1.12.0, `plus(that: Structure): Option[T]`,
+  // with a CONSIDER asking for it to be eliminated in favour of `+` (#512). It is gone, and the
+  // CONSIDER was right for a better reason than it gave: its second branch read
+  // `u.convert(asT)`, converting the *argument* to the *receiver's* type, which can only narrow.
+  // A `RationalNumber(1/2)` cannot become a `WholeNumber`, so it answered `None` where `+` --
+  // which defers to the operands' own dispatch -- widens and succeeds. Its one production caller
+  // was `Angle`'s `AdditiveCommutativeGroup`, where that asymmetry made angle addition
+  // non-commutative. See the NOTE on `Angle.angleIsCommutativeGroup.plus`.
 
   /**
     * Provides the implicitly summoned instance of `AdditiveCommutativeMonoid` for the type `T`.

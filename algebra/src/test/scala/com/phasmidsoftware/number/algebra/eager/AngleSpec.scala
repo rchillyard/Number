@@ -110,6 +110,16 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
   it should "combine" in {
     ac.plus(-pi, pi) shouldBe zero
   }
+  // NOTE #512. Until 1.12.0 these failed -- the first of them by throwing
+  // `UnsupportedOperationException: Angle.combine` -- because the underlying `Can.plus` converted
+  // its argument to the receiver's type, which can only narrow, and `Angle.pi` holds a
+  // `WholeNumber` where `Angle.piBy2` holds a `RationalNumber`. A half cannot become whole, so
+  // one order threw and the other gave the right answer, in a group that claims commutativity.
+  it should "be commutative across the WholeNumber/RationalNumber boundary" in {
+    pi + piBy2 shouldBe -piBy2
+    piBy2 + pi shouldBe -piBy2
+    ac.plus(pi, piBy2) shouldBe ac.plus(piBy2, pi)
+  }
   it should "inverse" in {
     ac.negate(pi) shouldBe -pi
   }

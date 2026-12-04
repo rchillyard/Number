@@ -53,30 +53,17 @@ class RationalNumberSpec extends AnyFlatSpec with Matchers with AssertionHelpers
   it should "percentage" in {
     RationalNumber.percentage(42) shouldBe RationalNumber(Rational(21, 50), true)()
   }
-//  it should "plus RationalNumber" in {
-//    val x = RationalNumber(1)
-//    val y = RationalNumber(2)
-//    x plus y shouldBe Some(RationalNumber(3))
-//    val z = Angle.pi
-//    val expected = Some(Real(4.141592653589793, Some(AbsoluteFuzz(5.02654824574367E-16, Box))))
-//    x plus z shouldBe expected
-//    z plus x shouldBe expected
-//  }
-
-//  it should "plus Angle" in {
-//    val x = Angle.pi
-//    val y = Angle.piBy2
-//    x plus y shouldBe Some(-y)
-//    val z = Angle.pi
-//    x plus z shouldBe Some(Angle.zero)
-//    z plus x shouldBe Some(Angle.zero)
-//  }
-
-//  it should "plus Real" in {
-//    val x = Real(42)
-//    val y = Angle.pi
-//    x plus y shouldBe Some(Real(45.1415926535898, Some(AbsoluteFuzz(5.02654824574367E-16, Box))))
-//  }
+  // NOTE three commented-out tests stood here until 1.12.0, all written against the `Can.plus`
+  // retired in #512. One of them was a defect report nobody filed: it asserted
+  // `Angle.pi plus Angle.piBy2 shouldBe Some(-Angle.piBy2)`, which is the correct answer, and the
+  // code threw. It now lives in `AngleSpec` as a commutativity regression test.
+  //
+  // The other two added a `RationalNumber` or a `Real` to an `Angle`, which `+` cannot express:
+  // `Can.plus` took any `Structure`, where `+` takes the `U` of `CanAdd[T, U]` and every
+  // implementor fixes `U` to its own type. Nothing in production did cross-`Structure` addition,
+  // and these two never ran, so nothing is lost here that was working -- but the capability is
+  // genuinely narrower, and the givens that would support it (`Convertible[Real, Angle]`,
+  // `Convertible[Angle, Real]`) are now unreachable. That is the subject of #509.
 
   // Basic arithmetic operations
   it should "perform addition correctly" in {

@@ -12,7 +12,6 @@ import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager.Angle.{angleIsCommutativeGroup, r180}
 import com.phasmidsoftware.number.algebra.util.AlgebraException
-import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.core.inner.{Radian, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness}
 
@@ -685,21 +684,20 @@ object Angle {
     /**
       * Adds two `Angle` instances together and returns the resulting `Angle` after normalization.
       *
-      * This method combines the components of two `Angle` objects using their `plus` operation
-      * and ensures that the resulting `Angle` is in a normalized form to comply with the
-      * characteristics of the `Angle` algebraic structure.
+      * NOTE until 1.12.0 this matched both angles' numbers as `CanAdd[Number, Number] @unchecked`
+      * and combined them with `Can.plus` (#512). That was not commutative, and so broke the law
+      * this very instance claims: `Can.plus` converted its *argument* to the *receiver's* type,
+      * which can only narrow, and `Angle.pi` holds a `WholeNumber` while `Angle.piBy2` holds a
+      * `RationalNumber`. A half cannot become whole, so `pi + piBy2` threw while `piBy2 + pi`
+      * returned the right answer. `Angle.number` is a `Number` already, so the casts were never
+      * needed: `Number.+` dispatches on both operands and widens rather than narrowing.
       *
       * @param x the first `Angle` instance to be added
       * @param y the second `Angle` instance to be added
       * @return a new `Angle` instance representing the sum of the two input angles, normalized
       */
-    def plus(x: Angle, y: Angle): Angle = (x, y) match {
-      case (Angle(x1: CanAdd[Number, Number] @unchecked, _), Angle(x2: CanAdd[Number, Number] @unchecked, _)) =>
-        val maybeMonotone = x1 plus x2
-        Angle.create(recover(maybeMonotone)(new UnsupportedOperationException("Angle.combine"))).normalize
-      case _ =>
-        throw new UnsupportedOperationException(s"Angle.combine: $x + $y")
-    }
+    def plus(x: Angle, y: Angle): Angle =
+      Angle.create(x.number + y.number).normalize
 
     /**
       * Computes the additive inverse of the given `Angle`.
