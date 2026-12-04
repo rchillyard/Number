@@ -851,7 +851,19 @@ lazy val core = (project in file("core"))
 lazy val algebra = (project in file("algebra"))
   .settings(
     scalaVersion := scalaVersionNumber,
-    testScalacOptions
+    testScalacOptions,
+
+    // NOTE these three arrived in 1.12.0 with the first law specs this module ever had (#668).
+    // Until then it had none of them: `.dependsOn(core)` is compile-scoped, so core's own test
+    // dependencies never reached here, and a discipline `checkAll` could not have compiled in
+    // this module even if someone had written one. That is the real reason every `checkAll` in
+    // the repository was in `core`, and why a commutativity failure in `Angle` (#512) went
+    // unnoticed: it was a gap in the build, not an oversight in the tests.
+    libraryDependencies ++= Seq(
+      "org.scalacheck" %% "scalacheck" % "1.19.0" % "test",
+      "org.typelevel" %% "discipline-scalatest" % "2.3.0" % "test",
+      "org.typelevel" %% "algebra-laws" % catsVersion % "test"
+    )
   )
   .settings(mimaSettings)
   .dependsOn(core)

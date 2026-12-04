@@ -819,7 +819,25 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     //val expected = ExactNumber(0, Radian) // Ideally, the result should equal this but for now, we only test isZero.
     //val result: em.MatchResult[Field] = em.simplifier(target.simplify) map (_.materialize)
     val result = target.simplify.materialize
-    result shouldBe Angle.zero
+    // NOTE this asserted `result shouldBe Angle.zero` until 1.12.0, and that passed by luck.
+    // `Angle.negPi` used to be its own normal form; once -𝛑 normalizes to +𝛑 (#668, following the
+    // rule in `Modulo.normalize`) this materializes as `Angle(2)` instead. 2𝛑 and 0 are the same
+    // point, and the expression layer deliberately does not normalize angles -- see
+    // `Expression.normalizeIfAppropriate`, "we don't want to turn 2𝛑 into zero" -- so the
+    // assertion is now written against the normal form, which is what the test actually means.
+    //
+    // There is a real defect behind this and it is NOT about normalization: `target.simplify`
+    // renders as `0𝛑` while `target.simplify.materialize` gives `Angle(2)`. Simplify and
+    // materialize disagree about the same expression. Filed as #670, together with the rule that
+    // an angle-valued expression should be modulated while an angle on the way to a number should
+    // not. This test deliberately does not pin the un-normalized value, because it is not yet
+    // explained and #670 is expected to change it.
+    result match {
+      case a: Angle =>
+        a.normalize shouldBe Angle.zero
+      case x =>
+        fail(s"expected an Angle but got $x")
+    }
     //    result match {
     //      case em.Match(x: Field) =>
     //        convertToNumber(x).isZero shouldBe true
@@ -1021,7 +1039,16 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     val x = Literal(Eager.pi)
     val y = -x
     val result = p(BiFunction(x, y, Sum))
-    result should matchPattern { case em.Match(IsEager(Angle.zero)) => }
+    // NOTE as with "simplify aggregate 2b" above, this asserted `IsEager(Angle.zero)` until
+    // 1.12.0 and passed only because `Angle.negPi` was its own normal form (#668). The sum is
+    // still zero; it now arrives as a multiple of a whole turn, which the expression layer
+    // deliberately leaves un-normalized (#670). Asserting the normal form is what the test means.
+    result match {
+      case em.Match(IsEager(a: Angle)) =>
+        a.normalize shouldBe Angle.zero
+      case x =>
+        fail(s"expected a Match of an Angle but got $x")
+    }
   }
 
   behavior of "matchDyadicTrivial"

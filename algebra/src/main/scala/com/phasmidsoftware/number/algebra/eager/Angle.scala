@@ -55,19 +55,31 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the input type is not recognized.
     * @return a new instance of `Angle` representing the normalized value
     */
+  // NOTE until 1.12.0 this matched four special values BEFORE modulating, and two of those
+  // hand-written cases disagreed with the modulation they were short-cutting (#668).
+  // `WholeNumber(-1)` returned `Angle.negPi` unchanged, where `Radian.modulate` converts -𝛑 to
+  // +𝛑 -- that rule is written down in `Modulo.normalize`, whose own comment reads "For angles:
+  // convert -π to π", and `Radian` asks for it with `inclusive = false` and circular boundary
+  // behaviour. So -𝛑 and +𝛑 were two distinct normal forms for one point, and which one you got
+  // depended on the route: `Angle(-3).normalize` gave `Angle(1)` while `Angle(-1).normalize`
+  // gave `Angle(-1)`. That made addition non-associative, caught by `AngleLawSpec` in about half
+  // of its runs. `RationalNumber(Rational.two)` had the same shape, returning an un-normalized
+  // 2𝛑, though it is unreachable: `RationalNumber.normalize` turns an integral rational into a
+  // `WholeNumber` before this match sees it.
+  //
+  // Modulation is now the single authority and the named instances are re-attached afterwards,
+  // which is presentation rather than arithmetic. A special case that bypasses the rule it is
+  // meant to be a fast path for can only ever disagree with it.
+  //
+  // NOTE this is about `Angle.normalize` only. WHEN to call it inside an expression is a harder
+  // and still-open question (#670): an expression whose result is an angle should be modulated,
+  // while an angle on the way to a number of some other sort should not, or `r * (𝛑 + 𝛑)` would
+  // come out as zero instead of 2𝛑r.
   lazy val normalize: Angle = number.normalize match {
-    case WholeNumber(1) =>
-      Angle.pi // Special named instance of Angle
-    case WholeNumber(-1) =>
-      Angle.negPi // Special named instance of Angle
     case WholeNumber(x) =>
-      Angle(Radian.modulate(Value.fromRational(Rational(x))))
-    case RationalNumber(Rational.half, _) =>
-      Angle.piBy2 // Special named instance of Angle
-    case RationalNumber(Rational.two, _) =>
-      Angle.twoPi // Special named instance of Angle
+      Angle.named(Angle(Radian.modulate(Value.fromRational(Rational(x)))))
     case RationalNumber(r, _) =>
-      Angle(Radian.modulate(Value.fromRational(r)))
+      Angle.named(Angle(Radian.modulate(Value.fromRational(r))))
     case Real(value, fuzz) =>
       // NOTE the fuzz must be carried across explicitly. Going through Angle(Value) would reach
       // Angle's Double case, which builds Real(x) and so replaces the stated fuzz with whatever
@@ -614,6 +626,28 @@ object Angle {
   val r180 = Rational(180)
 
   /**
+    * Re-attaches a named instance to an already-modulated `Angle`.
+    *
+    * This is presentation and not arithmetic: `named` must never change the value, only the name
+    * it renders under. It is applied AFTER modulation, so that the names cannot disagree with the
+    * normal form the way the special cases it replaced did (#668) -- see the NOTE on
+    * `Angle.normalize`.
+    *
+    * @param a an `Angle` whose number has already been through `Radian.modulate`
+    * @return the equivalent named instance where one exists, otherwise `a` unchanged
+    */
+  private def named(a: Angle): Angle = a.number match {
+    case WholeNumber(x) if x == BigInt(1) =>
+      pi
+    case RationalNumber(r, false) if r == Rational.half =>
+      piBy2
+    case RationalNumber(r, false) if r == Rational.half.negate =>
+      negPiBy2
+    case _ =>
+      a
+  }
+
+  /**
     * Represents the additive identity for angles.
     *
     * This value denotes an angle of zero radians, serving as the identity element in
@@ -651,6 +685,9 @@ object Angle {
   val piBy4: Angle = Angle(RationalNumber(Rational(1, 4)))
   val piBy2Times3: Angle = Angle(RationalNumber(Rational(3, 2)))
   val twoPi: Angle = new Angle(RationalNumber(Rational.two))(Some("2𝛑"))
+  // NOTE this is a legitimate value to construct, but it is not a normal form: `negPi.normalize`
+  // is `pi`, by the rule in `Modulo.normalize`. Likewise `twoPi.normalize` is `zero`. See the
+  // NOTE on `normalize` above.
   val negPi: Angle = new Angle(WholeNumber.minusOne)(Some("-𝛑"))
   val negPiBy2: Angle = new Angle(RationalNumber(Rational.half).negate)(Some("-½𝛑"))
   // CONSIDER using NoScalar instead (#539)
