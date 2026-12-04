@@ -712,7 +712,18 @@ lazy val mimaSettings = Seq(
     // compiler can only look in the companion of the SOURCE type. Call sites of that second kind
     // need `import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber`; there were
     // ten of them in this repository, six in main and four in tests.
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.convertToNumber(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.core.numerical.Number")
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.convertToNumber(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.core.numerical.Number"),
+    // #512: `CanAdd.plus(that: Structure): Option[T]` is retired in favour of `+`. It converted
+    // its ARGUMENT to the RECEIVER's type, which can only narrow, so it answered None where `+`
+    // widens and succeeds -- which made `Angle` addition non-commutative. Six filters because the
+    // method was concrete on the trait, so every implementor carries an inherited copy in its own
+    // bytecode: CanAdd itself plus Angle, Exponential, RationalNumber, Real and WholeNumber.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.CanAdd.plus(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Angle.plus(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Exponential.plus(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber.plus(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.plus(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.plus(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid)scala.Option")
   )
 )
 

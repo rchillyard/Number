@@ -86,8 +86,11 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
   def +(other: Number): Number = (this, other) match {
     case (a: WholeNumber, b: WholeNumber) =>
       (a + b).normalize
+    // NOTE the `normalize` here was missing until 1.12.0, so that adding a whole number to a
+    // rational one gave back an un-normalized `RationalNumber` even when the sum was integral,
+    // where every other branch of this method normalizes. See #512.
     case (a: WholeNumber, b: Q) =>
-      RationalNumber(a.toRational + b.toRational)
+      RationalNumber(a.toRational + b.toRational).normalize
     case (a: RationalNumber, b: ExactNumber) =>
       b.convert(a).map(x => (a + x).normalize).getOrElse(throw AlgebraException(s"Number.+: logic error: RationalNumber: $this + $other"))
     case (a: Real, b) =>
