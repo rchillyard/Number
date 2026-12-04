@@ -26,8 +26,16 @@ import scala.util.*
   * * nominalValue: Value
   * * representation: Representation
   * * fuzz: (from extending Fuzz[Double]).
+  *
+  * NOTE `Serializable` was added in 1.12.0 (#245). `ExactNumber` and `FuzzyNumber` are case
+  * classes and so were already marked serializable, but Java serialization also requires the first
+  * non-serializable superclass to have an accessible no-arg constructor, and `GeneralNumber` is an
+  * abstract class with three constructor parameters. Writing one out therefore failed with
+  * `InvalidClassException: no valid constructor`, which is what the "can serialize and deserialize"
+  * property in `RealAlgebraicInstancesLawSpec` was reporting. `Rational` never had the problem,
+  * being a plain case class.
   */
-trait Number extends Fuzz[Double] with Ordered[Number] with Numerical {
+trait Number extends Fuzz[Double] with Ordered[Number] with Numerical with Serializable {
 
   /**
     * The nominal value of this `Number`.
@@ -1470,9 +1478,18 @@ object Number {
           case _ =>
             prepare(n.rep.convert(n.nominalValue, rep) map (v => n.make(v, rep)))
         }
+      // NOTE this used to carry a commented-out `n` and the question "will this cause problems?
+      // Should we throw an Exception instead?" (#245). It throws, and returning `n` unchanged
+      // would be the worse answer: a caller that asked to scale into another representation and
+      // silently got the original back would carry a number labelled with the wrong
+      // representation into every later operation. The decision is recorded here rather than left
+      // as a question in a comment that tracked nothing.
+      //
+      // NOTE the case is not redundant with the catch-all below, which raises the same error.
+      // `Euler` is a `Logarithmic`, so without this it would fall into `(Logarithmic(_),
+      // Scalar(_))` further down and recurse through `NatLog` instead of failing.
       case (Euler, _) | (_, Euler) =>
         throw CoreException(s"Number.scale: scaling between ${n.rep} and $rep representations is not supported")
-//        n // CONSIDER will this cause problems? Should we throw an Exception instead? (#245)
       case (Logarithmic(_), Scalar(_)) =>
         scale(scale(n, NatLog), rep)
       case (InversePower(_), Logarithmic(_)) =>
