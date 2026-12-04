@@ -700,7 +700,19 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.TaylorSeries.copy(com.phasmidsoftware.number.core.numerical.Number,com.phasmidsoftware.number.core.numerical.SeriesFunction,scala.Function1,Double)com.phasmidsoftware.number.core.numerical.TaylorSeries"),
     ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.TaylorSeries.copy$default$4()Double"),
     ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.TaylorSeries._4()Double"),
-    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.TaylorSeries.apply(com.phasmidsoftware.number.core.numerical.Number,com.phasmidsoftware.number.core.numerical.SeriesFunction,scala.Function1,Double)com.phasmidsoftware.number.core.numerical.TaylorSeries")
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.TaylorSeries.apply(com.phasmidsoftware.number.core.numerical.Number,com.phasmidsoftware.number.core.numerical.SeriesFunction,scala.Function1,Double)com.phasmidsoftware.number.core.numerical.TaylorSeries"),
+    // #652: the implicit `Rational => Number` moves out of `object Rational` and up into
+    // `object Number`, as `rationalToNumber`. That one method was the last edge from core.inner
+    // to core.numerical, and removing it makes `core` acyclic for the first time.
+    //
+    // This is a SOURCE break as well as a binary one, and not a symmetrical one. `val n: Number =
+    // someRational` still compiles: the conversion is in the companion of the TARGET type, which
+    // is in implicit scope when the expected type is known. `someRational.sin` does not, because
+    // when a conversion is sought to supply a missing MEMBER there is no expected type, so the
+    // compiler can only look in the companion of the SOURCE type. Call sites of that second kind
+    // need `import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber`; there were
+    // ten of them in this repository, six in main and four in tests.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.convertToNumber(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.core.numerical.Number")
   )
 )
 
@@ -768,15 +780,14 @@ lazy val root = (project in file("."))
     // members inherited down the parser tower. See project/PackageGraph.scala and
     // docs/architecture/package-dependencies.md.
     packageGraphKnownCycles := Seq(
-      // #631. core.numerical <-> core.inner is the knot the whole sweep is about. core.misc was
-      // a third member until #641 moved LazyNumber and LazyFunction, the only two files in it
-      // that reached up to Rational, into core.inner; core.misc is now a leaf.
+      // NOTE core.inner <-> core.numerical, the knot the whole sweep was about, is UNTIED as of
+      // #652 and is deliberately no longer listed here. core.misc left it in #641, asNumber left
+      // Rational in #653, and what held it together after that was one two-line implicit
+      // conversion, Rational.convertToNumber, which has moved up to Number.rationalToNumber.
+      // core.inner now depends on core.misc and core.parse only. If this Set ever has to come
+      // back, something has reached back up: read docs/architecture/package-dependencies.md
+      // before adding it.
       //
-      // NOTE this one does not go away. Rational extends NumberLike, which declares
-      // asNumber: Option[Number], so core.inner depends on core.numerical by design. This is
-      // the end of it unless #360 changes what asNumber returns. Removing the Field edges in
-      // CoreContext.scala and Representation.scala changes no count on its own.
-      Set("core.inner", "core.numerical"),
       // Approximate, Can, Context, TypeSafe and Valuable are meant to be the abstractions, and
       // all five name concrete eager types (Eager, Complex, Real, Nat, Structure) directly.
       Set("algebra.core", "algebra.eager"),

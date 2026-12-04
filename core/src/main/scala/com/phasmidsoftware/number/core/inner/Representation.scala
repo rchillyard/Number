@@ -192,7 +192,14 @@ sealed trait Representation {
         f match {
           case AnyRoot(k) if k == Rational.one =>
             Some((v, PureNumber, zo))
-          case r@InversePower(k) if (k / 2).isInteger =>
+          // NOTE this used to read `(k / 2).isInteger`, which `Rational` does not have: it
+          // typechecked by implicitly converting to `Number`, and so was one of the things
+          // making core.inner depend on core.numerical (#652). `maybeInt.isDefined` is exactly
+          // what that asked for -- whole AND within `Int` range, since `Number`'s integer case
+          // holds an `Int` -- so this is a rewrite, not a change. CONSIDER whether the `Int`
+          // bound was ever meant here, or whether `isWhole` is what these guards want; it is an
+          // accident of `Number`'s representation, and the same question applies below.
+          case r@InversePower(k) if (k / 2).maybeInt.isDefined =>
             r.simplifyRoot(p, v, k, 2)
           case _ =>
             Some(p)
@@ -768,7 +775,10 @@ sealed trait InversePower extends Representation {
   def asImaginary(value: Value): Option[String] =
     (for {
       r <- Value.maybeRational(value)
-      n <- toIntOption(r) if r.signum < 0 && r.isInteger
+      // NOTE the guard used to read `r.signum < 0 && r.isInteger`. The second conjunct was
+      // redundant -- `toIntOption` already returns `None` unless `r` is whole and fits an `Int`
+      // -- and it was reached through the implicit conversion to `Number` (#652).
+      n <- toIntOption(r) if r.signum < 0
       x <- Rational.squareRoots.get(-n)
       s = if (x == 1) "" else x.toString
     } yield s) map ("i" + _)
@@ -963,7 +973,10 @@ case object PureNumber extends Scalar {
         clean(Some((x, SquareRoot, None)))
       case Some(Rational.three) =>
         clean(Some((x, CubeRoot, None)))
-      case Some(r) if r > 1 =>
+      // NOTE this used to read `r > 1`, which compared a `Number` made from `r` against a
+      // `Number` made from the `Int`. `Rational.compare` is the same comparison without the
+      // round trip through core.numerical (#652).
+      case Some(r) if r.compare(Rational.one) > 0 =>
         clean(Some((x, AnyRoot(r), None)))
       case _ =>
         for {
@@ -1454,8 +1467,8 @@ case object SquareRoot extends NthRoot(2) {
         a <- Value.maybeRational(x)
         b <- Value.maybeRational(y)
         h = a.d.gcd(b.d)
-        p = a * h if p.isInteger
-        q = b * h if q.isInteger
+        p = a * h if p.maybeInt.isDefined
+        q = b * h if q.maybeInt.isDefined
         g = p.n.gcd(q.n)
         z = p / g + (if (negative) -q else q) / g
         if h.isValidInt

@@ -10,7 +10,7 @@ import com.phasmidsoftware.number.core.misc.FP.{optional, toTry}
 import com.phasmidsoftware.number.core.misc.{CoreException, CoreExceptionWithCause}
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
-import com.phasmidsoftware.number.core.numerical.Number.{inverse, negate}
+import com.phasmidsoftware.number.core.numerical.Number.{inverse, negate, rationalToNumber}
 import com.phasmidsoftware.number.core.numerical.NumberParser
 import com.phasmidsoftware.number.core.inner.RationalParser.parseComponents
 
@@ -748,6 +748,28 @@ trait Number extends Fuzz[Double] with Ordered[Number] with Numerical {
 }
 
 object Number {
+
+  /**
+    * The implicit conversion from `Rational` to `Number`.
+    *
+    * NOTE this lived in `object Rational` as `convertToNumber` until 1.12.0 (#652). It was the
+    * last thing making `core.inner` depend on `core.numerical`, and moving it here made `core`
+    * acyclic: see the NOTE in `Rational` and `docs/architecture/package-dependencies.md`.
+    *
+    * NOTE the move is not invisible to callers, and the two directions differ. Where the expected
+    * type is a `Number` -- `val n: Number = r`, or passing an argument -- this companion is in
+    * implicit scope and nothing need be imported. Where the conversion has to supply a MEMBER,
+    * as in `r.sin`, there is no expected type to work from, so the compiler looks only in the
+    * companion of `Rational` and will not find this. Such call sites need
+    * `import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber`, and the compiler
+    * says so by name. Renamed from `convertToNumber` because `Field.convertToNumber` is imported
+    * into this file and the two would be ambiguous.
+    *
+    * @param x a `Rational`.
+    * @return the corresponding `Number`.
+    */
+  implicit def rationalToNumber(x: Rational): Number =
+    Number(x)
 
   /**
     * Applies the given input to create a Number instance.
