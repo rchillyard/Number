@@ -280,7 +280,10 @@ object Value {
     case Right(x) => Some(Left(Right(Rational(1, x))))
     case Left(Right(x)) =>
       val inverted = x.invert
-      if (inverted.isInteger) Some(Right(inverted.toInt)) else Some(Left(Right(inverted)))
+      inverted.maybeInt match {
+        case Some(i) => Some(Right(i))
+        case None => Some(Left(Right(inverted)))
+      }
     case Left(Left(Some(_))) => None
     case _ => None
   }

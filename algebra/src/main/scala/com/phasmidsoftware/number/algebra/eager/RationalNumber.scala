@@ -4,6 +4,8 @@
 
 package com.phasmidsoftware.number.algebra.eager
 
+import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber
+
 import algebra.ring.{AdditiveCommutativeGroup, Field}
 import cats.Show
 import cats.kernel.Eq

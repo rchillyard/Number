@@ -1,5 +1,7 @@
 package com.phasmidsoftware.number.dimensions.core
 
+import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber
+
 import com.phasmidsoftware.number.core.inner.Rational
 
 /**

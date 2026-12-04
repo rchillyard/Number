@@ -4,6 +4,8 @@
 
 package com.phasmidsoftware.number.core.numerical
 
+import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber
+
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical.Number.NumberOps
 import org.scalatest.flatspec.AnyFlatSpec

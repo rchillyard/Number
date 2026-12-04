@@ -7,7 +7,6 @@ package com.phasmidsoftware.number.core.inner
 import com.phasmidsoftware.number.core.inner.Rational.{MAX_PRIME_FACTORS, NaN, bigNegOne, bigOne, bigZero, half, minus, one, rootOfBigInt, times, toInts, toTryWithRationalException}
 import com.phasmidsoftware.number.core.misc.FP.*
 import com.phasmidsoftware.number.core.inner.Notation.{Ellipsis, RepeatClose, RepeatOpen}
-import com.phasmidsoftware.number.core.numerical.Number
 import com.phasmidsoftware.number.core.inner.RationalParser
 
 import java.lang.Math.*
@@ -33,15 +32,16 @@ import scala.util.{Failure, Success, Try}
   * `Rational` and `trait Numerical`, so `Rational` was the only one of them outside the numeric
   * tower; nothing anywhere used a `Rational` *through* the trait, and the four `case r: Rational`
   * branches in matches on a `NumberLike` were dead the moment it stopped being one. `asNumber`
-  * was `Some(this)`, which typechecked only via `convertToNumber` below, so it was a second
-  * spelling of a conversion the companion already offers.
+  * was `Some(this)`, which typechecked only via the implicit conversion the companion offered,
+  * so it was a second spelling of that conversion.
   *
-  * NOTE: this did **not** make `core` acyclic, and was not done in the hope that it would.
-  * `{core.inner, core.numerical}` remains a cycle, because `convertToNumber` below returns a
-  * `Number` and is applied throughout the codebase. That implicit, not `NumberLike`, is what
-  * ties this package to the tower; see `docs/architecture/package-dependencies.md` and #631.
-  * `build.sbt` records the cycle in `packageGraphKnownCycles` so that CI does not report it
-  * as new.
+  * NOTE: #653 did not on its own make `core` acyclic, and #652 finished the job. What was left
+  * tying this package to the numeric tower was that one implicit conversion, `convertToNumber`,
+  * which has moved up into `object Number` as `rationalToNumber`. `Rational` names nothing in
+  * `core.numerical` any more: this file imports nothing from it, and `core.inner` as a whole now
+  * depends only on `core.misc` and `core.parse`. `packageGraphKnownCycles` in `build.sbt` no
+  * longer lists `{core.inner, core.numerical}`, and `packageGraphCheck` will fail if it comes
+  * back. See `docs/architecture/package-dependencies.md`, #631 and #652.
   *
   * @author scalaprof
   */
@@ -651,8 +651,8 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
 
   // NOTE: `asNumber: Option[Number]` was declared here, as `Some(this)`, until 1.12.0 (#653).
   // It came from `NumberLike`, which `Rational` no longer extends, and it typechecked only by
-  // applying `convertToNumber` to `this`. To get a `Number` from a `Rational`, use
-  // `convertToNumber` in the companion object, or let it be applied implicitly.
+  // applying the implicit conversion to `this`. To get a `Number` from a `Rational`, use
+  // `Number(r)`, or `Number.rationalToNumber`, which is implicit (#652).
 
   /**
     * Converts a number to a percentage representation with a specified number of decimal places.
@@ -760,9 +760,6 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
   * - squareRoots: A collection of predefined square root values in Rational form.
   */
 object Rational {
-
-  implicit def convertToNumber(x: Rational): Number =
-    Number(x)
 
   /**
     * Implicit class RationalOps to allow an Int to be treated as a Rational for the purpose

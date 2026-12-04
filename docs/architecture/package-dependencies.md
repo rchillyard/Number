@@ -1,7 +1,11 @@
 # Package-level architecture
 
 **Measured 2026-12-03**, over the main sources of the six library modules, from the compiled
-classes: **21 packages, 66 edges, four non-trivial strong components**, each of them a pair.
+classes: **21 packages, 65 edges, three non-trivial strong components**, each of them a pair.
+
+**`core` is acyclic** as of [#652](https://github.com/rchillyard/Number/issues/652), which was
+the point of the whole 1.12.0 sweep. The three components that remain are each inside one module
+— two in `expression`, one in `algebra` — and are described below.
 
 The twenty-first package is `expression.applications`, added with the revival of `Fibonacci`
 (#649). Its one edge points downward, to `expression.expr` for `Expression` and `Root`, so it
@@ -56,7 +60,9 @@ flowchart TB
 - **`core.inner`** is the representation layer: `Value`, `Rational`, `Representation`, the fuzz
   model (moved down by [#642](https://github.com/rchillyard/Number/pull/642)), and `Prime`,
   `Divides` and `BigNumber` (moved down by
-  [#637](https://github.com/rchillyard/Number/pull/637)).
+  [#637](https://github.com/rchillyard/Number/pull/637)). Since
+  [#652](https://github.com/rchillyard/Number/issues/652) it names nothing in `core.numerical`,
+  which is what makes `core` acyclic; `packageGraphCheck` fails if that edge returns.
 - **`core.numerical`** is the numeric tower proper: `Number`, `Field`, `Real`, `Complex`.
 - **`core.mill`** sits above `numerical`, evaluating RPN over it.
 
@@ -67,69 +73,93 @@ direction — it holds `PotHoles`, which uses only the standard library.
 
 ---
 
-## The cycles that remain
+## `{core.inner, core.numerical}` — gone in 1.12.0
 
-Four, listed in `packageGraphKnownCycles` in `build.sbt` with a note on each.
+The subject of [#631](https://github.com/rchillyard/Number/issues/631), the only cycle the 1.12.0
+sweep was working on, and **untied** by [#652](https://github.com/rchillyard/Number/issues/652).
+`core.numerical -> core.inner` is the intended direction and remains. The return edges were:
 
-### `{core.inner, core.numerical}`
-
-The subject of [#631](https://github.com/rchillyard/Number/issues/631), and the only one the
-1.12.0 sweep has been working on. `core.numerical -> core.inner` is the intended direction; the
-return edges are:
-
-| edge | where | removable? |
+| edge | where | fate |
 |---|---|---|
-| `core.inner -> core.numerical` | ~~`CoreContext.scala` imports `Field` for `fieldQualifies` and `qualifyingField`~~ | gone in 1.12.0 ([#228](https://github.com/rchillyard/Number/issues/228)) |
-| | ~~`Representation.scala` imports `Field`, `Number` and `Real` for `canRaise`~~ | gone in 1.12.0 ([#228](https://github.com/rchillyard/Number/issues/228)) |
-| | ~~`Rational.scala`: `case class Rational ... extends NumberLike`, with `asNumber: Option[Number]`~~ | gone in 1.12.0 ([#653](https://github.com/rchillyard/Number/issues/653)) |
-| | `Rational.scala`: `implicit def convertToNumber(x: Rational): Number` | **no — deliberate** |
+| `core.inner -> core.numerical` | ~~`CoreContext.scala` imports `Field` for `fieldQualifies` and `qualifyingField`~~ | gone ([#228](https://github.com/rchillyard/Number/issues/228)) |
+| | ~~`Representation.scala` imports `Field`, `Number` and `Real` for `canRaise`~~ | gone ([#228](https://github.com/rchillyard/Number/issues/228)) |
+| | ~~`Rational.scala`: `case class Rational ... extends NumberLike`, with `asNumber: Option[Number]`~~ | gone ([#653](https://github.com/rchillyard/Number/issues/653)) |
+| | ~~`Rational.scala`: `implicit def convertToNumber(x: Rational): Number`~~ | moved up ([#652](https://github.com/rchillyard/Number/issues/652)) |
+| | ~~`Representation.scala` and `Value.scala`: five guards reading `rational.isInteger`~~ | rewritten ([#652](https://github.com/rchillyard/Number/issues/652)) |
 
-**This component has an edge that is there by design, so `core` does not become acyclic.** The
-edge is the implicit conversion `Rational => Number`, which is applied throughout the codebase
-and is how a `Rational` is used wherever a `Number` is wanted. This two-package cycle is the end
-state, not nothing.
+`core.inner` now depends on `core.misc` and `core.parse` only, and `core` is acyclic for the
+first time.
 
-**The cause named here was wrong until 1.12.0**, and the correction is worth keeping.
-[#631](https://github.com/rchillyard/Number/issues/631) step 4 recorded `Rational extends
-NumberLike` as the deliberate edge, on the reasoning that `NumberLike` declares
-`asNumber: Option[Number]` so any implementor in `core.inner` must see `core.numerical`. That
-reasoning is sound and the conclusion was still wrong, because it stopped at the first cause it
-found. [#653](https://github.com/rchillyard/Number/issues/653) removed the `extends` and
-`asNumber` with it, compiled and tested the result, and measured **no change at all**: 20
-packages, 65 edges, the same four components. `convertToNumber` was underneath it the whole
-time.
+### What this file said before, and why it was wrong
 
-`core.misc` was a third member until [#641](https://github.com/rchillyard/Number/issues/641),
-which moved `LazyNumber.scala` and `LazyFunction.scala` into `core.inner`. They were the only two
-files in `core.misc` that imported `Rational`, and nothing anywhere depends on them, so they could
-sit at any layer at or above `inner` — but not below it, which is what `core.misc` is.
+Everything above the last two rows was already recorded here. What was recorded with it was a
+conclusion: *this component has an edge that is there by design, so `core` does not become
+acyclic* — the conversion "is applied throughout the codebase", so "giving up `convertToNumber`
+… is not on the table", and the only remaining route to zero was to merge the two packages and
+give up the boundary.
 
-The two `Field` rows above are struck through because
-[#228](https://github.com/rchillyard/Number/issues/228) removed what created them: the five
-`can…` methods on `Representation` and the two `Field` methods on `CoreContext` all turned out to
-be dead in production, so they went rather than being rewritten. That changed no count — as
-predicted, `Rational`'s edge survives it.
+The error was not in any of the facts. It was in reading "the conversion must exist" as "the
+conversion must live in `core.inner`". It must live in the companion of one of the two types,
+and `Number` is the other one. Moving the two-line method from `object Rational` to
+`object Number` — as `rationalToNumber`, since `Field.convertToNumber` is already imported into
+`Number.scala` — keeps every use of it and removes the edge.
 
-Going below two packages would mean giving up `convertToNumber`, which is not on the table.
+That left five guards in `Representation.scala` and `Value.scala` that read `rational.isInteger`.
+`Rational` has no `isInteger`; those lines typechecked by implicitly converting to `Number` and
+asking *it*, which is how `core.inner` was reaching up to `core.numerical` **without an import**
+in two files that appear nowhere in the table above. Four became `maybeInt.isDefined`, which is
+exactly what the conversion was computing — whole, and within `Int` range, because that is the
+only shape `Number` has for an integer — one was redundant beside the `toIntOption` on the line
+it sat on, and one `r > 1` became `r.compare(Rational.one) > 0`. All 3952 tests pass unchanged.
+
+**This is the second time the recorded cause was the first cause rather than the only one.**
+#631 step 4 named `Rational extends NumberLike` as the deliberate edge, reasoning from the
+declaration of `asNumber: Option[Number]`; #653 removed it and measured no change, because
+`convertToNumber` was underneath. The entry written after *that* named `convertToNumber` and
+stopped there, because reasoning from a declaration finds the first cause of a dependency, not
+all of them. Deleting the declaration and recompiling finds all of them, and is what #652 did:
+the five `isInteger` guards only appeared when the conversion was gone and the compiler had to
+say what it could no longer resolve.
+
+### What it cost
+
+A source break, and an asymmetric one. `val n: Number = someRational` still compiles: the
+conversion is in the companion of the *target* type, which is in implicit scope whenever the
+expected type is known. `someRational.sin` does not, because a conversion sought to supply a
+missing *member* has no expected type to work from, so the compiler looks only in the companion
+of the *source* type. Call sites of the second kind need
+`import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber`, and the compiler
+names it for them. There were ten in this repository: six in main sources
+(`Number.scala`, `RationalNumber.scala`, `Root.scala`, `Dimension.scala` and the two `core.inner`
+files, the last two rewritten instead) and four in tests.
+
+`core.misc` was a third member of this component until
+[#641](https://github.com/rchillyard/Number/issues/641), which moved `LazyNumber.scala` and
+`LazyFunction.scala` into `core.inner`. They were the only two files in `core.misc` that imported
+`Rational`, and nothing anywhere depends on them, so they could sit at any layer at or above
+`inner` — but not below it, which is what `core.misc` is.
+
 [#360](https://github.com/rchillyard/Number/issues/360) CONSIDERs redefining `asNumber` as
-`Option[Field]` or `Option[Real]`; nobody has agreed to that, and since
-[#653](https://github.com/rchillyard/Number/issues/653) it would not affect this component
-either way, because `Rational` no longer declares `asNumber`.
+`Option[Field]` or `Option[Real]`. It is unaffected either way now: `Rational` has not declared
+`asNumber` since #653, and does not depend on `core.numerical` at all since #652.
 
-There is one other way to zero, which is not a refactor of the code but of the boundary:
-**merge `core.inner` and `core.numerical` back into a single package**, which is how they
-began. A cycle between two packages that are mutually dependent by design is, read another
-way, evidence that the boundary between them is not real — the same argument #632 and #643
-made about a parser and the type it parses, applied to packages rather than files. It is not
-the preferred answer, because the layering `inner < numerical` does describe something true
-about the types most of the time, but it is the only remaining route to an acyclic `core` and
-should be on the table rather than quietly absent from it.
+Merging `core.inner` and `core.numerical` back into one package was recorded here as the only
+remaining route to an acyclic `core`. It is no longer needed, and the layering `inner <
+numerical` now holds without exception rather than in spite of one.
 
 An earlier projection in [#631](https://github.com/rchillyard/Number/issues/631),
 [#643](https://github.com/rchillyard/Number/issues/643) and the body of
-[#644](https://github.com/rchillyard/Number/pull/644) said 3 → 2 → 0. It was derived by deleting
-the abstract `core.inner -> core.numerical` edge without checking whether every file that creates
-it could go; see the correction on #631.
+[#644](https://github.com/rchillyard/Number/pull/644) said 3 → 2 → 0. It reached the right number
+by the wrong route: it was derived by deleting the abstract `core.inner -> core.numerical` edge
+without checking whether every file that creates it could go, which is the mistake above, and it
+happened to be right about where this ends.
+
+---
+
+## The cycles that remain
+
+Three, listed in `packageGraphKnownCycles` in `build.sbt` with a note on each. All three are
+inside a single module; none involves `core`.
 
 ### `{algebra.core, algebra.eager}`
 
@@ -180,6 +210,15 @@ import graph had 62 edges where the compiled graph had 66, and five of the six d
 inherited members of exactly that kind. The strong components happened to come out the same either
 way — but only because the missing edges happened not to close a cycle, which is not a thing to
 build a check on.
+
+[#652](https://github.com/rchillyard/Number/issues/652) produced the sharper case. Until it,
+`Representation.scala` and `Value.scala` each held guards reading `rational.isInteger`. `Rational`
+has no such member; the lines typechecked by applying an implicit conversion found in `Rational`'s
+companion and asking `core.numerical.Number` instead. Neither file imported anything from
+`core.numerical`, and across the whole of `core.inner` only `Rational.scala` did — so by imports,
+these two files had no edge at all, while their class files called straight into the numeric
+tower. An implicit conversion is invisible to an import scan by construction, which is most of
+why that edge was mis-attributed twice.
 
 Resolving unqualified names against declared names is worse again. `NumberSet` declares `C`, `N`,
 `Q`, `R` and `Z`, which collide with ordinary type parameters; matching on names invents around
