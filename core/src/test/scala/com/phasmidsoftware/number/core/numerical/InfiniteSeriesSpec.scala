@@ -13,12 +13,16 @@ import org.scalatest.tagobjects.Slow
 class InfiniteSeriesSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "InfiniteSeries"
-  val basel: InfiniteSeries[Number] = InfiniteSeries(LazyList.from(1).map(x => Rational(x).invert.square), 0.001)
+  // NOTE the Basel series is a p-series with p = 2, not a geometric one. It carried
+  // `convergenceRate = 0.001` until 1.12.0, a number that happened to state the right uncertainty
+  // at a tolerance of 1E-6 and was wrong by a factor of 3.2 one order either side of it. See
+  // https://github.com/rchillyard/Number/issues/657.
+  val basel: InfiniteSeries[Number] = InfiniteSeries(LazyList.from(1).map(x => Rational(x).invert.square), Convergence.PSeries(2))
   it should "terms" in {
 
   }
-  it should "convergenceRate" in {
-    basel.convergenceRate shouldBe 0.001
+  it should "convergence" in {
+    basel.convergence shouldBe Convergence.PSeries(2)
   }
   it should "nTerms" in {
 
@@ -27,14 +31,17 @@ class InfiniteSeriesSpec extends AnyFlatSpec with should.Matchers {
     val xy = basel.evaluateToTolerance(0.001)
     xy.isSuccess shouldBe true
     val pi = (6 * xy.get).sqrt
-    pi.render shouldBe "3.1111323022281687±31%"
+    // NOTE was "±31%" until #657. The old convergenceRate of 0.001 stated an uncertainty of
+    // epsilon/0.001 = 1.0 on a partial sum of 1.58, where the omitted tail is 0.032.
+    pi.render shouldBe "3.1111323022281687±1%"
     pi.isSame(Number.pi) shouldBe true
   }
   it should "evaluateToTolerance 0.00001" in {
     val xy = basel.evaluateToTolerance(0.00001)
     xy.isSuccess shouldBe true
     val pi = (6 * xy.get).sqrt
-    pi.render shouldBe "3.1385740505663335±0.3%"
+    // NOTE was "±0.3%" until #657, which overstated the uncertainty by a factor of 3.2.
+    pi.render shouldBe "3.1385740505663335±0.096%"
     pi.isSame(Number.pi) shouldBe true
   }
   it should "evaluateToTolerance 0.000001" in {
@@ -52,24 +59,21 @@ class InfiniteSeriesSpec extends AnyFlatSpec with should.Matchers {
   // is unchanged to every digit that printed; what changed in the year nobody ran this is the
   // renderer, which now gives the compact "3.141290(96)" form.
   //
-  // NOTE 2, the comparison, and this one is a defect: see #657. The dead file asserted
-  // `fuzzyCompare(Number.pi, 0.01) shouldBe 0`, and it is -1. The nominal value does move the
-  // right way -- 3.140637 one order up, 3.141291 here, closer to pi -- but the error bar shrinks
-  // about ten-fold while the real error shrinks about three-fold, so the stated fuzz goes from
-  // covering the shortfall at roughly 1 sigma to covering a third of it at roughly 3.2 sigma.
-  // The truncation error of this series is one-sided (every omitted term is positive, so the
-  // partial sum is always under pi) and the fuzz is a symmetric Gaussian, which would explain a
-  // discrepancy that grows as the tolerance tightens.
-  //
-  // The two assertions below pin that rather than loosening the confidence until it passes:
-  // agreement survives at 0.001 and not at 0.01, where one order up it survives even at 0.25.
+  // NOTE 2, the comparison, and this one was a defect: #657, fixed in 1.12.0. The dead file
+  // asserted `fuzzyCompare(Number.pi, 0.01) shouldBe 0`, and it was -1, because the stated fuzz
+  // was 3.2 times too small here while being exactly right one order up. The cause was not the
+  // one-sided-versus-Gaussian shape this NOTE used to guess at: the series was carrying
+  // `convergenceRate = 0.001`, read as `epsilon/0.001`, which is LINEAR in epsilon where this
+  // series' omitted tail goes as the SQUARE ROOT of epsilon. The two cross at exactly 1E-6, the
+  // one tolerance anybody had tested. It is a p-series now, and the fuzz is right at every
+  // tolerance, so the dead file's assertion is restored.
   it should "evaluateToTolerance 0.0000001" taggedAs Slow in {
     val xy = basel.evaluateToTolerance(0.0000001)
     xy.isSuccess shouldBe true
     val pi = (6 * xy.get).sqrt
-    pi.render shouldBe "3.141290(96)"
+    pi.render shouldBe "3.1412(3)"
     pi.fuzzyCompare(Number.pi, 0.001) shouldBe 0
-    pi.fuzzyCompare(Number.pi, 0.01) shouldBe -1 // #657: should be 0
+    pi.fuzzyCompare(Number.pi, 0.01) shouldBe 0
   }
 
 }

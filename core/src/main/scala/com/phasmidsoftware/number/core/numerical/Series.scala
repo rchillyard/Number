@@ -108,6 +108,33 @@ object Series {
         }
     }
 
+  /**
+    * Bounds the tail left behind when the first `nTaken` of `terms` were summed and the rest
+    * discarded.
+    *
+    * The bound is asked of the `Convergence` in terms of where the truncation actually fell — the
+    * index and magnitude of the FIRST OMITTED term — which is the information a single
+    * `convergenceRate: Double` could not carry (#657). It is the first omitted term rather than
+    * the last included one because that is where the tail begins, and because the last included
+    * term may be zero: sine's Taylor series has a zero at every even index.
+    *
+    * @param convergence how fast the series converges.
+    * @param terms       all the terms of the series.
+    * @param nTaken      how many of them were included in the partial sum.
+    * @param epsilon     the tolerance that stopped it, used if the series ran out of terms, in
+    *                    which case there is no first omitted term to ask about.
+    * @param magnitude   how to read the magnitude of a term.
+    * @return a non-negative upper bound on the magnitude of the omitted tail.
+    */
+  def tailBound[X](convergence: Convergence, terms: Seq[X], nTaken: Int, epsilon: Double)(magnitude: X => Double): Double =
+    terms.drop(nTaken).headOption match {
+      case Some(x) =>
+        convergence.tailBound(nTaken, magnitude(x))
+      case None =>
+        // NOTE a finite series, exhausted: there is no tail, but `epsilon` is what the caller asked
+        // for and claiming zero uncertainty would overstate what truncating at all can promise.
+        epsilon
+    }
 }
 
 /**
@@ -135,14 +162,17 @@ abstract class AbstractSeries[X: Numeric](terms: Seq[X]) extends Series[X] {
     * @note Throws java.lang.ClassCastException if `X` is not `Fuzz[Double]`.
     */
   def evaluateToTolerance(epsilon: Double): Try[X] = {
-    val triedX: Try[X] = Try(terms.takeWhile(x => math.abs(summon[Numeric[X]].toDouble(x)) > epsilon).sum)
+    val magnitude: X => Double = x => math.abs(summon[Numeric[X]].toDouble(x))
+    val taken = terms.takeWhile(x => magnitude(x) > epsilon)
+    val triedX: Try[X] = Try(taken.sum)
+    val bound = Series.tailBound(convergence, terms, taken.length, epsilon)(magnitude)
     val result: Try[Fuzz[Double]] = triedX map {
       case f: Fuzz[Double] @unchecked =>
         f.fuzz match {
           case Some(z) =>
-            f.addFuzz(z.uncertainty(epsilon / convergenceRate))
+            f.addFuzz(z.uncertainty(bound))
           case None =>
-            f.addFuzz(f.noFuzz.uncertainty(epsilon / convergenceRate))
+            f.addFuzz(f.noFuzz.uncertainty(bound))
         }
     }
     //    val result: Try[Fuzz[Double]] = Series.composeFuzz[Double](ratio)(triedDouble)
@@ -150,15 +180,15 @@ abstract class AbstractSeries[X: Numeric](terms: Seq[X]) extends Series[X] {
   }
 
   /**
-    * Returns the default convergence rate used for evaluating the series.
-    * The convergence rate determines the threshold at which terms in the series
-    * are considered sufficiently small to be ignored in the evaluation.
-    * This is used to determine the error bounds when evaluating to a tolerance.
-    * The error bounds are the tolerance divided by this number
+    * The model of how fast this series converges, used to bound the error left behind by truncation.
     *
-    * @return The convergence rate as a `Double`.
+    * NOTE this used to be `convergenceRate: Double`, read as `epsilon / convergenceRate`. That form
+    * is linear in `epsilon` and so can only describe a geometric series; see
+    * [[Convergence]] and [[https://github.com/rchillyard/Number/issues/657 #657]].
+    *
+    * @return a `Convergence`.
     */
-  def convergenceRate: Double
+  def convergence: Convergence
 
   /**
     * Retrieves the term at the specified index from the series, if the index is valid.
@@ -221,14 +251,16 @@ abstract class AbstractInfiniteSeries[X: Numeric](terms: LazyList[X]) extends Se
     def absDouble(x: X) = math.abs(xn.toDouble(x))
 
     val isValid: X => Boolean = x => x == xn.zero || absDouble(x) > epsilon
-    val triedX = Try(terms.takeWhile(isValid).sum(using xn))
+    val taken = terms.takeWhile(isValid)
+    val triedX = Try(taken.sum(using xn))
+    val bound = Series.tailBound(convergence, terms, taken.length, epsilon)(absDouble)
     val result: Try[Fuzz[Double]] = triedX map {
       case f: Fuzz[Double] @unchecked =>
         f.fuzz match {
           case Some(z) =>
-            f.addFuzz(z.uncertainty(epsilon / convergenceRate))
+            f.addFuzz(z.uncertainty(bound))
           case None =>
-            f.addFuzz(f.noFuzz.uncertainty(epsilon / convergenceRate))
+            f.addFuzz(f.noFuzz.uncertainty(bound))
         }
     }
     result.asInstanceOf[Try[X]]
@@ -255,15 +287,14 @@ abstract class AbstractInfiniteSeries[X: Numeric](terms: LazyList[X]) extends Se
   def map[Y: Numeric](f: X => Y): AbstractInfiniteSeries[Y] = unit(terms map f)
 
   /**
-    * Returns the default convergence rate used for evaluating the series.
-    * The convergence rate determines the threshold at which terms in the series
-    * are considered sufficiently small to be ignored in the evaluation.
-    * This is used to determine the error bounds when evaluating to a tolerance.
-    * The error bounds are the tolerance divided by this number
+    * The model of how fast this series converges, used to bound the error left behind by truncation.
     *
-    * @return The convergence rate as a `Double`.
+    * NOTE this used to be `convergenceRate: Double`, read as `epsilon / convergenceRate`. See
+    * [[Convergence]] and [[https://github.com/rchillyard/Number/issues/657 #657]].
+    *
+    * @return a `Convergence`.
     */
-  def convergenceRate: Double
+  def convergence: Convergence
 
   /**
     * Retrieves the term at the specified index from the series, if the index is valid.
@@ -319,15 +350,16 @@ case class FiniteSeries[X: Numeric](terms: Seq[X]) extends AbstractSeries[X](ter
     Some(terms.length)
 
   /**
-    * Returns the default convergence rate used for evaluating the series.
-    * The convergence rate determines the threshold at which terms in the series
-    * are considered sufficiently small to be ignored in the evaluation.
-    * This is used to determine the error bounds when evaluating to a tolerance.
-    * The error bounds are the tolerance divided by this number
+    * A finite series has no tail beyond its own terms, but `evaluateToTolerance` can still stop
+    * early, so a bound is still wanted. `Geometric(1)` bounds the remainder by the last term
+    * included, which is what the old `convergenceRate = 1` amounted to.
     *
-    * @return The convergence rate as a `Double`.
+    * CONSIDER a finite series knows its remaining terms exactly and could sum them rather than
+    * bound them. (#657)
+    *
+    * @return a `Convergence`.
     */
-  lazy val convergenceRate: Double = 1
+  lazy val convergence: Convergence = Convergence.Geometric(1)
 }
 
 /**
@@ -336,9 +368,12 @@ case class FiniteSeries[X: Numeric](terms: Seq[X]) extends AbstractSeries[X](ter
   * for series that are infinite in nature.
   *
   * @tparam X The type of elements in the series, which must have a `Numeric` type-class instance.
-  * @param terms A lazy sequence representing the terms of the infinite series.
+  * @param terms       A lazy sequence representing the terms of the infinite series.
+  * @param convergence How fast the series converges, used to bound the truncation error. NOTE this
+  *                    was a bare `Double` until 1.12.0; see [[Convergence]] and #657 for why a
+  *                    single number could not say enough.
   */
-case class InfiniteSeries[X: Numeric](terms: LazyList[X], convergenceRate: Double) extends AbstractInfiniteSeries[X](terms) {
+case class InfiniteSeries[X: Numeric](terms: LazyList[X], convergence: Convergence) extends AbstractInfiniteSeries[X](terms) {
   /**
     * Retrieves the number of terms of the series, if defined.
     *

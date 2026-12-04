@@ -1,6 +1,25 @@
 # Migration and Version History
 
 ## Versions
+* Version 1.12.0 (arithmetic, series): **`Series.convergenceRate: Double` becomes `Series.convergence: Convergence`, and `evaluateToTolerance` states an uncertainty that is true** (#657). A series was truncated when a **term** fell below `epsilon`, and the error was stated as `epsilon / convergenceRate` — but the error in the answer is the sum of **every omitted term**, which is a different quantity, and how the two are related depends on the series.
+
+  **Measured, on the Basel series, with `convergenceRate = 0.001`:**
+
+  | epsilon | terms taken | true truncation error | stated | stated ÷ true |
+  |---|---|---|---|---|
+  | `1E-4` | 99 | 1.0050E-2 | 1.0E-1 | 10× too big |
+  | `1E-5` | 316 | 3.1596E-3 | 1.0E-2 | 3.2× too big |
+  | `1E-6` | 999 | 1.0005E-3 | 1.0E-3 | **1.0 — exact** |
+  | `1E-7` | 3162 | 3.1621E-4 | 1.0E-4 | 3.2× too small |
+  | `1E-8` | 9999 | 1.0001E-4 | 1.0E-5 | 10× too small |
+
+  The terms are `1/k²`, so the cut falls at `K ≈ epsilon^(-1/2)` and the omitted tail is `Σ(k>K) 1/k² ≈ 1/K ≈ √epsilon`. The stated figure is `1000·epsilon`, **linear** where the truth goes as the **square root**. The two cross at exactly `1E-6`, which is the one tolerance anybody had tested. **No value of the Double could have fixed this**, because `trueTail / epsilon` is not a constant; the model was not mis-tuned, it was the wrong shape. Note also that it was wrong in *both* directions, so it was not even conservative.
+
+  `epsilon / convergenceRate` *is* right for a **geometric** series, where the tail really is a constant multiple of the first omitted term. So [`Convergence`](../core/src/main/scala/com/phasmidsoftware/number/core/numerical/Convergence.scala) offers `Geometric`, which is that same number and leaves the library's geometric series as they were; `PSeries(p)` for `c/k^p`, whose bound grows with the index; `Alternating`, where the tail is bounded by its first term; and `Bounded` for anything else. The bound is asked for in terms of the **first omitted** term rather than the last included one — that is where the tail begins, it is never zero, and sine's Taylor series has a zero at every even index, so the last included term is quite often `0`.
+
+  **Two things fell out of the fix.** The sine Taylor series was carrying a geometric rate where it alternates and falls away factorially, overstating its uncertainty about 500-fold; `PowerSeriesSpec` subtracted `piOver100` from the result and asserted the difference was probably zero — that is, **asserting that sin(x) = x** — and it passed only because the overstated fuzz happened to be the same size as the `x³/6` term it should have caught. It now compares against the sine the series is actually computing, and agrees to far better than the stated fuzz. And the assertion the dead `InfiniteSeriesFuncSpec` had always made, `fuzzyCompare(Number.pi, 0.01) shouldBe 0` at `1E-7`, is **restored**: #639 salvaged it as a pinned failure with a NOTE, and it now passes.
+
+  NOTE the guess recorded on #657 and in the spec's NOTE — that a symmetric Gaussian was the wrong shape for a one-sided truncation — **was wrong**, and is corrected on the issue. It was reasoning from the shape of the problem rather than from a measurement, and the real cause was arithmetic. 17 MiMa filters; `evaluateToTolerance` has no production callers, so nothing in the library depended on the old shape.
 * Version 1.12.0 (arithmetic, roots): **`InversePower.normalize` no longer returns a different number** (#660). `doNormalize` asked `normalizeIntegralRoot` to split the radicand into an extracted factor and a remainder — `(2, 2)` for `⁴√32`, meaning `2·⁴√2` — used the remainder, and **threw the extracted factor away**. It could not do otherwise as written: an `InversePower(n, number)` is a bare principal root with **no coefficient slot**, so there is nowhere to put the 2. Extracting a factor the type cannot carry is not a simplification; it is a wrong answer.
 
   **The visible effect depends on the degree of the root.** For `n` above 3 it is arithmetic: `normalize` went through this path, so `InversePower(4, 32).normalize` was `⁴√2`, turning 2.378 into 1.189. For square and cube roots `normalize` takes an earlier branch — the `Rational.squareRoots` / `cubeRoots` lookup, which leaves a non-perfect radicand alone — so those were right; but `compare` goes through `simplified`, which uses `doNormalize`, and **`√8.compare(√2)` was 0**, as was `√12.compare(√3)`. `equals` said `false` for the same pairs, so the two disagreed with each other and anything sorting or deduplicating roots by the `Ordering` conflated them.

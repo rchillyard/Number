@@ -32,7 +32,9 @@ class SeriesSpec extends AnyFlatSpec with Matchers with FuzzyEquality {
   }
 
   behavior of "InfiniteSeries"
-  val t: InfiniteSeries[Int] = InfiniteSeries(LazyList.from(1), 0.01)
+  // NOTE 1, 2, 3, ... does not converge at all; this fixture is only used for `term` and
+  // `evaluate(Some(n))`, which do not consult the convergence.
+  val t: InfiniteSeries[Int] = InfiniteSeries(LazyList.from(1), Convergence.Geometric(0.01))
   it should "term" in {
     t.term(0) shouldBe Some(1)
     t.term(1) shouldBe Some(2)
@@ -57,7 +59,8 @@ class SeriesSpec extends AnyFlatSpec with Matchers with FuzzyEquality {
 
   private val desiredTolerance = 1E-6
   private val componentFuzz = AbsoluteFuzz(1E-10, Gaussian)
-  val basel: InfiniteSeries[Number] = InfiniteSeries(LazyList.from(1).map(x => Rational(x).invert.square), 0.001)
+  // NOTE a p-series with p = 2; see the NOTE in InfiniteSeriesSpec and #657.
+  val basel: InfiniteSeries[Number] = InfiniteSeries(LazyList.from(1).map(x => Rational(x).invert.square), Convergence.PSeries(2))
   val baselFuzzy: InfiniteSeries[Number] = basel.map[Number]((x: Number) => x.make(Some(componentFuzz)))
 
   it should "term" in {
@@ -92,7 +95,11 @@ class SeriesSpec extends AnyFlatSpec with Matchers with FuzzyEquality {
     val fuzz: Fuzziness[Double] = difference.fuzz.get
     println(s"fuzz = $fuzz")
     fuzz.probability(1.0E-6, 0.6744897501960815E-6) shouldBe 0.5 +- 1E-8
-    fuzz.wiggle(0.5) shouldBe (6.744897501960816E-4 +- 1E-8)
+    // NOTE was 6.744897501960816E-4 until #657, which is 0.6745 sigma on a stated fuzz of exactly
+    // 1E-3 (epsilon/convergenceRate). The true omitted tail at this tolerance is 1.0005E-3 and
+    // the p-series bound is 1/999 = 1.001001E-3, so the wiggle moves up by that 0.1%. This is the
+    // tolerance at which the old model happened to be right, which is why it moves so little.
+    fuzz.wiggle(0.5) shouldBe (6.751649151111928E-4 +- 1E-8)
     fuzz.probability(wiggle, 0.001) shouldBe 0.203 +- 1E-2
     difference.isProbablyZero(0.001) shouldBe true
   }
