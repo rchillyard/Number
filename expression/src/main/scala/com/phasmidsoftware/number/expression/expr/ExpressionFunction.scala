@@ -741,9 +741,11 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), isExac
     case (x: Expression, y: Expression) =>
       for (p <- x.evaluateAsIs; q <- y.evaluateAsIs; r <- applyExact(p, q)) yield r
     case (x: Angle, y: Angle) =>
+      // NOTE the sum is deliberately not modulated here (#670): an angle-valued result is
+      // modulated when it is rendered or compared, and an angle on its way to a number of some
+      // other sort must keep its whole turns, or `r × (𝛑 + 𝛑)` would come out as zero.
       val g = Angle.angleIsCommutativeGroup
-      val q = g.additive.combine(x, y).normalize
-      Some(q)
+      Some(g.additive.combine(x, y))
     case (x: Angle, y: eager.Number) =>
 
       val q: Option[eager.Real] = for {
@@ -970,7 +972,19 @@ abstract class SineCos(sine: Boolean, parity: Parity) extends ExpressionMonoFunc
     * @return an `Option[Valuable]` containing the result of the sine or cosine function if the input matches a known constant,
     *         or `None` if the input does not match any predefined constants.
     */
-  def applyExact(x: Eager): Option[Eager] = x match {
+  def applyExact(x: Eager): Option[Eager] = (x match {
+    // NOTE the angle is modulated HERE, at the point of use (#670), because the cases below are
+    // stable identifiers and so compare with `==`, which is structural. Since 1.12.0 angle
+    // arithmetic keeps whole turns, so `𝛑 + 𝛑` arrives as `Angle(2)` rather than `Angle(0)`;
+    // without this it would miss `case Angle.zero` and `sin` would stop folding exactly. That
+    // is the whole design in miniature: the value keeps its turns, and each point of use that
+    // cares about the circle asks for the normal form. As a bonus `Angle.degrees(180)` now
+    // folds too, which it never did.
+    case a: Angle =>
+      a.normalize
+    case _ =>
+      x
+  }) match {
     case Angle.zero =>
       Some(if sine then Eager.zero else Eager.one)
     case Angle.piBy2 =>

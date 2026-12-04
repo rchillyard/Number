@@ -27,6 +27,22 @@ import scala.util.{Failure, Success, Try}
   * It is compact in that it is bounded by -𝛑 and 𝛑 (-180° and 180°).
   * It is also commutative in that the order of addition is irrelevant.
   * The circle group is a subset of the real numbers.
+  *
+  * NOTE since 1.12.0 an `Angle` holds a REPRESENTATIVE of a point on the circle, not the point
+  * itself (#670). Arithmetic keeps whole turns -- `𝛑 + 𝛑` is `Angle(2)`, not `Angle(0)` -- and
+  * the circle appears only where something asks for it. That is what lets one rule serve both
+  * cases: an angle-valued result is modulated when it is rendered, while an angle on its way to
+  * a number of some other sort keeps its turns, so that `r × (𝛑 + 𝛑)` is 2𝛑r and not zero.
+  * Modulating at the point of addition cannot distinguish the two, because the difference lies
+  * in what happens next.
+  *
+  * The consequence to know about is that `==` compares REPRESENTATIVES, structurally, while
+  * `eqv` and `Eq[Angle]` compare POINTS, by normalizing first. So `Angle(2) != Angle(0)` but
+  * `Angle(2) === Angle(0)`. This is deliberate, and `==` must not be widened to match: the
+  * expression layer relies on telling `𝛑` from `-𝛑` in order to cancel a sum, and if `==` called
+  * them equal then `𝛑 + (-𝛑)` would be gathered into `𝛑 × 2` -- turning a genuine zero into a
+  * whole turn, which is a wrong answer rather than a different representative. Measured, not
+  * supposed. Ask for `normalize` when the circle is what you mean.
   * The `degrees` attribute of an `Angle` is only of interest in the following situations:
   *   - when the `Angle` is parsed from a `String`, the `degrees` attribute is set according to whether the degree symbol is present.
   *   - when the `Angle` is converted to a `String`, the `degrees` attribute is used to determine whether to use degrees or radians.
@@ -290,11 +306,14 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     *
     * CONSIDER Extract this method to an Additive trait (not to be confused with CanAdd). (#534)
     *
+    * NOTE the result is NOT modulated (#670). It was until 1.12.0, and so was
+    * `angleIsCommutativeGroup.plus` underneath it, so this modulated twice.
+    *
     * @param a the `Angle` to be added to the current `Angle`
     * @return a new `Angle` representing the sum of the current `Angle` and the specified `Angle`
     */
   def +(a: Angle): Angle =
-    angleIsCommutativeGroup.plus(this, a).normalize
+    angleIsCommutativeGroup.plus(this, a)
 
   /**
     * Adds the specified `Scalar` to the current `Scalar` and returns the result as an `Option[Scalar]`.
@@ -729,12 +748,18 @@ object Angle {
       * returned the right answer. `Angle.number` is a `Number` already, so the casts were never
       * needed: `Number.+` dispatches on both operands and widens rather than narrowing.
       *
+      * NOTE the sum is NOT modulated (#670). Arithmetic on angles is exact; the circle appears
+      * only at `render`/`show` and in `equals`/`hashCode`/`Eq`. Modulating here would turn
+      * `𝛑 + 𝛑` into zero, which is right when the result is an angle and wrong when the angle
+      * is on its way to a number: `r × (𝛑 + 𝛑)` must be 2𝛑r. Deferring to the point of use is
+      * what lets both be true, because the point of use is where the difference actually lies.
+      *
       * @param x the first `Angle` instance to be added
       * @param y the second `Angle` instance to be added
-      * @return a new `Angle` instance representing the sum of the two input angles, normalized
+      * @return a new `Angle` instance representing the sum of the two input angles
       */
     def plus(x: Angle, y: Angle): Angle =
-      Angle.create(x.number + y.number).normalize
+      Angle.create(x.number + y.number)
 
     /**
       * Computes the additive inverse of the given `Angle`.
