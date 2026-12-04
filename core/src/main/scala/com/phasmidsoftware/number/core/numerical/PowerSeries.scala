@@ -53,7 +53,9 @@ abstract class LazyPowerSeries[X: Numeric, Y: Numeric](coefficients: LazyList[Y]
     val powers: LazyList[X] = LazyList.iterate(xn.one)(z => xn.times(z, x))
     val zipped: LazyList[(X, Y)] = powers zip coefficients
     val terms: LazyList[Y] = zipped map { case (p, c) => yn.times(c, f(p)) }
-    InfiniteSeries(terms, 0.01)
+    // NOTE a power series in x converges geometrically with ratio roughly x, so Geometric is the
+    // right model here; 0.01 is the number this has always carried. (#657)
+    InfiniteSeries(terms, Convergence.Geometric(0.01))
   }
 
   val xn: Numeric[X] = summon[Numeric[X]]
@@ -105,9 +107,10 @@ case class SeriesFunction(f: Number => Number, name: String) extends (Number => 
   * @param point         The point at which the Taylor series is centered.
   * @param startFunction The initial function defining the Taylor series.
   * @param derivative    A function that computes the derivative of the series function.
-  * @param convergence   A value specifying the convergence tolerance of the series.
+  * @param convergence   How fast the series converges, used to bound the truncation error. NOTE
+  *                      this was a bare `Double` until 1.12.0; see [[Convergence]] and #657.
   */
-case class TaylorSeries(point: Number, startFunction: SeriesFunction, derivative: SeriesFunction => SeriesFunction, convergence: Double) extends PowerSeries[Number, Number] {
+case class TaylorSeries(point: Number, startFunction: SeriesFunction, derivative: SeriesFunction => SeriesFunction, convergence: Convergence) extends PowerSeries[Number, Number] {
 
   lazy val functions: LazyList[SeriesFunction] =
     LazyList.iterate(startFunction) { f => derivative(f) }
@@ -161,8 +164,11 @@ object TaylorSeries {
       case _ => throw CoreException(s"getDerivative: unknown function $function") // Impossible (?)
     }
 
-    // NOTE this is an appropriate value of convergence fo the sine Taylor series.
-    val convergence = 0.002
+    // NOTE the sine Taylor series alternates in sign with terms falling away factorially, so its
+    // tail is bounded by its first omitted term and nothing weaker is needed. This carried
+    // `0.002` as a geometric rate until 1.12.0, which overstated the uncertainty by about 500
+    // times — enough, as it happens, to hide the x³/6 term from `PowerSeriesSpec`. (#657)
+    val convergence = Convergence.Alternating
     TaylorSeries(point, sine, f => getDerivative(f), convergence)
   }
 }

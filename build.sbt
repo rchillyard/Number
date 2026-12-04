@@ -667,7 +667,40 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.asJavaNumber()scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.show()java.lang.String"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.memberOf()scala.Option"),
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.memberOf(com.phasmidsoftware.number.core.numerical.NumberSet)Boolean")
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.memberOf(com.phasmidsoftware.number.core.numerical.NumberSet)Boolean"),
+    // #657: `Series.convergenceRate: Double` becomes `Series.convergence: Convergence`, and the
+    // two case classes that carried the Double in a constructor parameter change with it.
+    //
+    // The Double was read as `epsilon / convergenceRate`, which is LINEAR in epsilon. That is the
+    // right form only for a geometric series. The Basel series is a p-series with p = 2, whose
+    // omitted tail goes as the SQUARE ROOT of epsilon; the two curves cross at exactly 1E-6, the
+    // one tolerance anybody had tested, and one order either side the stated fuzz was wrong by a
+    // factor of 3.2 -- in BOTH directions, so not even conservative. No value of the Double could
+    // have fixed it, because the ratio of tail to epsilon is not a constant.
+    //
+    // Seventeen problems, all of them the same change seen from different angles: the abstract
+    // member on the two abstract classes, the concrete one on FiniteSeries and InfiniteSeries,
+    // and the generated apply / copy / unapply machinery of the two case classes.
+    //
+    // NOTE evaluateToTolerance has no production callers -- only Series.scala itself and three
+    // test specs -- so nothing in the library depended on the old shape.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.AbstractInfiniteSeries.convergenceRate()Double"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.AbstractInfiniteSeries.convergence()com.phasmidsoftware.number.core.numerical.Convergence"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.AbstractSeries.convergenceRate()Double"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.AbstractSeries.convergence()com.phasmidsoftware.number.core.numerical.Convergence"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.FiniteSeries.convergenceRate()Double"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.InfiniteSeries.this(scala.collection.immutable.LazyList,Double,scala.math.Numeric)Unit"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.InfiniteSeries.convergenceRate()Double"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.InfiniteSeries.copy(scala.collection.immutable.LazyList,Double,scala.math.Numeric)com.phasmidsoftware.number.core.numerical.InfiniteSeries"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.InfiniteSeries.copy$default$2()Double"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.InfiniteSeries._2()Double"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.InfiniteSeries.apply(scala.collection.immutable.LazyList,Double,scala.math.Numeric)com.phasmidsoftware.number.core.numerical.InfiniteSeries"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.TaylorSeries.this(com.phasmidsoftware.number.core.numerical.Number,com.phasmidsoftware.number.core.numerical.SeriesFunction,scala.Function1,Double)Unit"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.TaylorSeries.convergence()Double"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.TaylorSeries.copy(com.phasmidsoftware.number.core.numerical.Number,com.phasmidsoftware.number.core.numerical.SeriesFunction,scala.Function1,Double)com.phasmidsoftware.number.core.numerical.TaylorSeries"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.TaylorSeries.copy$default$4()Double"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.TaylorSeries._4()Double"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.TaylorSeries.apply(com.phasmidsoftware.number.core.numerical.Number,com.phasmidsoftware.number.core.numerical.SeriesFunction,scala.Function1,Double)com.phasmidsoftware.number.core.numerical.TaylorSeries")
   )
 )
 

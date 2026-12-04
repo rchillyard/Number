@@ -32,7 +32,14 @@ class PowerSeriesSpec extends AnyFlatSpec with should.Matchers {
     println(sinePiOver100.render(10))
     val result: Try[Number] = sinePiOver100.evaluateToTolerance(1E-8)
     result.isSuccess shouldBe true
-    val difference = result.get.doSubtract(piOver100)
+    // NOTE this used to subtract `piOver100` and assert the difference was probably zero, which is
+    // to say that sin(x) = x. It is not: they differ by x³/6, which here is 5.17E-6 and is a real
+    // quantity, not noise. The assertion held only because the stated uncertainty was about 500
+    // times too large and happened to be the same size as the term it should have caught — the
+    // sine series carried a geometric convergence rate where it alternates and falls away
+    // factorially. See https://github.com/rchillyard/Number/issues/657. Compared against the sine
+    // it is actually computing, the series is right to far better than the stated fuzz.
+    val difference = result.get.doSubtract(piOver100.sin)
     difference.isProbablyZero(0.25) shouldBe true
   }
 }
