@@ -6,7 +6,6 @@ package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.Operations.doComposeValueDyadic
 import com.phasmidsoftware.number.core.inner.Render.renderValue
-import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.misc.FP.*
 
 import java.lang
@@ -114,10 +113,33 @@ object Value {
     * Determines whether the given `Value` represents the numeric value zero.
     * It doesn't matter whether the `Value` is a `Double`, `Int` or a `Rational`.
     *
+    * NOTE until 1.12.0 this was `maybeDouble(value).contains(0.0)`, which asked a `Double` an
+    * exact question (#665). A `Rational` of 1E-400 is perfectly representable and is not zero,
+    * but converting it to a `Double` underflows to 0.0, so this said it was. `Number.isZero`
+    * never went that way -- it dispatches on the branch of the `Value` and asks
+    * `Rational.signum` -- so the two disagreed, and `n == Number.zero` was true while
+    * `n.isZero` was false for the same `n`. `Number.multiply` consults the first of those, via
+    * the stable-identifier pattern `case (Number.zero, _)`, so an exactly representable product
+    * came back as an exact zero.
+    *
+    * It now dispatches on the branch, as `signum` does, and no longer passes through a `Double`
+    * at all. NOTE the `Rational` case cannot simply be `r.signum == 0`: `Rational.NaN` is 0/0,
+    * whose numerator is zero, so it would be reported as zero. The old code got that right by
+    * accident, `Double.NaN == 0.0` being false, and it stays right here on purpose.
+    *
     * @param value the Value to be checked.
     * @return true if the Value represents zero, otherwise false.
     */
-  def isZero(value: Value): Boolean = maybeDouble(value).contains(0.0)
+  def isZero(value: Value): Boolean = value match {
+    case Right(x) =>
+      x == 0
+    case Left(Right(r)) =>
+      !r.isNaN && r.signum == 0
+    case Left(Left(Some(x))) =>
+      x == 0.0
+    case _ =>
+      false // ASIDE this is `fromNothing`, which is not a number at all, so it is not zero.
+  }
 
   /**
     * Compares two `Value` instances to check if they are equal based
@@ -167,18 +189,33 @@ object Value {
   /**
     * An optional Int that corresponds to the value of this Number (but ignoring the representation).
     *
+    * NOTE until 1.12.0 this was written with `tryMap`, whose documented behaviour is to fall back
+    * to the LEFT branch when the right-hand function fails (#665). For a `Rational` that means:
+    * try `Rational.toInt`, and if that fails -- which it does, correctly, for anything not whole
+    * -- convert the `Rational` to a `Double` and try again. An exact 1E-400 is not whole, so it
+    * took the fallback, underflowed to 0.0, passed the `Math.round(n) == n` guard and came back
+    * as `Some(0)`. That is how an exact non-zero value became an exact zero: `Number.zero == n`
+    * went by way of `Value.isEqual`, which adds the two and asks `isZero` of the sum, and
+    * `doComposeValueDyadic` dispatches on the FIRST operand, so `Int(0) + Rational(1E-400)`
+    * was computed as `Int(0) + Int(0)`.
+    *
+    * The guard is why this is not more visible: a `Rational` only slips through when its `Double`
+    * is exactly integral, which in practice means it underflowed. `Rational(1, 3)` was always
+    * refused, because 0.333... does not round to itself.
+    *
+    * It now dispatches on the branch and answers each exactly, with no fallback between them.
+    *
     * CONSIDER using query (#241)
     */
-  def maybeInt(value: Value): Option[Int] = {
-    val xToZy0: Option[Double] => Try[Int] = {
-      case Some(n) if Math.round(n) == n => if (n <= Int.MaxValue && n >= Int.MinValue) Try(n.toInt)
-      else Failure(CoreException(s"double $n cannot be represented as an Int"))
-      case Some(n) => Failure(CoreException(s"toInt: $n is not integral"))
-      case None => Failure(new NoSuchElementException())
-    }
-    import com.phasmidsoftware.number.core.inner.Converters.*
-    val xToZy1: Either[Option[Double], Rational] => Try[Int] = y => tryMap(y)(tryF(y => y.toInt), xToZy0)
-    tryMap(value)(identityTry, xToZy1).toOption
+  def maybeInt(value: Value): Option[Int] = value match {
+    case Right(x) =>
+      Some(x)
+    case Left(Right(r)) =>
+      Rational.toIntOption(r) // NOTE exact: requires `isWhole`, and never consults a `Double`.
+    case Left(Left(Some(d))) if Math.round(d) == d && d <= Int.MaxValue && d >= Int.MinValue =>
+      Some(d.toInt)
+    case _ =>
+      None
   }
 
   /**
