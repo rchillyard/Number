@@ -1051,6 +1051,28 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     }
   }
 
+  // NOTE these two are #670 itself, stated as tests. The rule is that an angle-valued result is
+  // modulated while an angle on its way to a number of some other sort keeps its whole turns,
+  // and before 1.12.0 only the second half held. Each test asserts the un-modulated value as
+  // well as the answer, deliberately: without that, both would pass just as well if addition
+  // went back to modulating, and then neither would be checking anything.
+  it should "keep the whole turn in a sum of two half-turns" in {
+    val wholeTurn = BiFunction(Literal(Eager.pi), Literal(Eager.pi), Sum)
+    wholeTurn.materialize match {
+      case a: Angle =>
+        a should not be Angle.zero
+        a.normalize shouldBe Angle.zero
+      case x =>
+        fail(s"expected an Angle but got $x")
+    }
+  }
+
+  it should "still fold sine of a whole turn exactly" in {
+    // The angle reaching Sine is Angle(2), not Angle(0), so this passes only because
+    // SineCos.applyExact modulates at its point of use. That is the design in miniature.
+    BiFunction(Literal(Eager.pi), Literal(Eager.pi), Sum).sin.materialize shouldBe Eager.zero
+  }
+
   behavior of "matchDyadicTrivial"
   it should "handle Sum" in {
     import BiFunction.*

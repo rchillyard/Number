@@ -62,7 +62,12 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
     xo flatMap (x => pi.compareExact(x)) shouldBe Some(0)
   }
   it should "test arithmetic operations" in {
-    pi + pi shouldBe zero
+    // NOTE since 1.12.0 addition keeps whole turns (#670). Two half-turns make a whole turn,
+    // not zero, and the circle appears only when the normal form is asked for. Both halves are
+    // asserted deliberately: the second alone would pass just as well if the first still
+    // modulated, and then this test would not be checking the change at all.
+    pi + pi should not be zero
+    (pi + pi).normalize shouldBe zero
     pi + -pi shouldBe zero
     piBy2 + piBy2 shouldBe pi
     piBy2 + -piBy2 shouldBe zero
@@ -98,7 +103,9 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
     xo flatMap (x => pi.compareExact(x)) shouldBe Some(0)
   }
   it should "test arithmetic operations" in {
-    degrees180 + pi shouldBe zero
+    // NOTE as above: a whole turn, not zero, until the normal form is asked for (#670).
+    degrees180 + pi should not be zero
+    (degrees180 + pi).normalize shouldBe zero
     degrees180 + -pi shouldBe zero
     degrees90 + degrees90 shouldBe pi
     degrees90 + -degrees90 shouldBe zero
@@ -116,8 +123,11 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
   // `WholeNumber` where `Angle.piBy2` holds a `RationalNumber`. A half cannot become whole, so
   // one order threw and the other gave the right answer, in a group that claims commutativity.
   it should "be commutative across the WholeNumber/RationalNumber boundary" in {
-    pi + piBy2 shouldBe -piBy2
-    piBy2 + pi shouldBe -piBy2
+    // NOTE the sums now come out as 3/2 of a half-turn and modulate to -1/2 (#670). The point
+    // of the test is unchanged: the two orders agree, and neither throws.
+    (pi + piBy2).normalize shouldBe -piBy2
+    (piBy2 + pi).normalize shouldBe -piBy2
+    pi + piBy2 shouldBe piBy2 + pi
     ac.plus(pi, piBy2) shouldBe ac.plus(piBy2, pi)
   }
   it should "inverse" in {
