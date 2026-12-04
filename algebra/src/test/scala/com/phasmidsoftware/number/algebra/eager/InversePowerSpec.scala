@@ -188,4 +188,34 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
     // Higher degree roots
     InversePower(4, 16).normalize shouldBe WholeNumber(2)
   }
+
+  behavior of "normalize with a factor that cannot be extracted (#660)"
+
+  // `normalizeIntegralRoot(32, 4)` is `(2, 2)`, meaning ⁴√32 = 2·⁴√2. An InversePower is a bare
+  // principal root with NO coefficient, so there is nowhere to put that 2, and it used to be
+  // dropped: normalize returned ⁴√2, which is half of ⁴√32. Square and cube roots took a
+  // different branch of `normalize` and were safe there, but `compare` goes through the same
+  // code and made √8 equal to √2. See https://github.com/rchillyard/Number/issues/660.
+
+  it should "leave a higher root alone rather than halving it" in {
+    val r = InversePower(4, WholeNumber(32))
+    r.normalize shouldBe r
+    r.toReal.toDouble shouldBe 2.378414230005442 +- 1E-12
+  }
+
+  it should "still reduce a higher root that does come out whole" in {
+    InversePower(4, WholeNumber(16)).normalize shouldBe WholeNumber(2)
+    InversePower(5, WholeNumber(32)).normalize shouldBe WholeNumber(2)
+  }
+
+  it should "not order a square root equal to a smaller one" in {
+    squareRoot(8).compare(squareRoot(2)) should be > 0
+    squareRoot(2).compare(squareRoot(8)) should be < 0
+    squareRoot(12).compare(squareRoot(3)) should be > 0
+  }
+
+  it should "still order equal roots equal" in {
+    squareRoot(8).compare(squareRoot(8)) shouldBe 0
+    squareRoot(2).compare(squareRoot(2)) shouldBe 0
+  }
 }
