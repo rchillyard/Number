@@ -1,13 +1,17 @@
 # Package-level architecture
 
 **Measured 2026-12-03**, over the main sources of the six library modules, from the compiled
-classes: **21 packages, 67 edges, four non-trivial strong components**, each of them a pair.
+classes: **21 packages, 66 edges, four non-trivial strong components**, each of them a pair.
 
 The twenty-first package is `expression.applications`, added with the revival of `Fibonacci`
-(#649). Its two edges both point downward — to `core.inner` for `Rational` and to
-`expression.expr` for `Expression` and `Root` — so it joins no cycle and the component count is
-unchanged. Elsewhere in this file, figures of 20 packages and 65 edges are measurements taken
-before it existed and are left as they were written.
+(#649). Its one edge points downward, to `expression.expr` for `Expression` and `Root`, so it
+joins no cycle and the component count is unchanged. It briefly had a second, to `core.inner`,
+which belonged entirely to a workaround: while
+[#655](https://github.com/rchillyard/Number/issues/655) was open, `Fibonacci` could not write
+Binet's denominator as `phi - psi` and wrote `Expression(5) ∧ Expression(Rational.half)`
+instead, and `Rational` was the only thing it borrowed from `core`. Elsewhere in this file,
+figures of 20 packages and 65 edges are measurements taken before this package existed and are
+left as they were written.
 
 The diagram itself is [`../diagrams/packages.mmd`](../diagrams/packages.mmd), which is generated
 and checked by the build — see [Keeping it true](#keeping-it-true) below. This file is the prose

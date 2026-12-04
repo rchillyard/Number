@@ -571,6 +571,19 @@ object QuadraticRoot {
         QuadraticRoot(QuadraticEquation.goldenRatioEquation, 1)
       case QuadraticSolution(base: Q, offset: Q, branch, false) =>
         QuadraticRoot(QuadraticEquation(base.toRational * -2, (base.toRational ∧ 2) - offset.toRational), branch, None)
+      // NOTE this case is new in 1.12.0, and is one more of the cases #467 asks for. It was
+      // needed by the fix for #655: with the sum of two branches working, `√2 + √2` now reduces
+      // to QuadraticSolution(0, √8, 1), which is right because 2√2 is √8, where before it
+      // reduced to QuadraticSolution(0, 0, 2) and came back here as a root of `x² = 0`.
+      //
+      // `base ± √r` is a root of `x² - 2·base·x + (base² - r) = 0`, which is the same equation
+      // the rational case above builds — that case reads its offset as the radicand, and here
+      // the radicand is explicit. A positive coefficient is the `+` branch, which is branch 0.
+      // NOTE this subsumes the two named cases above rather than contradicting them: ½ ± √(5/4)
+      // gives p = -1 and q = ¼ - 5/4 = -1, which is goldenRatioEquation.
+      case QuadraticSolution(base: Q, InversePower(2, r: Q), coefficient, false) if math.abs(coefficient) == 1 =>
+        val b = base.toRational
+        QuadraticRoot(QuadraticEquation(b * -2, (b ∧ 2) - r.toRational), if (coefficient > 0) 0 else 1, None)
       case _ =>
         throw ExpressionException(s"apply($solution) is not yet supported")
     }

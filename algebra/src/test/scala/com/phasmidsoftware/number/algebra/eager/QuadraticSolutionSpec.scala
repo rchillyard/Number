@@ -719,4 +719,49 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
     val solution = QuadraticSolution(base, squareRoot(RationalNumber(Rational(5, 4))), 0, false)
     solution.render shouldBe base.render
   }
+
+  behavior of "the difference of the two branches (#655)"
+
+  // 𝛗 = (1 + √5)/2 and 𝛙 = (1 - √5)/2, so 𝛗 - 𝛙 = √5 and 𝛙 - 𝛗 = -√5.
+  // Both used to come back as zero: negating a solution conjugates it, so 𝛗 and -𝛙 are two
+  // solutions with the SAME offset and the SAME coefficient, and the cancelling case in `add`
+  // caught them anyway and threw the offset away. See
+  // https://github.com/rchillyard/Number/issues/655.
+  private lazy val phiMinusPsi: Algebraic = phi.add(psi.negate).get
+  private lazy val psiMinusPhi: Algebraic = psi.add(phi.negate).get
+  private val Root5 = 2.23606797749979
+
+  it should "give the square root of five for phi minus psi" in {
+    phiMinusPsi.approximate.toDouble shouldBe Root5 +- 1E-10
+    coefficientOf(phiMinusPsi) shouldBe 1
+    phiMinusPsi.toMonotone.map(_.render) shouldBe Some("√5")
+    phiMinusPsi.render shouldBe "√5"
+  }
+
+  it should "give minus the square root of five for psi minus phi" in {
+    psiMinusPhi.approximate.toDouble shouldBe -Root5 +- 1E-10
+    coefficientOf(psiMinusPhi) shouldBe -1
+  }
+
+  // The remaining three tests are all about the SAME solution: QuadraticSolution(0, √5, -1).
+  // It has no monotone form, because an InversePower is a principal root — its `negate` throws
+  // and scaling it by -1 squares the sign away — so the minus sign has nowhere to go but the
+  // coefficient. Dropping it was the second half of #655. See also #523.
+  it should "not reduce the negative difference by dropping its coefficient" in {
+    psiMinusPhi.normalize shouldBe psiMinusPhi
+  }
+
+  it should "have no monotone form for the negative difference" in {
+    psiMinusPhi.toMonotone shouldBe None
+  }
+
+  it should "render the negative difference without recursing" in {
+    psiMinusPhi.render shouldBe "(0 - √5)"
+  }
+
+  it should "still cancel the surd when the two branches are added" in {
+    val sum = phi.add(psi).get
+    coefficientOf(sum) shouldBe 0
+    sum.toMonotone shouldBe Some(WholeNumber.one)
+  }
 }
