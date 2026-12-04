@@ -520,9 +520,9 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     * roots of the given number to simplify it. The behavior is as follows:
     *
     * - For integers (`IsInteger`), attempts to normalize and extract the root.
-    * If the remaining part is 1, it wraps the extracted value in a
-    * `WholeNumber`. Otherwise, it wraps the remaining and extracted
-    * values in an `InversePower` instance.
+    * If the remaining part is 1, the root came out whole and the extracted value is
+    * wrapped in a `WholeNumber`. Otherwise the radicand is left as it was, because
+    * this type has no coefficient in which to carry the extracted factor (#660).
     *
     * - For rational numbers (`IntRational`), separately normalizes and
     * extracts the roots of the numerator and denominator. If both parts are
@@ -537,12 +537,22 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     */
   private lazy val doNormalize: Either[InversePower, Number] =
     number.normalize match {
-      case IsInteger(z) =>
+      // NOTE the `else` branch used to be `Left(InversePower(n, remaining))`, which DISCARDED
+      // `extracted` and so returned a different number (#660). `normalizeIntegralRoot(32, 4)` is
+      // `(2, 2)`, meaning `⁴√32 = 2·⁴√2`; dropping the 2 made `InversePower(4, 32).normalize`
+      // equal `⁴√2`, halving the value, and made `√8` compare equal to `√2` through `simplified`
+      // below. An InversePower is a bare principal root with NO coefficient, so there is nowhere
+      // to put the extracted factor: when it is not 1, the radicand has to stay whole. Extracting
+      // a factor this type cannot carry is not a simplification, it is a wrong answer.
+      // CONSIDER giving InversePower a coefficient, as QuadraticSolution has, so that `√8` can
+      // normalize to `2√2` and `normalizeIntegralRoot` has a caller that can use its answer.
+      // (#660, and see #547 and #405.)
+      case i@IsInteger(z) =>
         val (extracted, remaining) = InversePower.normalizeIntegralRoot(z, n)
         if (remaining == 1)
           Right(WholeNumber(extracted))
         else
-          Left(InversePower(n, remaining))
+          Left(InversePower(n, i))
       case r@IntRational(num, den) =>
         val (numExtracted, numRemaining) = InversePower.normalizeIntegralRoot(num, n)
         val (denExtracted, denRemaining) = InversePower.normalizeIntegralRoot(den, n)
