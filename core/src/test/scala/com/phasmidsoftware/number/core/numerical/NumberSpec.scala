@@ -978,6 +978,53 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     pi should matchPattern { case FuzzyNumber(_, _, _) => }
     pi.render shouldBe "3.13974(16)"
   }
+  // NOTE #681. Since #682 a fuzzy Number always holds a Double, so toNominalRational answers None for
+  // every inexact exponent and all of these arrive at the None branch of GeneralNumber.power. That
+  // branch used to compute math.pow on the two nominal Doubles and throw the exponent's Fuzziness away:
+  // the answer then carried only the fuzz invented from the width of the resulting Double, or, when
+  // that Double was a round number, specialized to an Int and called itself exact.
+  it should "carry an inexact exponent into the result (#681)" in {
+    val z = Number(2) `doPower` Number("0.5*")
+    z.isExact shouldBe false
+    // By the generalized power rule the exponent contributes ln(x) times its own absolute fuzz:
+    // ln(2) * 0.05 = 3.4657%, relative. 2^0.45 = 1.36604 and 2^0.55 = 1.46409 bracket √2 = 1.41421.
+    z.fuzz match {
+      case Some(RelativeFuzz(t, Box)) =>
+        t shouldBe (math.log(2) * 0.05 +- 1E-12)
+      case f =>
+        fail(s"expected a relative Box fuzz but got $f")
+    }
+  }
+  it should "not call an inexact exponent exact when the answer is a round number (#681)" in {
+    // This is the plainest form of the defect: the Double 4.0 specialized to an exact Int 4.
+    val z = Number(2) `doPower` Number("2.0*")
+    z.isExact shouldBe false
+    z.render shouldBe "4.0±3.5%"
+  }
+  it should "carry an inexact exponent that is not one half (#681)" in {
+    // 333/1000 took the same path, so this is not the ½ special case.
+    val z = Number(8) `doPower` Number("0.333*")
+    z.isExact shouldBe false
+    z.fuzz match {
+      case Some(RelativeFuzz(t, Box)) =>
+        t shouldBe (math.log(8) * 0.0005 +- 1E-12)
+      case f =>
+        fail(s"expected a relative Box fuzz but got $f")
+    }
+  }
+  it should "raise the value of the base, not its nominal value (#681)" in {
+    // The same branch read the base's nominal value and ignored its Representation, so pi (which is
+    // Number(1, Radian)) was raised as though it were 1, and π ∧ 0.5* answered an exact 1.
+    val z = Number.pi `doPower` Number("0.5*")
+    z.isExact shouldBe false
+    z.toNominalDouble.get shouldBe (math.sqrt(math.Pi) +- 1E-12)
+  }
+  it should "still give an exact root for an exact exponent (#681)" in {
+    // The fix must not widen into the branch that an exact exponent takes.
+    (Number(2) `doPower` Number(Rational.half)) shouldBe Number(2, SquareRoot)
+    (Number(2) `doPower` Number(0.5)) shouldBe Number(2, SquareRoot)
+    (Number(2) `doPower` Number(3)) shouldBe Number(8)
+  }
 
   behavior of "sqrt"
   it should "work for easy ints" in {

@@ -519,6 +519,39 @@ object FuzzyNumber {
     composeDyadic(number.scale(PureNumber), p, p.rep, DyadicOperationPower, independent = false, getPowerCoefficients(number, p))
 
   /**
+    * Raise `x` to the power `y`, where `y` is held as a `Double`.
+    *
+    * Since #682, a fuzzy Number always holds a `Double`, so every inexact exponent arrives here --
+    * `GeneralNumber.power` sends it here precisely because `toNominalRational` answered `None`.
+    *
+    * If `y` carries fuzziness then that fuzziness belongs in the result. By the generalized power rule
+    * the exponent contributes `ln x` to the relative fuzz of `x ∧ y`, which is the second of the
+    * coefficients that `getPowerCoefficients` already supplies for the case where the BASE is fuzzy.
+    * Discarding it was #681: an exact base with an inexact exponent gave an answer that called itself
+    * exact, or carried only the fuzz invented from the width of the resulting `Double`.
+    *
+    * The base is scaled to `PureNumber` first, so that a `Representation` such as `Radian` or `NthRoot`
+    * contributes its own value, and its own fuzziness, rather than being read as its nominal value.
+    *
+    * @param x the base.
+    * @param y the exponent, already scaled to `PureNumber`.
+    * @return an optional Number: `None` if either operand has no `Double` value.
+    */
+  def powerWithDoubleExponent(x: Number, y: Number): Option[Number] = {
+    val base = x.scale(PureNumber)
+    y.fuzz match {
+      case Some(_) =>
+        for {
+          p <- base.toNominalDouble
+          f = FuzzyNumber(Value.fromDouble(Some(p)), PureNumber, base.fuzz)
+          z <- f.composeDyadicFuzzy(y, PureNumber)(DyadicOperationPower, independent = false, getPowerCoefficients(f, y))
+        } yield z
+      case None =>
+        for (p <- base.toNominalDouble; q <- y.toNominalDouble) yield Number(math.pow(p, q))
+    }
+  }
+
+  /**
     * Get the fuzz coefficients for calculating the fuzz on a power operation.
     * According to the "Generalized Power Rule," these coefficients should be y and y ln x, respectively,
     * where x is the magnitude of n and y is the magnitude of p.
