@@ -107,7 +107,7 @@ case class WholeNumber(x: BigInt)(val maybeName: Option[String] = None) extends 
     case RationalNumber(r, _) =>
       Some(Rational(x).compare(r))
     case Real(v, None) => // exact Real only
-      Some(x.toDouble.compare(v))
+      Some(Rational(x).compare(v)) // NOTE exact, as for RationalNumber (#689)
     case _ =>
       None
   }
@@ -344,7 +344,7 @@ object WholeNumber {
     def convert(witness: WholeNumber, u: Real): WholeNumber =
       FP.recover(
         FP.whenever(u.isExact)(
-          Rational.createExact(u.value).toOption.flatMap(r => r.maybeInt).map(WholeNumber(_))
+          u.value.maybeInt.map(WholeNumber(_)) // NOTE u.value IS a Rational now (#689)
         )
       )(AlgebraException("cannot convert $u to WholeNumber"))
 

@@ -1,10 +1,14 @@
 // build.sbt for the Number project
 
 // MimaPlugin auto-imports ProblemFilters but not the problem types it is parameterised on.
+import com.typesafe.tools.mima.core._
 
 ThisBuild / organization := "com.phasmidsoftware"
 
-ThisBuild / version := "1.12.1"
+// NOTE 1.13.0, not 1.12.1: `algebra.eager.Real` now holds its value as a `Rational`, which is a
+// binary break, and pvp does not let a patch release break. See docs/HISTORY.md and the filters
+// in `mimaSettings`.
+ThisBuild / version := "1.13.0"
 
 val scalaVersionNumber = "3.9.0" // the current LTS
 val catsVersion = "2.13.0"
@@ -116,19 +120,29 @@ testAll := {
 // across all the Phasmid libraries, so the snippet stays correct if a name is ever capitalised.
 lazy val mimaSettings = Seq(
   mimaPreviousArtifacts := Set(organization.value %% moduleName.value % previousRelease),
-  // NO FILTERS, deliberately. 1.12.0's breaks are described in docs/HISTORY.md and are now
-  // BEHIND previousRelease, so the 394 filters that covered them are retired whole. That is the
-  // standing post-release step: a filter kept past the release it was written for silently
-  // excuses the same break happening again.
-  //
   // Number keeps its filters here rather than in src/main/mima-filters/, so retiring them leaves
   // no empty directory behind -- unlike Gryphon, where deleting the last filters file removed the
   // directory from the repository, git not tracking empty directories.
   //
-  // For the next deliberate break, restore `import com.typesafe.tools.mima.core._` at the top of
-  // this file and add `mimaBinaryIssueFilters ++= Seq(...)` here, copying every line from MiMa's
-  // own failing output. Do not hand-write them: a filter that does not match is silent, so a
-  // wrong one looks like it worked until the break resurfaces.
+  // 1.13.0's break: `algebra.eager.Real` holds its value as a `Rational` rather than a `Double`
+  // (#689), so the case class's constructor, `value`, `copy`, `_1` and `apply` all change shape.
+  // Every line below is copied verbatim from MiMa's own failing output, as the note that stood
+  // here said to: a filter that does not match is silent, so a hand-written one looks like it
+  // worked until the break resurfaces. Seven problems, all in number-algebra and all the one
+  // field -- nothing else in the seven modules moved.
+  //
+  // RETIRE THESE WHOLE once previousRelease passes 1.13.0. That is the standing post-release
+  // step: a filter kept past the release it was written for silently excuses the same break
+  // happening again. 1.12.0's filters were retired exactly so.
+  mimaBinaryIssueFilters ++= Seq(
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.this(Double,scala.Option,scala.Option)Unit"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.value()Double"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.copy(Double,scala.Option,scala.Option)com.phasmidsoftware.number.algebra.eager.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.copy$default$1()Double"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real._1()Double"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.apply(Double,scala.Option,scala.Option)com.phasmidsoftware.number.algebra.eager.Real"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.<init>$default$3(Double,scala.Option)scala.Option")
+  )
 )
 
 // ============================================================================

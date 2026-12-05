@@ -263,12 +263,16 @@ class EqualityComprehensiveSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "handle NaN appropriately" in {
-    // NaN should not equal itself
     val nan1 = Real(Double.NaN, None)
     val nan2 = Real(Double.NaN, None)
 
-    nan1 should !==(nan2) // NaN != NaN by IEEE 754
-    (nan1 ~== nan2) shouldBe false
+    // NOTE: NaN IS equal to itself here, and this is the library's rule rather than IEEE 754's.
+    // `Rational.NaN` is 0/0, a case class equal to any other 0/0; `RationalNumber(NaN)` and
+    // `core.numerical.Number(Double.NaN)` are likewise reflexive. `Real` used to be the one
+    // exception, and only by accident: it held a `Double`, and `Double.NaN == Double.NaN` is false.
+    // Holding a `Rational` puts `Real` in step with everything else that can be NaN.
+    nan1 shouldBe nan2
+    (nan1 ~== nan2) shouldBe true
   }
 
   // Symmetry tests

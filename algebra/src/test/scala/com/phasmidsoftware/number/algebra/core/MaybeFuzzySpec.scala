@@ -133,7 +133,9 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
 
   it should "render exact InversePower with asAbsolute" in {
     val ip = squareRoot(Real(2).fuzzy.asNumber.get) // √2
-    ip.toString shouldBe "InversePower(2,Real(2.0))"
+    // NOTE: "Real(2)", not "Real(2.0)": `Real.toString` now renders its `Rational` value with
+    // `renderExact`, and an exact 2 is whole.
+    ip.toString shouldBe "InversePower(2,Real(2))"
     ip.render shouldBe "√2.0*"
     ip.asAbsolute shouldBe ip.render
   }

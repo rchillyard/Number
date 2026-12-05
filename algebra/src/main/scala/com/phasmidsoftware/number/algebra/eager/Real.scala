@@ -39,7 +39,7 @@ import scala.util.{Failure, Success, Try}
   * @param value the central numeric value of the fuzzy number
   * @param fuzz  the optional fuzziness associated with the numeric value
   */
-case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: Option[String] = None) extends Number with R with CanAddAndSubtract[Real] with Scalable[Real] with CanMultiplyAndDivide[Real] with CanPower[Number] with MaybeFuzzy {
+case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName: Option[String] = None) extends Number with R with CanAddAndSubtract[Real] with Scalable[Real] with CanMultiplyAndDivide[Real] with CanPower[Number] with MaybeFuzzy {
   /**
     * Computes the result of raising an instance of type `T` to the power 
     * specified by the given `ExactNumber`.
@@ -53,8 +53,8 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
     *         or `None` if the operation could not be performed
     */
   infix def pow(that: ExactNumber): Option[Number] = {
-    val newValue = math.pow(value, that.asDouble)
-    val newFuzz = Fuzziness.map(value, newValue, true, _ => that.asDouble, fuzz)
+    val newValue = math.pow(value.toDouble, that.asDouble)
+    val newFuzz = Fuzziness.map(value.toDouble, newValue, true, _ => that.asDouble, fuzz)
     Some(Real(newValue, newFuzz))
   }
 
@@ -77,7 +77,7 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
     *
     * @return the Double value corresponding to the current instance
     */
-  def asDouble: Double = value
+  def asDouble: Double = value.toDouble
 
   /**
     * Retrieves the nominal (non-fuzzy) value associated with the entity.
@@ -87,7 +87,7 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
     *
     * @return The nominal value as a `Double`.
     */
-  lazy val nominalValue: Double = value
+  lazy val nominalValue: Double = value.toDouble
 
   /**
     * Converts the specified value into an exact rational representation if possible,
@@ -95,14 +95,17 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
     *
     * @return Some instance of Q if the conversion is successful, or None if it fails.
     */
-  lazy val maybeQ: Option[Q] = Rational.createExact(value).toOption.map(RationalNumber(_))
+  // NOTE no longer a conversion: `value` IS a Rational. The guard is `Rational.isExact`, which
+  // means FINITE -- not to be confused with `Real.isExact`, which means `fuzz.isEmpty`. It stands
+  // in for the Failure that `Rational.createExact` used to return for a non-finite Double.
+  lazy val maybeQ: Option[Q] = Option.when(value.isExact)(RationalNumber(value))
 
   /**
     * Determines whether this object represents unity.
     *
     * @return true if the object represents unity, false otherwise
     */
-  lazy val isUnity: Boolean = isExact && value == 1.0
+  lazy val isUnity: Boolean = isExact && value == Rational.one
 
   /**
     * Determines whether this `Valuable` is exact, i.e., has no fuzz.
@@ -156,7 +159,7 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
     */
   lazy val toMaybeRationalNumber: Option[RationalNumber] =
     FP.whenever(isExact)(
-      Rational.createExact(value).toOption.map(RationalNumber(_))
+      Option.when(value.isExact)(RationalNumber(value))
     )
 
   /**
@@ -167,7 +170,7 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
     * @return Some(x) where x is a Double if this is exact, else None.
     */
   override lazy val maybeDouble: Option[Double] =
-    Option.when(isExact)(value)
+    Option.when(isExact)(value.toDouble)
 
   /**
     * Converts the approximate representation of this number into a `Double`.
@@ -179,7 +182,7 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
     *
     * @return the approximate value as a `Double`.
     */
-  override lazy val toDouble: Double = value
+  override lazy val toDouble: Double = value.toDouble
 
   /**
     * Determines if the current number is equal to zero.
@@ -226,9 +229,15 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
   /**
     * Computes the negation of this `Real` instance.
     *
+    * NOTE the fuzz is CARRIED, not recomputed: negation moves a value but cannot change how well it
+    * is known. This used to read `Real(-value)`, which discarded `fuzz` and let `Real.apply(Double)`
+    * invent a replacement from the width of the negated Double -- near enough in magnitude to pass
+    * unnoticed, but an invention. With a `Rational` there is no decimal width to invent from, so the
+    * replacement was nothing at all and -π² claimed to be exact. This agrees with `realIsRing.negate`.
+    *
     * @return A new `Real` instance representing the negated value of this instance.
     */
-  override lazy val negate: Real = Real(-value)
+  override lazy val negate: Real = copy(value = -value)(None)
 
   /**
     * Compares the current `Number` instance with another `Number` instance exactly.
@@ -250,7 +259,7 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
         case Real(x, _) =>
           Some(value.compare(x))
         case WholeNumber(x) =>
-          Some(value.compare(x.toDouble))
+          Some(value.compare(Rational(x)))
         case n =>
           n.convert(this) map (x => value.compare(x.value))
       }
@@ -293,9 +302,17 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
   override lazy val show: String = // CONSIDER isn't this just the same as in supertype? (#564)
     maybeName getOrElse toFuzzyNumber(PureNumber).show
 
+  /**
+    * NOTE `value.renderExact`, not `value`. A `Real` is a real number that happens to be HELD as a
+    * `Rational`; `Rational.toString` gives "338257288674257/5000000000000" where what is meant is
+    * 67.6514577348514. `renderExact` is lossless either way: it gives the terminating decimal where
+    * there is one -- including all fifty of gamma's places -- a repeating form where there is one,
+    * and only otherwise the fraction. So the value and its stated uncertainty finally agree, which
+    * they did not when the value was a Double carrying a fuzz of 5.0E-51 (#689).
+    */
   override lazy val toString: String = {
     val tolerance = fuzz.map(f => s"±$f")
-    s"""Real($value${tolerance.getOrElse("")})"""
+    s"""Real(${value.renderExact}${tolerance.getOrElse("")})"""
   }
 
   /**
@@ -320,7 +337,7 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
     *         if scaling is not possible
     */
   def doScaleDouble(that: Double): Option[Structure] =
-    Some(copy(value = value * that)(None))
+    Some(copy(value = value * Real.rationalOf(that))(None))
 
   /**
     * Performs an addition operation between the current scalar and another scalar.
@@ -389,8 +406,10 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
     * @param factor the rational multiplier used to scale the instance
     * @return an Option containing the scaled result of type T, or None if the operation is invalid
     */
+  // NOTE the `.toDouble` that used to be on `factor` is gone: scaling by a Rational is now
+  // exact in the value, which is the point of #689's representation change.
   def *(factor: Rational): Real =
-    copy(value = value * factor.toDouble)(None)
+    copy(value = value * factor)(None)
 
   /**
     * Adds the current `Real` instance to the specified `other` `Real` instance and returns the result.
@@ -434,8 +453,11 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
     *
     * @return a `FuzzyNumber` representation of this `Real` instance
     */
+  // NOTE `.toDouble` is correct and not a loss to be fixed: the destination is a FuzzyNumber,
+  // and since #682 a fuzzy `numerical.Number` always carries a Double. A Real holding more
+  // precision than that cannot hand it across this boundary, which is the asymmetry #689 records.
   lazy val toOldFuzzyNumber: FuzzyNumber =
-    FuzzyNumber(Value.fromDouble(Some(value)), PureNumber, fuzz)
+    FuzzyNumber(Value.fromDouble(Some(value.toDouble)), PureNumber, fuzz)
 
   /**
     * Scales the current `Real` instance by the mathematical constant π (pi).
@@ -462,8 +484,8 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
   infix def power(r: Rational): Option[Real] = {
     // TODO use pow instead (#567)
     val exp = r.toDouble
-    Option.when(value >= 0 || Rational.toIntOption(r).isDefined)(
-      Real(math.pow(value, exp), fuzz.map(Fuzziness.scaleTransform(exp)))()
+    Option.when(value.signum >= 0 || Rational.toIntOption(r).isDefined)(
+      Real(math.pow(value.toDouble, exp), fuzz.map(Fuzziness.scaleTransform(exp)))
     )
   }
 
@@ -522,8 +544,9 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
     *
     * @return A FuzzyNumber representation of the current value.
     */
+  // NOTE as for `toOldFuzzyNumber` above: a FuzzyNumber takes a Double, by #682's invariant.
   def toFuzzyNumber(rep: Representation): FuzzyNumber =
-    new FuzzyNumber(Value.fromDouble(Some(value)), rep, fuzz)
+    new FuzzyNumber(Value.fromDouble(Some(value.toDouble)), rep, fuzz)
 }
 
 /**
@@ -536,6 +559,34 @@ case class Real(value: Double, fuzz: Option[Fuzziness[Double]])(val maybeName: O
   * constants, and implicit type class instances for working with fuzzy numbers.
   */
 object Real {
+  def apply(value: Rational): Real = new Real(value, None)()
+
+  /**
+    * The total conversion from `Double` to the `Rational` that a `Real` now holds.
+    *
+    * `Rational.createExact` returns a `Failure` for the three non-finite Doubles, and `Real` has
+    * always been able to hold them -- `Real.infinity` is one. `Rational` has its own `infinity`,
+    * `negInfinity` and `NaN` (1/0, -1/0 and 0/0), so they map across rather than throwing.
+    *
+    * For a finite Double, `createExact` goes via `BigDecimal.valueOf`, which is the SHORTEST
+    * decimal that round-trips. So `rationalOf(0.1)` is 1/10, not the binary expansion
+    * 3602879701896397/36028797018963968, and `Real(0.1) == Real("0.1")` still holds. Where even
+    * that fails, `convertDouble` is the documented fallback.
+    *
+    * @param x a Double.
+    * @return the Rational that `x` denotes.
+    */
+  def rationalOf(x: Double): Rational =
+    if (x.isNaN)
+      Rational.NaN
+    else if (x == Double.PositiveInfinity)
+      Rational.infinity
+    else if (x == Double.NegativeInfinity)
+      Rational.negInfinity
+    else
+      Rational.createExact(x) getOrElse Rational.convertDouble(x)
+
+  
   /**
     * Constructs a `Real` instance using the given long value and no fuzziness.
     *
@@ -546,7 +597,7 @@ object Real {
     * @param value the long value to be associated with the `Real`
     * @return a `Real` instance initialized with the given value (converted to double) and default fuzziness
     */
-  def apply(value: Long): Real = apply(value.toDouble, None)()
+  def apply(value: Long): Real = new Real(Rational(value), None)()
 
   /**
     * Constructs a `Real` with the given numeric value and a default fuzziness level.
@@ -566,7 +617,7 @@ object Real {
     * @return a `Real` instance initialized with the specified value and default fuzziness
     */
   def apply(value: Double): Real =
-    new Real(value, Fuzziness.fuzzForDouble(value))()
+    new Real(rationalOf(value), Fuzziness.fuzzForDouble(value))()
 
   /**
     * Constructs a `Real` instance using the provided value and absolute fuzziness.
@@ -578,7 +629,7 @@ object Real {
     * @param fuzz  the absolute fuzziness level to be applied to the `Real`
     * @return a `Real` instance initialized with the specified value and fuzziness
     */
-  def apply(value: Double, fuzz: Double): Real = new Real(value, Fuzziness.createAbsFuzz(fuzz))()
+  def apply(value: Double, fuzz: Double): Real = new Real(rationalOf(value), Fuzziness.createAbsFuzz(fuzz))()
 
   /**
     * Constructs a `Real` instance using the numerical value and optional fuzziness of a given `numericalReal` instance.
@@ -589,14 +640,14 @@ object Real {
     * @param x the input `numericalReal` instance, providing the value and optional fuzziness for the new `Real`
     * @return a `Real` instance initialized with the value and fuzziness derived from the input `numericalReal`
     */
-  def apply(x: numerical.Real): Real = apply(x.toDouble, x.asNumber.flatMap(_.fuzz))()
+  def apply(x: numerical.Real): Real = convertFromOldReal(x)
 
   /**
     * Constructs a `Real` instance with a specified numeric value and optional fuzziness.
     *
     * This method creates a `Real` object using the */
   def apply(x: Double, fuzz: Option[Fuzziness[Double]]): Real =
-    new Real(x, fuzz)()
+    new Real(rationalOf(x), fuzz)()
 
   /**
     * Parses a string representation of a number and constructs a `Real` instance.
@@ -607,17 +658,47 @@ object Real {
     * @param w the input string to be parsed and converted into a `Real` instance
     * @return a `Real` instance constructed from the parsed numeric value of the input string
     */
-  def apply(w: String): Real = {
+  def apply(w: String): Real =
+    rationalWithFuzz(w) getOrElse applyViaNumber(w)
+
+  /**
+    * Parse `w` as a Rational and its fuzziness, WITHOUT folding the two into a `numerical.Number`.
+    *
+    * This is the one route by which a value of more than Double precision reaches a `Real` (#689).
+    * `NumberParser.parseValueWithFuzziness` yields exactly the pair wanted -- a `Rational` for the
+    * value and an `Option[Fuzziness[Double]]` for the fuzz -- where `parseNumber` would collapse
+    * them into a `Number`, in which since #682 a fuzzy value is always a Double. Taking the pair
+    * straight keeps all 50 of gamma's places.
+    *
+    * NOTE what makes this sound HERE and not in `core`: `Real.isExact` is `fuzz.isEmpty`, so the
+    * shape of the value makes no claim about exactness and a Rational-valued fuzzy `Real` is not a
+    * contradiction. In `core.numerical` the shape of a `Value` IS the claim, which is what #679 and
+    * #682 were about. The same representation is right in one place and wrong in the other.
+    *
+    * NOTE the value and the fuzz want DIFFERENT precision, and that asymmetry is the point. A value
+    * may need 50 significant figures; an uncertainty never needs more than two. So `fuzz` stays
+    * `Fuzziness[Double]` and only `value` becomes a `Rational`.
+    *
+    * This parser has no representation component, so anything carrying one (a Radian suffix, say)
+    * fails here and goes the old way. That is deliberate: falling back costs precision but never
+    * correctness.
+    *
+    * @param w the string to parse.
+    * @return Some(real) if `w` is a plain numeric literal, with or without a fuzz marker, else None.
+    */
+  private def rationalWithFuzz(w: String): Option[Real] =
+    NumberParser.parseValueWithFuzziness(w).toOption map {
+      case (r, f) => new Real(r, f)()
+    }
+
+  private def applyViaNumber(w: String): Real = {
     NumberParser.parseNumber(w).map(x => numerical.Real(x)) match {
       case Success(f: numerical.Field) =>
         Eager(f) match {
           case r@Real(_, Some(_)) =>
             r
           case Real(_, None) =>
-            val bd = BigDecimal(w)
-            val value = bd.toDouble
-            val fuzz = if (isExactlyRepresentable(bd)) None else Some(math.ulp(value))
-            new Real(value, fuzz flatMap (x => Fuzziness.createAbsFuzz(x)))()
+            fromDecimalString(w)
           case r: Structure =>
             r.convert(Real.zero) match {
               case Some(value) => value
@@ -628,12 +709,25 @@ object Real {
             throw AlgebraException(s"field $f is of unsupported type")
         }
       case Failure(_) =>
-        val bd = BigDecimal(w)
-        val value = bd.toDouble
-        val fuzz = if (isExactlyRepresentable(bd)) None else Some(math.ulp(value))
-        new Real(value, fuzz flatMap (x => Fuzziness.createAbsFuzz(x)))()
+        fromDecimalString(w)
     }
     //    FP.getOrThrow[Real](z.map(x => Real(x)).toOption, AlgebraException(s"Real.apply(String): cannot parse $w"))
+  }
+
+  /**
+    * The last-resort reading of `w` as a decimal, used where the Number parser gave nothing usable.
+    *
+    * NOTE the value is taken as a `Rational` straight from the `BigDecimal`, so this path keeps its
+    * digits too; it is only the fuzz that is derived from the Double's ULP. Previously both came
+    * from `bd.toDouble`. The two copies of this that stood inline have become one.
+    *
+    * @param w the string to parse as a decimal.
+    * @return a Real.
+    */
+  private def fromDecimalString(w: String): Real = {
+    val bd = BigDecimal(w)
+    val fuzz = if (isExactlyRepresentable(bd)) None else Some(math.ulp(bd.toDouble))
+    new Real(Rational(bd), fuzz flatMap (x => Fuzziness.createAbsFuzz(x)))()
   }
 
   // Check if a BigDecimal can be exactly represented as a Double
@@ -770,8 +864,18 @@ object Real {
     * @param real the input `Real` used to initialize the new `Real` instance
     * @return a `Real` instance initialized with the value of the input `Real`
     */
-  def convertFromOldReal(real: numerical.Real): Real =
-    new Real(real.toDouble, real.asNumber.flatMap(_.fuzz))()
+  // NOTE prefer the Rational that the old Real carries, where it has one, rather than going
+  // via its Double. An EXACT `numerical.Number` may still hold a Rational -- only the fuzzy ones
+  // were made Double-only by #682 -- and there is no reason to throw that away on the way in.
+  def convertFromOldReal(real: numerical.Real): Real = {
+    val fo = real.asNumber.flatMap(_.fuzz)
+    real.asNumber.flatMap(n => Value.maybeRational(n.nominalValue)) match {
+      case Some(r) =>
+        new Real(r, fo)()
+      case None =>
+        new Real(rationalOf(real.toDouble), fo)()
+    }
+  }
 
   /**
     * Creates a `Real` instance with a value of 0 and a default fuzziness level.
@@ -802,7 +906,7 @@ object Real {
     * with no associated fuzziness. It serves to denote a value that is unbounded in the positive 
     * direction within the context of real numbers.
     */
-  val infinity: Real = Real(Double.PositiveInfinity, None)(Some("∞"))
+  val infinity: Real = new Real(Rational.infinity, None)(Some("∞"))
 
   /**
     * Represents the mathematical concept of infinity within the `Real` class.
@@ -856,7 +960,7 @@ object Real {
     def plus(x: Real, y: Real): Real =
       Real(
         value = x.value + y.value,
-        fuzz = Fuzziness.combine(x.value, y.value, relative = false, independent = true)(x.fuzz -> y.fuzz)
+        fuzz = Fuzziness.combine(x.value.toDouble, y.value.toDouble, relative = false, independent = true)(x.fuzz -> y.fuzz)
       )()
 
     /**
@@ -869,7 +973,7 @@ object Real {
     def times(x: Real, y: Real): Real =
       Real(
         value = x.value * y.value,
-        fuzz = Fuzziness.combine(x.value, y.value, relative = true, independent = true)(x.fuzz -> y.fuzz)
+        fuzz = Fuzziness.combine(x.value.toDouble, y.value.toDouble, relative = true, independent = true)(x.fuzz -> y.fuzz)
       )()
 
     /**
@@ -892,10 +996,10 @@ object Real {
       *         or `None` if the input value is zero
       */
     def inverse(x: Real): Option[Real] = x.value match {
-      case 0 =>
+      case v if v.isZero =>
         None
       case v =>
-        val maybeFuzz: Option[Fuzziness[Double]] = x.fuzz.flatMap(f => f.normalize(v, relative = true))
+        val maybeFuzz: Option[Fuzziness[Double]] = x.fuzz.flatMap(f => f.normalize(v.toDouble, relative = true))
         Some(Real(1 / v, maybeFuzz)())
     }
 
@@ -915,7 +1019,7 @@ object Real {
       */
     def div(x: Real, y: Real): Real =
       (realIsRing.inverse(y) map (z => realIsRing.times(x, z))
-        ).getOrElse(Real(Double.PositiveInfinity, Fuzziness.createFuzz(Some(0)))())
+        ).getOrElse(new Real(Rational.infinity, Fuzziness.createFuzz(Some(0)))())
 
     /**
       * Converts an integer value into a `Real` representation.
@@ -923,7 +1027,7 @@ object Real {
       * @param n the integer value to be converted
       * @return a `Real` instance representing the given integer
       */
-    override def fromInt(n: Int): Real = Real(n, None)()
+    override def fromInt(n: Int): Real = new Real(Rational(n), None)()
 
     /**
       * Returns the additive identity element for the `Real` type.
@@ -987,8 +1091,10 @@ object Real {
     * @return an `Option[Real]`, which will contain a `Real` instance if the conversion from `Value` to `Double`
     *         succeeds, or `None` otherwise
     */
+  // NOTE as for `convertFromOldReal`: take the Rational where the Value has one.
   private def fromFuzzyPureValue(v: Value, fo: Option[Fuzziness[Double]]): Option[Real] =
-    Value.maybeDouble(v).map(x => Real(x, fo)())
+    Value.maybeRational(v).map(r => new Real(r, fo)()) orElse
+        Value.maybeDouble(v).map(x => new Real(rationalOf(x), fo)())
 
   /**
     * Represents an immutable instance of positive infinity as a `Real`.
@@ -1003,6 +1109,6 @@ object Real {
     *
     * @see [[Real]]
     */
-  object Infinity extends Real(Double.PositiveInfinity, None)()
+  object Infinity extends Real(Rational.infinity, None)()
 }
 

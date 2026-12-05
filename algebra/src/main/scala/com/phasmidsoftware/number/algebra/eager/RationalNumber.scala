@@ -118,7 +118,7 @@ case class RationalNumber(r: Rational, percentage: Boolean = false)(val maybeNam
     case WholeNumber(x) =>
       Some(r.compare(Rational(x)))
     case Real(v, None) => // exact Real only
-      Some(r.toDouble.compare(v))
+      Some(r.compare(v)) // NOTE exact, now that a Real's value is a Rational (#689)
     case _ =>
       None
   }

@@ -100,13 +100,20 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
       // NOTE the fuzz must be carried across explicitly. Going through Angle(Value) would reach
       // Angle's Double case, which builds Real(x) and so replaces the stated fuzz with whatever
       // Fuzziness.fuzzForDouble makes of the modulated value (#530).
-      Radian.modulate(Value.fromDouble(Some(value))) match {
+      // NOTE modulate the Rational, not its Double. A Real's value is a Rational since #689, and
+      // subtracting a whole number of half-turns from one is exact, so there is no reason to go
+      // through a Double and lose the digits. The Double arm below is kept for whatever still
+      // comes back in that shape.
+      Radian.modulate(Value.fromRational(value)) match {
+        // NOTE modulation subtracts a whole number of half-turns, which leaves the absolute
+        // uncertainty alone. So an unchanged value keeps its fuzz as it stands, while a changed
+        // one needs a relative fuzz re-expressed as absolute against the value it was relative
+        // to, or it would come to mean a different quantity.
+        case Left(Right(r)) =>
+          val carried = if (r == value) fuzz else fuzz.flatMap(_.normalize(value.toDouble, relative = false))
+          new Angle(new Real(r, carried)())()
         case Left(Left(Some(x))) =>
-          // NOTE modulation subtracts a whole number of half-turns, which leaves the absolute
-          // uncertainty alone. So an unchanged value keeps its fuzz as it stands, while a changed
-          // one needs a relative fuzz re-expressed as absolute against the value it was relative
-          // to, or it would come to mean a different quantity.
-          val carried = if (x == value) fuzz else fuzz.flatMap(_.normalize(value, relative = false))
+          val carried = if (x == value.toDouble) fuzz else fuzz.flatMap(_.normalize(value.toDouble, relative = false))
           new Angle(Real(x, carried))()
         case v =>
           Angle(v)
@@ -554,7 +561,7 @@ object Angle {
     case radians: RationalNumber =>
       Angle(radians)
     case Real(x, f) =>
-      Angle(Real(x, f))
+      Angle(new Real(x, f)())
     case Angle(r, _) =>
       throw AlgebraException(s"Angle.create: $r is already an Angle")
     case _ =>
@@ -776,7 +783,7 @@ object Angle {
       case RationalNumber(r, _) =>
         Angle(RationalNumber(r.negate))
       case Real(x, f) =>
-        Angle(Real(-x, f))
+        Angle(new Real(x.negate, f)())
     }
   }
 }

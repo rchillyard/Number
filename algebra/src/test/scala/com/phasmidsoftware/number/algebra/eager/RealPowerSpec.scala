@@ -57,42 +57,42 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
     val x = Real(9, None)
     val root = x.power(rational(1, 2))
     root.isDefined shouldBe true
-    closeTo(root.get.value, 3.0)
+    closeTo(root.get.value.toDouble, 3.0)
   }
 
   it should "compute cube root (1/3) correctly" in {
     val x = Real(27, None)
     val root = x.power(rational(1, 3))
     root.isDefined shouldBe true
-    closeTo(root.get.value, 3.0)
+    closeTo(root.get.value.toDouble, 3.0)
   }
 
   it should "compute 2^(3/2) = 2√2 correctly" in {
     val x = Real(2, None)
     val result = x.power(rational(3, 2))
     result.isDefined shouldBe true
-    closeTo(result.get.value, math.pow(2, 1.5))
+    closeTo(result.get.value.toDouble, math.pow(2, 1.5))
   }
 
   it should "compute 4^(−1/2) = 0.5 correctly" in {
     val x = Real(4, None)
     val result = x.power(rational(-1, 2))
     result.isDefined shouldBe true
-    closeTo(result.get.value, 0.5)
+    closeTo(result.get.value.toDouble, 0.5)
   }
 
   it should "compute negative integer exponent correctly" in {
     val x = Real(2, None)
     val result = x.power(rational(-3))
     result.isDefined shouldBe true
-    closeTo(result.get.value, 0.125)
+    closeTo(result.get.value.toDouble, 0.125)
   }
 
   it should "return 0 when base is 0 and exponent is positive" in {
     val x = Real(0, None)
     val result = x.power(rational(5))
     result.isDefined shouldBe true
-    result.get.value shouldBe 0.0
+    result.get.value.toDouble shouldBe 0.0
   }
 
   it should "return 1 when base is 1 for any rational exponent" in {
@@ -128,7 +128,7 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
     val result = x.power(rational(1, 2))
     result.isDefined shouldBe true
     result.get.fuzz shouldBe defined
-    closeTo(result.get.value, 3.0, 1e-9)
+    closeTo(result.get.value.toDouble, 3.0, 1e-9)
   }
 
   it should "produce an exact result when base is exact" in {
@@ -149,7 +149,7 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
     val x = Real(5, None)
     val r: Option[Real] = x `power` Rational(2)
     r.isDefined shouldBe true
-    closeTo(r.get.value, 25.0)
+    closeTo(r.get.value.toDouble, 25.0)
   }
 
   it should "compute x^0 = 1 via power" in {
@@ -188,14 +188,14 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
     val x = Real(-2, None)
     val result = x.power(rational(2))
     result.isDefined shouldBe true
-    closeTo(result.get.value, 4.0)
+    closeTo(result.get.value.toDouble, 4.0)
   }
 
   it should "compute (-2)^3 = -8 correctly" in {
     val x = Real(-2, None)
     val result = x.power(rational(3))
     result.isDefined shouldBe true
-    closeTo(result.get.value, -8.0)
+    closeTo(result.get.value.toDouble, -8.0)
   }
 
   it should "return None for negative base with fractional exponent (1/2)" in {
@@ -220,7 +220,7 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
     val x = Real(2.0, Some(AbsoluteFuzz(0.02, Box)))
     val y = Real(3.0, Some(AbsoluteFuzz(0.03, Box)))
     val z = rr.times(x, y)
-    closeTo(z.value, 6.0)
+    closeTo(z.value.toDouble, 6.0)
     z.fuzz shouldBe defined
   }
 
@@ -228,13 +228,13 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
     val x = Real(1.0, Some(AbsoluteFuzz(0.1, Box)))
     val y = Real(2.0, Some(AbsoluteFuzz(0.2, Box)))
     val z = rr.plus(x, y)
-    closeTo(z.value, 3.0)
+    closeTo(z.value.toDouble, 3.0)
     z.fuzz shouldBe defined
   }
 
   it should "fromInt produces exact Real" in {
     val r = rr.fromInt(7)
-    r.value shouldBe 7.0
+    r.value.toDouble shouldBe 7.0
     r.fuzz shouldBe empty
   }
 
@@ -242,7 +242,7 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
     val x = Real(4, None)
     val i = realIsRing.inverse(x)
     i.isDefined shouldBe true
-    closeTo(i.get.value, 0.25)
+    closeTo(i.get.value.toDouble, 0.25)
   }
 
   it should "inverse of 0 returns None" in {
@@ -253,14 +253,14 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
     val x = Real(9, None)
     val y = Real(3, None)
     val z = realIsRing.div(x, y)
-    closeTo(z.value, 3.0)
+    closeTo(z.value.toDouble, 3.0)
   }
 
   it should "div by zero returns Infinity" in {
     val x = Real(1, None)
     val y = Real(0, None)
     val z = realIsRing.div(x, y)
-    z.value shouldBe Double.PositiveInfinity
+    z.value.toDouble shouldBe Double.PositiveInfinity
   }
 
   // ─── Unary minus and subtraction ────────────────────────────────────────────
@@ -270,7 +270,7 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
   it should "negate preserves magnitude" in {
     val x = Real(3.14, None)
     val n = -x
-    closeTo(n.value, -3.14)
+    closeTo(n.value.toDouble, -3.14)
     n.fuzz shouldBe empty
   }
 
@@ -284,7 +284,7 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
     val y = Real(4, None)
     import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
     val z = x - y
-    closeTo(z.value, 6.0)
+    closeTo(z.value.toDouble, 6.0)
   }
 
   // ─── isUnity / isZero / isExact ─────────────────────────────────────────────
@@ -365,12 +365,12 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
 
   it should "scale 2 by pi" in {
     val x = Real(2, None)
-    closeTo(x.scaleByPi.value, 2 * math.Pi, 1e-9)
+    closeTo(x.scaleByPi.value.toDouble, 2 * math.Pi, 1e-9)
   }
 
   it should "scale 0 by pi to give 0" in {
     val x = Real(0, None)
-    x.scaleByPi.value shouldBe 0.0
+    x.scaleByPi.value.toDouble shouldBe 0.0
   }
 
   // ─── signum ──────────────────────────────────────────────────────────────────
@@ -395,14 +395,14 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
     val x = Real(16, None)
     val root = x.power(rational(1, 2)).get
     val back = root.power(rational(2)).get
-    closeTo(back.value, 16.0, 1e-9)
+    closeTo(back.value.toDouble, 16.0, 1e-9)
   }
 
   it should "satisfy x^(1/n)^n ≈ x for n=3" in {
     val x = Real(27, None)
     val root = x.power(rational(1, 3)).get
     val back = root.power(rational(3)).get
-    closeTo(back.value, 27.0, 1e-9)
+    closeTo(back.value.toDouble, 27.0, 1e-9)
   }
 
   it should "satisfy x^n * x^m = x^(n+m) for whole exponents" in {
@@ -410,6 +410,6 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
     val p2 = x.power(rational(2)).get
     val p3 = x.power(rational(3)).get
     val p5 = x.power(rational(5)).get
-    closeTo(rr.times(p2.asInstanceOf[Real], p3.asInstanceOf[Real]).value, p5.value, 1e-9)
+    closeTo(rr.times(p2.asInstanceOf[Real], p3.asInstanceOf[Real]).value.toDouble, p5.value.toDouble, 1e-9)
   }
 }

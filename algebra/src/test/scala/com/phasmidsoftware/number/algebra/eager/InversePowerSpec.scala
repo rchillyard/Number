@@ -47,7 +47,7 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "approximation" in {
-    squareRoot(4).approximation should matchPattern { case Some(Real(2, None)) => }
+    squareRoot(4).approximation should matchPattern { case Some(Real(r, None)) if r == Rational(2) => }
     squareRoot(2).approximation.get.toDouble shouldBe math.sqrt(2.0)
     cubeRoot(27).approximation.get.toDouble shouldBe 3.0
   }
