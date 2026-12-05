@@ -53,13 +53,25 @@ class NumberLikeSpec extends AnyFlatSpec with should.Matchers {
     Constants.minusOne.memberOf shouldBe Some(Z)
     Constants.half.memberOf shouldBe Some(Q)
     Constants.pi.memberOf shouldBe Some(R)
-    // NOTE memberOf works only because each belongsToSetExclusively is exclusive on its own.
-    // The other half of NumberSet.isMember decides nothing: isMemberOfSuperSet is
-    // `maybeSuperSet forall (_.isMemberOfSuperSet(x))`, which recurses into ITSELF rather than
-    // into isMember, so it bottoms out at C -- which has no super-set -- and is therefore true
-    // for every value and every set.
-    C.isMemberOfSuperSet(Constants.one) shouldBe true
-    N.isMemberOfSuperSet(Constants.pi) shouldBe true
+    // NOTE memberOf works because each belongsToSetExclusively is exclusive on its own, and since
+    // 1.13.0 that is all `isMember` is. The super-set conjunct it used to carry decided nothing --
+    // `isMemberOfSuperSet` recursed into ITSELF, bottomed out at C, and was true for every value
+    // and every set -- so removing it (the second half of #682) left these answers unchanged.
+    // `maybeSuperSet` stays, recording the chain, and is checked in NumberSetSpec.
+    N.isMember(Constants.one) shouldBe true
+    Q.isMember(Constants.half) shouldBe true
+
+    // NOTE N claims pi, and did before 1.13.0 too -- measured on the previous commit, so this is
+    // not something the removal above introduced. `N.belongsToSetExclusively` is
+    // `x.asNumber flatMap (_.toBigInt) exists (_ > 0)`, and `Constants.pi.asNumber.toBigInt` is
+    // Some(1): `toBigInt` reads the nominal value and ignores the Radian representation, so pi
+    // looks like the natural number 1. `memberOf` hides it by searching Seq(C, R, Q, Z, N) and
+    // matching R first, which is why the assertion above passes. The same family as #682: a set
+    // claiming a number that is not in it. pendingUntilFixed states the CORRECT answer, so this
+    // goes green of its own accord when the defect is fixed. It must come LAST in the test.
+    pendingUntilFixed {
+      (N.isMember(Constants.pi) shouldBe false): Unit
+    }: Unit
   }
   it should "render" in {
     Constants.zero.render shouldBe "0"

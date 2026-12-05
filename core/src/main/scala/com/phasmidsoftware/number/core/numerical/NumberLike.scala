@@ -29,12 +29,6 @@ trait NumberLike {
   def maybeRep: Option[Representation]
 
   /**
-    * Deprecated: use `maybeRep` instead (renamed in version 1.11.0).
-    */
-  @deprecated("Use maybeRep", since = "1.11.0")
-  def maybeFactor: Option[Representation] = maybeRep
-
-  /**
     * Method to determine if this NumberLike object is exact.
     * For instance, Number.pi is exact, although if you converted it into a PureNumber, it would no longer be exact.
     *

@@ -124,12 +124,16 @@ lazy val mimaSettings = Seq(
   // no empty directory behind -- unlike Gryphon, where deleting the last filters file removed the
   // directory from the repository, git not tracking empty directories.
   //
-  // 1.13.0's break: `algebra.eager.Real` holds its value as a `Rational` rather than a `Double`
-  // (#689), so the case class's constructor, `value`, `copy`, `_1` and `apply` all change shape.
-  // Every line below is copied verbatim from MiMa's own failing output, as the note that stood
-  // here said to: a filter that does not match is silent, so a hand-written one looks like it
-  // worked until the break resurfaces. Seven problems, all in number-algebra and all the one
-  // field -- nothing else in the seven modules moved.
+  // 1.13.0's breaks. Every line below is copied verbatim from MiMa's own failing output, as the
+  // note that stood here said to: a filter that does not match is silent, so a hand-written one
+  // looks like it worked until the break resurfaces.
+  //
+  // Two groups. First, `algebra.eager.Real` holds its value as a `Rational` rather than a
+  // `Double` (#689), so the case class's constructor, `value`, `copy`, `_1` and `apply` change
+  // shape -- seven problems, all in number-algebra. Second, the breaking sweep this window was
+  // held open for: the fourteen members deprecated in 1.11.0 and earlier, the dead
+  // `Rational.exceedsPrecision`, and `NumberSet.isMemberOfSuperSet` (#682). 55 problems across
+  // number-core, number-algebra and number-expression; parse, dimensions and top are untouched.
   //
   // RETIRE THESE WHOLE once previousRelease passes 1.13.0. That is the standing post-release
   // step: a filter kept past the release it was written for silently excuses the same break
@@ -141,7 +145,66 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.copy$default$1()Double"),
     ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real._1()Double"),
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.apply(Double,scala.Option,scala.Option)com.phasmidsoftware.number.algebra.eager.Real"),
-    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.<init>$default$3(Double,scala.Option)scala.Option")
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.<init>$default$3(Double,scala.Option)scala.Option"),
+
+    // number-core (22)
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AnyContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.CoreContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Factor$package"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Factor$package$"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ImpossibleContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.^(Int)com.phasmidsoftware.number.core.inner.Rational"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.exceedsPrecision(scala.Option)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RestrictedContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.BaseComplex.maybeFactor()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.BaseNumberParser.factor()scala.util.parsing.combinator.Parsers#Parser"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.C.isMemberOfSuperSet(com.phasmidsoftware.number.core.numerical.NumberLike)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.GeneralNumber.maybeFactor()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.GeneralNumber.factor()com.phasmidsoftware.number.core.inner.Representation"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.GeneralNumber.alignFactors(com.phasmidsoftware.number.core.numerical.Number)scala.Tuple2"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.N.isMemberOfSuperSet(com.phasmidsoftware.number.core.numerical.NumberLike)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Number.factor()com.phasmidsoftware.number.core.inner.Representation"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.NumberLike.maybeFactor()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.NumberSet.isMemberOfSuperSet(com.phasmidsoftware.number.core.numerical.NumberLike)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Q.isMemberOfSuperSet(com.phasmidsoftware.number.core.numerical.NumberLike)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.R.isMemberOfSuperSet(com.phasmidsoftware.number.core.numerical.NumberLike)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Real.maybeFactor()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Z.isMemberOfSuperSet(com.phasmidsoftware.number.core.numerical.NumberLike)Boolean"),
+    // number-algebra (18)
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.AnyContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.ImpossibleContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.RestrictedContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.RestrictedContext.factor()com.phasmidsoftware.number.core.inner.Representation"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Valuable.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Angle.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Complex.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Complex.maybeFactor()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Exponential.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.LinearSolution.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.NatZero.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.NoScalar.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Succ.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    // number-expression (15)
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.AbstractRoot.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.AbstractTranscendental.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Aggregate.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.BinaryFunction.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.expr.ETranscendental"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.expr.ETranscendental$"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Euler.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Expression.apply(java.lang.String)com.phasmidsoftware.number.expression.expr.Expression"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Noop.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.expr.PiTranscendental"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.expr.PiTranscendental$"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.UniFunction.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ValueExpression.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.parse.MillParser.factor()scala.util.parsing.combinator.Parsers#Parser"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.parse.ShuntingYardParser.factor()scala.util.parsing.combinator.Parsers#Parser"),
   )
 )
 

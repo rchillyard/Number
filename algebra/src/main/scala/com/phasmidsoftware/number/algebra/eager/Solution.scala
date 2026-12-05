@@ -76,12 +76,6 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
   def maybeRep: Option[Representation] = complex.maybeRep
 
   /**
-    * Deprecated: use `maybeRep` instead (renamed in version 1.11.0).
-    */
-  @deprecated("Use maybeRep", since = "1.11.0")
-  def maybeFactor: Option[Representation] = maybeRep
-
-  /**
     * Method to add this Complex to another Complex.
     *
     * @param other the other Complex.

@@ -12,7 +12,6 @@ import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 import org.scalatest.prop.TableDrivenPropertyChecks
 
-import scala.annotation.nowarn
 
 /**
   * Comprehensive test suite for the AtomicExpression trait hierarchy.
@@ -317,10 +316,14 @@ class AtomicExpressionSpec extends AnyFlatSpec with should.Matchers with TableDr
   }
 
   // ============================================================================
-  // Transcendental Tests - PiTranscendental
+  // Pi
+  // NOTE: this block was headed "PiTranscendental" and all but two of its tests already asked
+  // about Pi itself. PiTranscendental was removed in 1.13.0 (deprecated in favour of Pi), so the
+  // one test that only asked what the wrapper wrapped is gone, and the one that exercised
+  // Transcendental.function now does so through L2, which is a Transcendental.
   // ============================================================================
 
-  behavior of "PiTranscendental (Transcendental)"
+  behavior of "Pi"
 
   it should "be atomic" in {
     EulerMascheroni.isAtomic shouldBe true
@@ -329,10 +332,6 @@ class AtomicExpressionSpec extends AnyFlatSpec with should.Matchers with TableDr
   it should "have proper name" in {
     Pi.name shouldBe "\uD835\uDED1"
   }
-
-  it should "have Pi as expression" in {
-    PiTranscendental.expression shouldBe Pi
-  }: @nowarn("cat=deprecation")
 
   it should "be exact" in {
     Pi.isExact shouldBe true
@@ -343,10 +342,10 @@ class AtomicExpressionSpec extends AnyFlatSpec with should.Matchers with TableDr
   }
 
   it should "support function application" in {
-    val sinPi: AbstractTranscendental = PiTranscendental.function(Sine).asInstanceOf[AbstractTranscendental]
-    Option(sinPi) shouldBe defined
-    sinPi.name should include("sin")
-  }: @nowarn("cat=deprecation")
+    val sinL2: AbstractTranscendental = L2.function(Sine).asInstanceOf[AbstractTranscendental]
+    Option(sinL2) shouldBe defined
+    sinL2.name should include("sin")
+  }
 
   // ============================================================================
   // Transcendental Tests - L2, LgE, EulerMascheroni

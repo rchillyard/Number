@@ -28,7 +28,6 @@ import org.scalatest.BeforeAndAfter
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
-import scala.annotation.nowarn
 
 class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfter with FuzzyEquality with ExpressionMatcherPatterns {
 
@@ -539,9 +538,9 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   behavior of "Expression.apply(String)"
   it should "" in {
     // NOTE than when you explicitly specify "math," you don't need to add a type annotation of Expression
-    val expression = Expression("√(4)")
+    val expression = Expression.fromString("√(4)")
     expression shouldBe BiFunction(ValueExpression(4), RationalNumber(Rational.half), Power)
-  }: @nowarn("cat=deprecation")
+  }
 
   behavior of "Expression worksheet"
   it should "work" in {
@@ -583,16 +582,15 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   }
   // NOTE Test case for Issue #142
   // NOTE This is actually Issue #143
-  // It involves deprecated code.
   it should "simplifyExpand 2" in {
-    Expression("sin(𝛑) * (1 chs)") match {
+    Expression.fromString("sin(𝛑) * (1 chs)") match {
       case expression: CompositeExpression =>
         val simplified = expression.simplify
         simplified shouldBe Literal(WholeNumber(0), Some("0")) // NOTE this should be Zero, not Literal(WholeNumber(0))
       case x =>
         fail(s"expected CompositeExpression, got $x")
     }
-  }: @nowarn("cat=deprecation")
+  }
   it should "simplifyExpand 3" in {
     val e: CompositeExpression = ((Expression(3) :+ 5) * (7 - 2)).asInstanceOf[CompositeExpression]
     val m = e.simplifyLazy(e)

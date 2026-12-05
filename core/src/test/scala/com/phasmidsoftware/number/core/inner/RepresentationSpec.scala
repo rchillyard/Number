@@ -10,7 +10,6 @@ import com.phasmidsoftware.number.core.numerical.{GeneralNumber, Number}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
-import scala.annotation.nowarn
 
 class RepresentationSpec extends AnyFlatSpec with should.Matchers {
 
@@ -148,35 +147,19 @@ class RepresentationSpec extends AnyFlatSpec with should.Matchers {
     sEi shouldBe "\uD835\uDF00ⁱ"
   }
 
-  behavior of "deprecated Factor aliases"
+  // NOTE a "deprecated Factor aliases" block stood here until 1.13.0, checking that `Factor`, its
+  // companion alias, `Number.factor`, `NumberLike.maybeFactor` and `CoreContext.factorQualifies`
+  // still existed. They were deprecated in 1.11.0 and are removed, so the block went with them.
+  // What they forwarded TO is covered above: `Number.pi.rep`, `maybeRep` and `repQualifies`.
 
-  // These tests deliberately use the names that were deprecated when Factor was renamed to Representation.
-  @nowarn("cat=deprecation")
-  def oldFactorOf(x: Number): Factor = x.factor
+  behavior of "the new names the aliases forwarded to"
 
-  @nowarn("cat=deprecation")
-  def asOldFactor(rep: Representation): Factor = rep
-
-  @nowarn("cat=deprecation")
-  def oldFactorApply(w: String): Factor = Factor(w)
-
-  it should "keep the Factor type alias" in {
-    asOldFactor(Radian) shouldBe Radian
-    oldFactorOf(Number.pi) shouldBe Radian
-  }
-  it should "keep the Factor companion alias" in {
-    oldFactorApply("pi") shouldBe Radian
-    oldFactorApply("x") shouldBe PureNumber
-  }
-  it should "keep the deprecated forwarders" in {
-    @nowarn("cat=deprecation")
-    def maybeRep(x: Number) = x.maybeFactor
-    @nowarn("cat=deprecation")
-    def repQualifies(c: CoreContext, rep: Representation) = c.factorQualifies(rep)
-
+  it should "answer through rep, maybeRep and repQualifies" in {
     Number.pi.rep shouldBe Radian
-    maybeRep(Number.pi) shouldBe Some(Radian)
-    repQualifies(RestrictedContext(Radian), Radian) shouldBe true
-    repQualifies(RestrictedContext(Radian), PureNumber) shouldBe false
+    Number.pi.maybeRep shouldBe Some(Radian)
+    Representation("pi") shouldBe Radian
+    Representation("x") shouldBe PureNumber
+    RestrictedContext(Radian).repQualifies(Radian) shouldBe true
+    RestrictedContext(Radian).repQualifies(PureNumber) shouldBe false
   }
 }

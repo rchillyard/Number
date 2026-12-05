@@ -8,22 +8,22 @@ import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, NaturalExponentia
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
-import scala.annotation.nowarn
-
-// These tests test the deprecated PiTranscendental and ETranscendental, among others.
-@nowarn("cat=deprecation")
+// NOTE: PiTranscendental and ETranscendental were removed in 1.13.0, having been deprecated in
+// favour of Pi and E. The tests that exercised AbstractTranscendental THROUGH them are re-pointed
+// at Pi and E where those can answer the same question, and dropped where the question was only
+// about the wrapper. The class no longer needs @nowarn("cat=deprecation").
 class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "Transcendental constants"
 
-  it should "normalize PiTranscendental to Angle" in {
-    val normalized = PiTranscendental.normalize
+  it should "normalize Pi to Angle" in {
+    val normalized = Pi.normalize
     normalized shouldBe a[Angle]
     normalized.asInstanceOf[Angle].toDouble shouldBe Math.PI +- 1e-10
   }
 
-  it should "normalize ETranscendental to Real" in {
-    val normalized = ETranscendental.normalize
+  it should "normalize E to NaturalExponential" in {
+    val normalized = E.normalize
     normalized shouldBe a[NaturalExponential]
     normalized.asInstanceOf[NaturalExponential].toDouble shouldBe Math.E +- 1e-10
   }
@@ -48,14 +48,14 @@ class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
   }
 
 
-  it should "materialize PiTranscendental to Angle" in {
-    val materialized = PiTranscendental.materialize
+  it should "materialize Pi to Angle" in {
+    val materialized = Pi.materialize
     materialized shouldBe a[Angle]
     materialized.asInstanceOf[Angle].toDouble shouldBe Math.PI +- 1e-10
   }
 
-  it should "materialize ETranscendental to Real" in {
-    val materialized = ETranscendental.materialize
+  it should "materialize E to NaturalExponential" in {
+    val materialized = E.materialize
     materialized shouldBe a[NaturalExponential]
     materialized.asInstanceOf[NaturalExponential].toDouble shouldBe Math.E +- 1e-10
   }
@@ -96,12 +96,8 @@ class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
     EulerMascheroni.evaluateAsIs.get.render shouldBe "0.5772156649015329*" // matchPattern { case Some(Real(FuzzyNumber(`value1`, PureNumber, Some(`fuzz`)))) => }
     EulerMascheroni.fuzzy.render shouldBe "0.5772156649015329*"
   }
-  it should "expression pi" in {
-    PiTranscendental.expression shouldEqual Pi
-  }
-  it should "expression e" in {
-    ETranscendental.expression shouldEqual E
-  }
+  // NOTE "expression pi" and "expression e" stood here, asserting that PiTranscendental and
+  // ETranscendental wrapped Pi and E. With the wrappers gone the question no longer exists.
   it should "expression l2" in {
     L2.expression shouldEqual Two.ln
   }
@@ -111,13 +107,15 @@ class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
     actual shouldBe expected
   }
   it should "simplify e" in {
-    ETranscendental.simplify shouldBe ETranscendental
+    E.simplify shouldBe E
   }
   it should "simplify l2" in {
     L2.simplify === Two.ln
   }
+  // NOTE `function` belongs to Transcendental, which Pi is not -- it is a ScalarConstant -- so
+  // this asks the same thing (sin π = 0) through UniFunction instead.
   it should "function 1" in {
-    val result = PiTranscendental.function(Sine).materialize
+    val result = UniFunction(Pi, Sine).materialize
     val expected = Eager.zero
     result shouldEqual expected
   }
@@ -127,8 +125,7 @@ class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
     result.materialize shouldEqual Eager.two
   }
   it should "render" in {
-    PiTranscendental.render shouldBe "\uD835\uDED1"
-    ETranscendental.render shouldBe "\uD835\uDF00"
+    Pi.render shouldBe "\uD835\uDED1"
     L2.render shouldBe "ln(2)"
   }
 

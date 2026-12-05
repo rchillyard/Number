@@ -29,12 +29,6 @@ trait CoreContext {
   def repQualifies(rep: Representation): Boolean
 
   /**
-    * Deprecated: use `repQualifies` instead (renamed in version 1.11.0).
-    */
-  @deprecated("Use repQualifies", since = "1.11.0")
-  def factorQualifies(f: Representation): Boolean = repQualifies(f)
-
-  /**
     * Combines this `Context` with another `Context` using a logical OR operation.
     * The resulting `Context` qualifies a representation if it qualifies in either the current `Context`
     * or the provided `Context`.
