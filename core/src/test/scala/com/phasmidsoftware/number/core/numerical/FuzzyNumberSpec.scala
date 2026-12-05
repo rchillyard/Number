@@ -82,14 +82,16 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     z.toNominalDouble.get shouldBe 0.5772156649015329 +- 1E-14
     // NOTE this used to assert a Rational nominalValue, with a note saying that forcing gamma to
     // a Double would "lose most of the 50 places of decimals". That is now what happens (#682:
-    // a fuzzy Number always carries a Double), and the 50 places turn out to have been inert.
-    // `Constants.gamma.render` already truncated to 17 significant figures before this change --
-    // see ConstantsSpec's "have gamma", which asserts sGamma.substring(0, 17) + "9*" and is
-    // unaffected -- and no computation anywhere consumed the extra digits.
+    // a fuzzy Number always carries a Double). Nothing in the suite consumed the extra digits --
+    // `Constants.gamma.render` already truncated to 17 significant figures, as ConstantsSpec's
+    // "have gamma" asserts and as is unchanged -- but the loss is real and it is the one place
+    // where the invariant costs something rather than buying something.
     //
-    // Note the contrast with sPhi on the next test: 104 digits, no trailing `*`, so it parses to
-    // an ExactNumber and keeps every one of them. A truncated decimal expansion of an irrational
-    // can be written either way; what it cannot be is a fuzzy Rational.
+    // It leaves gamma stating a fuzz its value cannot support: AbsoluteFuzz(5.0E-51) on a Double
+    // whose own ULP is 1.1E-16. The same goes for sPhi on the next test, whose 104 places give
+    // AbsoluteFuzz(5.0E-105) -- a trailing `*` is not what makes these fuzzy, the decimal places
+    // are. High-precision constants want a representation that is neither a Double nor a
+    // Rational, and that is filed separately rather than fixed by relaxing the invariant.
   }
   it should "parse phi" in {
     val zy = Number.parse(sPhi)
