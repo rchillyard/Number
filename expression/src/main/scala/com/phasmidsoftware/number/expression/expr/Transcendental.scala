@@ -193,36 +193,6 @@ sealed abstract class AbstractTranscendental(val name: String, val expression: E
 }
 
 /**
-  * PiTranscendental is a case object representing the mathematical constant π (pi).
-  * It extends the AbstractTranscendental class, with a symbolic name "π" and Pi as its exact value.
-  *
-  * This object provides an exact representation of π and inherits capabilities
-  * for evaluation, materialization, and comparison from its abstract superclass.
-  *
-  * @deprecated use Pi instead.
-  */
-@deprecated
-case object PiTranscendental extends AbstractTranscendental("\uD835\uDED1", Pi)
-
-/**
-  * Case object representing the transcendental constant `e`.
-  *
-  * Extends the `AbstractTranscendental` class, providing implementations specific to
-  * the mathematical constant `e` (Euler's number), known for its importance in the Valuable
-  * of mathematics, particularly in calculus and exponential growth behavior.
-  *
-  * The `name` parameter is set to "xD835DF00", which represents a unique identifier for
-  * this transcendental, and its `expression` is given by the constant `E`.
-  *
-  * The `E` object inherits all methods and properties from `AbstractTranscendental`, allowing
-  * it to be treated as an atomic and exact mathematical expression with various evaluative
-  * and comparison capabilities. It also ensures consistency in rendering and context-based
-  * operations.
-  */
-@deprecated("use E instead.", "0.1.0")
-case object ETranscendental extends AbstractTranscendental("\uD835\uDF00", E)
-
-/**
   * Represents the natural logarithm of 2 as a transcendental constant.
   * NOTE that L2 evaluates to None because generating a Double from L2 would lose precision.
   *

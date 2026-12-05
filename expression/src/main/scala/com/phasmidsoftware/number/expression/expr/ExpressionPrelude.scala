@@ -7,7 +7,6 @@ package com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.Rational
 
-import scala.annotation.nowarn
 
 // The magic: make integer literals become Expressions
 object ExpressionPrelude:
@@ -24,9 +23,7 @@ object ExpressionPrelude:
 
   given Conversion[Double, Expression] = d => Literal(Real(d))
 
-  // The interpolators are in the parse module, which expression can't use, so this keeps the deprecated apply.
-  @nowarn("cat=deprecation")
-  given Conversion[String, Expression] = s => Expression(s)
+  given Conversion[String, Expression] = s => Expression.fromString(s)
 
   // Make pi, e, etc. available
   val π: Expression = Literal(Angle.pi)

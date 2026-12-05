@@ -232,11 +232,6 @@ abstract class BaseNumberParser extends BaseRationalParser {
     */
   def representation: Parser[Representation] = (sPercent | sDegree | sPi | sPiAlt0 | sPiAlt1 | sPiAlt2 | sE | failure("representation")) :| "representation" ^^ { w => Representation(w) }
 
-  /**
-    * Deprecated: use `representation` instead (renamed in version 1.11.0).
-    */
-  @deprecated("Use representation", since = "1.11.0")
-  def factor: Parser[Representation] = representation
 }
 
 /**

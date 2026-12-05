@@ -126,11 +126,6 @@ case class RestrictedContext(representation: Representation) extends Context {
 
   override def toString: String = s"RestrictedContext($representation)"
 
-  /**
-    * Deprecated: use `representation` instead (renamed in version 1.11.0).
-    */
-  @deprecated("Use representation", since = "1.11.0")
-  def factor: Representation = representation
 }
 
 /**

@@ -189,18 +189,6 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
 
   /**
     * Raises this Rational number to the power of the given exponent.
-    * WARNING: this is deprecated in favor of `∧`(that: Int) because the precedence for this operator
-    * is lower than for multiplication, addition, etc.
-    *
-    * @param that the exponent to which this Rational number will be raised
-    * @return a new Rational representing the result of raising this Rational to the given exponent
-    */
-  @deprecated("use ∧ instead", "1.2.1")
-  def ^(that: Int): Rational =
-    power(that)
-
-  /**
-    * Raises this Rational number to the power of the given exponent.
     * NOTE: this is not the caret symbol (that operator is deprecated).
     *
     * @param that the exponent to which this Rational number will be raised
@@ -671,23 +659,6 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     */
   def *(that: Long): Rational =
     this * Rational(that)
-
-  /**
-    * Determines if the given delta exceeds the precision of the rational resolution.
-    *
-    * @param maybeDelta The optional value to be compared against the precision of the rational resolution.
-    *                   This should come from the wiggle room of Absolute fuzz.
-    *
-    * @return True if the absolute value of the input exceeds the precision of the rational resolution, false otherwise.
-    *         False if maybeDelta is None.
-    */
-  def exceedsPrecision(maybeDelta: Option[Double]): Boolean = maybeDelta match {
-    case Some(delta) =>
-      val resolution = 1.0 / d.toDouble // finest distinction this rational can represent
-      resolution < math.abs(delta) // rational is more precise than x warrants
-    case None =>
-      false
-  }
 
   /**
     * Finds and returns the repeating sequence in the decimal representation of a fraction.

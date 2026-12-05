@@ -22,7 +22,7 @@ import com.phasmidsoftware.number.expression.mill
 import com.phasmidsoftware.number.expression.mill.{DyadicExpression, MonadicExpression, TerminalExpression}
 import com.phasmidsoftware.number.{core, expression}
 
-import scala.annotation.{nowarn, tailrec}
+import scala.annotation.tailrec
 import scala.language.implicitConversions
 
 /**
@@ -586,9 +586,13 @@ object Expression {
     * @param w the input string to be converted into a `Valuable`.
     * @return a `Valuable` instance parsed from the provided string.
     */
-  // The interpolators are in the parse module, which expression can't use, so this keeps the deprecated apply.
-  @nowarn("cat=deprecation")
-  implicit def fromString(w: String): Expression = apply(w)
+  // NOTE the body used to be `apply(w)`, under an `@nowarn("cat=deprecation")` because
+  // `Expression.apply(String)` was deprecated in 1.6.5 in favour of the `puremath` and `lazymath`
+  // interpolators -- which live in the `parse` module, below this one, so neither of the two
+  // callers could follow the advice. `apply(String)` is gone in 1.13.0 and its body is here
+  // instead, so the conversion is unchanged and the suppression is no longer needed.
+  implicit def fromString(w: String): Expression =
+    parse(w) getOrElse Noop(w)
 
   /**
     * Converts a given number into an Expression by wrapping it as a Real.
@@ -634,10 +638,6 @@ object Expression {
     case _ =>
       Literal(x) // CONSIDER invoking ValueExpression instead (#430)
   }
-
-  @deprecated("Use puremath or lazymath string interpolators instead", "1.6.5")
-  def apply(w: String): Expression =
-    parse(w) getOrElse Noop(w)
 
   def apply(r: Rational): Expression = apply(Eager(r))
 

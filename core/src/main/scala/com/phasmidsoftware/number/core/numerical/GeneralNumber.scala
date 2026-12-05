@@ -560,12 +560,6 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
   }
 
   /**
-    * Deprecated: use `alignRepresentations` instead (renamed in version 1.11.0).
-    */
-  @deprecated("Use alignRepresentations", since = "1.11.0")
-  def alignFactors(x: Number): (Number, Number) = alignRepresentations(x)
-
-  /**
     * Method to align the types of this and x such that the resulting Numbers (in the tuple) each have the same structure.
     *
     * CONSIDER renaming this alignValueTypes (#340)

@@ -25,7 +25,6 @@ import org.scalatest.BeforeAndAfter
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
-import scala.annotation.nowarn
 
 /**
   * Test suite for `ExpressionMatchers` and related functionality, extending `AnyFlatSpec` with ScalaTest matchers functionalities.
@@ -354,14 +353,15 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     result shouldBe em.Match(Literal(root3))
   }
   // TODO Issue #140
-  // The interpolators that replace Expression.apply are in the parse module, which these tests can't use.
+  // NOTE Expression.apply(String) was removed in 1.13.0; the interpolators that replaced it live
+  // in the parse module, which these tests cannot use, so this calls the conversion directly.
   it should "simplify root4 * 2 / 2 part 1" in {
-    val x = Expression("√4") :* Eager.two
+    val x = Expression.fromString("√4") :* Eager.two
     val y: Expression = Expression(Eager.two).reciprocal
     val product = x :* y
     product.simplify shouldBe Literal(InversePower(2, 4))
     product.materialize shouldBe Eager.two
-  }: @nowarn("cat=deprecation")
+  }
   it should "simplify root4 * 2 / 2 part 2" in {
     BiFunction(Literal(4), Half, Power).materialize shouldBe WholeNumber(2)
   }

@@ -83,12 +83,6 @@ trait Valuable extends Renderable with Numeric with Zeroable with Unitary with E
   def maybeRep(context: Context): Option[Representation]
 
   /**
-    * Deprecated: use `maybeRep` instead (renamed in version 1.11.0).
-    */
-  @deprecated("Use maybeRep", since = "1.11.0")
-  def maybeFactor(context: Context): Option[Representation] = maybeRep(context)
-
-  /**
     * Casts this `Valuable` instance into a `Structure` type if it already is a `Structure`.
     * If the instance is not a `Structure`, an `AlgebraException` is thrown.
     * CONSIDER returning Option[Structure] instead. (#519)
