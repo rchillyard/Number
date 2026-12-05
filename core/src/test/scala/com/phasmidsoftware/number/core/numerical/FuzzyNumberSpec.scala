@@ -91,7 +91,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // whose own ULP is 1.1E-16. The same goes for sPhi on the next test, whose 104 places give
     // AbsoluteFuzz(5.0E-105) -- a trailing `*` is not what makes these fuzzy, the decimal places
     // are. High-precision constants want a representation that is neither a Double nor a
-    // Rational, and that is filed separately rather than fixed by relaxing the invariant.
+    // Rational: that is #689, rather than something to fix by relaxing the invariant.
   }
   it should "parse phi" in {
     val zy = Number.parse(sPhi)
