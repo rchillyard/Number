@@ -11,7 +11,11 @@ import scala.util.Try
 /**
   * Trait to define the behavior of a "mill."
   *
-  * CONSIDER rename Stack as ListMill and extract push, pop and isEmpty as Stack[Item]. (#286)
+  * NOTE the rename half of #286 is done: `Stack` is `ListMill`, since it is a `CoreMill` backed by a
+  * `List` and the stack-like thing is the trait it implements, not the implementation. The other
+  * half -- extracting push, pop and isEmpty as a shared `Stack[A]` -- is left, because it is not a
+  * rename: this file and `expression.mill.Mill` are near-duplicates differing almost only in their
+  * item type, so the extraction is the decision about THAT, which #396 investigated and recorded.
   *
   */
 trait CoreMill extends Iterable[CoreMillItem] {
@@ -71,24 +75,24 @@ trait CoreMill extends Iterable[CoreMillItem] {
   *
   * @param stack a List[Item] which will represent the stack.
   */
-case class Stack(stack: List[CoreMillItem]) extends CoreMill {
+case class ListMill(stack: List[CoreMillItem]) extends CoreMill {
   /**
-    * Method to push an Item on to this Stack.
+    * Method to push an Item on to this ListMill.
     *
     * @param x an Item.
     * @return a Mill with the top = x and the rest the same as this.
     */
-  def push(x: CoreMillItem): CoreMill = Stack(x :: stack)
+  def push(x: CoreMillItem): CoreMill = ListMill(x :: stack)
 
   /**
-    * Method to pop an Item from this Stack.
+    * Method to pop an Item from this ListMill.
     *
     * @return a tuple consisting of the top element wrapped in Some, and the new Mill without that element.
     */
   lazy val pop: (Option[CoreMillItem], CoreMill) = stack match {
     case Nil => (None, Empty) // NOTE: in practice, this will never occur
     case h :: Nil => (Some(h), Empty)
-    case h :: t => (Some(h), Stack(t))
+    case h :: t => (Some(h), ListMill(t))
   }
 
   /**
@@ -108,7 +112,7 @@ case class Stack(stack: List[CoreMillItem]) extends CoreMill {
   }
 
   /**
-    * Evaluate this Stack recursively.
+    * Evaluate this ListMill recursively.
     * We pop the top element from this Mill.
     * If it yields an Expression x with an empty Mill,
     * then we return the expression, appropriately wrapped, together with an empty Mill;
@@ -121,7 +125,7 @@ case class Stack(stack: List[CoreMillItem]) extends CoreMill {
     */
   lazy val evaluateInternal: (Option[CoreMillExpression], CoreMill) = pop match {
     case (Some(Expr(e)), Empty) => (Some(e), Empty)
-    case (Some(x), m: Stack) => m.evaluate1(x)
+    case (Some(x), m: ListMill) => m.evaluate1(x)
     case (None, _) => throw MillException(s"evaluate: this stack is empty")
     case (_, _) => throw MillException(s"evaluate: logic error: $this") // NOTE: improbable
   }
@@ -160,7 +164,7 @@ case class Stack(stack: List[CoreMillItem]) extends CoreMill {
   private def evaluateMonadic(f: Monadic): (Option[CoreMillExpression], CoreMill) = evaluateInternal match {
     case (Some(e), m) =>
       val expression = calculateMonadic(f, e)
-      m.push(Expr(expression)).asInstanceOf[Stack].evaluateInternal
+      m.push(Expr(expression)).asInstanceOf[ListMill].evaluateInternal
     case (None, _) => throw MillException(s"evaluateMonadic: $this is empty")
   }
 
@@ -178,13 +182,13 @@ case class Stack(stack: List[CoreMillItem]) extends CoreMill {
   private def evaluateDyadic(f: Dyadic): (Option[CoreMillExpression], CoreMill) = {
     def inner(e: CoreMillExpression, m: CoreMill) = m match {
       case Empty => throw MillException(s"evaluateDyadic: malformed stack (expression should be followed by non-empty stack): $this")
-      case m: Stack => m.evaluate2(f, e)
+      case m: ListMill => m.evaluate2(f, e)
     }
 
     pop match {
       case (Some(Expr(e)), m) => inner(e, m)
       case (Some(i), m) => m.push(i) match {
-        case n: Stack => n.evaluateInternal match {
+        case n: ListMill => n.evaluateInternal match {
           case (Some(e), m) => inner(e, m)
           case _ => throw MillException(s"evaluateDyadic: logic error): $f, $n")
         }
@@ -211,7 +215,7 @@ case class Stack(stack: List[CoreMillItem]) extends CoreMill {
     evaluateInternal match {
       case (Some(e), m) =>
         val expression = calculateDyadic(f, x, e)
-        m.push(Expr(expression)).asInstanceOf[Stack].evaluateInternal
+        m.push(Expr(expression)).asInstanceOf[ListMill].evaluateInternal
       case (None, _) =>
         throw MillException(s"evaluate2: logic error: $this did not evaluate to an expression")
     }
@@ -260,7 +264,7 @@ case class Stack(stack: List[CoreMillItem]) extends CoreMill {
     val (zo, m) = pop
     val (yo, n) = m.pop
     val result: Option[(Option[CoreMillExpression], CoreMill)] = (for (z <- zo; y <- yo; x = n.push(z).push(y)) yield x).map {
-      case mill: Stack => mill.evaluateInternal
+      case mill: ListMill => mill.evaluateInternal
       case _ => throw MillException(s"evaluateSwap: logic error")
     }
     result match {
@@ -269,7 +273,7 @@ case class Stack(stack: List[CoreMillItem]) extends CoreMill {
     }
   }
 
-  override lazy val toString: String = s"""Stack(${stack.mkString(", ")})"""
+  override lazy val toString: String = s"""ListMill(${stack.mkString(", ")})"""
 }
 
 /**
@@ -277,12 +281,12 @@ case class Stack(stack: List[CoreMillItem]) extends CoreMill {
   */
 case object Empty extends CoreMill {
   /**
-    * Create a new Stack with x on it.
+    * Create a new ListMill with x on it.
     *
     * @param x an Item.
-    * @return a Stack with just one element (x).
+    * @return a ListMill with just one element (x).
     */
-  def push(x: CoreMillItem): CoreMill = Stack(List(x))
+  def push(x: CoreMillItem): CoreMill = ListMill(List(x))
 
   /**
     * @return (None, Empty)
@@ -317,7 +321,7 @@ object CoreMill {
     * @param xs a comma-separated sequence of Item.
     * @return an appropriate Mill.
     */
-  def apply(xs: CoreMillItem*): CoreMill = if (xs.isEmpty) Empty else Stack(xs.reverse.to(List))
+  def apply(xs: CoreMillItem*): CoreMill = if (xs.isEmpty) Empty else ListMill(xs.reverse.to(List))
 
   /**
     * Alternative method of creating a Mill from a list of Items.

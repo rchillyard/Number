@@ -56,12 +56,12 @@ class MillSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "create a Mill from list of Items: 42, 37, +" in {
     val target = Mill.create(List("42", "37", "+").map(Item(_)))
     val items: List[Item] = List(Add, Expr(Number(37)), Expr(Number(42)))
-    target shouldBe Stack(items)
+    target shouldBe ListMill(items)
   }
   it should "accept list of Items: 42, 37, +" in {
     val target = Mill.apply(List("42", "37", "+").map(Item(_)) *)
     val items: List[Item] = List(Add, Expr(Number(37)), Expr(Number(42)))
-    target shouldBe Stack(items)
+    target shouldBe ListMill(items)
   }
   it should "process list of Items: 42, 37, +" in {
     checkMill(Number(79), List("42", "37", "+")) should matchPattern { case Succeeded => }

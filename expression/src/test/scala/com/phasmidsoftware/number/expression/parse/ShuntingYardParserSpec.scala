@@ -1,7 +1,7 @@
 package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.core.numerical.Number
-import com.phasmidsoftware.number.expression.mill.{Add, DyadicExpression, Expr, Expression, Item, Mill, Multiply, Sin, Stack, Subtract, TerminalExpression}
+import com.phasmidsoftware.number.expression.mill.{Add, DyadicExpression, Expr, Expression, Item, ListMill, Mill, Multiply, Sin, Subtract, TerminalExpression}
 import com.phasmidsoftware.number.expression.parse.ShuntingYardParser.{InfixToken, ShuntingYard, shuntingYard}
 import org.scalactic.Equality
 import org.scalatest.flatspec.AnyFlatSpec
@@ -43,7 +43,7 @@ class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
   }
   // NOTE this is the commented-out test "parse 1" from `expression/.../expr/ExpressionSpec`,
   // brought here in #677, where the parser it exercises actually lives. It was written as a
-  // `matchPattern` on `Stack(List(Expr(TerminalExpression(Number.one))))`, which never matched
+  // `matchPattern` on `ListMill(List(Expr(TerminalExpression(Number.one))))`, which never matched
   // anything: `Number.one` in a pattern position is a stable identifier and would have had to be
   // the identical instance. Written as the test above it is written instead, which is what it
   // meant. What it adds over that one is the parentheses and the surrounding spaces.
@@ -126,7 +126,7 @@ class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
     val value: Option[Mill] = p.parseInfix("sin(𝛑)").toOption
     value.isDefined shouldBe true
     val stack: List[Item] = List(Sin, Expr(TerminalExpression(Number.pi)))
-    value.get shouldBe Stack(stack)
+    value.get shouldBe ListMill(stack)
     val z: Option[Expression] = value.flatMap(_.evaluate)
     val q = z map (_.value)
     q shouldBe Some(Number.zero)
@@ -142,7 +142,7 @@ class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
     val value: Option[Mill] = p.parseInfix("sin(𝛑) - 1").toOption
     value.isDefined shouldBe true
     val stack: List[Item] = List(Subtract, Expr(Number.one), Sin, Expr(Number.pi))
-    value.get shouldBe Stack(stack)
+    value.get shouldBe ListMill(stack)
     val z: Option[Expression] = value.flatMap(_.evaluate)
     val q = z map (_.value)
     q shouldBe Some(Number.negOne)
