@@ -91,13 +91,21 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
   // `Functional`, which `WholeNumber` is not, so it never compiled; and `compareExact`, the one
   // member that takes any `Structure`, answers `None` for anything that is not an `InversePower`
   // of the same degree — the gap its own TODO records as #549. So a root cannot be compared with
-  // a whole number by either route. This pins that, so it will fail when #549 closes, and checks
-  // the arithmetic the original wanted by the route that does work.
-  it should "not compare across types, pending #549" in {
-    squareRoot(4).compareExact(WholeNumber(2)) shouldBe None
+  // a whole number by either route. These two tests split that: the first checks the arithmetic
+  // the original wanted, by the route that does work; the second states what #549 should make
+  // true, and reports pending until it does.
+  it should "compare a root with a whole number by the route that works" in {
     squareRoot(4).normalize shouldBe WholeNumber(2)
     squareRoot(4).toDouble should be < WholeNumber(3).toDouble
     squareRoot(9).toDouble should be > WholeNumber(2).toDouble
+  }
+
+  // NOTE kept in a test of its own because `pendingUntilFixed` throws TestPendingException:
+  // anything after the block would never run.
+  it should "compare a root with a whole number exactly, pending #549" in {
+    pendingUntilFixed {
+      (squareRoot(4).compareExact(WholeNumber(2)) shouldBe Some(0)): Unit
+    }
   }
 
   it should "isZero" in {

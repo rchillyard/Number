@@ -8,7 +8,7 @@ import com.phasmidsoftware.number.algebra.core.RestrictedContext
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.PureNumber
 import com.phasmidsoftware.number.core.numerical.Constants
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -780,7 +780,17 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
     val expr: BiFunction = BiFunction(fuzzy, Two, Product)
     expr.isExact shouldBe false
     expr.evaluate(pureNumberContext) should be(empty)
-    expr.materialize shouldBe Real(4.0, Some(RelativeFuzz(0.1, Box))) // CONSIDER this looks wrong. It should be AbsoluteFuzz(0.1, Box) (#479)
+    // NOTE #479 is right that this should be absolute, and wrong about the magnitude. 2.0 +- 0.1
+    // is 5% relative; multiplying by an exact 2 leaves the relative fuzz alone; so 4.0 carries an
+    // absolute 0.2 -- not the 0.1 the CONSIDER proposes, and not the 10% that was asserted here,
+    // which is twice as wide again. Note the coincidence that hid it: the input's ABSOLUTE 0.1
+    // reappears as the result's RELATIVE 0.1, which is the shape confusion of #680 as well as a
+    // magnitude error. The assertion states what the arithmetic says and reports pending until
+    // #479 is settled. Measured today: Real(4.0, Some(RelativeFuzz(0.1, Box))).
+    // Must stay last in this test: `pendingUntilFixed` throws TestPendingException.
+    pendingUntilFixed {
+      (expr.materialize shouldBe Real(4.0, Some(AbsoluteFuzz(0.2, Box)))): Unit
+    }
   }
 
   it should "preserve mathematical identities through simplification" in {

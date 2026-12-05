@@ -346,7 +346,10 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     result.asInstanceOf[GeneralNumber].fuzzyCompare(Number.zero) shouldBe 0
   }
   it should "work for 3.141592653589793 backwards" in {
-    pending // Issue #199
+    // NOTE this was `pending // Issue #199` as the FIRST statement, which throws immediately, so
+    // the assertions below it had never run. Run for the first time, they PASS: whatever #199
+    // describes, it does not affect sin at pi. The companion tan test below is still pending, so
+    // #199 is real but narrower than the two disabled tests implied.
     val target = Number("3.1415926535897932384626433")
     val result = target.sin
     result.thresholdConfidence shouldBe Some(0.13161866540416922)
@@ -418,12 +421,15 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     result.asInstanceOf[GeneralNumber].fuzzyCompare(Number.zero, 0.1) shouldBe 0
   }
   it should "work for 3.141592653589793 backwards" in {
-    pending // Issue #199
-    val target = Number("3.1415926535897932384626433")
-    val result = target.tan
-    result.thresholdConfidence shouldBe Some(0.09328109176797413)
-    // NOTE: this is rather a low probability value
-    Number.zero.asInstanceOf[GeneralNumber].fuzzyCompare(result, 0.05) shouldBe 0
+    // NOTE #199, and see the sin case above: `pending` as the first statement meant these
+    // assertions had never run.
+    pendingUntilFixed {
+      val target = Number("3.1415926535897932384626433")
+      val result = target.tan
+      result.thresholdConfidence shouldBe Some(0.09328109176797413)
+      // NOTE: this is rather a low probability value
+      (Number.zero.asInstanceOf[GeneralNumber].fuzzyCompare(result, 0.05) shouldBe 0): Unit
+    }
   }
 
   behavior of "exp"
@@ -627,8 +633,10 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val squared: Option[Number] = ratio.flatMap(x => (x `doPower` 2).asNumber)
     val g: Option[Number] = squared.flatMap(x => (l `doMultiply` x).asNumber)
     g.get.nominalValue shouldBe Left(Left(Some(9.820393077205809)))
-    // NOTE the value is exactly what the commented test expected. The fuzz below is WRONG, and is
-    // pinned here only so that this test fails when #679 is fixed.
+    // NOTE the value is exactly what the commented test expected. The fuzz is #679. The assertion
+    // below states the CORRECT answer inside `pendingUntilFixed`, so it reports as pending while
+    // the defect lives and fails loudly the moment it starts passing. It must stay LAST in this
+    // test: `pendingUntilFixed` throws TestPendingException, so nothing after it would run.
     //
     // t = 9.5 +- 0.05 is 0.526% relative; squaring doubles it; so g should carry about 1.05%, and
     // the same calculation by the Expression route does give RelativeFuzz(0.010526315789473684,
@@ -642,7 +650,12 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // multiply: `t doPower 2` is correct, and so is `t doDivide twoPi`, where the fuzzy number is
     // the dividend rather than the divisor.
     //
-    // When #679 is fixed this expectation becomes RelativeFuzz(0.010526315789473684, Box).
-    g.get.fuzz should matchPattern { case Some(RelativeFuzz(0.9500000000000001, Box)) => }
+    // Measured today: RelativeFuzz(0.9500000000000001, Box).
+    // NOTE the `: Unit` is required: `pendingUntilFixed` takes a by-name Unit, and discarding the
+    // Assertion is a -Werror warning here -- the same discarded-value shape as the `===` defect
+    // this release found in NumberSpec, so the compiler is right to ask.
+    pendingUntilFixed {
+      (g.get.fuzz should matchPattern { case Some(RelativeFuzz(0.010526315789473684, Box)) => }): Unit
+    }
   }
 }
