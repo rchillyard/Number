@@ -19,16 +19,35 @@ sealed trait NumberSet {
   /**
     * The method to be used when trying to determine if x belongs to this set.
     *
+    * NOTE on exactness. Until #682 this scaladoc promised an `isExact` conjunct that the code has
+    * never had, and `Q.isMember(Number("9.5*"))` was true as a result. It is now false, but not
+    * because a conjunct was added here: `Q`, `Z` and `N` are defined in terms of `isRational`,
+    * `isInteger` and `toBigInt`, and a fuzzy Number no longer has an `Int` or `Rational` nominal
+    * value for those to match. See the INVARIANT in `FuzzyNumber.apply`.
+    *
+    * So a fuzzy Number is a member of R and of no smaller set, which is the right answer for a
+    * measurement. An outright `x.isExact &&` here would instead leave it in no set at all.
+    *
     * @param x a NumberLike object.
-    * @return true if this is exact && it's a member of all super-sets && it belongs to this set.
+    * @return true if it's a member of all super-sets && it belongs to this set.
     */
   def isMember(x: NumberLike): Boolean = isMemberOfSuperSet(x) && belongsToSetExclusively(x)
 
   /**
     * (Internal) method to determine if x is a member of all super-sets.
     *
+    * CONSIDER removing this method (#682). It recurses into ITSELF rather than into `isMember`, so
+    * it walks up to C -- whose `maybeSuperSet` is None -- and returns true for every value and
+    * every set. The super-set conjunct of `isMember` has therefore never decided anything, and
+    * `isMember` is in practice just `belongsToSetExclusively`. That works only because each
+    * `belongsToSetExclusively` is already exclusive. Recursing into `isMember` instead would NOT
+    * be the fix: it would ask `C.isMember(x)` of every number, which is false for everything real,
+    * and nothing would belong to any set. The concept does not fit a partition into exclusive
+    * sets, which is what C, R, Q, Z and N are here. Removing it is a binary break, so it is left
+    * for a release that can take one.
+    *
     * @param x a NumberLike object.
-    * @return true if it's a member of all super-sets.
+    * @return true, always.
     */
   def isMemberOfSuperSet(x: NumberLike): Boolean = maybeSuperSet forall (_.isMemberOfSuperSet(x))
 

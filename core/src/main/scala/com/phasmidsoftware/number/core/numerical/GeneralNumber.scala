@@ -126,7 +126,11 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
   /**
     * Method to determine if this Number is actually represented as an Integer.
     *
-    * @return true if exact and rational.
+    * NOTE testing the shape of the `Value` is sufficient to decide exactness too, because
+    * `FuzzyNumber.apply` guarantees that a `Number` carrying fuzz has a `Double` nominal value.
+    * See the INVARIANT recorded there (#682).
+    *
+    * @return true if exact and integral.
     */
   lazy val isInteger: Boolean = nominalValue match {
     case Right(_) =>
@@ -137,6 +141,9 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
 
   /**
     * Method to determine if this Number is actually represented as a Rational.
+    *
+    * NOTE as for `isInteger` above: an `Int` or `Rational` nominal value implies exactness,
+    * because a fuzzy Number always carries a `Double` (#682).
     *
     * @return true if exact and rational.
     */
@@ -581,6 +588,15 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
             case Left(Left(None)) =>
               x.alignTypes(this)
             // ASIDE otherwise: return this and x re-cast as a Double
+            // NOTE `specialize` is load-bearing here, and not only for NaN and Infinity. It sends
+            // the re-cast Double through `createNumberFromDouble`, which applies
+            // `Fuzziness.fuzzForDouble`: a decimal of more than two places is taken to be uncertain
+            // in its last digit. So `Number("3.142")`, an exact Rational while it stays one,
+            // becomes 3.142 +- 0.0005 the moment it meets a Double -- which is what makes
+            // `isProbablyZero` true for 3.142 - pi. Since #682 a fuzzy number always carries a
+            // Double, so this branch is now taken for every exact Rational meeting a fuzzy number
+            // rather than only for the ones already Double-backed, and that convention applies
+            // more widely than it used to. See FuzzinessSpec's "be likely for 5.0040".
             case _ =>
               (this, Number.prepare(x.maybeNominalDouble.map(y => make(y, x.rep, x.fuzz).specialize)))
           }

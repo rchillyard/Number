@@ -27,13 +27,13 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   it should "yield 1 with absolute fuzz" in {
     val target = Number.create(Right(1), AbsoluteFuzz(0.01, Box))
     target should matchPattern { case FuzzyNumber(_, _, _) => }
-    target.nominalValue should matchPattern { case Right(_) => }
+    target.nominalValue should matchPattern { case Left(Left(Some(_))) => }
     target.fuzz shouldBe Some(AbsoluteFuzz(0.01, Box))
   }
   it should "yield 1 with relative fuzz" in {
     val target = Number.create(Right(1), RelativeFuzz(0.01, Box))
     target should matchPattern { case FuzzyNumber(_, _, _) => }
-    target.nominalValue should matchPattern { case Right(_) => }
+    target.nominalValue should matchPattern { case Left(Left(Some(_))) => }
     target.fuzz shouldBe Some(RelativeFuzz(0.01, Box))
   }
 
@@ -77,11 +77,21 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     zy should matchPattern { case Success(_) => }
     val z = zy.get
     z.isExact shouldBe false
-    z.nominalValue should matchPattern { case Left(Right(Rational(_, _))) => }
+    z.nominalValue should matchPattern { case Left(Left(Some(_))) => }
     z.fuzz.get shouldBe AbsoluteFuzz(5.0E-51, Box)
     z.toNominalDouble.get shouldBe 0.5772156649015329 +- 1E-14
-    // NOTE that if you had to force z to be a Number based on a Double nominalValue,
-    // then of course, we would lose most of the 50 places of decimals.
+    // NOTE this used to assert a Rational nominalValue, with a note saying that forcing gamma to
+    // a Double would "lose most of the 50 places of decimals". That is now what happens (#682:
+    // a fuzzy Number always carries a Double). Nothing in the suite consumed the extra digits --
+    // `Constants.gamma.render` already truncated to 17 significant figures, as ConstantsSpec's
+    // "have gamma" asserts and as is unchanged -- but the loss is real and it is the one place
+    // where the invariant costs something rather than buying something.
+    //
+    // It leaves gamma stating a fuzz its value cannot support: AbsoluteFuzz(5.0E-51) on a Double
+    // whose own ULP is 1.1E-16. The same goes for sPhi on the next test, whose 104 places give
+    // AbsoluteFuzz(5.0E-105) -- a trailing `*` is not what makes these fuzzy, the decimal places
+    // are. High-precision constants want a representation that is neither a Double nor a
+    // Rational: that is #689, rather than something to fix by relaxing the invariant.
   }
   it should "parse phi" in {
     val zy = Number.parse(sPhi)
@@ -124,7 +134,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val yy = Success(Constants.two)
     val zy = for (x <- xy; y <- yy) yield convertToNumber(x `add` y)
     zy should matchPattern { case Success(_) => }
-    zy.get.nominalValue shouldBe Right(3)
+    zy.get.nominalValue shouldBe Left(Left(Some(3.0)))
     zy.get.rep shouldBe PureNumber
     zy.get.fuzz should matchPattern { case Some(AbsoluteFuzz(0.5, Box)) => }
   }
@@ -133,7 +143,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val yy = Success(Number(1))
     val zy = for (x <- xy; y <- yy) yield convertToNumber(y `add` x)
     zy should matchPattern { case Success(_) => }
-    zy.get.nominalValue shouldBe Right(3)
+    zy.get.nominalValue shouldBe Left(Left(Some(3.0)))
     zy.get.rep shouldBe PureNumber
     zy.get.fuzz should matchPattern { case Some(AbsoluteFuzz(0.5, Box)) => }
   }
@@ -145,10 +155,10 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     yy.get.fuzz should matchPattern { case Some(AbsoluteFuzz(0.5, Box)) => }
     val zy: Try[Number] = for (x <- xy; y <- yy) yield convertToNumber(x `add` Real(y))
     zy should matchPattern { case Success(_) => }
-    zy.get.nominalValue shouldBe Right(3)
+    zy.get.nominalValue shouldBe Left(Left(Some(3.0)))
     zy.get.rep shouldBe PureNumber
     zy.get.fuzz should matchPattern { case Some(AbsoluteFuzz(1.0, Trapezoid(0.5, 0.5))) => }
-    zy.get.toString shouldBe "FuzzyNumber(Right(3),,Some(AbsoluteFuzz(1.0,Trapezoid(0.5,0.5))))"
+    zy.get.toString shouldBe "FuzzyNumber(Left(Left(Some(3.0))),,Some(AbsoluteFuzz(1.0,Trapezoid(0.5,0.5))))"
     zy.get.render shouldBe "3.00[41]"
   }
 
@@ -176,7 +186,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val zy: Try[Number] = for (x <- xy) yield x `doMultiply` Number.two
     zy should matchPattern { case Success(_) => }
     val result = zy.get
-    result.nominalValue shouldBe Right(2)
+    result.nominalValue shouldBe Left(Left(Some(2.0)))
     result.rep shouldBe PureNumber
     result.fuzz.get.normalize(2, relative = false) should matchPattern { case Some(AbsoluteFuzz(1.0, Box)) => }
   }
@@ -185,7 +195,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val zy: Try[Number] = for (x <- xy) yield x `doMultiply` Number.one
     zy should matchPattern { case Success(_) => }
     val result = zy.get
-    result.nominalValue shouldBe Right(2)
+    result.nominalValue shouldBe Left(Left(Some(2.0)))
     result.rep shouldBe PureNumber
     result.fuzz.get.normalize(2, relative = false) should matchPattern { case Some(AbsoluteFuzz(0.5, Box)) => }
   }
@@ -195,7 +205,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val zy: Try[Field] = for (x <- xy; y <- yy) yield x.multiply(y)
     zy should matchPattern { case Success(_) => }
     val result = convertToNumber(zy.get)
-    result.nominalValue shouldBe Right(2)
+    result.nominalValue shouldBe Left(Left(Some(2.0)))
     result.rep shouldBe PureNumber
     result.fuzz should matchPattern { case Some(AbsoluteFuzz(1.5, Trapezoid(0.25, 0.5))) => }
   }
@@ -211,14 +221,14 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val zy: Try[Number] = for (x <- xy; y <- yy) yield x `doMultiply` y
     zy should matchPattern { case Success(_) => }
     val result = zy.get
-    result.nominalValue shouldBe Right(2)
+    result.nominalValue shouldBe Left(Left(Some(2.0)))
     result.rep shouldBe PureNumber
     result.fuzz.get.normalize(2, relative = false) should matchPattern { case Some(AbsoluteFuzz(1.5, Trapezoid(0.25, 0.5))) => }
   }
   it should "work for (fuzzy 3)∧2 (i.e. an constant Int power (Box))" in {
     val x: FuzzyNumber = FuzzyNumber(Value.fromInt(3), PureNumber, Some(RelativeFuzz(0.1, Box)))
     val z: Number = x.doMultiply(x)
-    z.nominalValue shouldBe Right(9)
+    z.nominalValue shouldBe Left(Left(Some(9.0)))
     z.rep shouldBe PureNumber
     //    z.fuzz should matchPattern { case Some(RelativeFuzz(0.11547005383792518, Gaussian)) => }
     z.fuzz.get match {
@@ -232,10 +242,15 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val xy: Try[Number] = Number.parse("1.*")
     val zy = for (x <- xy) yield convertToNumber(-x)
     zy should matchPattern { case Success(_) => }
-    zy.get.nominalValue shouldBe Right(-1)
+    zy.get.nominalValue shouldBe Left(Left(Some(-1.0)))
     zy.get.rep shouldBe PureNumber
-    zy.get.fuzz should matchPattern { case Some(AbsoluteFuzz(0.5, Box)) => }
-//    zy.get.fuzz should matchPattern { case Some(RelativeFuzz(0.5, Box)) => }
+    // NOTE the commented-out line that used to sit here, asserting RelativeFuzz, is now the live
+    // assertion, and the AbsoluteFuzz one it replaced is gone. The quantity is unchanged --
+    // relative 0.5 of a value of 1 is absolute 0.5 -- but negating used to take the Int branch of
+    // `transformMonadic`, which copies the operand's fuzz across verbatim, and now takes the
+    // Double branch, which normalizes it to relative. That absolute/relative inconsistency is
+    // #680, and this moves one more case onto the relative side of it.
+    zy.get.fuzz should matchPattern { case Some(RelativeFuzz(0.5, Box)) => }
   }
 
   behavior of "negate"
@@ -243,9 +258,10 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val xy: Try[Number] = Number.parse("1.*")
     val zy = for (x <- xy) yield Number.negate(x)
     zy should matchPattern { case Success(_) => }
-    zy.get.nominalValue shouldBe Right(-1)
+    zy.get.nominalValue shouldBe Left(Left(Some(-1.0)))
     zy.get.rep shouldBe PureNumber
-    zy.get.fuzz should matchPattern { case Some(AbsoluteFuzz(0.5, Box)) => }
+    // NOTE as for "-" above: relative rather than absolute now, same quantity (#680).
+    zy.get.fuzz should matchPattern { case Some(RelativeFuzz(0.5, Box)) => }
   }
 
   behavior of "power"
@@ -258,7 +274,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   it should "work for (fuzzy 3) doPower 2 (Box)" in {
     val x: FuzzyNumber = FuzzyNumber(Value.fromInt(3), PureNumber, Some(RelativeFuzz(0.1, Box)))
     val z: Number = x `doPower` 2
-    z.nominalValue shouldBe Right(9)
+    z.nominalValue shouldBe Left(Left(Some(9.0)))
     z.rep shouldBe PureNumber
     z.fuzz.isDefined shouldBe true
     z.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.2 +- 0.00001
@@ -266,7 +282,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   it should "work for (fuzzy 3) doPower 2 (Gaussian)" in {
     val x: FuzzyNumber = FuzzyNumber(Value.fromInt(3), PureNumber, Some(RelativeFuzz(0.1, Gaussian)))
     val z: Number = x `doPower` 2
-    z.nominalValue shouldBe Right(9)
+    z.nominalValue shouldBe Left(Left(Some(9.0)))
     z.rep shouldBe PureNumber
     z.fuzz should matchPattern { case Some(RelativeFuzz(_, Gaussian)) => }
     z.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.2 +- 0.00001
@@ -278,7 +294,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val zy: Try[Number] = for (x <- xy) yield x `doPower` 2
     zy should matchPattern { case Success(_) => }
     val result: Number = zy.get
-    result.nominalValue shouldBe Right(4)
+    result.nominalValue shouldBe Left(Left(Some(4.0)))
     result.rep shouldBe PureNumber
     result.fuzz.isDefined shouldBe true
     result.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.05 +- 0.00001
@@ -290,7 +306,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val exponent = xy.get
     val zy = for (x <- xy) yield x `doPower` exponent
     zy should matchPattern { case Success(_) => }
-    zy.get.nominalValue shouldBe Right(4)
+    zy.get.nominalValue shouldBe Left(Left(Some(4.0)))
     zy.get.rep shouldBe PureNumber
     zy.get.fuzz should matchPattern { case Some(RelativeFuzz(_, _: Trapezoid)) => }
     zy.get.fuzz.get match {
@@ -633,29 +649,16 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val squared: Option[Number] = ratio.flatMap(x => (x `doPower` 2).asNumber)
     val g: Option[Number] = squared.flatMap(x => (l `doMultiply` x).asNumber)
     g.get.nominalValue shouldBe Left(Left(Some(9.820393077205809)))
-    // NOTE the value is exactly what the commented test expected. The fuzz is #679. The assertion
-    // below states the CORRECT answer inside `pendingUntilFixed`, so it reports as pending while
-    // the defect lives and fails loudly the moment it starts passing. It must stay LAST in this
-    // test: `pendingUntilFixed` throws TestPendingException, so nothing after it would run.
+    // NOTE this assertion was #679, and it was `pendingUntilFixed` from the release that found it
+    // until the release that fixed it. t = 9.5 +- 0.05 is 0.526% relative; squaring doubles it; so
+    // g carries about 1.05%, and the Expression route always agreed. This route used to give 0.95
+    // -- too wide by t^2 = 90.25.
     //
-    // t = 9.5 +- 0.05 is 0.526% relative; squaring doubles it; so g should carry about 1.05%, and
-    // the same calculation by the Expression route does give RelativeFuzz(0.010526315789473684,
-    // Box). This route gives 0.95 -- too wide by t^2 = 90.25.
-    //
-    // The cause is `GeneralNumber.transformMonadic`, which dispatches on the shape of the RESULT
-    // value and recomputes the fuzziness only when that result is a Double. `doDivide` is
-    // `doMultiply(Number.inverse(n))`; `Number("9.5*")` parses to the Rational 19/2, whose inverse
-    // is the Rational 2/19, so the Rational branch is taken and the operand's AbsoluteFuzz(0.05)
-    // is carried across untransformed -- 5% of 9.5 becomes 5% of 0.105. Nothing to do with
-    // multiply: `t doPower 2` is correct, and so is `t doDivide twoPi`, where the fuzzy number is
-    // the dividend rather than the divisor.
-    //
-    // Measured today: RelativeFuzz(0.9500000000000001, Box).
-    // NOTE the `: Unit` is required: `pendingUntilFixed` takes a by-name Unit, and discarding the
-    // Assertion is a -Werror warning here -- the same discarded-value shape as the `===` defect
-    // this release found in NumberSpec, so the compiler is right to ask.
-    pendingUntilFixed {
-      (g.get.fuzz should matchPattern { case Some(RelativeFuzz(0.010526315789473684, Box)) => }): Unit
-    }
+    // The cause was that `Number("9.5*")` parsed to the Rational 19/2, whose inverse is the
+    // Rational 2/19, so `GeneralNumber.transformMonadic` took its Rational branch, recomputed no
+    // fuzziness, and carried AbsoluteFuzz(0.05) across untransformed: 5% of 9.5 became 5% of
+    // 0.105. There is nothing left to dispatch on wrongly now that a fuzzy Number always carries
+    // a Double (#682), so the Double branch runs and transforms the fuzz.
+    g.get.fuzz should matchPattern { case Some(RelativeFuzz(0.010526315789473684, Box)) => }
   }
 }
