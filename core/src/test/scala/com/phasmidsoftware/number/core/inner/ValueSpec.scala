@@ -79,9 +79,23 @@ class ValueSpec extends AnyFlatSpec with should.Matchers {
     add(fromDouble(Some(1.0)), fromDouble(Some(2.0))) shouldBe fromDouble(Some(3.0))
   }
   it should "abs" in {
-
+    abs(fromInt(3)) shouldBe fromInt(3)
+    abs(fromInt(-3)) shouldBe fromInt(3)
+    abs(fromRational(Rational(-3, 4))) shouldBe fromRational(Rational(3, 4))
+    abs(fromDouble(Some(-0.5))) shouldBe fromDouble(Some(0.5))
+    // NOTE abs stays on the branch it was given, so an exact value never drops to a Double (#665).
+    abs(fromRational(Rational(-1, BigInt(10).pow(400)))) shouldBe fromRational(Rational(1, BigInt(10).pow(400)))
+    // NOTE there is nothing to take the absolute value OF when there is no value, and the
+    // result is that same nothing (`fromNothing` itself is private to Value).
+    abs(fromDouble(None)) shouldBe fromDouble(None)
   }
   it should "scaleDouble" in {
-
+    // NOTE this converts x from one representation to another: multiply by the scale factor of
+    // the representation it is in, divide by that of the one it is going to.
+    scaleDouble(1.0, 1.0, 1.0) shouldBe 1.0
+    scaleDouble(2.0, Math.PI, 1.0) shouldBe 2 * Math.PI
+    scaleDouble(2 * Math.PI, 1.0, Math.PI) shouldBe 2.0
+    // NOTE scaling to a representation whose factor is zero gives an infinity rather than failing.
+    scaleDouble(1.0, 1.0, 0.0) shouldBe Double.PositiveInfinity
   }
 }

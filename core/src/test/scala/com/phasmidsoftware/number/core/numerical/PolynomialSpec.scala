@@ -46,6 +46,11 @@ class PolynomialSpec extends AnyFlatSpec with should.Matchers {
     p2.derivativeN(1) shouldBe RationalPolynomial(1, 2)
   }
   it should "nthDerivative" in {
-
+    // NOTE nthDerivative(n, x) is derivativeN(n) evaluated at x, so n = 0 is the polynomial itself.
+    p2.nthDerivative(0, Rational.two) shouldBe Rational(7)
+    p2.nthDerivative(1, Rational.two) shouldBe Rational(5)
+    p2.nthDerivative(2, Rational.two) shouldBe Rational.two
+    p4.nthDerivative(1, Rational.one) shouldBe Rational(28)
+    p4.nthDerivative(2, Rational.one) shouldBe Rational(46)
   }
 }

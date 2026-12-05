@@ -4,7 +4,8 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Value}
+import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Euler, NatLog, PureNumber, Radian, Rational, SquareRoot, Value}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -16,7 +17,12 @@ class ExactNumberSpec extends AnyFlatSpec with should.Matchers {
     Number("0.00100").isProbablyZero() shouldBe false
   }
   it should "isSame" in {
-
+    Number.one.isSame(Number.one, oneSigma) shouldBe true
+    Number.one.isSame(Real(Number.one), oneSigma) shouldBe true
+    Number.one.isSame(Number(2), oneSigma) shouldBe false
+    // NOTE the second half of the ExactNumber case: two numbers with DIFFERENT representations
+    // are still the same number when their difference is zero.
+    ExactNumber(0, Radian).isSame(Number.zero, oneSigma) shouldBe true
   }
   // NOTE #665. These three had empty bodies, so they ran nothing and passed. They are filled in
   // here rather than in their own change because they are exactly the three questions the defect
@@ -56,38 +62,86 @@ class ExactNumberSpec extends AnyFlatSpec with should.Matchers {
     product shouldBe Real(Number(Rational(2, BigInt(10).pow(400))))
   }
   it should "isExact" in {
-
+    Number.one.isExact shouldBe true
+    tiny.isExact shouldBe true
+    // NOTE pi is exact AS A RADIAN. Scaling it to a PureNumber is what loses the exactitude.
+    Number.pi.isExact shouldBe true
+    Number.pi.scale(PureNumber).isExact shouldBe false
+    Number("1.00*").isExact shouldBe false
   }
   it should "doAdd" in {
-
+    Number.one.doAdd(Number(2)) shouldBe Number(3)
+    Number(Rational.half).doAdd(Number(Rational.half)) shouldBe Number.one
+    Number.one.doAdd(Number(-1)) shouldBe Number.zero
+    // NOTE doAdd goes straight to GeneralNumber.plus, so it never sees the special cases in
+    // Number.plus(Field). That is why it stayed right throughout #665, in both orders.
+    tiny.doAdd(Number.zero).isZero shouldBe false
+    Number.zero.doAdd(tiny).isZero shouldBe false
   }
   it should "scale" in {
-
+    Number.one.scale(PureNumber) shouldBe Number.one
+    // NOTE scaling across representations is where an exact number stops being exact.
+    val pure = Number.pi.scale(PureNumber)
+    pure.isExact shouldBe false
+    pure.maybeNominalDouble shouldBe Some(Math.PI)
+    Number(2, Radian).scale(PureNumber).maybeNominalDouble shouldBe Some(2 * Math.PI)
   }
   it should "doPower" in {
-
+    Number(2).doPower(Number(3)) shouldBe Number(8)
+    Number(2).doPower(Number.zero) shouldBe Number.one
+    Number(2).doPower(Number(-1)) shouldBe Number(Rational.half)
   }
   it should "representation" in {
-
+    // NOTE the member is `rep`; there is no method called `representation` on a Number, although
+    // the deprecation message on `factor` says there is. `maybeRep` wraps the same value.
+    Number.one.rep shouldBe PureNumber
+    Number.pi.rep shouldBe Radian
+    Number.e.rep shouldBe NatLog
+    Number.one.maybeRep shouldBe Some(PureNumber)
+    ExactNumber(2, Radian).rep shouldBe Radian
   }
   it should "render" in {
     Number.pi.render shouldBe "\uD835\uDED1"
     Number.pi.makeNegative.render shouldBe "-\uD835\uDED1"
   }
   it should "make" in {
-
+    val one = ExactNumber(1)
+    one.make(Value.fromInt(2), PureNumber) shouldBe Number(2)
+    one.make(Value.fromInt(1), Radian) shouldBe Number.pi
+    one.make(2.0, PureNumber, None) shouldBe Number(2)
+    // NOTE an ExactNumber cannot carry fuzz, so asking it for some gives back a FuzzyNumber.
+    one.make(Some(AbsoluteFuzz(0.5, Box))) should matchPattern { case FuzzyNumber(_, _, Some(_)) => }
+    one.make(2.0, PureNumber, Some(AbsoluteFuzz(0.5, Box))) should matchPattern { case FuzzyNumber(_, _, Some(_)) => }
   }
   it should "doMultiply" in {
-
+    Number(6).doMultiply(Number(7)) shouldBe Number(42)
+    Number(Rational.half).doMultiply(Number(2)) shouldBe Number.one
+    // NOTE like doAdd, this skips the (Number.zero, _) case in Number.multiply(Field), which is
+    // the case that collapsed an exactly representable product while #665 was live.
+    tiny.doMultiply(Number(2)) shouldBe Number(Rational(2, BigInt(10).pow(400)))
   }
   it should "simplify" in {
-
+    ExactNumber(0, NatLog).simplify shouldBe Number.one
+    // NOTE Euler's identity, applied by the simplifier rather than by the expression layer.
+    ExactNumber(1, Euler).simplify shouldBe Number(-1)
+    ExactNumber(Value.fromRational(Rational.half), Euler).simplify shouldBe Number.i
+    ExactNumber(4, SquareRoot).simplify shouldBe Number(2)
+    // ... and a root that does not come out stays as it is.
+    ExactNumber(5, SquareRoot).simplify shouldBe ExactNumber(5, SquareRoot)
+    Number.one.simplify shouldBe Number.one
   }
   it should "nominalValue" in {
-
+    Number.one.nominalValue shouldBe Right(1)
+    Number(Rational.half).nominalValue shouldBe Left(Right(Rational.half))
+    ExactNumber(Value.fromDouble(Some(0.5)), PureNumber).nominalValue shouldBe Left(Left(Some(0.5)))
+    tiny.nominalValue shouldBe Left(Right(Rational(1, BigInt(10).pow(400))))
   }
   it should "apply" in {
-
+    ExactNumber(2) shouldBe ExactNumber(Value.fromInt(2), PureNumber)
+    ExactNumber(2, Radian) shouldBe ExactNumber(Value.fromInt(2), Radian)
+    ExactNumber(Rational.half) shouldBe ExactNumber(Value.fromRational(Rational.half), PureNumber)
+    // NOTE apply(Int) defaults the representation to PureNumber, so these are NOT the same number.
+    ExactNumber(2) should not be ExactNumber(2, Radian)
   }
   it should "succeed with log" in {
     ExactNumber.log(ExactNumber(1), ExactNumber(2)) shouldBe Some(Number.zero)

@@ -21,13 +21,20 @@ class InfiniteSeriesSpec extends AnyFlatSpec with should.Matchers {
   // https://github.com/rchillyard/Number/issues/657.
   val basel: InfiniteSeries[Number] = InfiniteSeries(LazyList.from(1).map(x => Rational(x).invert.square), Convergence.PSeries(2))
   it should "terms" in {
-
+    basel.terms.take(4).toList shouldBe List(Number.one, Number(Rational(1, 4)), Number(Rational(1, 9)), Number(Rational(1, 16)))
+    // NOTE the terms are a LazyList, so asking for the first four does not evaluate a fifth.
+    basel.terms shouldBe a[LazyList[?]]
+    basel.term(99) shouldBe Some(Number(Rational(1, 10000)))
   }
   it should "convergence" in {
     basel.convergence shouldBe Convergence.PSeries(2)
   }
   it should "nTerms" in {
-
+    // NOTE an infinite series has no number of terms, and that None is the whole difference
+    // between it and a FiniteSeries, which answers Some(length) -- including Some(0).
+    basel.nTerms shouldBe None
+    FiniteSeries(Seq(1, 2, 3)).nTerms shouldBe Some(3)
+    FiniteSeries(Seq.empty[Int]).nTerms shouldBe Some(0)
   }
   it should "evaluateToTolerance 0.001" in {
     val xy = basel.evaluateToTolerance(0.001)

@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.inner.Representation.{sE, sEi}
+import com.phasmidsoftware.number.core.inner.Representation.{sDegree, sE, sEi, sPercent, sPi, sPiAlt0, sPiAlt1, sPiAlt2}
 import com.phasmidsoftware.number.core.inner.Value.{fromInt, fromRational}
 import com.phasmidsoftware.number.core.numerical.{GeneralNumber, Number}
 import org.scalatest.flatspec.AnyFlatSpec
@@ -80,7 +80,19 @@ class RepresentationSpec extends AnyFlatSpec with should.Matchers {
     PureNumber.convert(Value.fromDouble(Some(3.141592653589793)), Radian) shouldBe Some(Left(Left(Some(1.0))))
   }
   it should "isAdditive" in {
-
+    // NOTE a representation is additive when adding two numbers of it adds their nominal values:
+    // 2 radians plus 3 radians is 5 radians. Logarithmic and root representations are not, because
+    // adding their nominal values would multiply the quantities they stand for.
+    PureNumber.isAdditive shouldBe true
+    Radian.isAdditive shouldBe true
+    Degree.isAdditive shouldBe true
+    Percent.isAdditive shouldBe true
+    NatLog.isAdditive shouldBe false
+    Log2.isAdditive shouldBe false
+    Log10.isAdditive shouldBe false
+    SquareRoot.isAdditive shouldBe false
+    CubeRoot.isAdditive shouldBe false
+    Euler.isAdditive shouldBe false
   }
   it should "isA" in {
     PureNumber.isA(RestrictedContext(PureNumber)) shouldBe true
@@ -100,20 +112,36 @@ class RepresentationSpec extends AnyFlatSpec with should.Matchers {
     val q: Option[Number] = z map GeneralNumber.protoNumberFunction(p)
     q map (_.render) shouldBe Some("108∧(1/6)")
   }
+  // NOTE the point of the four sPi* constants is that they are four spellings of ONE
+  // representation, so each is pinned both for its own text and for what it parses to.
   it should "sPiAlt2" in {
-
+    sPiAlt2 shouldBe "PI"
+    Representation(sPiAlt2) shouldBe Radian
   }
   it should "sPiAlt1" in {
-
+    sPiAlt1 shouldBe "Radian"
+    Representation(sPiAlt1) shouldBe Radian
   }
   it should "sPiAlt0" in {
-
+    sPiAlt0 shouldBe "pi"
+    Representation(sPiAlt0) shouldBe Radian
   }
   it should "apply" in {
-
+    Representation(sPercent) shouldBe Percent
+    Representation(sDegree) shouldBe Degree
+    Representation(sE) shouldBe NatLog
+    Representation(sEi) shouldBe Euler
+    // NOTE anything unrecognised falls through to PureNumber rather than failing, so apply
+    // never reports that it did not understand its argument.
+    Representation("") shouldBe PureNumber
+    Representation("nonsense") shouldBe PureNumber
+    // ... including the ordinary Greek letter pi, which is a different character from sPi.
+    Representation("π") shouldBe PureNumber
   }
   it should "sPi" in {
-
+    sPi shouldBe "𝛑"
+    Representation(sPi) shouldBe Radian
+    Number.pi.rep shouldBe Radian
   }
   it should "sE and sEi" in {
     sE shouldBe "\uD835\uDF00"

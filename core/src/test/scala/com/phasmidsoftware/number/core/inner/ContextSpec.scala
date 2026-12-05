@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.inner.CoreContext.AnyRoot
+import com.phasmidsoftware.number.core.inner.CoreContext.{AnyLog, AnyRoot, AnyScalar}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -39,9 +39,24 @@ class ContextSpec extends AnyFlatSpec with should.Matchers {
     AnyRoot.repQualifies(PureNumber) shouldBe false
   }
   it should "AnyLog" in {
-
+    AnyLog.repQualifies(NatLog) shouldBe true
+    AnyLog.repQualifies(Log2) shouldBe true
+    AnyLog.repQualifies(Log10) shouldBe true
+    // NOTE Euler is one of the four, although e∧i𝛑 is not a logarithm in the way the other
+    // three are: it is here because it is built from NatLog.
+    AnyLog.repQualifies(Euler) shouldBe true
+    AnyLog.repQualifies(PureNumber) shouldBe false
+    AnyLog.repQualifies(Radian) shouldBe false
+    AnyLog.repQualifies(SquareRoot) shouldBe false
   }
   it should "AnyScalar" in {
-
+    AnyScalar.repQualifies(PureNumber) shouldBe true
+    AnyScalar.repQualifies(Radian) shouldBe true
+    // NOTE Degree and Percent are Scalar representations too, but AnyScalar names only two of
+    // them, so neither qualifies.
+    AnyScalar.repQualifies(Degree) shouldBe false
+    AnyScalar.repQualifies(Percent) shouldBe false
+    AnyScalar.repQualifies(NatLog) shouldBe false
+    AnyScalar.repQualifies(SquareRoot) shouldBe false
   }
 }

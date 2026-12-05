@@ -15,11 +15,10 @@ import scala.util.{Success, Try}
 
 class ExpressionSpec extends AnyFlatSpec with should.Matchers {
 
-  behavior of "Expression"
-
-  it should "parseToMillExpression" in {
-
-  }
+  // NOTE there was an empty test here named "parseToMillExpression", which names a method that
+  // does not exist anywhere in the codebase; it has been deleted rather than written (#674).
+  // The subject of this file is the parser below, and the CoreMillExpression it builds is
+  // checked through it.
 
   implicit object NumberEquality extends Equality[Number] {
     def areEqual(a: Number, b: Any): Boolean = b match {
@@ -110,7 +109,18 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers {
     p.parseInfix("((0.5+3)+(2*(0.5+3)))") should matchPattern { case Success(_) => }
   }
   it should "operator" in {
-
+    p.stringParser(p.operator, "+") shouldBe Success("+")
+    p.stringParser(p.operator, "×") shouldBe Success("×")
+    p.stringParser(p.operator, "∧") shouldBe Success("∧")
+    p.stringParser(p.operator, "÷") shouldBe Success("÷")
+    p.stringParser(p.operator, "chs") shouldBe Success("chs")
+    p.stringParser(p.operator, "rcl") shouldBe Success("rcl")
+    p.stringParser(p.operator, "<>") shouldBe Success("<>")
+    // NOTE the parentheses are operators here too, which is what the shunting-yard algorithm
+    // needs: they go on the operator stack like everything else.
+    p.stringParser(p.operator, "(") shouldBe Success("(")
+    p.stringParser(p.operator, ")") shouldBe Success(")")
+    p.stringParser(p.operator, "1").isFailure shouldBe true
   }
 
 }

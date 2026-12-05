@@ -30,7 +30,19 @@ class SeriesSpec extends AnyFlatSpec with Matchers with FuzzyEquality {
     s.evaluate(None) should matchPattern { case Some(FuzzyDouble(28, _)) => }
   }
   it should "evaluateToTolerance epsilon" in {
-
+    // NOTE every one of the seven terms exceeds this tolerance, so all seven are summed.
+    val all = s.evaluateToTolerance(0.5)
+    all.isSuccess shouldBe true
+    all.get.x shouldBe 28.0
+    // ... and the result carries the uncertainty left by the truncation, even though a finite
+    // series has nothing left over (see the CONSIDER on FiniteSeries.convergence, #657).
+    all.get.fuzz.isDefined shouldBe true
+    // NOTE evaluateToTolerance takes terms WHILE they exceed the tolerance, so it assumes they
+    // DECREASE. These increase, so a tolerance above the first term stops the sum before it has
+    // begun -- and the answer comes back as zero rather than as an error.
+    val nothing = s.evaluateToTolerance(1.5)
+    nothing.isSuccess shouldBe true
+    nothing.get.x shouldBe 0.0
   }
 
   behavior of "InfiniteSeries"
@@ -55,6 +67,16 @@ class SeriesSpec extends AnyFlatSpec with Matchers with FuzzyEquality {
     t.evaluate(None) shouldBe None
   }
   it should "evaluateToTolerance epsilon" in {
+    // NOTE the tolerance here is deliberately ABOVE the first term. evaluateToTolerance takes
+    // terms while they exceed it, and 1, 2, 3, ... never falls below any tolerance, so anything
+    // smaller would not return at all.
+    val result = t.evaluateToTolerance(1.5)
+    // NOTE evaluateToTolerance has to state the uncertainty left by truncating, so X must be a
+    // Fuzz[Double]. An InfiniteSeries[Int] is not, so it cannot be evaluated this way -- and it
+    // fails with a MatchError caught by the Try, not with the ClassCastException the scaladoc
+    // on AbstractInfiniteSeries.evaluateToTolerance promises.
+    result.isSuccess shouldBe false
+    result.failed.get shouldBe a[MatchError]
   }
 
   behavior of "Basel Problem"

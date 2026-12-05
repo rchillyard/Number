@@ -54,7 +54,15 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
   }
 
   it should "test comparison" in {
-    // TODO implement test (#506)
+    // NOTE like `==`, compare goes by the REPRESENTATIVE and not by the point on the circle
+    // (#670). Angle.compare multiplies by the sign of the derivative function, which for an
+    // Angle is the constant scaleFactor, so the sign never flips -- see #531.
+    piBy2.compare(pi) shouldBe -1
+    pi.compare(piBy2) shouldBe 1
+    pi.compare(Angle.pi) shouldBe 0
+    // A whole turn is the same point as zero, but it is a greater representative.
+    (pi + pi).compare(zero) shouldBe 1
+    (pi + pi).normalize.compare(zero) shouldBe 0
   }
 
   it should "test compareExact" in {

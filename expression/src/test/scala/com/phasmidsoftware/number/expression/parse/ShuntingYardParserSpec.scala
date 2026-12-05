@@ -143,7 +143,15 @@ class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
     p.parseInfix("((0.5+3)+(2*(0.5+3)))") should matchPattern { case Success(_) => }
   }
   it should "operator" in {
-
+    p.stringParser(p.operator, "-") shouldBe Success("-")
+    // NOTE three different dashes are accepted, because that is what gets pasted in.
+    p.stringParser(p.operator, "−") shouldBe Success("−")
+    p.stringParser(p.operator, "–") shouldBe Success("–")
+    p.stringParser(p.operator, "/") shouldBe Success("/")
+    // NOTE the monadic operators are matched case-insensitively.
+    p.stringParser(p.operator, "cos") shouldBe Success("cos")
+    p.stringParser(p.operator, "COS") shouldBe Success("COS")
+    p.stringParser(p.operator, "+-").isFailure shouldBe true
   }
   // NOTE this test was really just to understand instance-method eta expansion a little better.
   it should "essentially do nothing" in {
