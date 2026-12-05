@@ -207,9 +207,13 @@ case object MonadicOperationExp extends MonadicOperation {
 
 /**
   * MonadicOperation to yield the natural logarithm of a Number.
-  * CONSIDER Renaming as MonadicOperationLn (#268)
+  *
+  * NOTE named `MonadicOperationLog` until 1.13.0 (#268). Its siblings are named for the operation
+  * they perform -- Negate, Invert, Exp, Sin, Sqrt -- and this one performs `ln`, not `log` to an
+  * arbitrary base. `MonadicOperationExp` directly above it is its inverse, which makes the pairing
+  * plain once the names agree.
   */
-case object MonadicOperationLog extends MonadicOperation {
+case object MonadicOperationLn extends MonadicOperation {
   /**
     * A tuple containing the logarithm computation functions for `Int`, `Rational`, and `Double` types.
     * These functions are used to compute the natural logarithm of the respective inputs,

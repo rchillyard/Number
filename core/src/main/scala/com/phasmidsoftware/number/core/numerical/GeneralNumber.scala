@@ -562,14 +562,17 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
   /**
     * Method to align the types of this and x such that the resulting Numbers (in the tuple) each have the same structure.
     *
-    * CONSIDER renaming this alignValueTypes (#340)
+    * NOTE named `alignTypes` until 1.13.0 (#340). It sits directly beside `alignRepresentations`,
+    * and the two align different axes: that one moves both Numbers onto a common `Representation`,
+    * this one onto a common `Value` shape (Invalid, Double, Rational, Int). "Types" did not say
+    * which, and next to its neighbour it read as though it were the general case of it.
     *
     * @param q the Number to be aligned with this.
     * @return a tuple of two Numbers, the first of which will be the more general type:
     *         (Invalid vs. Double, Double vs. Rational, Rational vs. Int).
     */
   //protected
-  def alignTypes(q: Number): (Number, Number) = q match {
+  def alignValueTypes(q: Number): (Number, Number) = q match {
     case x: GeneralNumber =>
       nominalValue match {
         // ASIDE this is an invalid Number: return a pair of invalid numbers
@@ -580,7 +583,7 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
           x.nominalValue match {
             // ASIDE x's nominalValue is invalid: swap the order so the the first element is invalid
             case Left(Left(None)) =>
-              x.alignTypes(this)
+              x.alignValueTypes(this)
             // ASIDE otherwise: return this and x re-cast as a Double
             // NOTE `specialize` is load-bearing here, and not only for NaN and Infinity. It sends
             // the re-cast Double through `createNumberFromDouble`, which applies
@@ -600,7 +603,7 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
             // ASIDE x's nominalValue is a real Number:
             //  swap the order so that the first element is the real number
             case Left(Left(_)) =>
-              x.alignTypes(this)
+              x.alignValueTypes(this)
             // ASIDE otherwise: return this and x re-cast as a Rational
             case _ =>
               (this, x.make(x.maybeNominalRational.getOrElse(Rational.NaN)).specialize)
@@ -611,7 +614,7 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
             // ASIDE x's nominalValue is a BigInt, Rational or real Number:
             //  swap the order so that the first element is the BigInt/Rational/real number
             case Left(_) =>
-              x.alignTypes(this)
+              x.alignValueTypes(this)
             // ASIDE otherwise: return this and x re-cast as an Int
             case _ =>
               (this, x.make(x.maybeInt.getOrElse(0), x.rep).specialize)
@@ -792,7 +795,7 @@ object GeneralNumber {
         case n@FuzzyNumber(_, _, _) =>
           n `doMultiply` x
         case z: GeneralNumber =>
-          val (p, q) = a.alignTypes(z)
+          val (p, q) = a.alignValueTypes(z)
           (p.rep, q.rep) match {
             case (Scalar(_), PureNumber) =>
               doTimes(p, q, p.rep)
@@ -982,7 +985,7 @@ object GeneralNumber {
         case (_, n@FuzzyNumber(_, _, _)) =>
           n `doAdd` x
         case _ =>
-          val (p, q) = a.alignTypes(b)
+          val (p, q) = a.alignValueTypes(b)
           prepareWithSpecialize(p.composeDyadic(q, p.rep)(DyadicOperationPlus))
       }
     case _ =>

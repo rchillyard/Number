@@ -418,7 +418,7 @@ object FuzzyNumber {
   def plus(x: FuzzyNumber, y: Number): Number =
     x.alignRepresentations(y) match {
       case (a: GeneralNumber, b: GeneralNumber) =>
-        val (p, q) = a.alignTypes(b)
+        val (p, q) = a.alignValueTypes(b)
         (p, q) match {
           case (n: FuzzyNumber, _) =>
             composeDyadic(n, q, p.rep, DyadicOperationPlus, independent = true, None)
@@ -465,7 +465,7 @@ object FuzzyNumber {
   def times(x: GeneralNumber, y: Number): Number =
     x.alignRepresentations(y) match {
       case (a: GeneralNumber, b: GeneralNumber) =>
-        val (p, q) = a.alignTypes(b)
+        val (p, q) = a.alignValueTypes(b)
         (p, q) match {
           case (n: FuzzyNumber, _) =>
             composeDyadic(n, q, p.rep, DyadicOperationTimes, independent = x != y, None)
