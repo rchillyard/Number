@@ -723,7 +723,16 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Exponential.plus(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber.plus(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.plus(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid)scala.Option"),
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.plus(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid)scala.Option")
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.plus(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid)scala.Option"),
+    // #677: `RealAlgebraicInstances` gains a `Field[Real]`. The instance was blocked on #665, an
+    // arithmetic defect in `Number` that made one of the 57 field laws fail; with that fixed all
+    // 57 pass, so the instance is declared and `RealAlgebraicInstancesLawSpec` checks `field`
+    // rather than `commutativeRing`. The break is that `RealAlgebraicInstances` is a TRAIT, so a
+    // new implicit val is a new abstract member for anyone who has mixed it in: their class
+    // predates the member and does not implement it. That is the usual cost of a val on a trait,
+    // and it is a minor release.
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.cats.RealAlgebraicInstances.realField()algebra.ring.Field"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.cats.RealAlgebraicInstances.com$phasmidsoftware$number$cats$RealAlgebraicInstances$_setter_$realField_=(algebra.ring.Field)Unit")
   )
 )
 

@@ -985,52 +985,54 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     p(z) shouldBe em.Match(Expression(7))
   }
 
-  //  behavior of "matchSimplifyDyadicTerms"
-  //  it should "handle Sum" in {
-  //    val p = em.matchSimplifyDyadicTerms
-  //    import em.TildeOps
-  //    p(Sum ~ Two ~ Zero) shouldBe em.Match(Two)
-  //    p(Sum ~ Zero ~ Two) shouldBe em.Match(Two)
-  //    p(Sum ~ Two ~ Two) shouldBe em.Match(Literal(4))
-  //    p(Sum ~ One ~ Two) shouldBe em.Match(Literal(3))
-  //    // NOTE the following should Miss but instead, it generates an inexact match.
-  //    //    p(Sum ~ One ~ Literal(root2)) should matchPattern { case em.Miss(_,_) => }
-  //  }
-  //  it should "handle Product" in {
-  //    val p = em.matchSimplifyDyadicTerms
-  //    import em.TildeOps
-  //    p(Product ~ One ~ Zero) shouldBe em.Match(Zero)
-  //    p(Product ~ Zero ~ One) shouldBe em.Match(Zero)
-  //    p(Product ~ Two ~ One) shouldBe em.Match(Two)
-  //    p(Product ~ One ~ Two) shouldBe em.Match(Two)
-  //    p(Product ~ Two ~ Two) shouldBe em.Match(Literal(4))
-  //    p(Product ~ Two ~ Literal(3)) shouldBe em.Match(Literal(6))
-  //  }
-  //  it should "handle Power" in {
-  //    val p = em.matchSimplifyDyadicTerms
-  //    import em.TildeOps
-  //    p(Power ~ Two ~ Zero) shouldBe em.Match(One)
-  //    p(Power ~ Two ~ One) shouldBe em.Match(Two)
-  //    p(Power ~ One ~ Two) shouldBe em.Match(One)
-  //    p(Power ~ Two ~ Two) shouldBe em.Match(Literal(4))
-  //  }
-  //  it should "cancel -1 and - 1" in {
-  //    sb.append("cancel -1 and - 1:\n")
-  //    val p = em.matchSimplifyDyadicTerms
-  //    import em.TildeOps
-  //    val x: Expression = Expression.one
-  //    val y = -x
-  //    val result = p(Sum ~ y ~ x)
-  //    result should matchPattern { case em.Match(Zero) => }
-  //  }
-  //  it should "cancel multiplication and division" in {
-  //    val p = em.matchSimplifyDyadicTerms
-  //    import em.TildeOps
-  //    val x = Literal(Number.pi) * 2
-  //    val y = One / 2
-  //    val result = p(Product ~ x ~ y)
-  //    result shouldBe em.Match(Pi)
-  //  }
+  behavior of "matchSimplifyDyadicTerms"
+
+  // NOTE these were commented out as calls on `em.matchSimplifyDyadicTerms` with
+  // `import em.TildeOps`. Neither exists: the matcher is reached through
+  // `Expression.matchSimpler` now, and the tilde syntax comes from `import BiFunction.*`, as the
+  // live "matchSimplifyDyadicTermsTwoLevels" and "biFunctionSimplifier" tests below show. That
+  // is the only change (#677). The identity cases they assert are also covered by
+  // "biFunctionSimplifier should simplify"; what these add is the folding of two literals.
+  //
+  // The fifth of them, "cancel -1 and - 1", is deleted rather than restored: it asserted
+  // `Sum ~ -One ~ One` is Zero, and the live "matchSimplifyDyadicTermsTwoLevels should match 1"
+  // asserts that in both operand orders already.
+  it should "handle Sum" in {
+    import BiFunction.*
+    val p = Expression.matchSimpler
+    p(Sum ~ Two ~ Zero) shouldBe em.Match(Two)
+    p(Sum ~ Zero ~ Two) shouldBe em.Match(Two)
+    p(Sum ~ Two ~ Two) shouldBe em.Match(Literal(4))
+    p(Sum ~ One ~ Two) shouldBe em.Match(Literal(3))
+    // NOTE the following should Miss but instead, it generates an inexact match.
+    //    p(Sum ~ One ~ Literal(root2)) should matchPattern { case em.Miss(_,_) => }
+  }
+  it should "handle Product" in {
+    import BiFunction.*
+    val p = Expression.matchSimpler
+    p(Product ~ One ~ Zero) shouldBe em.Match(Zero)
+    p(Product ~ Zero ~ One) shouldBe em.Match(Zero)
+    p(Product ~ Two ~ One) shouldBe em.Match(Two)
+    p(Product ~ One ~ Two) shouldBe em.Match(Two)
+    p(Product ~ Two ~ Two) shouldBe em.Match(Literal(4))
+    p(Product ~ Two ~ Literal(3)) shouldBe em.Match(Literal(6))
+  }
+  it should "handle Power" in {
+    import BiFunction.*
+    val p = Expression.matchSimpler
+    p(Power ~ Two ~ Zero) shouldBe em.Match(One)
+    p(Power ~ Two ~ One) shouldBe em.Match(Two)
+    p(Power ~ One ~ Two) shouldBe em.Match(One)
+    p(Power ~ Two ~ Two) shouldBe em.Match(Literal(4))
+  }
+  it should "cancel multiplication and division" in {
+    import BiFunction.*
+    val p = Expression.matchSimpler
+    val x = Literal(Eager.pi) * 2
+    val y = One / 2
+    val result = p(Product ~ x ~ y)
+    result shouldBe em.Match(Pi)
+  }
 
   behavior of "matchComplementary"
   // TODO Issue #140

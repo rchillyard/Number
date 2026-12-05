@@ -110,17 +110,14 @@ class ConstantsSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
     println(n.show)
     n.show should include("1836.15")
   }
-//  it should "have phi" in {
-//    val target = Constants.phi
-//    target.isExact shouldBe true
-//    val goldenRatio = Root.phi
-//    val maybeNumber: Option[Number] = goldenRatio.asNumber
-//    maybeNumber.isDefined shouldBe true
-//    Real(maybeNumber.get) should ===(target)
-//    goldenRatio.render shouldBe "\uD835\uDED7"
-//    val result: Field = goldenRatio.materialize
-//    result.render shouldBe "1.6180339887498950(12)"
-//  }
+  // NOTE a commented-out test named "have phi" was deleted here in #677. Nothing in it can be
+  // said from `core`: `Constants` has no `phi`, and `Root`, `Field` and `materialize` all live in
+  // modules above this one. Nor is anything lost. The golden ratio is `QuadraticSolution.phi` in
+  // `algebra`, where `QuadraticSolutionSpec` checks its base, offset, coefficient, name, render
+  // and arithmetic, and `Root.phi` in `expression`, where `AlgebraicSpec` checks its render,
+  // approximation and materialized form. Its one unique assertion, `render shouldBe
+  // "1.6180339887498950(12)"`, is stale: phi materializes to "(0.5 + \u221A1.25)" since #655, and
+  // AlgebraicSpec asserts that form.
   it should "have alpha" in {
     val target = Constants.alpha
     target.isExact shouldBe false

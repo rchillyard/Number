@@ -115,17 +115,10 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
 
   behavior of "parse"
 
-  //  private val syp: ShuntingYardParser.type = ShuntingYardParser
-  //  it should "parse 1" in {
-  //    syp.parseInfix("1") should matchPattern { case Success(Stack(List(Expr(TerminalExpression(Number.one))))) => }
-  //    syp.parseInfix("(1)") should matchPattern { case Success(Stack(List(Expr(TerminalExpression(Number.one))))) => }
-  //    syp.parseInfix(" (1)") should matchPattern { case Success(Stack(List(Expr(TerminalExpression(Number.one))))) => }
-  //    syp.parseInfix(" (1 )") should matchPattern { case Success(Stack(List(Expr(TerminalExpression(Number.one))))) => }
-  //    syp.parseInfix(" (1 )") should matchPattern { case Success(Stack(List(Expr(TerminalExpression(Number.one))))) => }
-  //    syp.parseInfix("( 1 ) ") should matchPattern { case Success(Stack(List(Expr(TerminalExpression(Number.one))))) => }
-  //    syp.parseInfix("( ( 0.5 + 3 ) + ( 2 * ( 0.5 + 3 ) ) )") should matchPattern { case Success(_) => }
-  //    syp.parseInfix("( ( 0.5 + 3.00* ) + ( 2.00* * ( 0.5 + 3.00* ) ) )") should matchPattern { case Success(_) => }
-  //  }
+  // NOTE a commented-out test named "parse 1" lived here. It is about `ShuntingYardParser`, not
+  // about `Expression`, so in #677 it moved to `expression/.../parse/ShuntingYardParserSpec`,
+  // beside that parser's other tests, rather than being re-enabled here. It is split in two
+  // there: the parenthesis-and-whitespace cases and the fuzzy nested sum.
   it should "parse and evaluate sqrt(3)" in {
     val eo: Option[Expression] = Expression.parse("3 ∧ ( 2 ∧ (1 chs) )")
     eo should matchPattern { case Some(_) => }
@@ -254,7 +247,8 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   }
   // CONSIDER Issue #150 (?) [This is not really a feature of "Number"]
   it should "evaluate sqrt 36" in {
-    //        x.materialize shouldEqual ±(6)
+    val x = Expression(36).sqrt
+    x.materialize shouldEqual Eager(6)
   }
   // TODO Issue #140
   it should "evaluate sin pi/2" in {

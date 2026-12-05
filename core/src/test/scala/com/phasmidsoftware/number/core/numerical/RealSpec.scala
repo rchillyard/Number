@@ -1,7 +1,7 @@
 package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.Rational.r
-import com.phasmidsoftware.number.core.inner.{PureNumber, Radian, Rational, SquareRoot}
+import com.phasmidsoftware.number.core.inner.{NatLog, PureNumber, Radian, Rational, SquareRoot}
 import com.phasmidsoftware.number.core.numerical.ComplexPolar.±
 import com.phasmidsoftware.number.core.numerical.Number.{negate, zeroR}
 import com.phasmidsoftware.number.core.numerical.Real.RealIsOrdering
@@ -282,10 +282,14 @@ class RealSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     val target = Constants.zero
     target.exp shouldBe one
   }
-//  it should "be e∧2 for 2" in {
-//    val target = Number.two
-//    target.exp should ===(Expression(Constants.e) * Constants.e)
-//  }
+  // NOTE this and "be 2 for E∧2" below were commented out because they wrote e×e as
+  // `Expression(Constants.e) * Constants.e`, and `Expression` lives in a module above `core`
+  // (#610). It does not need one: e² is `Number(2, NatLog)` here, which is the same exact value
+  // and says it in the representation `core` already has (#677).
+  it should "be e∧2 for 2" in {
+    val target = Real(Number.two)
+    target.exp shouldBe Real(Number(2, NatLog))
+  }
 
   behavior of "ln"
   it should "be 1 for E" in {
@@ -297,10 +301,10 @@ class RealSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     val log = target.ln
     log shouldBe Constants.zero
   }
-//  it should "be 2 for E∧2" in {
-//    val target: Number = Expression(Constants.e) * Constants.e
-//    target.ln should ===(Number.two)
-//  }
+  it should "be 2 for E∧2" in {
+    val target = Real(Number(2, NatLog))
+    target.ln shouldBe Real(Number.two)
+  }
 
   // NOTE: Following are tests of Ordering[Real]
   private val no: Ordering[Real] = RealIsOrdering

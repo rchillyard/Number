@@ -32,20 +32,10 @@ class NewtonSpec extends AnyFlatSpec with should.Matchers {
     }
   }
 
-  behavior of "Newton Worksheet"
-//  it should "worksheet" in {
-//
-//    /**
-//      * Some trigonometric identities.
-//      */
-//    val iPi = Expression(Constants.i) * Constants.pi
-//    val euler = Expression(Constants.e) ∧ iPi
-//    println(euler.asNumber)
-//
-//    val a: numerical.Number = piBy2.cos
-//    println(a)
-//    val b: numerical.Number = piBy2.sin
-//    println(b)
-//    println(piBy2.tan)
-//  }
+  // NOTE a commented-out test named "worksheet", under a "Newton Worksheet" heading, was deleted
+  // here in #677. It had no assertions at all: five `println`s of Euler's identity and the
+  // half-pi trig values, which is a scratchpad rather than a test, and it has nothing to do with
+  // Newton's method in any case. It would not compile either, since `Expression` lives in a
+  // module above `core`. The facts it printed are asserted in `NumberSpec` and in the expression
+  // module's own specs.
 }

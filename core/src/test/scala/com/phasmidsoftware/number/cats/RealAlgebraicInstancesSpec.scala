@@ -1,15 +1,20 @@
 package com.phasmidsoftware.number.cats
 
-import com.phasmidsoftware.number.core.numerical.Real
+import com.phasmidsoftware.number.core.numerical.{Constants, Real}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
 class RealAlgebraicInstancesSpec extends AnyFlatSpec with Matchers with RealAlgebraicInstances {
-  /**
-  behavior of "realField (algebra.Field[Real])"
 
+  behavior of "realField (algebra.ring.Field[Real])"
+
+  // NOTE this whole block sat inside a `/** ... */` and so ran nothing. It could not be
+  // re-enabled as it stood, because `realField` did not exist: see the NOTE in
+  // `RealAlgebraicInstances` for the three issues that stood between it and nine lines of
+  // instance. It exists now, and this is the commented test as written, with `AlgebraField`
+  // spelled out as the `algebra.ring.Field` it was an alias for (#677).
   it should "provide zero/one/fromInt/plus/times/negate/div/reciprocal" in {
-    val F: AlgebraField[Real] = realField
+    val F: algebra.ring.Field[Real] = realField
 
     // zero/one
     F.zero shouldBe Constants.zero
@@ -27,7 +32,7 @@ class RealAlgebraicInstancesSpec extends AnyFlatSpec with Matchers with RealAlge
     F.div(Real(6), Real(4)).toDouble shouldBe 1.5 +- 1e-12
     F.reciprocal(Real(2)).toDouble shouldBe 0.5 +- 1e-12
   }
-  */
+
   behavior of "realTruncatedDivisionCRing (tquot/tmod/tquotMod + order)"
 
   it should "truncate quotient toward zero and compute remainder" in {

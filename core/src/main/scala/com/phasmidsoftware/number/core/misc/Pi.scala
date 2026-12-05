@@ -9,8 +9,15 @@ import scala.util.Random
 
 object Pi {
 
+  // NOTE getCoordinate was a `lazy val`, so it was evaluated once and memoized. `continually`
+  // takes its element by name, but a memoized lazy val yields the same Double every time, and
+  // both streams read the SAME val, so every one of the n points was the identical point (x, x).
+  // The filter then kept all n of them or none, and calculatePi returned 4.0 or 0.0, never pi.
+  // That is why the benchmark test in BenchmarkSpec was commented out as one that "may fail"
+  // (#606): it failed every time. A `def` is evaluated per element, which is what a Monte Carlo
+  // estimate needs.
   def getPoints(n: Int)(implicit r: Random): LazyList[(Double, Double)] = {
-    lazy val getCoordinate: Double = (r.nextDouble() - 0.5) * 2
+    def getCoordinate: Double = (r.nextDouble() - 0.5) * 2
 
     def radius(t: (Double, Double)): Double =
       rootSumSquares(t._1, t._2)
@@ -21,12 +28,8 @@ object Pi {
     zs take n filter (radius(_) < 1)
   }
 
-  def calculatePi(n: Int)(implicit r: Random): Double = {
-    val points: List[(Double, Double)] = getPoints(n).toList
-    val result = 4.0 * points.length / n
-    System.err.println(s"pi: $result")
-    result
-  }
+  def calculatePi(n: Int)(implicit r: Random): Double =
+    4.0 * getPoints(n).length / n
 
 }
 

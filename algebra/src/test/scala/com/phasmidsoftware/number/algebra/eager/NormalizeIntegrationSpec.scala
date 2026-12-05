@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.algebra.eager
 
 import com.phasmidsoftware.number.algebra.eager.InversePower.{cubeRoot, squareRoot}
-import com.phasmidsoftware.number.algebra.eager.{InversePower, NaturalExponential, RationalNumber, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{BinaryExponential, InversePower, NaturalExponential, RationalNumber, WholeNumber}
 import com.phasmidsoftware.number.core.inner.Rational
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -128,10 +128,14 @@ class NormalizeIntegrationSpec extends AnyFlatSpec with Matchers {
     NaturalExponential(WholeNumber.zero).normalize shouldBe WholeNumber.one
   }
 
-//  it should "reduce Exponential(base, 0) in expressions" in {
-//    // 10^0 = 1
-//    Exponential(WholeNumber(10), WholeNumber.zero).normalize shouldBe WholeNumber.one
-//  }
+  // NOTE this was commented out as `Exponential(WholeNumber(10), WholeNumber.zero)`, which names
+  // a general-base exponential that does not exist: `Exponential` is abstract, takes only an
+  // exponent, and its two concrete subclasses fix the base — `NaturalExponential` at e and
+  // `BinaryExponential` at 2. So the case it meant, a base other than e raised to zero, is
+  // `BinaryExponential(0)`, and that is what this checks (#677).
+  it should "reduce Exponential(base, 0) in expressions" in {
+    BinaryExponential(WholeNumber.zero).normalize shouldBe WholeNumber.one
+  }
 
   behavior of "normalize in nested operations"
 

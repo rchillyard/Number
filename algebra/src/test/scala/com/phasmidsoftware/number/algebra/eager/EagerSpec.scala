@@ -158,89 +158,11 @@ class EagerSpec extends AnyFlatSpec with should.Matchers {
     Eager.imaginary(2).asComplex shouldBe Some(Complex(ComplexCartesian(0, 2)))
   }
 
-  behavior of "SUM"
-  //
-  //  it should "~= Real/Real" in {
-  //    val x: Eager = Real(1.0)
-  //    val y: Eager = Real(1.0)
-  ////    x.sum(y) shouldBe true
-  //  }
-  //  it should "~= Angle/Angle" in {
-  //    val x: Eager = Angle(Real(1.0))
-  //    val y: Eager = Angle(Real(1.0))
-  //    x == y shouldBe true
-  //    x.~=(y) shouldBe true
-  //  }
-  //  it should "~= WholeNumber/WholeNumber" in {
-  //    val x: Eager = WholeNumber(1)
-  //    val y: Eager = WholeNumber(1)
-  //    x == y shouldBe true
-  //    x.~=(y) shouldBe true
-  //  }
-  //  it should "~= RationalNumber/RationalNumber" in {
-  //    val x: Eager = RationalNumber(1)
-  //    val y: Eager = RationalNumber(1)
-  //    x == y shouldBe true
-  //    x.~=(y) shouldBe true
-  //  }
-  //  it should "~= RationalNumber/WholeNumber" in {
-  //    val x: Eager = RationalNumber(1)
-  //    val y: Eager = WholeNumber(1)
-  //    x == y shouldBe false
-  //    x.~=(y) shouldBe true
-  //  }
-  //  it should "~= Functional/Functional" in {
-  //    val x: Functional = NaturalExponential(1)
-  //    val y: Functional = NaturalExponential(1)
-  //    x == y shouldBe true
-  //    x.~=(y) shouldBe true
-  //  }
-  //  it should "~= Real/WholeNumber" in {
-  //    val x: Eager = Real(1)
-  //    val y: Eager = WholeNumber(1)
-  //    x == y shouldBe false
-  //    x.~=(y) shouldBe true
-  //  }
-  //  it should "~= Real/RationalNumber" in {
-  //    val x: Eager = Real(1)
-  //    val y: Eager = RationalNumber(1)
-  //    x == y shouldBe false
-  //    x.~=(y) shouldBe true
-  //  }
-  //  it should "~= RationalNumber/Real" in {
-  //    val y: Eager = Real(1)
-  //    val x: Eager = RationalNumber(1)
-  //    x == y shouldBe false
-  //    x.~=(y) shouldBe true
-  //  }
-  //  it should "~= Real/Functional (1)" in {
-  //    val x: Eager = Real(scala.math.Pi)
-  //    val y: Eager = Angle(Real(1.0))
-  //    x == y shouldBe false
-  //    x.~=(y) shouldBe true
-  //  }
-  //  it should "~= Real/Functional (2)" in {
-  //    val x: Eager = Real(math.E)
-  //    val y: Eager = NaturalExponential(1)
-  //    x == y shouldBe false
-  //    x.~=(y) shouldBe true
-  //  }
-  //  it should "~= Functional/Real" in {
-  //    val y: Eager = Real(scala.math.Pi)
-  //    val x: Eager = Angle(Real(1.0))
-  //    x == y shouldBe false
-  //    x.~=(y) shouldBe true
-  //  }
-  //  it should "~= Functional/WholeNumber" in {
-  //    val x: Eager = Angle(Real(1.0 / math.Pi))
-  //    val y: Eager = WholeNumber(1)
-  //    x == y shouldBe false
-  //    x.~=(y) shouldBe true
-  //  }
-  //  it should "~= WholeNumber/Functional" in {
-  //    val y: Eager = Angle(Real(1.0 / math.Pi))
-  //    val x: Eager = WholeNumber(1)
-  //    x == y shouldBe false
-  //    x.~=(y) shouldBe true
-  //  }
+  // NOTE a commented-out block of fourteen tests headed `behavior of "SUM"` was deleted here
+  // in #677. Uncommented, thirteen of the fourteen were character-for-character the live `~=`
+  // table at the top of this same file, and the fourteenth was that table's first test with its
+  // two assertions replaced by a doubly-commented `x.sum(y) shouldBe true`. So it was a copy of
+  // the table, made to be rewritten against a `sum` method, and then abandoned: `Eager` has no
+  // `sum`, and nothing in any main source does. Nothing was being checked that is not checked
+  // above, which is the same shape as `core/.../mill/ShuntingYardParserSpec`.
 }

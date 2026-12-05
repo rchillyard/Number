@@ -191,8 +191,13 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
     //    r.asAbsolute shouldBe "5.0[2]E+01"
   }
 
+  // NOTE this body was empty but for a commented `r.asPercentage shouldBe "1.0000(1)E+03"`, with
+  // no `r` to call it on. Relative fuzz this small renders in parenthetical form rather than as a
+  // percentage, which is the point worth checking, and the digits agree with what that comment
+  // expected (#677).
   it should "handle very small relative fuzziness" in {
-    //    r.asPercentage shouldBe "1.0000(1)E+03"
+    val r = Real(1000.0, Some(RelativeFuzz(1.0E-7, Gaussian)))
+    r.show shouldBe "1000.0000(1)"
   }
 
   it should "handle very large relative fuzziness" in {

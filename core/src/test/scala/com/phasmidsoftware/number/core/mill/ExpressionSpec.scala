@@ -19,6 +19,12 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers {
   // does not exist anywhere in the codebase; it has been deleted rather than written (#674).
   // The subject of this file is the parser below, and the CoreMillExpression it builds is
   // checked through it.
+  //
+  // NOTE this file absorbed `core/.../mill/ShuntingYardParserSpec` in #677. That spec held
+  // twelve tests, of which seven were commented out and all twelve appear here, live: it was an
+  // abandoned ancestor rather than an unrun destination, the same shape as `core/src/it` in #639.
+  // Its `operator` test asserted the three dashes and the case-insensitivity, which are folded
+  // into the one below.
 
   implicit object NumberEquality extends Equality[Number] {
     def areEqual(a: Number, b: Any): Boolean = b match {
@@ -113,9 +119,18 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers {
     p.stringParser(p.operator, "×") shouldBe Success("×")
     p.stringParser(p.operator, "∧") shouldBe Success("∧")
     p.stringParser(p.operator, "÷") shouldBe Success("÷")
+    p.stringParser(p.operator, "/") shouldBe Success("/")
     p.stringParser(p.operator, "chs") shouldBe Success("chs")
     p.stringParser(p.operator, "rcl") shouldBe Success("rcl")
     p.stringParser(p.operator, "<>") shouldBe Success("<>")
+    // NOTE three different dashes are accepted, because that is what gets pasted in.
+    p.stringParser(p.operator, "-") shouldBe Success("-")
+    p.stringParser(p.operator, "−") shouldBe Success("−")
+    p.stringParser(p.operator, "–") shouldBe Success("–")
+    // NOTE the monadic operators are matched case-insensitively.
+    p.stringParser(p.operator, "ln") shouldBe Success("ln")
+    p.stringParser(p.operator, "LN") shouldBe Success("LN")
+    p.stringParser(p.operator, "+-").isFailure shouldBe true
     // NOTE the parentheses are operators here too, which is what the shunting-yard algorithm
     // needs: they go on the operator stack like everything else.
     p.stringParser(p.operator, "(") shouldBe Success("(")
