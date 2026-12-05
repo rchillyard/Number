@@ -96,6 +96,14 @@ class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
     p.parseInfix("((0.5+3)+(2*(0.5+3)))") should matchPattern { case Success(_) => }
   }
   it should "operator" in {
-
+    p.stringParser(p.operator, "-") shouldBe Success("-")
+    // NOTE three different dashes are accepted, because that is what gets pasted in.
+    p.stringParser(p.operator, "−") shouldBe Success("−")
+    p.stringParser(p.operator, "–") shouldBe Success("–")
+    p.stringParser(p.operator, "/") shouldBe Success("/")
+    // NOTE the monadic operators are matched case-insensitively.
+    p.stringParser(p.operator, "ln") shouldBe Success("ln")
+    p.stringParser(p.operator, "LN") shouldBe Success("LN")
+    p.stringParser(p.operator, "+-").isFailure shouldBe true
   }
 }

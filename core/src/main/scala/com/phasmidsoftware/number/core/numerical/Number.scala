@@ -53,9 +53,14 @@ trait Number extends Fuzz[Double] with Ordered[Number] with Numerical with Seria
   def rep: Representation
 
   /**
-    * Deprecated: use `representation` instead (renamed in version 1.11.0).
+    * Deprecated: use `rep` instead (renamed in version 1.11.0).
+    *
+    * NOTE the advice used to read "use `representation`", which is not the name of anything on
+    * `Number` -- following it does not compile. Corrected in 1.12.0 while writing the test for
+    * this member (#674). The same message on `CoreContext` and `NumberParser` is correct: there,
+    * the new name really is `representation`.
     */
-  @deprecated("Use representation", since = "1.11.0")
+  @deprecated("Use rep", since = "1.11.0")
   def factor: Representation = rep
 
   /**
