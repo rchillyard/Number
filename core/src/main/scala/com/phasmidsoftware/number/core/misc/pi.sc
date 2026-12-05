@@ -13,7 +13,10 @@ Await.result(Future.sequence(Seq.fill(10)(helloWorld)), 20.second)
 import scala.util.Random
 
 def getPoints(n: Int)(implicit r: Random): LazyList[(Double, Double)] = {
-  lazy val getCoordinate: Double = (r.nextDouble() - 0.5) * 2
+  // NOTE a `def`, not a `lazy val`: a lazy val is evaluated once, so both streams below would
+  // read the SAME coordinate and every point would be (x, x). That is #606, which bit the real
+  // Pi.scala from 16461c1f until it was fixed; this worksheet is not compiled, so nothing caught it.
+  def getCoordinate: Double = (r.nextDouble() - 0.5) * 2
 
   def sqr(x: Double) = x * x
 
