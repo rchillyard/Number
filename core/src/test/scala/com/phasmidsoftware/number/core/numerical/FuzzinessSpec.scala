@@ -223,7 +223,19 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     q.wiggle(0.9) shouldBe 0.00025
   }
 
-  behavior of "Box.wiggle"
+  behavior of "Trapezoid.wiggle (5.0040)"
+  // NOTE this test used to assert a Box of 0.00125 and carried 0.0016496802557953638 beside it in
+  // a comment, which is the answer it gives again now. Both operands are uncertain: "4.00*" says
+  // so outright, with AbsoluteFuzz(0.005) = 0.00125 relative, and "1.251" says so by the
+  // decimal-places convention of `Fuzziness.fuzzForDouble` -- more than two places, so uncertain
+  // in the last digit, AbsoluteFuzz(0.0005) = 3.9968E-4 relative. Their ratio is 3.13, well inside
+  // the negligibleRatio of 10, so neither may be dropped.
+  //
+  // Before #682, "4.00*" parsed to the Rational 4, `alignTypes` kept both operands Rational, and
+  // 1.251's contribution never appeared: the product came out as a plain Box carrying only the
+  // declared fuzz. Now that a fuzzy number always carries a Double, the two boxes convolve, which
+  // is what a Trapezoid is, and the half-widths sum to the tolerance: 3.9968E-4 + 0.00125 =
+  // 0.00164968.
   it should "be likely for 5.0040" in {
     val xy: Option[Number] = for {
       a <- Number.parse("1.251").toOption
@@ -236,13 +248,13 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     z.isDefined shouldBe true
     val q: Fuzziness[Double] = z.get
     q should matchPattern { case RelativeFuzz(_, _) => }
-    q.shape should matchPattern { case Box => }
+    q.shape should matchPattern { case Trapezoid(3.9968025579536375E-4, 0.00125) => }
     q.style shouldBe true
     val h: Option[Fuzziness[Double]] = q.normalize(x.toNominalDouble.getOrElse(Double.NaN), relative = true)
     val r = h.get.asInstanceOf[RelativeFuzz[Double]].tolerance
-    r shouldBe 0.00125 // 0.0016496802557953638 +- 0.0000000001
+    r shouldBe 0.0016496802557953638
     h.get.shape.wiggle(r, 0.0) shouldBe Double.PositiveInfinity
-    h.get.shape.wiggle(r, 0.9) shouldBe 6.25E-4
+    h.get.shape.wiggle(r, 0.9) shouldBe 8.503197442046363E-4
     h.get.shape.wiggle(r, 1) shouldBe 0
   }
   behavior of "Trapezoid.wiggle"

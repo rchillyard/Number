@@ -109,7 +109,12 @@ trait NumberLike {
     * Method to determine the NumberSet, if any, to which this NumberLike object belongs.
     * NOTE that we don't yet support H, the quaternions.
     *
-    * @return Some(numberSet) or None if it doesn't belong to any (for example, it is fuzzy).
+    * NOTE a fuzzy number belongs to R, not to nothing. It is a measurement rather than a point,
+    * so it cannot be claimed by Q, Z or N -- `Number("9.5*")` is no more 19/2 than it is 9.50 --
+    * but R is the honest answer for it rather than None. Until #682 this read "None if it doesn't
+    * belong to any (for example, it is fuzzy)", which the code has never done.
+    *
+    * @return Some(numberSet), or None if it belongs to none of C, R, Q, Z and N.
     */
   def memberOf: Option[NumberSet] =
     Seq(C, R, Q, Z, N).find(set => set.isMember(this))

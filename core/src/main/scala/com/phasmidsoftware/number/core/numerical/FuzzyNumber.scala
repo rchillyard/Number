@@ -312,24 +312,34 @@ object FuzzyNumber {
 
   /**
     * Constructs a new FuzzyNumber based on the provided nominal value, representation, and optional fuzziness.
-    * Applies specific logic to determine how fuzziness impacts the nominal value.
     *
-    * @param nominalValue the central value of the FuzzyNumber, represented as a Value.
-    * @param representation       the Representation associated with the FuzzyNumber, which may influence its properties or behavior.
-    * @param fuzz         an optional Fuzziness[Double] representing uncertainty or variability around the nominal value.
-    *                     If defined, it may modify the resulting instance based on internal criteria.
+    * INVARIANT: a `FuzzyNumber` whose `fuzz` is defined always carries a `Double` nominal value.
+    *
+    * A fuzzy number is a measurement, not a point on the number line, so the `Int` and `Rational`
+    * shapes of `Value` have no meaning for it: `Number("9.8*")` is 9.8 +- 0.05, which is just as
+    * likely to be 9.80 as 49/5, and recording it as 49/5 asserts a precision that was never
+    * measured. Keeping that invariant here is what lets `isExact`, `isRational` and `isInteger`
+    * mean what their scaladoc says, and it is what makes the shape of a `Value` usable as evidence
+    * of exactness elsewhere -- see `GeneralNumber.transformMonadic`, whose Rational branch used to
+    * carry a fuzz across untransformed (#679).
+    *
+    * NOTE this generalises the conditional rule introduced in 1.10.1 (`exceedsPrecision`), which
+    * converted a fuzzy Rational to a Double only when the Rational was finer than the fuzz
+    * warranted. That left the ordinary case -- a coarse Rational such as 19/2 -- claiming to be
+    * rational, which is #682. `Rational.exceedsPrecision` is left in place: it is public, tested,
+    * and removing it would break binary compatibility for no gain.
+    *
+    * @param nominalValue   the central value of the FuzzyNumber, represented as a Value.
+    * @param representation the Representation associated with the FuzzyNumber, which may influence its properties or behavior.
+    * @param fuzz           an optional Fuzziness[Double] representing uncertainty or variability around the nominal value.
+    *                       If defined, the nominal value is widened to a Double.
     * @return a new instance of FuzzyNumber that encapsulates the provided parameters and applies
     *         any necessary adjustments for fuzziness.
     */
-  def apply(nominalValue: Value, representation: Representation, fuzz: Option[Fuzziness[Double]]): FuzzyNumber = (nominalValue, fuzz) match {
-    case (Left(Right(rational)), Some(f)) =>
-      val x: Double = rational.toDouble
-      val wo: Option[Double] = f.normalize(x, false).map(_.wiggle(oneSigma))
-      if (rational.exceedsPrecision(wo))
-        new FuzzyNumber(Value.fromDouble(Some(x)), representation, fuzz)
-      else
-        new FuzzyNumber(nominalValue, representation, fuzz)
-    case _ =>
+  def apply(nominalValue: Value, representation: Representation, fuzz: Option[Fuzziness[Double]]): FuzzyNumber = fuzz match {
+    case Some(_) =>
+      new FuzzyNumber(Value.fromDouble(Value.maybeDouble(nominalValue)), representation, fuzz)
+    case None =>
       new FuzzyNumber(nominalValue, representation, fuzz)
   }
 

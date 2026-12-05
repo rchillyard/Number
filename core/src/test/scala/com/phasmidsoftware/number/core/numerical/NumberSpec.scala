@@ -46,7 +46,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "yield Right(1, Fuzz)" in {
     val target = Number.create(Right(1), standardFuzz)
     target should matchPattern { case FuzzyNumber(_, _, _) => }
-    target.nominalValue should matchPattern { case Right(_) => }
+    target.nominalValue should matchPattern { case Left(Left(Some(_))) => }
   }
   it should "yield Right(1, Radian)" in {
     val target = Number.pi
@@ -79,7 +79,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "yield Right(1, Radian, Fuzz)" in {
     val target = Number.create(Right(1), Radian, Some(standardFuzz))
     target should matchPattern { case FuzzyNumber(_, _, _) => }
-    target.nominalValue should matchPattern { case Right(_) => }
+    target.nominalValue should matchPattern { case Left(Left(Some(_))) => }
     target.rep shouldBe Radian
   }
 
@@ -309,7 +309,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should """work for "3.1415927*"""" in {
     val target = Number("3.1415927*")
     target.isExact shouldBe false
-    target.nominalValue shouldBe Left(Right(Rational(31415927, 10000000)))
+    target.nominalValue shouldBe Left(Left(Some(3.1415927)))
   }
   it should "work for 3.1416" in {
     val target = Number(3.1416)

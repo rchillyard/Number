@@ -46,9 +46,15 @@ class NumberShowFuzzySpec extends AnyFlatSpec with Matchers {
       Some(RelativeFuzz(0.01, Gaussian))).show shouldBe "100±1%"
   }
 
+  // NOTE this one, alone of the three, now reads "100.0" rather than "100". `show` returns the
+  // percentage form only when it is strictly SHORTER than `render`, and since #682 a fuzzy 100
+  // carries a Double, so `render` gives "100.0±0.5%" where it used to give "100±0.5%". At 1% and
+  // 10% the percentage form is still the shorter of the two and wins; at 0.5% the two are the
+  // same length, so `render` is returned instead. The trailing ".0" was always in `render` for
+  // any Double-backed fuzzy number -- being able to write this one as an Int was what hid it.
   it should "show value with 0.5% relative fuzz as ±0.50%" in {
     FuzzyNumber(Number.parse("100").get.nominalValue, PureNumber,
-      Some(RelativeFuzz(0.005, Gaussian))).show shouldBe "100±0.5%"
+      Some(RelativeFuzz(0.005, Gaussian))).show shouldBe "100.0±0.5%"
   }
 
   it should "show value with 10% relative fuzz as ±10%" in {
