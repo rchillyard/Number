@@ -9,7 +9,7 @@ import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.inner.Rational.*
 import com.phasmidsoftware.number.algebra.eager.RationalNumber.given
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.{LatexRendererOps, nthRoot}
-import com.phasmidsoftware.number.algebra.util.{AlgebraException, FP, LatexRenderer}
+import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 
 val two: Rational = 1 + 1 // should be Rational 2
 
