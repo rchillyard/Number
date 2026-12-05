@@ -84,13 +84,22 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   }
 
   it should "render fuzzy Angle 𝛑/4 with absolute fuzz using asAbsolute" in {
-    // NOTE `pending` sat between the setup and the assertions, naming no issue, so neither
-    // assertion had ever run. See the sibling tests below, which cover the relative-fuzz case.
-    pendingUntilFixed {
-      val a = Angle(Real(0.25, Some(AbsoluteFuzz(0.01, Gaussian))))
-      a.show shouldBe "0.25(1)\uD835\uDED1"
-      (a.asAbsolute shouldBe "0.78(1)"): Unit
-    }
+    // NOTE `pending` sat between the setup and the assertions, naming no issue, so neither had
+    // ever run. Run at last, they fail -- and the EXPECTATIONS were wrong, not the code.
+    //
+    // The fuzz is in units of \uD835\uDED1, like the value: 0.25 \u00B1 0.01 of a \uD835\uDED1. In radians that is
+    // 0.7854 \u00B1 0.0314, so `asAbsolute` of 7.85(31)E-01 is right and the old expectation of
+    // "0.78(1)" was not -- it read the \u00B10.01 as radians. Relative, 0.01/0.25 is 4%, which is
+    // what `show` says.
+    //
+    // The old first expectation, "0.25(1)\uD835\uDED1", is the value of `render`, not of `show`. Both are
+    // asserted below, because the pair of them is the one real finding here: `show` and
+    // `render` agree for an EXACT angle (both "\u00BC\uD835\uDED1", see the test above) and disagree for a
+    // fuzzy one. Filed as #683.
+    val a = Angle(Real(0.25, Some(AbsoluteFuzz(0.01, Gaussian))))
+    a.render shouldBe "0.25(1)\uD835\uDED1"
+    a.show shouldBe "0.785\u00B14%"
+    a.asAbsolute shouldBe "7.85(31)E-01"
   }
 
   // NOTE these assert the fuzz stated below actually reaches the renderer. Until #530 it did not:
