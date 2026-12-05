@@ -84,10 +84,13 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   }
 
   it should "render fuzzy Angle 𝛑/4 with absolute fuzz using asAbsolute" in {
-    val a = Angle(Real(0.25, Some(AbsoluteFuzz(0.01, Gaussian))))
-    pending
-    a.show shouldBe "0.25(1)\uD835\uDED1"
-    a.asAbsolute shouldBe "0.78(1)"
+    // NOTE `pending` sat between the setup and the assertions, naming no issue, so neither
+    // assertion had ever run. See the sibling tests below, which cover the relative-fuzz case.
+    pendingUntilFixed {
+      val a = Angle(Real(0.25, Some(AbsoluteFuzz(0.01, Gaussian))))
+      a.show shouldBe "0.25(1)\uD835\uDED1"
+      (a.asAbsolute shouldBe "0.78(1)"): Unit
+    }
   }
 
   // NOTE these assert the fuzz stated below actually reaches the renderer. Until #530 it did not:

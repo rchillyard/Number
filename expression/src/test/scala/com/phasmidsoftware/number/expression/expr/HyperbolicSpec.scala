@@ -74,21 +74,28 @@ class HyperbolicSpec extends AnyFlatSpec with should.Matchers {
   behavior of "sinh and cosh together"
 
   it should "satisfy cosh²(x) - sinh²(x) ~= 1" in {
-    // PENDING Issue #XXX: leaveOperandsAsIs blocks numeric evaluation via materialize
-    // for concrete arguments. Was previously verified numerically; now blocked by
-    // WI12 leaveOperandsAsIs protecting IsCoshSquared during simplify.
-    // See also WI11 Issue C #193 and WI13.
-    pending
-    val x = Literal(Rational(3, 2))
-    val c = x.cosh
-    val s = x.sinh
-    ((c * c) - (s * s)).materialize ~= (Eager.one)
+    // NOTE #193 (the "Issue #XXX" placeholder that used to stand here): leaveOperandsAsIs blocks
+    // numeric evaluation via materialize for concrete arguments. Was previously verified
+    // numerically; now blocked by WI12 leaveOperandsAsIs protecting IsCoshSquared during
+    // simplify. See also WI11 Issue C #193 and WI13.
+    pendingUntilFixed {
+      val x = Literal(Rational(3, 2))
+      val c = x.cosh
+      val s = x.sinh
+      // NOTE `~=` returns a Boolean. As written, this line was a discarded value and asserted
+      // NOTHING -- the same shape as the `===` defect found under #677 -- so even with the
+      // `pending` removed the test would have reported success without checking anything.
+      (((c * c) - (s * s)).materialize ~= Eager.one) shouldBe true: Unit
+    }
   }
   it should "satisfy cosh²(x) - sinh²(x) = 1" in {
-    pending // TODO Issue #187 or #193
-    val x = Literal(Rational(3, 2))
-    val c = x.cosh
-    val s = x.sinh
-    ((c * c) - (s * s)).simplify shouldBe One
+    // NOTE this said "#187 or #193". #187 is now CLOSED and this still fails, so the cause is
+    // #193. `pending` was the first statement, so these assertions had never run.
+    pendingUntilFixed {
+      val x = Literal(Rational(3, 2))
+      val c = x.cosh
+      val s = x.sinh
+      (((c * c) - (s * s)).simplify shouldBe One): Unit
+    }
   }
 }
