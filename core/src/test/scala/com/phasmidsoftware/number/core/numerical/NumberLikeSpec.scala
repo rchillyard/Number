@@ -61,8 +61,8 @@ class NumberLikeSpec extends AnyFlatSpec with should.Matchers {
     N.isMember(Constants.one) shouldBe true
     Q.isMember(Constants.half) shouldBe true
 
-    // NOTE N claims pi, and did before 1.13.0 too -- measured on the previous commit, so this is
-    // not something the removal above introduced. `N.belongsToSetExclusively` is
+    // NOTE #694. N claims pi, and did before 1.13.0 too -- measured on the previous commit, so
+    // this is not something the removal above introduced. `N.belongsToSetExclusively` is
     // `x.asNumber flatMap (_.toBigInt) exists (_ > 0)`, and `Constants.pi.asNumber.toBigInt` is
     // Some(1): `toBigInt` reads the nominal value and ignores the Radian representation, so pi
     // looks like the natural number 1. `memberOf` hides it by searching Seq(C, R, Q, Z, N) and
