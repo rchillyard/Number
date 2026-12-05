@@ -1,5 +1,4 @@
-import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.numerical.{Prime, Primes}
+import com.phasmidsoftware.number.core.inner.{Prime, Primes, Rational}
 
 import scala.math.BigInt.int2bigInt
 

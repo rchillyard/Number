@@ -3,8 +3,7 @@
   *
   */
 
-import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.misc.ConFrac
+import com.phasmidsoftware.number.core.inner.{ConFrac, Rational}
 
 val one = LazyList.continually(1L)
 val targetPhi = ConFrac.simple(one)

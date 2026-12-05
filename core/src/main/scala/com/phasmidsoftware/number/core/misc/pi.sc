@@ -35,6 +35,8 @@ def calculatePi(n: Int)(implicit r: Random): Future[Double] = Future {
   result
 }
 
+import com.phasmidsoftware.number.core.misc.Benchmark.*
+
 import scala.language.postfixOps
 
 implicit val r: Random = Random

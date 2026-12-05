@@ -1,7 +1,8 @@
 // FuzzinessWorksheet.sc
 
 import com.phasmidsoftware.number.core.numerical.Number
-import com.phasmidsoftware.number.core.numerical.Number.FuzzOps
+// NOTE #640 retired the FuzzOps implicit class: `~` is now an extension on `object Number`.
+import com.phasmidsoftware.number.core.numerical.Number.~
 import Number.NumberIsFractional.given
 import com.phasmidsoftware.number.algebra.eager.Eager
 import com.phasmidsoftware.number.expression.expr.Expression
