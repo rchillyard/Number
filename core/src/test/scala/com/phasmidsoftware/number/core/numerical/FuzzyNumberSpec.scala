@@ -170,7 +170,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   // relative 0.5 of a value of 2 is absolute 1.0 -- so these normalize to absolute and then
   // assert exactly what the commented tests asserted. That the two multiply paths differ in the
   // shape they leave behind is an inconsistency rather than an error, but it is one that would
-  // surprise a caller comparing two fuzz values with `==`.
+  // surprise a caller comparing two fuzz values with `==`. Filed as #680.
   it should "multiply 1.* and 2" in {
     val xy: Try[Number] = Number.parse("1.*")
     val zy: Try[Number] = for (x <- xy) yield x `doMultiply` Number.two
@@ -627,12 +627,22 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val squared: Option[Number] = ratio.flatMap(x => (x `doPower` 2).asNumber)
     val g: Option[Number] = squared.flatMap(x => (l `doMultiply` x).asNumber)
     g.get.nominalValue shouldBe Left(Left(Some(9.820393077205809)))
-    // NOTE the value is exactly what the commented test expected. The fuzz is not: it asserted
-    // `AbsoluteFuzz(5.386947749921274, Gaussian)` and asked in an aside why it was absolute. By
-    // this route it is relative and Box-shaped, 0.95 of the value -- that is, an absolute 9.33,
-    // not 5.39. Both are the same calculation on paper, so the discrepancy is in how the fuzz is
-    // combined, not in the arithmetic; recorded here rather than fixed, since it belongs with the
-    // multiply-path question noted under "times" above.
+    // NOTE the value is exactly what the commented test expected. The fuzz below is WRONG, and is
+    // pinned here only so that this test fails when #679 is fixed.
+    //
+    // t = 9.5 +- 0.05 is 0.526% relative; squaring doubles it; so g should carry about 1.05%, and
+    // the same calculation by the Expression route does give RelativeFuzz(0.010526315789473684,
+    // Box). This route gives 0.95 -- too wide by t^2 = 90.25.
+    //
+    // The cause is `GeneralNumber.transformMonadic`, which dispatches on the shape of the RESULT
+    // value and recomputes the fuzziness only when that result is a Double. `doDivide` is
+    // `doMultiply(Number.inverse(n))`; `Number("9.5*")` parses to the Rational 19/2, whose inverse
+    // is the Rational 2/19, so the Rational branch is taken and the operand's AbsoluteFuzz(0.05)
+    // is carried across untransformed -- 5% of 9.5 becomes 5% of 0.105. Nothing to do with
+    // multiply: `t doPower 2` is correct, and so is `t doDivide twoPi`, where the fuzzy number is
+    // the dividend rather than the divisor.
+    //
+    // When #679 is fixed this expectation becomes RelativeFuzz(0.010526315789473684, Box).
     g.get.fuzz should matchPattern { case Some(RelativeFuzz(0.9500000000000001, Box)) => }
   }
 }

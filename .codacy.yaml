@@ -6,6 +6,9 @@
 # components.
 exclude_paths:
   - "project/**"
+  # tools/ is developer scripts, not library source: Python, standard library only, not
+  # compiled by sbt and not published. Same reasoning as project/ above.
+  - "tools/**"
 
 engines:
   scalameta-pro:
