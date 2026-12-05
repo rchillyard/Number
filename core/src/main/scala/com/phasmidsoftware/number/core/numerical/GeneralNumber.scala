@@ -828,21 +828,26 @@ object GeneralNumber {
     *
     * TODO: move this into ExactNumber but CAREFULLY! (#250)
     *
-    * CONSIDER: surely that y.scale(PureNumber) might create a fuzzy number, right? (#250)
+    * NOTE since 1.12.1, a fuzzy Number always holds a Double (#682), so `toNominalRational` answers
+    * `None` for every inexact exponent. The `Some(r)` branch is therefore reached only by an exact
+    * exponent, and the `None` branch is where an inexact one arrives -- which is why the fuzziness of
+    * the exponent is dealt with there and not here. That also settles #603, whose TODO said the `None`
+    * branch was unused: it was, before the invariant; now it is the branch that matters.
     *
     * @param x the base Number (always exact).
     * @param y the power (may not be exact).
     * @return x raised to the power of y.
     */
-  def power(x: Number, y: Number): Number =
-    y.scale(PureNumber).toNominalRational match {
+  def power(x: Number, y: Number): Number = {
+    val z = y.scale(PureNumber)
+    z.toNominalRational match {
       case Some(r) =>
         power(x, r).specialize
       case None =>
-        // TODO this is not used, but it doesn't seem to handle fuzziness (of the exponent) properly either. (#603)
-        val zo = for (p <- x.toNominalDouble; q <- y.toNominalDouble) yield Number(math.pow(p, q))
-        prepareWithSpecialize(zo)
+        // ASIDE z is inexact, or is exact but held as a Double; either way the result is a Double.
+        prepareWithSpecialize(FuzzyNumber.powerWithDoubleExponent(x, z))
     }
+  }
 
   /**
     * A higher-order function that creates a new `Number` instance
