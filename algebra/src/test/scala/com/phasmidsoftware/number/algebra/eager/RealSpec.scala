@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.algebra.eager
 import algebra.ring.Ring
 import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real}
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Rational, RelativeFuzz}
 import com.phasmidsoftware.number.core.numerical.Number as CoreNumber
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -71,19 +71,19 @@ class RealSpec extends AnyFlatSpec with Matchers {
   it should "perform subtraction correctly" in {
     val x = Real(5)
     val y = Real(3)
-    rr.plus(x, realIsRing.negate(y)) should matchPattern { case Real(2, _) => }
+    rr.plus(x, realIsRing.negate(y)) should matchPattern { case Real(r, _) if r == Rational(2) => }
   }
 
   it should "perform multiplication correctly" in {
     val x = Real(2)
     val y = Real(3)
-    rr.times(x, y) should matchPattern { case Real(6, _) => }
+    rr.times(x, y) should matchPattern { case Real(r, _) if r == Rational(6) => }
   }
 
   it should "perform division correctly" in {
     val x = Real(6)
     val y = Real(2)
-    realIsRing.div(x, y) should matchPattern { case Real(3, _) => }
+    realIsRing.div(x, y) should matchPattern { case Real(r, _) if r == Rational(3) => }
   }
 
   // Comparison operations

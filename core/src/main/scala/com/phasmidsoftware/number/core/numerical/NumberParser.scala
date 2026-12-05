@@ -159,20 +159,54 @@ abstract class BaseNumberParser extends BaseRationalParser {
   //  Any number with a longer fractional part is assumed to be fuzzy.
   private val DecimalPlacesExact = 14
 
+  /**
+    * Parse `w` as a value and its uncertainty, WITHOUT folding the two into a `Number`.
+    *
+    * `parseNumber` ends at `Number.apply`, and since #682 a `Number` that carries fuzz carries its
+    * nominal value as a `Double`. That invariant is right where a `Value`'s shape is the claim of
+    * exactness, but it costs every digit beyond the seventeenth, so a caller that can hold an
+    * uncertain `Rational` -- `algebra.eager.Real`, whose exactness is a separate field -- needs the
+    * pair before it is collapsed. This is that entry point (#689).
+    *
+    * The value and the fuzz want different precision, and that asymmetry is the point: a value may
+    * need fifty significant figures, an uncertainty never needs more than two.
+    *
+    * NOTE: there is no `representation` component here, so anything carrying one (a Radian suffix,
+    * say) fails rather than being silently read as a pure number.
+    *
+    * @param w the String to parse.
+    * @return the value and its fuzziness, wrapped in Try.
+    */
+  def parseValueWithFuzziness(w: String): Try[(Rational, Option[Fuzziness[Double]])] =
+    for (vn <- stringParser(generalNumber, w); r <- vn.value) yield r -> fuzzinessOf(vn)
+
+  /**
+    * The fuzziness a parsed number carries, whether stated or implied.
+    *
+    * Stated: a `*`, an ellipsis, or a parenthesized or bracketed digit pair.
+    * Implied: a fractional part longer than [[DecimalPlacesExact]] places that does not end in "00",
+    * which is taken as uncertain in its last place.
+    *
+    * NOTE: this is the one place the convention is written down. Both `optionalNumber` and
+    * `parseValueWithFuzziness` read it from here so that the two cannot drift apart.
+    *
+    * @param vn the parsed number.
+    * @return its fuzziness, if any.
+    */
+  private def fuzzinessOf(vn: ValuableNumber): Option[Fuzziness[Double]] = vn match {
+    case n@NumberWithFuzziness(_, _, _) => n.fuzz
+    case n@RealNumber(_, _, Some(f), _) if f.length > DecimalPlacesExact && !f.endsWith("00") => calculateFuzz(n.exponent.getOrElse("0").toInt, f.length)
+    case _ => None
+  }
+
   // NOTE: protected rather than private because `expression.parse.ShuntingYardParser` calls it (#396).
   protected def optionalNumber(ro: Option[ValuableNumber], fo: Option[Representation]): Option[Number] =
     if (ro.isDefined || fo.isDefined)
       for (
         r <- ro.orElse(Some(WholeNumber.one));
         v <- r.value.toOption;
-        f <- fo.orElse(Some(PureNumber))) yield {
-        val z: Option[Fuzziness[Double]] = r match {
-          case n@NumberWithFuzziness(_, _, _) => n.fuzz
-          case n@RealNumber(_, _, Some(f), _) if f.length > DecimalPlacesExact && !f.endsWith("00") => calculateFuzz(n.exponent.getOrElse("0").toInt, f.length)
-          case _ => None
-        }
-        Number.apply(v, f, z)
-      }
+        f <- fo.orElse(Some(PureNumber))) yield
+        Number.apply(v, f, fuzzinessOf(r))
     else None
 
   /**

@@ -39,7 +39,7 @@ class InversePowerSpec extends AnyFlatSpec with Matchers {
     val result = expr.materialize.fuzzy
     result match {
       case r: Real =>
-        r.value should be(1.913 +- 0.001)
+        r.value.toDouble should be(1.913 +- 0.001)
       case _ =>
         fail("Should produce Real for non-exact root")
     }
@@ -111,7 +111,7 @@ class InversePowerSpec extends AnyFlatSpec with Matchers {
     // This is the 8th root of 16, which is √2
     val result = expr.materialize
     result match {
-      case r: Real => r.value should be(1.414 +- 0.001)
+      case r: Real => r.value.toDouble should be(1.414 +- 0.001)
       case _ => // Could also be exact symbolic form
     }
   }

@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.algebra.core
 import com.phasmidsoftware.flog.Loggable
 import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, Nat, NaturalExponential, Number, RationalNumber, Real, Structure, WholeNumber}
 import com.phasmidsoftware.number.algebra.util.AlgebraException
-import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representation, Value}
+import com.phasmidsoftware.number.core.inner.{Fuzziness, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical.{ExactNumber, Field, FuzzyNumber}
 import com.phasmidsoftware.number.core.{inner, numerical}
 import com.phasmidsoftware.number.{algebra, core}
@@ -247,7 +247,7 @@ object Valuable {
     case nat: Nat =>
       Some(intToField(nat.toInt, PureNumber))
     case Real(x, fo) =>
-      Some(numerical.Real(FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, fo)))
+      Some(numerical.Real(realToNumber(x, fo)))
     case q: Q =>
       Some(rationalToField(q.toRational, PureNumber))
     case Angle(radians, _) =>
@@ -306,7 +306,7 @@ object Valuable {
     case RationalNumber(r, _) =>
       rationalToField(r, PureNumber)
     case Real(x, fo) =>
-      numerical.Real(FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, fo))
+      numerical.Real(realToNumber(x, fo))
     case WholeNumber(x) =>
       numerical.Real(ExactNumber(Value.fromRational(Rational(x)), PureNumber))
     case _ =>
@@ -321,6 +321,25 @@ object Valuable {
     * @return a `Real` representation of the `Rational` number scaled by the given `Representation`.
     */
   private def rationalToField(rational: Rational, rep: Representation) = numerical.Real(ExactNumber(Value.fromRational(rational), rep))
+
+  /**
+    * Convert an algebra `Real`'s value and fuzz into a `numerical.Number`.
+    *
+    * NOTE the two cases are not symmetrical, and that is #682's invariant showing through. An
+    * EXACT Real keeps its Rational, because an `ExactNumber` may hold one. A FUZZY Real cannot:
+    * a fuzzy `numerical.Number` always carries a Double, so any precision beyond that is dropped
+    * here. This is the boundary at which a high-precision constant loses its digits (#689).
+    *
+    * @param x  the value, as a Rational.
+    * @param fo the optional fuzziness.
+    * @return an ExactNumber if fo is None, otherwise a FuzzyNumber.
+    */
+  private def realToNumber(x: Rational, fo: Option[Fuzziness[Double]]): numerical.Number = fo match {
+    case Some(_) =>
+      FuzzyNumber(Value.fromDouble(Some(x.toDouble)), PureNumber, fo)
+    case None =>
+      ExactNumber(Value.fromRational(x), PureNumber)
+  }
 
   /**
     * Converts an integer value into a `Field` representation, encapsulated as a `Real`,

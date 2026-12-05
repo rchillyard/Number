@@ -85,7 +85,7 @@ trait Structure extends Eager with WithFuzziness with Negatable[Structure] {
     */
   def asJavaNumber: Option[java.lang.Number] = this match {
     case Real(value, _) =>
-      Some(value)
+      Some(value.toDouble) // NOTE java.lang.Number is the contract here, so a Double it is
     case s: Structure =>
       s.convert(Real.zero).flatMap(x => x.asJavaNumber)
   }

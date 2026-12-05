@@ -7,7 +7,6 @@ package com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.algebra.core.RestrictedContext
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.PureNumber
-import com.phasmidsoftware.number.core.numerical.Constants
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -84,8 +83,12 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "materialize Exp and Ln as inverses" in {
+    // NOTE: `Real.𝛾`, not `Eager(Constants.gamma)`. The core constant is Double-backed -- under #682
+    // a fuzzy `Number` holds a `Double` -- so converting it into the algebra yields seventeen digits
+    // carrying a stated uncertainty of 5.0E-51. `Real.𝛾` holds all fifty (#689). They are no longer
+    // the same number, and the fifty-digit one is the one this identity should return.
     val target = UniFunction(UniFunction(EulerMascheroni, Exp), Ln)
-    target.materialize shouldBe Eager(Constants.gamma)
+    target.materialize shouldBe Real.𝛾
   }
 
   // ============================================================================
@@ -799,12 +802,12 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
     val outer = UniFunction(inner, Exp)
     val simplified = outer.simplify
     // Should simplify back to EulerMascheroni
-    simplified.materialize shouldBe Eager(Constants.gamma)
+    simplified.materialize shouldBe Real.𝛾
 
     // ln(exp(x)) = x
     val inner2 = UniFunction(EulerMascheroni, Exp)
     val outer2 = UniFunction(inner2, Ln)
-    outer2.simplify.materialize shouldBe Eager(Constants.gamma)
+    outer2.simplify.materialize shouldBe Real.𝛾
   }
 
 }

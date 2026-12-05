@@ -50,7 +50,7 @@ object IsFuzzy {
     case functional: Functional =>
       functional.maybeFuzz map (f => functional.nominalValue -> f)
     case Real(value, fuzz) =>
-      fuzz map (f => value -> f)
+      fuzz map (f => value.toDouble -> f)
     case _ =>
       None
   }
@@ -181,7 +181,9 @@ object IsInfinite {
   def unapply(x: Eager): Option[Eager] = x.normalize match {
     case Eager.infinity | Eager.negInfinity =>
       Some(x)
-    case Real(Double.PositiveInfinity, _) | Real(Double.NegativeInfinity, _) =>
+    // NOTE a Real's value is a Rational since #689, and Rational has its own infinities
+    // (1/0 and -1/0), so this can no longer be written as a pair of Double literal patterns.
+    case Real(v, _) if v.isInfinite =>
       Some(x)
     case RationalNumber(z, _) if z.isInfinite =>
       Some(x)

@@ -618,13 +618,23 @@ abstract class BinaryFunction(a: Expression, b: Expression, f: ExpressionBiFunct
     * @return an `Option[Real]` containing the approximate representation
     *         of this `Number`, or `None` if no approximation is available.
     */
-  def approximation(force: Boolean): Option[eager.Real] = {
-    // CONSIDER treating empty approximation results as an error. (#419)
-    val maybeValuable = for {x <- a.approximation(true); y <- b.approximation(true)} yield f(x, y)
-    // TODO asInstanceOf (#394)
-    // TODO this cast is a potential problem! We need to force the approximation to be be fuzzy otherwise we get a ClassCastException (#394)
-    maybeValuable.asInstanceOf[Option[eager.Real]]
-  }
+  // NOTE: this used to end in `maybeValuable.asInstanceOf[Option[eager.Real]]`, with a TODO (#394)
+  // saying the cast was a potential ClassCastException. It was: `f` is `(Eager, Eager) => Eager`,
+  // and nothing obliges it to return a `Real`. √2 is the case that finally hit it -- `Power` on two
+  // exact operands yields `Complex(ComplexPolar(√2, 0𝛑, 2))`, a Complex that happens to be real.
+  // Asking the result for its own approximation is both honest and total: `Complex.approximation`
+  // already narrows to the modulus when `isReal`, and returns None when it is genuinely complex,
+  // which is the right answer for a method typed `Option[Real]`.
+  def approximation(force: Boolean): Option[eager.Real] =
+  // CONSIDER treating empty approximation results as an error. (#419)
+    for {
+      x <- a.approximation(true)
+      y <- b.approximation(true)
+      z <- f(x, y) match {
+        case r: eager.Real => Some(r)
+        case e => e.approximation(true)
+      }
+    } yield z
 
   /**
     * Attempts to compute an approximation of a complex operation defined by `f`
