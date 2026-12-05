@@ -21,12 +21,12 @@ object MathFunctions:
     * @param y the value whose natural logarithm is computed
     * @return a `Try` containing the natural logarithm of `y`
     */
-  def log(y: Double): Try[Double] = y match
+  def ln(y: Double): Try[Double] = y match
     case math.E => Success(1.0)
     case 1.0 => Success(0.0)
     // NOTE math.log returns NaN rather than throwing, so Try would give Success(NaN) and the
     // caller would have to test for it. A Try-returning method should report a domain error.
-    case _ if y < 0 => Failure(MathFunctionsException(s"log: not defined for negative argument: $y"))
+    case _ if y < 0 => Failure(MathFunctionsException(s"ln: not defined for negative argument: $y"))
     case _ => Try(math.log(y))
 
   /**

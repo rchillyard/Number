@@ -220,9 +220,9 @@ case object MonadicOperationLn extends MonadicOperation {
     * each wrapped in a monadic structure (`Try`).
     */
   val functions: MonadicFunctions = (
-      logInt,
-      logRat,
-      MathFunctions.log)
+      lnInt,
+      lnRat,
+      MathFunctions.ln)
 
   /**
     * Function to yield the relative fuzz of the output Number, given the relative fuzz of the input Number.
@@ -242,7 +242,7 @@ case object MonadicOperationLn extends MonadicOperation {
     * @param x the input integer to compute the natural logarithm for
     * @return a `Try[Int]` containing the result of the computation or an error if the input is invalid
     */
-  private def logInt(x: Int): Try[Int] = x match {
+  private def lnInt(x: Int): Try[Int] = x match {
     case 1 =>
       Success(0)
     case _ =>
@@ -255,7 +255,7 @@ case object MonadicOperationLn extends MonadicOperation {
     * - Returns `Success(Rational.infinity.negate)` if the input is `Rational.zero`.
     * - Fails with an exception for other inputs, as logarithm computation for general `Rational` is undefined.
     */
-  private lazy val logRat: Rational => Try[Rational] = {
+  private lazy val lnRat: Rational => Try[Rational] = {
     case Rational.zero =>
       Success(Rational.infinity.negate)
     case r =>
