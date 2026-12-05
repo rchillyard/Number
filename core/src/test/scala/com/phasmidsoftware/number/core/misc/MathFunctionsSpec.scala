@@ -15,7 +15,7 @@ import scala.util.{Failure, Success, Try}
   * Two principles are used throughout, and they are worth stating because they are what make
   * these tests portable:
   *
-  *   1. Where a function substitutes an exact value (`exp(0)`, `exp(1)`, `log(1)`, `log(E)`,
+  *   1. Where a function substitutes an exact value (`exp(0)`, `exp(1)`, `ln(1)`, `ln(E)`,
   *      `sin(0)`, `sin(Pi/2)`, `cos(0)`, `cos(Pi/2)`), the test asserts that exact value with
   *      `shouldBe`. That is the whole point of the substitution and it holds on every platform.
   *   2. Where a function falls through to `math.exp`/`log`/`sin`/`cos`, the test asserts
@@ -57,29 +57,29 @@ class MathFunctionsSpec extends flatspec.AnyFlatSpec with should.Matchers {
     MathFunctions.exp(-1000.0) shouldBe Success(0.0)
   }
 
-  behavior of "log"
+  behavior of "ln"
 
   it should "be exactly 0 for 1" in {
-    MathFunctions.log(1.0) shouldBe Success(0.0)
+    MathFunctions.ln(1.0) shouldBe Success(0.0)
   }
 
   it should "be exactly 1 for Math.E" in {
-    MathFunctions.log(math.E) shouldBe Success(1.0)
+    MathFunctions.ln(math.E) shouldBe Success(1.0)
   }
 
   it should "agree with math.log for a value it does not substitute" in {
-    MathFunctions.log(10.0) shouldBe Success(math.log(10.0))
-    MathFunctions.log(0.5) shouldBe Success(math.log(0.5))
+    MathFunctions.ln(10.0) shouldBe Success(math.log(10.0))
+    MathFunctions.ln(0.5) shouldBe Success(math.log(0.5))
   }
 
   it should "give negative infinity for 0" in {
-    MathFunctions.log(0.0) shouldBe Success(Double.NegativeInfinity)
+    MathFunctions.ln(0.0) shouldBe Success(Double.NegativeInfinity)
   }
 
   it should "fail for a negative argument rather than returning NaN" in {
     // math.log returns NaN instead of throwing, so a bare Try would give Success(NaN) and leave
     // every caller to test for it. The domain check turns that into a reportable failure.
-    val result: Try[Double] = MathFunctions.log(-1.0)
+    val result: Try[Double] = MathFunctions.ln(-1.0)
     result match {
       case Success(d) => fail(s"expected a Failure but got Success($d)")
       case Failure(e) => e shouldBe a[MathFunctionsException]
@@ -91,7 +91,7 @@ class MathFunctionsSpec extends flatspec.AnyFlatSpec with should.Matchers {
     for (x <- values) {
       val roundTripped = for {
         e <- MathFunctions.exp(x)
-        l <- MathFunctions.log(e)
+        l <- MathFunctions.ln(e)
       } yield l
       roundTripped.get shouldBe x +- 1E-12
     }

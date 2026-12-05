@@ -60,10 +60,10 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     target.nominalValue should matchPattern { case Right(_) => }
     target.rep shouldBe Euler
     target.simplify shouldBe Number(-1)
-    val logValue = Number.log(target)
-    logValue.render shouldBe "-1"
-    logValue shouldBe ComplexPolar(1, Number.pi, 1)
-    logValue.asNumber shouldBe Some(Number(-1))
+    val lnValue = Number.ln(target)
+    lnValue.render shouldBe "-1"
+    lnValue shouldBe ComplexPolar(1, Number.pi, 1)
+    lnValue.asNumber shouldBe Some(Number(-1))
   }
   it should "yield ExactNumber(1/2, Euler)" in {
     val target = ExactNumber(Value.fromRational(Rational.half), Euler)
@@ -72,9 +72,9 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     target.rep shouldBe Euler
     target.simplify shouldBe Number.i
     target.simplify.render shouldBe "i"
-    val logValue = Number.log(target)
-    logValue shouldBe ComplexPolar(1, Number.piBy2, 1)
-    logValue.asNumber shouldBe Some(Number.i)
+    val lnValue = Number.ln(target)
+    lnValue shouldBe ComplexPolar(1, Number.piBy2, 1)
+    lnValue.asNumber shouldBe Some(Number.i)
   }
   it should "yield Right(1, Radian, Fuzz)" in {
     val target = Number.create(Right(1), Radian, Some(standardFuzz))

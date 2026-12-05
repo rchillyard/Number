@@ -243,7 +243,7 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
     * @return the natural log of this.
     */
   lazy val ln: Field =
-    Number.log(this)
+    Number.ln(this)
 
   /**
     * Method to raise NatLog to the power of this number.
@@ -689,7 +689,7 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
     * @param b the base of the logarithm; must be a positive number not equal to 1
     */
   private def doLog(b: Number) =
-    (Number.log(this) `divide` Number.log(b)).asNumber.getOrElse(Number.NaN)
+    (Number.ln(this) `divide` Number.ln(b)).asNumber.getOrElse(Number.NaN)
 
   /**
     * An optional Int that corresponds to the nominalValue of this Number (but ignoring the representation).

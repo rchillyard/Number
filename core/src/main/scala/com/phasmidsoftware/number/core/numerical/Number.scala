@@ -481,7 +481,6 @@ trait Number extends Fuzz[Double] with Ordered[Number] with Numerical with Seria
   /**
     * Method to determine the natural log of this Number.
     * The result will be a Number with `PureNumber` representation.
-    * CONSIDER renaming this as "ln" but keep in mind that the Java library calls the function "log." (#234)
     *
     * @return the natural log of this.
     */
@@ -1611,27 +1610,27 @@ object Number {
   /**
     * Yield the natural log of x.
     * If the representation is NatLog, then we force the representation to be PureNumber and simplify.
-    * Otherwise, if the representation is PureNumber, we first convert it to a NatLog number, then call log recursively.
-    * Otherwise, we convert to a PureNumber number and call log recursively.
+    * Otherwise, if the representation is PureNumber, we first convert it to a NatLog number, then call ln recursively.
+    * Otherwise, we convert to a PureNumber number and call ln recursively.
     *
     * CONSIDER using x.rep.log(x.nominalValue) (#358)
     *
     * @param x a Number.
     * @return the natural log of x.
     */
-  def log(x: Number): Field = x.rep match {
+  def ln(x: Number): Field = x.rep match {
     case NatLog =>
       Real(x.make(PureNumber).simplify)
     case Euler =>
       ComplexPolar(Number.one, x.make(Radian).simplify)
     case PureNumber =>
-      log(x.scale(NatLog))
+      ln(x.scale(NatLog))
     case SquareRoot if x.signum < 0 =>
       ComplexPolar(x.make(PureNumber).makeNegative, piBy2, 2).ln
     case NthRoot(r) if x.signum > 0 =>
-      Real(log(x.make(PureNumber)) `divide` Real(r))
+      Real(ln(x.make(PureNumber)) `divide` Real(r))
     case _ =>
-      log(x.scale(PureNumber))
+      ln(x.scale(PureNumber))
   }
 
   /**
