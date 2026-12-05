@@ -80,21 +80,25 @@ class ComplexSpec extends AnyFlatSpec with should.Matchers {
     val c3 = p1_pi `add` c2_0
     c3 shouldBe ComplexCartesian(Number.one, Number.zero)
   }
-//  it should "multiply" in {
-//    val z1 = Expression(c1_2) * c2_0
-//    val result = z1.materialize
-//    result shouldBe ComplexCartesian(Number.two, 4)
-//  }
+  // NOTE this and "divide" below were commented out because they went through `Expression` and
+  // `materialize`, which live in a module above `core` (the same casualty as `MillSpec`, #610).
+  // `multiply` and `divide` are `BaseComplex`'s own members, taking a `Field`, so the arithmetic
+  // they assert is sayable here directly — and it is the arithmetic, not the Expression wrapper,
+  // that these are about (#677). Backticks because `-Werror` rejects alphanumeric infix.
+  it should "multiply" in {
+    val z1 = c1_2 `multiply` c2_0
+    z1 shouldBe ComplexCartesian(Number.two, 4)
+  }
   it should "unary_$minus" in {
     val z = -c1_2
     z shouldBe ComplexCartesian(Number.negOne, -2)
   }
-//  it should "divide" in {
-//    val z = ComplexCartesian(Number.two, 4)
-//    val z1: Expression = z / c2_0
-//    (z1 * Expression(c2_0)).materialize shouldBe z
-//    z1.materialize shouldBe c1_2
-//  }
+  it should "divide" in {
+    val z = ComplexCartesian(Number.two, 4)
+    val z1 = z `divide` c2_0
+    z1 shouldBe c1_2
+    (z1 `multiply` c2_0) shouldBe z
+  }
   it should "- Constants" in {
     -Constants.one shouldBe Constants.minusOne
   }

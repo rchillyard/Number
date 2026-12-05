@@ -37,10 +37,11 @@ import org.typelevel.discipline.scalatest.FunSuiteDiscipline
   * `Serializable`, which is one word and is right on its own merits. `Rational` never had the
   * problem, being a plain case class, which is why the sibling spec for it was already passing.
   *
-  * The field laws are still not checked, and that is not for want of an instance: see the NOTE in
-  * `RealAlgebraicInstances`. Written out, 56 of the 57 field laws pass; the one failure is
-  * `fromDouble`, and it is an arithmetic defect in `Number` (#665) rather than anything about
-  * `Real` as a field.
+  * NOTE 3, the field laws. They were not checked at first, and not for want of an instance: 56 of
+  * the 57 passed, and the one failure, `fromDouble`, was an arithmetic defect in `Number` (#665)
+  * rather than anything about `Real` as a field. With #665 fixed, all 57 pass, so this spec now
+  * checks `field` rather than `commutativeRing` -- 57 properties where it ran zero before 1.12.0
+  * and 41 after the first half of this work. See the NOTE in `RealAlgebraicInstances`.
   */
 class RealAlgebraicInstancesLawSpec
   extends AnyFunSuite
@@ -48,7 +49,7 @@ class RealAlgebraicInstancesLawSpec
   with FunSuiteDiscipline {
 
   private object instances extends RA
-  implicit val algebraCommutativeRing: algebra.ring.CommutativeRing[Real] = instances.realCommutativeRing
+  implicit val algebraField: algebra.ring.Field[Real] = instances.realField
 
   implicit val arbitraryReal: Arbitrary[Real] = Arbitrary {
     // Values that can be represented exactly: small integers, and rationals with small denominators.
@@ -66,5 +67,5 @@ class RealAlgebraicInstancesLawSpec
     )
   }
 
-  checkAll("Real", RingLaws[Real].commutativeRing)
+  checkAll("Real", RingLaws[Real].field)
 }

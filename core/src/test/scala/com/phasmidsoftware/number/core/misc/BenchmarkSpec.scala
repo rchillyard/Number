@@ -34,20 +34,30 @@ class BenchmarkSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "Benchmark"
 
-  // TODO this takes a long time and may fail (#606)
-  //  it should "do 100rRepetitions" taggedAs Slow in {
-  //    import com.phasmidsoftware.number.core.misc.Benchmark._
-  //    implicit val r: Random = Random
-  //    val N = 100_000
+  // NOTE this was commented out, tagged Slow, with a TODO saying it "takes a long time and may
+  // fail" (#606). It failed every time, and for a reason worth having found: `Pi.getPoints` held
+  // its coordinate in a `lazy val`, so all n points were the same point and the estimate was 4.0
+  // or 0.0, never pi. That is fixed in `Pi` and this now checks the estimate. Restored without
+  // its second assertion, `milliseconds shouldBe 800.0 +- 650`, which measures the machine and
+  // not the code, and without the Slow tag: at N = 100,000 it takes well under a second (#677).
   //
-  //    val (result, milliseconds) = 1.times {
-  //      calculatePi(N)
-  //    }
-  //
-  //    // NOTE that these tolerances can be widened if necessary
-  //    result shouldBe 3.141592653589793 +- 1E-2
-  //    milliseconds shouldBe 800.0 +- 650
-  //  }
+  // NOTE the Random is SEEDED, and that is the other half of "may fail". A Monte Carlo estimate
+  // of pi from N samples has a standard error of 4 sqrt(p(1-p)/N) with p = pi/4, which at
+  // N = 100,000 is about 0.0052 -- so the original tolerance of 1E-2 is under two sigma and the
+  // test would fail roughly one run in sixteen. It did so on the first full run here, at 3.15384.
+  // A seeded Random makes it deterministic, which is what a test wants; the estimator is still
+  // what is being checked, and a tolerance well inside one sigma is what pins it.
+  it should "do 100rRepetitions" in {
+    import com.phasmidsoftware.number.core.misc.Benchmark.*
+    implicit val r: Random = new Random(0L)
+    val N = 100_000
+
+    val (result, _) = 1.times {
+      calculatePi(N)
+    }
+
+    result shouldBe 3.141592653589793 +- 1E-2
+  }
 
   def calculatePi(n: Int)(implicit r: Random): Double = {
     val points: List[(Double, Double)] = getPoints(n).toList

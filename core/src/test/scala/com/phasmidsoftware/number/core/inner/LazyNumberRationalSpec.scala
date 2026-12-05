@@ -63,9 +63,12 @@ class LazyNumberRationalSpec extends flatspec.AnyFlatSpec with should.Matchers {
     z.get should be(Rational(8))
   }
 
-  //  it should "give NoFunction" in {
-  //    val z = for (x <- two; if(x==Rational(1)); y <- four ) yield x*y
-  //    z.f should be (NoFunction())
-  //  }
+  // NOTE a commented-out test named "give NoFunction" was deleted here in #677. It could not be
+  // re-enabled: it needs a guard in the for-comprehension, so `withFilter` on `LazyNumber`, which
+  // does not exist, and it names `NoFunction`, which is itself commented out in `LazyFunction`
+  // with the remark that it would be needed if `LazyNumber` had a filter. It also used `two` and
+  // `four`, which this spec has not had since they became `rat2` and `rat4`. So it is a sketch of
+  // a feature nobody built, not a test of one that broke, and there is nothing here to assert
+  // until filtering exists.
 
 }

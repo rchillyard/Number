@@ -40,11 +40,13 @@ class AbsoluteFuzzRenderSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "render 100.0 with magnitude 0.299 (leading digit 2, rounds up to 30)" in {
-    pending // Issue #203
-    val fuzz = AbsoluteFuzz(0.299, Gaussian)
-    val (embedded, str) = fuzz.getQualifiedString(100.0)
-    embedded shouldBe true
-    str shouldBe "100.00(30)"
+    // NOTE #203. `pending` was the first statement, so these assertions had never run.
+    pendingUntilFixed {
+      val fuzz = AbsoluteFuzz(0.299, Gaussian)
+      val (embedded, str) = fuzz.getQualifiedString(100.0)
+      embedded shouldBe true
+      (str shouldBe "100.00(30)"): Unit
+    }
   }
 
   it should "render 100.0 with magnitude 0.30 (leading digit 3, 1 fuzz digit)" in {
@@ -55,28 +57,33 @@ class AbsoluteFuzzRenderSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "render 2.71828 with magnitude 0.0815 (leading digit 8, 1 fuzz digit)" in {
-    pending // Issue #203
-    val fuzz = AbsoluteFuzz(0.0815, Gaussian)
-    val (embedded, str) = fuzz.getQualifiedString(2.71828)
-    embedded shouldBe true
-    str shouldBe "2.72(8)"
+    // NOTE #203, as above.
+    pendingUntilFixed {
+      val fuzz = AbsoluteFuzz(0.0815, Gaussian)
+      val (embedded, str) = fuzz.getQualifiedString(2.71828)
+      embedded shouldBe true
+      (str shouldBe "2.72(8)"): Unit
+    }
   }
 
   it should "render 67.65 with magnitude 1.353 (leading digit 1, 2 fuzz digits, scientific)" in {
-    pending // Issue #203
-    val fuzz = AbsoluteFuzz(1.353, Box)
-    val (embedded, str) = fuzz.getQualifiedString(67.65)
-    embedded shouldBe true
-    println(s"str: $str")
-    str shouldBe "6.77[14]E+01"
+    // NOTE #203, as above. The println went with the pending: a test that runs needs no trace.
+    pendingUntilFixed {
+      val fuzz = AbsoluteFuzz(1.353, Box)
+      val (embedded, str) = fuzz.getQualifiedString(67.65)
+      embedded shouldBe true
+      (str shouldBe "6.77[14]E+01"): Unit
+    }
   }
 
   it should "render 1.0 with magnitude 0.01 (leading digit 1, 2 fuzz digits)" in {
-    pending // Issue #203
-    val fuzz = AbsoluteFuzz(0.01, Gaussian)
-    val (embedded, str) = fuzz.getQualifiedString(1.0)
-    embedded shouldBe true
-    str shouldBe "1.00(01)"
+    // NOTE #203, as above.
+    pendingUntilFixed {
+      val fuzz = AbsoluteFuzz(0.01, Gaussian)
+      val (embedded, str) = fuzz.getQualifiedString(1.0)
+      embedded shouldBe true
+      (str shouldBe "1.00(01)"): Unit
+    }
   }
 
   it should "render 2.71828 with magnitude 0.0271828 (leading digit 2, 2 fuzz digits)" in {

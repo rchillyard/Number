@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.cats
 
-import algebra.ring.{CommutativeRing, TruncatedDivision}
+import algebra.ring.{CommutativeRing, Field, TruncatedDivision}
 import com.phasmidsoftware.number.core.numerical.Real.createFromRealField
 import com.phasmidsoftware.number.core.numerical.{Constants, Real}
 
@@ -47,6 +47,23 @@ trait RealAlgebraicInstances {
         }
     }
     
+    // NOTE this instance arrived in #677, and the NOTE below records why it could not before.
+    // `reciprocal` is not overridden: `Field` defines it as `div(one, x)`, which is what it is.
+    implicit val realField: Field[Real] = new Field[Real] {
+      lazy val zero: Real = Constants.zero
+      lazy val one: Real = Constants.one
+
+      def plus(x: Real, y: Real): Real = createFromRealField(x `add` y)
+
+      def times(x: Real, y: Real): Real = createFromRealField(x `multiply` y)
+
+      def negate(x: Real): Real = createFromRealField(-x)
+
+      override def fromInt(n: Int): Real = Real(n)
+
+      def div(x: Real, y: Real): Real = createFromRealField(x `divide` y)
+    }
+
     // Provide CommutativeRing[Real] without depending on Field
     implicit val realCommutativeRing: CommutativeRing[Real] = new CommutativeRing[Real] {
       lazy val zero: Real = Constants.zero
@@ -59,15 +76,16 @@ trait RealAlgebraicInstances {
         override def fromInt(n: Int): Real = Real(n)
     }
 
-    // NOTE there is deliberately no `Field[Real]` here, and until 1.12.0 the place it would go
-    // held a commented-out one with a TODO saying "uncomment this when we have a way to pass the
-    // field law tests" (#245). The instance itself was never the problem. Written out properly --
-    // `div(x, y) = createFromRealField(x divide y)`, and `reciprocal` with the one-argument
-    // signature `algebra.ring.Field` actually declares, not the two-argument one the commented
-    // code had -- and measured against `RingLaws[Real].field`, **56 of the 57 laws pass**.
+    // NOTE the history of `realField` above, kept because it is the whole reason it took three
+    // issues to add nine lines. Until 1.12.0 the place it sits held a commented-out one with a
+    // TODO saying "uncomment this when we have a way to pass the field law tests" (#245). The
+    // instance itself was never the problem. Written out properly -- `div(x, y) =
+    // createFromRealField(x divide y)`, and `reciprocal` left to the one-argument default
+    // `algebra.ring.Field` declares, not the two-argument one the commented code had -- and
+    // measured against `RingLaws[Real].field`, 56 of the 57 laws passed.
     //
-    // The one that fails is `fromDouble`, and it fails for a reason that has nothing to do with
-    // cats, algebra or this file. The law builds its expected value as
+    // The one that failed was `fromDouble`, and it failed for a reason that had nothing to do
+    // with cats, algebra or this file. The law builds its expected value as
     // `div(fromBigInt(unscaled), fromBigInt(BigInt(10).pow(scale)))`, and for a double near the
     // bottom of the range -- 5.53E-185, say -- that scale is 665. Both operands are exact, the
     // quotient is an exactly representable `Rational`, and `Real` returns **0**.
@@ -83,7 +101,7 @@ trait RealAlgebraicInstances {
     // `(Number.zero, _)` case in `Number.multiply(Field)` fires and returns zero.
     // `Number.doMultiply(Number)`, which does not consult those cases, returns 1E-400 correctly.
     //
-    // That is an arithmetic defect in `Number`, not a question about `Real`'s algebra, and it is
-    // filed as #665. When it is fixed, add the instance and switch the law spec from
-    // `commutativeRing` to `field`; nothing else should be needed.
+    // That was an arithmetic defect in `Number`, not a question about `Real`'s algebra, and it
+    // was filed as #665 and fixed there. With it fixed, all 57 field laws pass, so the instance
+    // is above and the law spec checks `field` rather than `commutativeRing`.
 }

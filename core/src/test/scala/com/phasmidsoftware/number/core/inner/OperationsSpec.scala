@@ -208,23 +208,33 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
     result.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.01 +- 1E-10
   }
 
-  //  it should "transform relative fuzz correctly through exp" in {
-  //    val x = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(RelativeFuzz(0.01, Gaussian)))
-  //    val result = x.doExp
-  //    result.fuzz.isDefined shouldBe true
-  //    result.toDouble.get shouldBe math.E +- 1E-10
-  //    // relativeFuzz for exp: x => x, so relative fuzz = input * 1.0 = 0.01
-  //    result.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.01 +- 1E-6
-  //  }
+  // NOTE these two were commented out calling `doExp` and `doLog`. There is no `doExp` anywhere,
+  // and `doLog` is private to `GeneralNumber`, so neither compiled. The public spellings are
+  // `exp` and `log(base)`, and that is what they use now (#677).
+  it should "transform relative fuzz correctly through exp" in {
+    val x = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(RelativeFuzz(0.01, Gaussian)))
+    val result = x.exp
+    // NOTE exp does not evaluate anything: it moves the value into the NatLog representation, so
+    // the nominal value is still 1.0 and it is the representation that says e^1. The original
+    // expected `result.toDouble.get` to be e directly, which it never was. Scaling back to
+    // PureNumber is what evaluates it, and that is where the transformed fuzz shows up too.
+    result.fuzz.isDefined shouldBe true
+    result.rep shouldBe NatLog
+    result.toNominalDouble shouldBe Some(1.0)
+    val scaled = result.scale(PureNumber)
+    scaled.toNominalDouble.get shouldBe math.E +- 1E-10
+    // relativeFuzz for exp: x => x, so relative fuzz = input * 1.0 = 0.01
+    scaled.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.01 +- 1E-6
+  }
 
-  //  it should "transform relative fuzz correctly through log" in {
-  //    val x = FuzzyNumber(Value.fromDouble(Some(math.E)), PureNumber, Some(RelativeFuzz(0.01, Gaussian)))
-  //    val result = x.doLog
-  //    result.fuzz.isDefined shouldBe true
-  //    result.toDouble.get shouldBe 1.0 +- 1E-10
-  //    // relativeFuzz for log: x => 1/ln(x), so at x=e, multiplier = 1/ln(e) = 1
-  //    result.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.01 +- 1E-6
-  //  }
+  it should "transform relative fuzz correctly through log" in {
+    val x = FuzzyNumber(Value.fromDouble(Some(math.E)), PureNumber, Some(RelativeFuzz(0.01, Gaussian)))
+    val result = x.log(Number.e)
+    result.fuzz.isDefined shouldBe true
+    result.toNominalDouble.get shouldBe 1.0 +- 1E-10
+    // relativeFuzz for log: x => 1/ln(x), so at x=e, multiplier = 1/ln(e) = 1
+    result.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.01 +- 1E-6
+  }
 
   it should "be symmetric for fuzzyCompare with exact number" in {
     val fuzzy = Number("3.1415927*") // fuzzy

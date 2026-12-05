@@ -382,10 +382,17 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
     root4.render should include("4th root")
   }
 
+  // NOTE this body held nothing but a TODO pointing at #585, so it ran and checked nothing. #585
+  // is about the private constructor, which the TODO wanted in order to pass a name directly —
+  // but no test needs to, because `squareRoot` and `cubeRoot` already set one, for an exact
+  // radicand, and that is the branch `render` takes. The general `apply` sets none, and then
+  // `render` computes the string instead. Both halves are checked here (#677).
   it should "use maybeName when present" in {
-    // TODO when we relax the private constructor thing, we can revert this (#585)
-    //    val root = new InversePower(2, 2)(Some("sqrt2"))
-    //    root.render shouldBe "sqrt2"
+    squareRoot(4).maybeName shouldBe Some("√4")
+    squareRoot(4).render shouldBe "√4"
+    cubeRoot(8).maybeName shouldBe Some("³√8")
+    cubeRoot(8).render shouldBe "³√8"
+    InversePower(2, 2).maybeName shouldBe None
   }
 
   behavior of "InversePower equality and fuzzy equality"

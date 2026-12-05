@@ -1112,18 +1112,18 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     target.atan(Number.zero) shouldBe Number(1, Radian) // This is π, which is correct
   }
 
-  //  it should "be 0Pi for 0/1" in {
-  //    val target = Number.one
-  //    target.atan(Number.zero) shouldBe Number(0, Radian)
-  //  }
+  // NOTE two commented-out tests were deleted from this block in #677, "be 0Pi for 0/1" and "be
+  // 0Pi for 0/-1". Both are character-for-character the two live tests immediately above, which
+  // already carry the corrected description and expected value for the second — so they were
+  // superseded copies, not disabled assertions.
+  //
+  // NOTE while deleting them, the live test below was found to assert nothing: it used `===`,
+  // which yields a Boolean that was then discarded. Changed to `shouldEqual`, which is the same
+  // comparison and actually fails when it is false.
   it should "be pi/4 for 1/1" in {
     val target = Number.one
-    target.atan(Number.one) === (Number.pi `doDivide` 4)
+    target.atan(Number.one) shouldEqual (Number.pi `doDivide` 4)
   }
-  //  it should "be 0Pi for 0/-1" in {
-  //    val target = Number.negate(Number.one)
-  //    target.atan(Number.zero) shouldBe Number(1, Radian)
-  //  }
   it should "be Pi / 3 for root(3)" in {
     Number.one.atan(Number(Rational(3)).sqrt) shouldEqual Number(r"1/3", Radian)
   }

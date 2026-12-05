@@ -175,7 +175,15 @@ class LaTeXParserSpec extends AnyFlatSpec with should.Matchers {
   behavior of "exponents"
 
   it should "parse 8.8541878128 \\times 10^{-12}" in {
-    pending // TODO Issue #176
+    // NOTE #176. This body held nothing but `pending`: it is an EMPTY body of the #674
+    // population wearing a pending, not a disabled assertion, so there was never anything for
+    // the pending to hold back. It gets no `pendingUntilFixed`, because that needs a statement
+    // of the right answer and the parse tree this should produce is not recorded anywhere --
+    // guessing one would make a wrong guess look exactly like the defect.
+    //
+    // Instead this pins what is true today, as a live test: the input does not parse. That
+    // fails the moment #176 makes it parse, which is the same notification by the other route.
+    assertFails("""8.8541878128 \times 10^{-12}""")
   }
 
   behavior of "old Expression.parse string"

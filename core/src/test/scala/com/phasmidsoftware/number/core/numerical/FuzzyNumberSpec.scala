@@ -160,26 +160,35 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     z.rep shouldBe PureNumber
     z.fuzz should matchPattern { case None => }
   }
-//  it should "multiply 1.* and 2" in {
-//    val xy: Try[Number] = Number.parse("1.*")
-//    val yy = Success(Constants.two)
-//    val zy = for (x <- xy; y <- yy) yield Literal(x) * y
-//    zy should matchPattern { case Success(_) => }
-//    val result = convertToNumber(zy.get.materialize)
-//    result.nominalValue shouldBe Right(2)
-//    result.representation shouldBe PureNumber
-//    result.fuzz should matchPattern { case Some(AbsoluteFuzz(1.0, Box)) => } // was 0.5
-//  }
-//  it should "multiply 1 and 2.*" in {
-//    val xy = Number.parse("2.*")
-//    val yy = Success(Constants.one)
-//    val zy = for (x <- xy; y <- yy) yield x * y
-//    zy should matchPattern { case Success(_) => }
-//    val result = convertToNumber(zy.get.materialize)
-//    result.nominalValue shouldBe Right(2)
-//    result.representation shouldBe PureNumber
-//    result.fuzz should matchPattern { case Some(AbsoluteFuzz(0.5, Box)) => }
-//  }
+  // NOTE these two were commented out because they multiplied through `Literal`/`Expression` and
+  // `materialize`, which live above `core` (#610), and because `representation` was renamed to
+  // `rep`. The live "multiply 1.* and 2.*" below shows the spelling this module has, and that is
+  // what they use now (#677).
+  //
+  // NOTE the one difference worth recording: `doMultiply` leaves the fuzz RELATIVE, while the
+  // `multiply(Field)` path the live test uses leaves it ABSOLUTE. The quantity is the same --
+  // relative 0.5 of a value of 2 is absolute 1.0 -- so these normalize to absolute and then
+  // assert exactly what the commented tests asserted. That the two multiply paths differ in the
+  // shape they leave behind is an inconsistency rather than an error, but it is one that would
+  // surprise a caller comparing two fuzz values with `==`. Filed as #680.
+  it should "multiply 1.* and 2" in {
+    val xy: Try[Number] = Number.parse("1.*")
+    val zy: Try[Number] = for (x <- xy) yield x `doMultiply` Number.two
+    zy should matchPattern { case Success(_) => }
+    val result = zy.get
+    result.nominalValue shouldBe Right(2)
+    result.rep shouldBe PureNumber
+    result.fuzz.get.normalize(2, relative = false) should matchPattern { case Some(AbsoluteFuzz(1.0, Box)) => }
+  }
+  it should "multiply 1 and 2.*" in {
+    val xy: Try[Number] = Number.parse("2.*")
+    val zy: Try[Number] = for (x <- xy) yield x `doMultiply` Number.one
+    zy should matchPattern { case Success(_) => }
+    val result = zy.get
+    result.nominalValue shouldBe Right(2)
+    result.rep shouldBe PureNumber
+    result.fuzz.get.normalize(2, relative = false) should matchPattern { case Some(AbsoluteFuzz(0.5, Box)) => }
+  }
   it should "multiply 1.* and 2.*" in {
     val xy: Try[Number] = Number.parse("1.*")
     val yy = Real.parse("2.*")
@@ -190,18 +199,22 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     result.rep shouldBe PureNumber
     result.fuzz should matchPattern { case Some(AbsoluteFuzz(1.5, Trapezoid(0.25, 0.5))) => }
   }
-//  it should "multiply 1.* and 2.* with normalization of fuzz" in {
-//    val xy: Try[Number] = Number.parse("1.*")
-//    xy.get.fuzz.get.normalizeShape.normalize(1, relative = true) should matchPattern { case Some(RelativeFuzz(0.2886751345948129, Gaussian)) => }
-//    val yy = Number.parse("2.*")
-//    yy.get.fuzz.get.normalizeShape.normalize(2, relative = true) should matchPattern { case Some(RelativeFuzz(0.14433756729740646, Gaussian)) => }
-//    val zy = for (x <- xy; y <- yy) yield x * Real(y)
-//    zy should matchPattern { case Success(_) => }
-//    val result = convertToNumber(zy.get.materialize)
-//    result.nominalValue shouldBe Right(2)
-//    result.representation shouldBe PureNumber
-//    result.fuzz should matchPattern { case Some(AbsoluteFuzz(1.5, Box)) => }  // NOTE this was formerly 0.75 // CHECK it
-//  }
+  // NOTE the two normalizeShape assertions here are the point of this test, and they needed
+  // nothing above `core` in the first place. Only the product did, through `materialize`. The
+  // product is the live test above it, so what this adds is the normalized relative fuzz of each
+  // operand before multiplying (#677).
+  it should "multiply 1.* and 2.* with normalization of fuzz" in {
+    val xy: Try[Number] = Number.parse("1.*")
+    xy.get.fuzz.get.normalizeShape.normalize(1, relative = true) should matchPattern { case Some(RelativeFuzz(0.2886751345948129, Gaussian)) => }
+    val yy: Try[Number] = Number.parse("2.*")
+    yy.get.fuzz.get.normalizeShape.normalize(2, relative = true) should matchPattern { case Some(RelativeFuzz(0.14433756729740646, Gaussian)) => }
+    val zy: Try[Number] = for (x <- xy; y <- yy) yield x `doMultiply` y
+    zy should matchPattern { case Success(_) => }
+    val result = zy.get
+    result.nominalValue shouldBe Right(2)
+    result.rep shouldBe PureNumber
+    result.fuzz.get.normalize(2, relative = false) should matchPattern { case Some(AbsoluteFuzz(1.5, Trapezoid(0.25, 0.5))) => }
+  }
   it should "work for (fuzzy 3)∧2 (i.e. an constant Int power (Box))" in {
     val x: FuzzyNumber = FuzzyNumber(Value.fromInt(3), PureNumber, Some(RelativeFuzz(0.1, Box)))
     val z: Number = x.doMultiply(x)
@@ -236,40 +249,40 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   }
 
   behavior of "power"
-//  it should "work for (fuzzy 3)∧2 (i.e. an constant Int power (Box))" in {
-//    val x: FuzzyNumber = FuzzyNumber(Value.fromInt(3), PureNumber, Some(RelativeFuzz(0.1, Box)))
-//    val z: Number = convertToNumber((x ∧ 2).materialize)
-//    z.nominalValue shouldBe Right(9)
-//    z.representation shouldBe PureNumber
-//    z.fuzz should matchPattern { case Some(RelativeFuzz(_, Box)) => }
-//    z.fuzz.get match {
-//      case RelativeFuzz(m, Box) => m shouldBe 0.2 +- 0.00001
-//    }
-//  }
-//  it should "work for (fuzzy 3)∧2 (i.e. an constant Int power (Gaussian))" in {
-//    val x: FuzzyNumber = FuzzyNumber(Value.fromInt(3), PureNumber, Some(RelativeFuzz(0.1, Gaussian)))
-//    val z: Number = convertToNumber((x ∧ 2).materialize)
-//    z.nominalValue shouldBe Right(9)
-//    z.representation shouldBe PureNumber
-//    z.fuzz should matchPattern { case Some(RelativeFuzz(_, Gaussian)) => }
-//    z.fuzz.get match {
-//      case RelativeFuzz(m, Gaussian) => m shouldBe 0.2 +- 0.00001
-//    }
-//  }
-//  it should "work for 2**2 (i.e. an constant Int power)" in {
-//    val xy: Try[Number] = Number.parse("2.0*")
-//    xy.get.fuzz should matchPattern { case Some(AbsoluteFuzz(0.05, Box)) => }
-//    xy.get.fuzz.get.normalizeShape.normalize(1, relative = true) should matchPattern { case Some(RelativeFuzz(0.028867513459481294, Gaussian)) => }
-//    val zy = for (x <- xy) yield (x ∧ 2).materialize
-//    zy should matchPattern { case Success(_) => }
-//    val result: Number = convertToNumber(zy.get)
-//    result.nominalValue shouldBe Right(4)
-//    result.representation shouldBe PureNumber
-//    result.fuzz.isDefined shouldBe true
-//    result.fuzz.get match {
-//      case RelativeFuzz(m, Box) => m shouldBe 0.05
-//    }
-//  }
+  // NOTE these three were commented out because they raised to a power with `x ∧ 2` and then
+  // `materialize`, which is `Expression`'s operator and lives above `core` (#610). `doPower` is
+  // the member this module has, as the live "fuzzy Number power" test below shows, and it is the
+  // same operation. The first of the three also shares its name with a live test under
+  // "times" — that one squares by `doMultiply`, this one by `doPower`, which is the distinction
+  // worth keeping, so the names are made to say which is which (#677).
+  it should "work for (fuzzy 3) doPower 2 (Box)" in {
+    val x: FuzzyNumber = FuzzyNumber(Value.fromInt(3), PureNumber, Some(RelativeFuzz(0.1, Box)))
+    val z: Number = x `doPower` 2
+    z.nominalValue shouldBe Right(9)
+    z.rep shouldBe PureNumber
+    z.fuzz.isDefined shouldBe true
+    z.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.2 +- 0.00001
+  }
+  it should "work for (fuzzy 3) doPower 2 (Gaussian)" in {
+    val x: FuzzyNumber = FuzzyNumber(Value.fromInt(3), PureNumber, Some(RelativeFuzz(0.1, Gaussian)))
+    val z: Number = x `doPower` 2
+    z.nominalValue shouldBe Right(9)
+    z.rep shouldBe PureNumber
+    z.fuzz should matchPattern { case Some(RelativeFuzz(_, Gaussian)) => }
+    z.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.2 +- 0.00001
+  }
+  it should "work for 2**2 (i.e. a constant Int power)" in {
+    val xy: Try[Number] = Number.parse("2.0*")
+    xy.get.fuzz should matchPattern { case Some(AbsoluteFuzz(0.05, Box)) => }
+    xy.get.fuzz.get.normalizeShape.normalize(1, relative = true) should matchPattern { case Some(RelativeFuzz(0.028867513459481294, Gaussian)) => }
+    val zy: Try[Number] = for (x <- xy) yield x `doPower` 2
+    zy should matchPattern { case Success(_) => }
+    val result: Number = zy.get
+    result.nominalValue shouldBe Right(4)
+    result.rep shouldBe PureNumber
+    result.fuzz.isDefined shouldBe true
+    result.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.05 +- 0.00001
+  }
   it should "work for 2**2 (i.e. a fuzzy Number power)" in {
     val xy: Try[Number] = Number.parse("2.0*")
     xy.get.fuzz should matchPattern { case Some(AbsoluteFuzz(0.05, Box)) => }
@@ -320,17 +333,23 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val target = Number.piBy2
     target.sin shouldBe Number(1, PureNumber)
   }
-//  it should "work for 3pi/2" in {
-//    val target: Option[Number] = (ConstPi / 2 * 3).materialize.asNumber
-//    target.map(_.sin) shouldBe Some(Number(-1, PureNumber))
-//  }
+  // NOTE this was commented out because it built 3π/2 as `(ConstPi / 2 * 3).materialize`, which
+  // is Expression arithmetic from a module above `core` (#610). A Radian-represented number IS
+  // a multiple of pi, so 3π/2 is just `Number(3/2, Radian)` here, with no arithmetic at all —
+  // which is the sibling form of the three live tests above (#677).
+  it should "work for 3pi/2" in {
+    Number(r"3/2", Radian).sin shouldBe Number(-1, PureNumber)
+  }
   it should "work for 3.141592653589793" in {
     val target = Number("3.1415926535897932384626433")
     val result = target.sin
     result.asInstanceOf[GeneralNumber].fuzzyCompare(Number.zero) shouldBe 0
   }
   it should "work for 3.141592653589793 backwards" in {
-    pending // Issue #199
+    // NOTE this was `pending // Issue #199` as the FIRST statement, which throws immediately, so
+    // the assertions below it had never run. Run for the first time, they PASS: whatever #199
+    // describes, it does not affect sin at pi. The companion tan test below is still pending, so
+    // #199 is real but narrower than the two disabled tests implied.
     val target = Number("3.1415926535897932384626433")
     val result = target.sin
     result.thresholdConfidence shouldBe Some(0.13161866540416922)
@@ -402,12 +421,15 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     result.asInstanceOf[GeneralNumber].fuzzyCompare(Number.zero, 0.1) shouldBe 0
   }
   it should "work for 3.141592653589793 backwards" in {
-    pending // Issue #199
-    val target = Number("3.1415926535897932384626433")
-    val result = target.tan
-    result.thresholdConfidence shouldBe Some(0.09328109176797413)
-    // NOTE: this is rather a low probability value
-    Number.zero.asInstanceOf[GeneralNumber].fuzzyCompare(result, 0.05) shouldBe 0
+    // NOTE #199, and see the sin case above: `pending` as the first statement meant these
+    // assertions had never run.
+    pendingUntilFixed {
+      val target = Number("3.1415926535897932384626433")
+      val result = target.tan
+      result.thresholdConfidence shouldBe Some(0.09328109176797413)
+      // NOTE: this is rather a low probability value
+      (Number.zero.asInstanceOf[GeneralNumber].fuzzyCompare(result, 0.05) shouldBe 0): Unit
+    }
   }
 
   behavior of "exp"
@@ -600,16 +622,40 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     length.get.fuzz shouldBe Some(RelativeFuzz(0.02, Box))
     println(s"length: ${length.get.render}")
   }
-//  it should "calculate the acceleration due to gravity based on the London Foucault's pendulum" in {
-//    import Expression.ExpressionOps
-//    val l: Expression = Real("22.45*")
-//    val t: Expression = Real("9.5*")
-//    val twoPi: Expression = 2 * 𝛑
-//    val g: Expression = l * (twoPi / t) ∧ 2
-//    val gField: Field = g.materialize
-//    val fuzzyNumber = gField.asNumber.get
-//    fuzzyNumber.nominalValue shouldBe Left(Left(Some(9.820393077205809)))
-//    // ASIDE Why is the fuzz absolute?
-//    fuzzyNumber.fuzz should matchPattern { case Some(AbsoluteFuzz(5.386947749921274, Gaussian)) => }
-//  }
+  // NOTE this was commented out because it was written as Expression arithmetic, which lives
+  // above `core` (#610). It is the inverse of the three live Foucault tests above — they compute
+  // the length from g and t, this computes g from the length and t — and it needs only the same
+  // doDivide / doPower / doMultiply those use (#677).
+  it should "calculate the acceleration due to gravity based on the London Foucault's pendulum" in {
+    val l: Number = Number("22.45*")
+    val t: Number = Number("9.5*")
+    val ratio: Option[Number] = (twoPi `doDivide` t).asNumber
+    val squared: Option[Number] = ratio.flatMap(x => (x `doPower` 2).asNumber)
+    val g: Option[Number] = squared.flatMap(x => (l `doMultiply` x).asNumber)
+    g.get.nominalValue shouldBe Left(Left(Some(9.820393077205809)))
+    // NOTE the value is exactly what the commented test expected. The fuzz is #679. The assertion
+    // below states the CORRECT answer inside `pendingUntilFixed`, so it reports as pending while
+    // the defect lives and fails loudly the moment it starts passing. It must stay LAST in this
+    // test: `pendingUntilFixed` throws TestPendingException, so nothing after it would run.
+    //
+    // t = 9.5 +- 0.05 is 0.526% relative; squaring doubles it; so g should carry about 1.05%, and
+    // the same calculation by the Expression route does give RelativeFuzz(0.010526315789473684,
+    // Box). This route gives 0.95 -- too wide by t^2 = 90.25.
+    //
+    // The cause is `GeneralNumber.transformMonadic`, which dispatches on the shape of the RESULT
+    // value and recomputes the fuzziness only when that result is a Double. `doDivide` is
+    // `doMultiply(Number.inverse(n))`; `Number("9.5*")` parses to the Rational 19/2, whose inverse
+    // is the Rational 2/19, so the Rational branch is taken and the operand's AbsoluteFuzz(0.05)
+    // is carried across untransformed -- 5% of 9.5 becomes 5% of 0.105. Nothing to do with
+    // multiply: `t doPower 2` is correct, and so is `t doDivide twoPi`, where the fuzzy number is
+    // the dividend rather than the divisor.
+    //
+    // Measured today: RelativeFuzz(0.9500000000000001, Box).
+    // NOTE the `: Unit` is required: `pendingUntilFixed` takes a by-name Unit, and discarding the
+    // Assertion is a -Werror warning here -- the same discarded-value shape as the `===` defect
+    // this release found in NumberSpec, so the compiler is right to ask.
+    pendingUntilFixed {
+      (g.get.fuzz should matchPattern { case Some(RelativeFuzz(0.010526315789473684, Box)) => }): Unit
+    }
+  }
 }

@@ -41,6 +41,22 @@ class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
     val expected = Number.one
     xo.get.value shouldBe expected
   }
+  // NOTE this is the commented-out test "parse 1" from `expression/.../expr/ExpressionSpec`,
+  // brought here in #677, where the parser it exercises actually lives. It was written as a
+  // `matchPattern` on `Stack(List(Expr(TerminalExpression(Number.one))))`, which never matched
+  // anything: `Number.one` in a pattern position is a stable identifier and would have had to be
+  // the identical instance. Written as the test above it is written instead, which is what it
+  // meant. What it adds over that one is the parentheses and the surrounding spaces.
+  it should "parseInfix 1 with parentheses and spaces" in {
+    for (w <- Seq("(1)", " (1)", " (1 )", "( 1 ) ", "( 1 )")) {
+      val xo: Option[Expression] = for (s <- p.parseInfix(w).toOption; e <- s.evaluate) yield e
+      xo.map(_.value) shouldBe Some(Number.one)
+    }
+  }
+  it should "parseInfix a fuzzy nested sum" in {
+    p.parseInfix("( ( 0.5 + 3 ) + ( 2 * ( 0.5 + 3 ) ) )") should matchPattern { case Success(_) => }
+    p.parseInfix("( ( 0.5 + 3.00* ) + ( 2.00* * ( 0.5 + 3.00* ) ) )") should matchPattern { case Success(_) => }
+  }
   it should "parseInfix 1 + 2" in {
     val sy = p.parseInfix("1 + 2")
     sy should matchPattern { case Success(_) => }

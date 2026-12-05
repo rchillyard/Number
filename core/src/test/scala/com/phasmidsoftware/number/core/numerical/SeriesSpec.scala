@@ -26,7 +26,9 @@ class SeriesSpec extends AnyFlatSpec with Matchers with FuzzyEquality {
     s.term(7) shouldBe None
   }
   it should "evaluateToTolerance n" in {
-    pending // Issue #197 (WI14)
+    // NOTE this was `pending // Issue #197 (WI14)` as the first statement, which throws at once,
+    // so the assertion below had never run. Run for the first time, it PASSES -- whatever #197
+    // described has since been fixed, most likely by #657's rework of series convergence.
     s.evaluate(None) should matchPattern { case Some(FuzzyDouble(28, _)) => }
   }
   it should "evaluateToTolerance epsilon" in {
