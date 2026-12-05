@@ -120,24 +120,24 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
     MonadicOperationExp.fuzz shouldBe Some(3)
   }
 
-  behavior of "MonadicOperationLog"
+  behavior of "MonadicOperationLn"
   it should "work for Int" in {
-    val (fInt, _, _) = MonadicOperationLog.functions
+    val (fInt, _, _) = MonadicOperationLn.functions
     fInt(1) shouldBe Success(0)
     fInt(2).isFailure shouldBe true
   }
   it should "work for Double" in {
-    val (_, _, fDouble) = MonadicOperationLog.functions
+    val (_, _, fDouble) = MonadicOperationLn.functions
     fDouble(1.0) shouldBe Success(0.0)
     fDouble(math.E).get shouldBe 1.0 +- 1E-10
   }
   it should "have correct relativeFuzz" in {
     // relativeFuzz = 1/ln(x)
-    MonadicOperationLog.relativeFuzz(math.E) shouldBe 1.0 +- 1E-10
-    MonadicOperationLog.relativeFuzz(math.E * math.E) shouldBe 0.5 +- 1E-10
+    MonadicOperationLn.relativeFuzz(math.E) shouldBe 1.0 +- 1E-10
+    MonadicOperationLn.relativeFuzz(math.E * math.E) shouldBe 0.5 +- 1E-10
   }
   it should "have precision loss of 3" in {
-    MonadicOperationLog.fuzz shouldBe Some(3)
+    MonadicOperationLn.fuzz shouldBe Some(3)
   }
 
   behavior of "MonadicOperationSin"

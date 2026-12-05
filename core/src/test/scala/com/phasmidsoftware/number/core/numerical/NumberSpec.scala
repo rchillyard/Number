@@ -624,116 +624,116 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     target.asInstanceOf[GeneralNumber].alignRepresentations(Number(2, Radian)) shouldBe(Number(1, Radian), Number(2, Radian))
   }
 
-  behavior of "alignTypes"
+  behavior of "alignValueTypes"
   it should "work for Int,Int" in {
     val target = Number.one
-    target.asInstanceOf[GeneralNumber].alignTypes(Number(2).asInstanceOf[GeneralNumber]) shouldBe(Number.one, Number(2))
+    target.asInstanceOf[GeneralNumber].alignValueTypes(Number(2).asInstanceOf[GeneralNumber]) shouldBe(Number.one, Number(2))
   }
   it should "work for Int Int(Radian)" in {
     val target: GeneralNumber = Number.one.asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(1, Radian)) shouldBe(Number.one, Number(1, Radian))
+    target.alignValueTypes(Number(1, Radian)) shouldBe(Number.one, Number(1, Radian))
   }
   it should "work for Int,BigInt" in {
     val target = Number.one.asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(bigBigInt)) shouldBe(Number(bigBigInt), Number(bigOne))
+    target.alignValueTypes(Number(bigBigInt)) shouldBe(Number(bigBigInt), Number(bigOne))
   }
   it should "work for BigInt,Int" in {
     val target = Number(bigOne).asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(2)) shouldBe(Number(bigOne), Number(BigInt(2)))
+    target.alignValueTypes(Number(2)) shouldBe(Number(bigOne), Number(BigInt(2)))
   }
   it should "work for Int,Rational" in {
     val target = Number.one.asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(Rational(2, 3))) shouldBe(Number(Rational(2, 3)), Number(Rational(1)))
+    target.alignValueTypes(Number(Rational(2, 3))) shouldBe(Number(Rational(2, 3)), Number(Rational(1)))
   }
   it should "work for Rational,Int" in {
     val target = Number(Rational(1)).asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(2)) shouldBe(Number(Rational(1)), Number(Rational(2)))
+    target.alignValueTypes(Number(2)) shouldBe(Number(Rational(1)), Number(Rational(2)))
   }
   it should "work for Int,Double" in {
     val target = Number.one.asInstanceOf[GeneralNumber]
-    val (p, q) = target.alignTypes(Number(Math.PI))
+    val (p, q) = target.alignValueTypes(Number(Math.PI))
     p should ===(Number(Math.PI))
     q should ===(Number(doubleOne))
   }
   it should "work for Double,Int" in {
     val target = Number(doubleOne).asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(2)) shouldBe(Number(doubleOne), Number(2.0))
+    target.alignValueTypes(Number(2)) shouldBe(Number(doubleOne), Number(2.0))
   }
   it should "work for Int,None" in {
     val target = Number.one.asInstanceOf[GeneralNumber]
-    target.alignTypes(Number()) shouldBe(Number(), Number())
+    target.alignValueTypes(Number()) shouldBe(Number(), Number())
   }
   it should "work for None,Int" in {
     val target = Number().asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(2)) shouldBe(Number(), Number())
+    target.alignValueTypes(Number(2)) shouldBe(Number(), Number())
   }
   it should "work for BigInt,BigInt" in {
     val target = Number(bigOne).asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(BigInt(2))) shouldBe(Number(bigOne), Number(BigInt(2)))
+    target.alignValueTypes(Number(BigInt(2))) shouldBe(Number(bigOne), Number(BigInt(2)))
   }
   it should "work for BigInt,Rational" in {
     val target = Number(bigOne).asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(Rational(2, 3))) shouldBe(Number(Rational(2, 3)), Number(Rational(1)))
+    target.alignValueTypes(Number(Rational(2, 3))) shouldBe(Number(Rational(2, 3)), Number(Rational(1)))
   }
   it should "work for Rational,BigInt" in {
     val target = Number(Rational(1)).asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(BigInt(2))) shouldBe(Number(Rational(1)), Number(Rational(2)))
+    target.alignValueTypes(Number(BigInt(2))) shouldBe(Number(Rational(1)), Number(Rational(2)))
   }
   it should "work for BigInt,Double" in {
     val target = Number(bigOne).asInstanceOf[GeneralNumber]
-    val (p, q) = target.alignTypes(Number(Math.PI))
+    val (p, q) = target.alignValueTypes(Number(Math.PI))
     p should ===(Number(Math.PI))
     q should ===(Number(doubleOne))
   }
   it should "work for Double,BigInt" in {
     val target = Number(doubleOne).asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(BigInt(2))) shouldBe(Number(doubleOne), Number(2.0))
+    target.alignValueTypes(Number(BigInt(2))) shouldBe(Number(doubleOne), Number(2.0))
   }
   it should "work for BigInt,None" in {
     val target = Number(bigOne).asInstanceOf[GeneralNumber]
-    target.alignTypes(Number()) shouldBe(Number(), Number())
+    target.alignValueTypes(Number()) shouldBe(Number(), Number())
   }
   it should "work for None,BigInt" in {
     val target = Number().asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(BigInt(2))) shouldBe(Number(), Number())
+    target.alignValueTypes(Number(BigInt(2))) shouldBe(Number(), Number())
   }
   it should "work for Rational,Rational" in {
     val target = Number(Rational(1)).asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(Rational(2))) shouldBe(Number(Rational(1)), Number(Rational(2)))
+    target.alignValueTypes(Number(Rational(2))) shouldBe(Number(Rational(1)), Number(Rational(2)))
   }
   it should "work for Rational,Double" in {
     val target = Number(Rational(1)).asInstanceOf[GeneralNumber]
-    val (p, q) = target.alignTypes(Number(Math.PI))
+    val (p, q) = target.alignValueTypes(Number(Math.PI))
     p should ===(Number(Math.PI))
     q should ===(Number(doubleOne))
   }
   it should "work for Double,Rational" in {
     val target = Number(doubleOne).asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(Rational(2))) shouldBe(Number(doubleOne), Number(2.0))
+    target.alignValueTypes(Number(Rational(2))) shouldBe(Number(doubleOne), Number(2.0))
   }
   it should "work for Rational,None" in {
     val target = Number(Rational(1)).asInstanceOf[GeneralNumber]
-    target.alignTypes(Number()) shouldBe(Number(), Number())
+    target.alignValueTypes(Number()) shouldBe(Number(), Number())
   }
   it should "work for None,Rational" in {
     val target = Number().asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(Rational(2))) shouldBe(Number(), Number())
+    target.alignValueTypes(Number(Rational(2))) shouldBe(Number(), Number())
   }
   it should "work for Double,Double" in {
     val target = Number(doubleOne).asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(2.0)) shouldBe(Number(doubleOne), Number(2.0))
+    target.alignValueTypes(Number(2.0)) shouldBe(Number(doubleOne), Number(2.0))
   }
   it should "work for Double,None" in {
     val target = Number(doubleOne).asInstanceOf[GeneralNumber]
-    target.alignTypes(Number()) shouldBe(Number(), Number())
+    target.alignValueTypes(Number()) shouldBe(Number(), Number())
   }
   it should "work for None,Double" in {
     val target = Number().asInstanceOf[GeneralNumber]
-    target.alignTypes(Number(2.0)) shouldBe(Number(), Number())
+    target.alignValueTypes(Number(2.0)) shouldBe(Number(), Number())
   }
   it should "work for None,None" in {
     val target = Number().asInstanceOf[GeneralNumber]
-    target.alignTypes(Number()) shouldBe(Number(), Number())
+    target.alignValueTypes(Number()) shouldBe(Number(), Number())
   }
 
   behavior of "plus"

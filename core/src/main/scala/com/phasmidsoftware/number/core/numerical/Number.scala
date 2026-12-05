@@ -1445,7 +1445,7 @@ object Number {
       case (NatLog, PureNumber) =>
         prepare(n.transformMonadic(rep)(MonadicOperationExp))
       case (PureNumber, NatLog) =>
-        prepare(n.transformMonadic(rep)(MonadicOperationLog))
+        prepare(n.transformMonadic(rep)(MonadicOperationLn))
       case (NthRoot(_), PureNumber) if Value.signum(n.nominalValue) < 0 =>
         // CONSIDER we should handle i, the imaginary number here (#352)
         Number.NaN

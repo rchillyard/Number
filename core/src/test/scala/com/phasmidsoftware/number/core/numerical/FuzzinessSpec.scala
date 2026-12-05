@@ -231,7 +231,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   // in the last digit, AbsoluteFuzz(0.0005) = 3.9968E-4 relative. Their ratio is 3.13, well inside
   // the negligibleRatio of 10, so neither may be dropped.
   //
-  // Before #682, "4.00*" parsed to the Rational 4, `alignTypes` kept both operands Rational, and
+  // Before #682, "4.00*" parsed to the Rational 4, `alignValueTypes` kept both operands Rational, and
   // 1.251's contribution never appeared: the product came out as a plain Box carrying only the
   // declared fuzz. Now that a fuzzy number always carries a Double, the two boxes convolve, which
   // is what a Trapezoid is, and the half-widths sum to the tolerance: 3.9968E-4 + 0.00125 =

@@ -132,7 +132,8 @@ lazy val mimaSettings = Seq(
   // `Double` (#689), so the case class's constructor, `value`, `copy`, `_1` and `apply` change
   // shape -- seven problems, all in number-algebra. Second, the breaking sweep this window was
   // held open for: the fourteen members deprecated in 1.11.0 and earlier, the dead
-  // `Rational.exceedsPrecision`, and `NumberSet.isMemberOfSuperSet` (#682). 55 problems across
+  // `Rational.exceedsPrecision`, `NumberSet.isMemberOfSuperSet` (#682), and the two renames
+  // #268 and #340. 58 problems across
   // number-core, number-algebra and number-expression; parse, dimensions and top are untouched.
   //
   // RETIRE THESE WHOLE once previousRelease passes 1.13.0. That is the standing post-release
@@ -170,6 +171,12 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.R.isMemberOfSuperSet(com.phasmidsoftware.number.core.numerical.NumberLike)Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Real.maybeFactor()scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Z.isMemberOfSuperSet(com.phasmidsoftware.number.core.numerical.NumberLike)Boolean"),
+    // number-core, the 1.13.0 renames (3): MonadicOperationLog -> MonadicOperationLn (#268) and
+    // GeneralNumber.alignTypes -> alignValueTypes (#340). The NEW names are additions, which MiMa
+    // does not flag; only the old ones going away is a break.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.MonadicOperationLog"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.MonadicOperationLog$"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.GeneralNumber.alignTypes(com.phasmidsoftware.number.core.numerical.Number)scala.Tuple2"),
     // number-algebra (18)
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.AnyContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.ImpossibleContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
