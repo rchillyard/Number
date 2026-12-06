@@ -166,8 +166,10 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     zy should matchPattern { case Success(_) => }
     zy.get.nominalValue shouldBe Left(Left(Some(3.0)))
     zy.get.rep shouldBe PureNumber
-    zy.get.fuzz should matchPattern { case Some(AbsoluteFuzz(1.0, Trapezoid(0.5, 0.5))) => }
-    zy.get.toString shouldBe "FuzzyNumber(Left(Left(Some(3.0))),,Some(AbsoluteFuzz(1.0,Trapezoid(0.5,0.5))))"
+    zy.get.fuzz shouldBe Some(AbsoluteFuzz(1.0, Trapezoid.ofHalfWidths(0.5, 0.5)))
+    // NOTE a Trapezoid now prints its RATIO, not its two half-widths, because it no longer
+    // carries a scale of its own (#712). The half-widths are 0.5 and 0.5, so the ratio is 1.0.
+    zy.get.toString shouldBe "FuzzyNumber(Left(Left(Some(3.0))),,Some(AbsoluteFuzz(1.0,Trapezoid(1.0))))"
     zy.get.render shouldBe "3.00[41]"
   }
 
@@ -237,7 +239,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // 2.0 is 1.5 -- but a multiplication is now written in the space it is performed in, by this
     // route and by `doMultiply` alike. The sibling test below reaches the absolute form by asking
     // for it, which is the only way it should be reached.
-    result.fuzz should matchPattern { case Some(RelativeFuzz(0.75, Trapezoid(0.25, 0.5))) => }
+    result.fuzz shouldBe Some(RelativeFuzz(0.75, Trapezoid.ofHalfWidths(0.25, 0.5)))
   }
   // NOTE the two normalizeShape assertions here are the point of this test, and they needed
   // nothing above `core` in the first place. Only the product did, through `materialize`. The
@@ -253,7 +255,9 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val result = zy.get
     result.nominalValue shouldBe Left(Left(Some(2.0)))
     result.rep shouldBe PureNumber
-    result.fuzz.get.normalize(2, relative = false) should matchPattern { case Some(AbsoluteFuzz(1.5, Trapezoid(0.25, 0.5))) => }
+    // NOTE the SHAPE is unchanged by the conversion, which is the point of #712: it records
+    // only the ratio, so it has no scale to be left behind when the magnitude is scaled to 1.5.
+    result.fuzz.get.normalize(2, relative = false) shouldBe Some(AbsoluteFuzz(1.5, Trapezoid.ofHalfWidths(0.25, 0.5)))
   }
   // NOTE these are the regression guards for #680. A multiplication is performed in relative
   // space and an addition in absolute space; whichever route the caller takes, the result is
@@ -269,7 +273,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     viaField.fuzz shouldBe direct.fuzz
     val direct2 = x `doMultiply` y
     val viaField2 = convertToNumber(Real(x).multiply(Real(y)))
-    direct2.fuzz shouldBe Some(RelativeFuzz(0.75, Trapezoid(0.25, 0.5)))
+    direct2.fuzz shouldBe Some(RelativeFuzz(0.75, Trapezoid.ofHalfWidths(0.25, 0.5)))
     viaField2.fuzz shouldBe direct2.fuzz
   }
 
@@ -307,7 +311,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     z.rep shouldBe PureNumber
     //    z.fuzz should matchPattern { case Some(RelativeFuzz(0.11547005383792518, Gaussian)) => }
     z.fuzz.get match {
-      case RelativeFuzz(m, Trapezoid(0.1, 0.1)) => m shouldBe 0.2
+      case RelativeFuzz(m, t: Trapezoid) if t == Trapezoid.ofHalfWidths(0.1, 0.1) => m shouldBe 0.2
       case _ => fail("Unexpected fuzz")
     }
   }
@@ -385,8 +389,11 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     zy.get.rep shouldBe PureNumber
     zy.get.fuzz should matchPattern { case Some(RelativeFuzz(_, _: Trapezoid)) => }
     zy.get.fuzz.get match {
-      case RelativeFuzz(m, Trapezoid(x, y)) =>
+      // NOTE the half-widths are recovered from the support and the ratio (#712); the values
+      // asserted are unchanged, which is the point -- only where they are stored has moved.
+      case RelativeFuzz(m, t: Trapezoid) =>
         m shouldBe 0.08465735902799726 +- 0.00000000000000001
+        val (x, y) = t.halfWidths(m)
         x shouldBe 0.03465735902799726 +- 0.00000000000000001
         y shouldBe 0.05 +- 0.00000000000000001
       case _ => fail("Unexpected fuzz")

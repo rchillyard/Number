@@ -195,6 +195,21 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernel.fuzzPartialOrder()cats.kernel.PartialOrder"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernelInstances.fuzzEq()cats.kernel.Eq"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernelInstances.fuzzPartialOrder()cats.kernel.PartialOrder"),
+    // number-core, Trapezoid made scale-free by #712 (9). It was `Trapezoid(a, b)`, two absolute
+    // half-widths, and is now `Trapezoid(ratio)`, the pure ratio `a / b`, with every method taking
+    // the scale as the parameter `l` exactly as Box and Gaussian already did. A shape that carried
+    // its own scale had to be rescaled by hand wherever a magnitude was rescaled, and four sites
+    // rescaled the magnitude while none rescaled the shape. Build one with `Trapezoid.ofHalfWidths`
+    // and read the half-widths back with `halfWidths(l)`.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Trapezoid.this(Double,Double)Unit"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Trapezoid.a()Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Trapezoid.b()Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Trapezoid.sigma()Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Trapezoid.toGaussianAbsolute(com.phasmidsoftware.number.core.inner.HasValue)java.lang.Object"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Trapezoid.copy(Double,Double)com.phasmidsoftware.number.core.inner.Trapezoid"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Trapezoid.copy$default$2()Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Trapezoid._2()Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Trapezoid.apply(Double,Double)com.phasmidsoftware.number.core.inner.Trapezoid"),
     // number-algebra (18)
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.AnyContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.ImpossibleContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),

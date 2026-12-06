@@ -248,7 +248,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     z.isDefined shouldBe true
     val q: Fuzziness[Double] = z.get
     q should matchPattern { case RelativeFuzz(_, _) => }
-    q.shape should matchPattern { case Trapezoid(3.9968025579536375E-4, 0.00125) => }
+    q.shape shouldBe Trapezoid.ofHalfWidths(3.9968025579536375E-4, 0.00125)
     q.style shouldBe true
     val h: Option[Fuzziness[Double]] = q.normalize(x.toNominalDouble.getOrElse(Double.NaN), relative = true)
     val r = h.get.asInstanceOf[RelativeFuzz[Double]].tolerance
@@ -259,75 +259,75 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   }
   behavior of "Trapezoid.wiggle"
   it should "be independent of p in flat-top region" in {
-    val t = Trapezoid(1.0, 2.0)
+    val t = Trapezoid.ofHalfWidths(1.0, 2.0)
     // threshold = a/b = 0.5; flat-top when confidence > threshold
-    t.wiggle(0, 0.0) shouldBe Double.PositiveInfinity
-    t.wiggle(0, 0.6) shouldBe 1.0 // flat-top: b-a = 1.0
-    t.wiggle(0, 0.9) shouldBe 1.0 // flat-top: b-a = 1.0
-    t.wiggle(0, 1.0) shouldBe 0.0
+    t.wiggle(3.0, 0.0) shouldBe Double.PositiveInfinity
+    t.wiggle(3.0, 0.6) shouldBe 1.0 // flat-top: b-a = 1.0
+    t.wiggle(3.0, 0.9) shouldBe 1.0 // flat-top: b-a = 1.0
+    t.wiggle(3.0, 1.0) shouldBe 0.0
   }
   it should "be in ramp region for p > threshold" in {
-    val t = Trapezoid(1.0, 2.0)
+    val t = Trapezoid.ofHalfWidths(1.0, 2.0)
     // threshold = a/b = 0.5; ramp region when confidence < threshold
-    t.wiggle(0, 0.2) shouldBe (3.0 - 2 * math.sqrt(1.0 * 2.0 * 0.2)) +- 1E-10
-    t.wiggle(0, 0.4) shouldBe (3.0 - 2 * math.sqrt(1.0 * 2.0 * 0.4)) +- 1E-10
+    t.wiggle(3.0, 0.2) shouldBe (3.0 - 2 * math.sqrt(1.0 * 2.0 * 0.2)) +- 1E-10
+    t.wiggle(3.0, 0.4) shouldBe (3.0 - 2 * math.sqrt(1.0 * 2.0 * 0.4)) +- 1E-10
   }
   it should "be continuous at the boundary" in {
-    val t = Trapezoid(1.0, 2.0)
+    val t = Trapezoid.ofHalfWidths(1.0, 2.0)
     val threshold = (2.0 - 1.0) / 2.0 // = 0.5
-    t.wiggle(0, threshold) shouldBe (3.0 - math.sqrt(2 * 1 * (1 + 2 * 0.5))) +- 1E-10
+    t.wiggle(3.0, threshold) shouldBe (3.0 - math.sqrt(2 * 1 * (1 + 2 * 0.5))) +- 1E-10
   }
   it should "work for the triangle case (a==b)" in {
-    val t = Trapezoid(2.0, 2.0)
-    t.wiggle(0) shouldBe 1.7478898783585204 +- 1E-10
-    t.wiggle(0, 0.75) shouldBe (4.0 - 2 * math.sqrt(4.0 * 0.75)) +- 1E-10 // ≈ 0.536
-    t.wiggle(0, 0.0) shouldBe Double.PositiveInfinity
-    t.wiggle(0, 1.0) shouldBe 0.0
+    val t = Trapezoid.ofHalfWidths(2.0, 2.0)
+    t.wiggle(4.0) shouldBe 1.7478898783585204 +- 1E-10
+    t.wiggle(4.0, 0.75) shouldBe (4.0 - 2 * math.sqrt(4.0 * 0.75)) +- 1E-10 // ≈ 0.536
+    t.wiggle(4.0, 0.0) shouldBe Double.PositiveInfinity
+    t.wiggle(4.0, 1.0) shouldBe 0.0
   }
 
   behavior of "Trapezoid.probability"
   it should "work in flat-top region" in {
-    val t = Trapezoid(1.0, 2.0)
-    t.probability(0, 0.0) shouldBe 0.0
-    t.probability(0, 0.5) shouldBe 0.25 // x/b = 0.5/2
-    t.probability(0, 1.0) shouldBe 0.5 // (b-a)/b = threshold
+    val t = Trapezoid.ofHalfWidths(1.0, 2.0)
+    t.probability(3.0, 0.0) shouldBe 0.0
+    t.probability(3.0, 0.5) shouldBe 0.25 // x/b = 0.5/2
+    t.probability(3.0, 1.0) shouldBe 0.5 // (b-a)/b = threshold
   }
   it should "work in ramp region" in {
-    val t = Trapezoid(1.0, 2.0)
-    t.probability(0, 2.0) shouldBe 0.875 +- 1E-10
-    t.probability(0, 3.0) shouldBe 1.0
+    val t = Trapezoid.ofHalfWidths(1.0, 2.0)
+    t.probability(3.0, 2.0) shouldBe 0.875 +- 1E-10
+    t.probability(3.0, 3.0) shouldBe 1.0
   }
   it should "be consistent with wiggle (round-trip)--in ramp region only" in {
-    val t = Trapezoid(1.0, 2.0)
+    val t = Trapezoid.ofHalfWidths(1.0, 2.0)
     // threshold = a/b = 0.5; ramp region when confidence < threshold
     for (confidence <- Seq(0.1, 0.2, 0.3, 0.4)) {
-      t.probability(0, t.wiggle(0, confidence)) shouldBe (1 - confidence) +- 1E-10
+      t.probability(3.0, t.wiggle(3.0, confidence)) shouldBe (1 - confidence) +- 1E-10
     }
   }
 
   behavior of "Trapezoid.sigma"
   it should "match sum of Box variances" in {
-    val t = Trapezoid(1.0, 2.0)
-    t.sigma shouldBe math.sqrt((1.0 + 4.0) / 3.0) +- 1E-10
+    val t = Trapezoid.ofHalfWidths(1.0, 2.0)
+    t.sigma(3.0) shouldBe math.sqrt((1.0 + 4.0) / 3.0) +- 1E-10
   }
   it should "degenerate correctly to Box case" in {
     // Trapezoid(0, b) should have same sigma as Box(b)
-    val t = Trapezoid(0.0, 2.0) // NOTE: requires relaxing require(a<=b) to require(a>=0)
-    t.sigma shouldBe Box.toGaussianAbsolute(2.0) +- 1E-10
+    val t = Trapezoid.ofHalfWidths(0.0, 2.0) // NOTE: requires relaxing require(a<=b) to require(a>=0)
+    t.sigma(2.0) shouldBe Box.toGaussianAbsolute(2.0) +- 1E-10
   }
 
   behavior of "Box-like trapezoid"
   it should "behave like Box(b) when a << b" in {
-    val t = Trapezoid(0.1, 10.0)
+    val t = Trapezoid.ofHalfWidths(0.1, 10.0)
     // Well within flat-top region: probability should match Box(b) closely
     // Box.probability(l, x) = x/l; Trapezoid.probability in flat-top = x/b
-    t.probability(0, 5.0) shouldBe Box.probability(10.0, 5.0) +- 0.01
-    t.probability(0, 8.0) shouldBe Box.probability(10.0, 8.0) +- 0.01
+    t.probability(10.1, 5.0) shouldBe Box.probability(10.0, 5.0) +- 0.01
+    t.probability(10.1, 8.0) shouldBe Box.probability(10.0, 8.0) +- 0.01
     // In flat-top, wiggle is independent of confidence, like Box
-    t.wiggle(0, 0.5) shouldBe 9.9 +- 0.01 // b-a, close to b=10
-    t.wiggle(0, 0.8) shouldBe 9.9 +- 0.01 // same flat-top value
+    t.wiggle(10.1, 0.5) shouldBe 9.9 +- 0.01 // b-a, close to b=10
+    t.wiggle(10.1, 0.8) shouldBe 9.9 +- 0.01 // same flat-top value
     // Near the edge, diverges from Box
-    t.probability(0, 10.0) shouldBe Box.probability(10.0, 10.0) +- 0.1
+    t.probability(10.1, 10.0) shouldBe Box.probability(10.0, 10.0) +- 0.1
   }
 
   behavior of "AbsoluteFuzz convolution Box*Box"
@@ -335,7 +335,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     val f1 = AbsoluteFuzz(1.0, Box)
     val f2 = AbsoluteFuzz(2.0, Box)
     val result = f1 * (f2, true)
-    result should matchPattern { case AbsoluteFuzz(_, Trapezoid(1.0, 2.0)) => }
+    result.shape shouldBe Trapezoid.ofHalfWidths(1.0, 2.0)
     result.asInstanceOf[AbsoluteFuzz[Double]].magnitude shouldBe 3.0
   }
   it should "normalizeShape to Gaussian" in {
@@ -351,7 +351,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     val f1 = RelativeFuzz[Double](0.01, Box)
     val f2 = RelativeFuzz[Double](0.02, Box)
     val result = f1 * (f2, true)
-    result should matchPattern { case RelativeFuzz(_, Trapezoid(0.01, 0.02)) => }
+    result.shape shouldBe Trapezoid.ofHalfWidths(0.01, 0.02)
     result.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.03 +- 1E-10
   }
   it should "normalizeShape to Gaussian" in {
@@ -382,36 +382,36 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "RelativeFuzz.wiggle with Trapezoid"
   it should "work in flat-top region" in {
-    val f = RelativeFuzz[Double](0.03, Trapezoid(0.01, 0.02))
+    val f = RelativeFuzz[Double](0.03, Trapezoid.ofHalfWidths(0.01, 0.02))
     // threshold = a/b = 0.01/0.02 = 0.5; flat-top when confidence > threshold
     f.wiggle(0.6) shouldBe 0.01 // b-a, independent of confidence
     f.wiggle(0.9) shouldBe 0.01
   }
   it should "work in ramp region" in {
-    val f = RelativeFuzz[Double](0.03, Trapezoid(0.01, 0.02))
+    val f = RelativeFuzz[Double](0.03, Trapezoid.ofHalfWidths(0.01, 0.02))
     // ramp region when confidence < a/b = 0.5
     f.wiggle(0.3) shouldBe
       (0.03 - 2 * math.sqrt(0.01 * 0.02 * 0.3)) +- 1E-10
   }
   it should "be consistent with probability (round-trip)" in {
-    val t = Trapezoid(0.01, 0.02)
+    val t = Trapezoid.ofHalfWidths(0.01, 0.02)
     val f = RelativeFuzz[Double](0.03, t)
     // threshold = a/b = 0.5; ramp region when confidence < threshold
     for (confidence <- Seq(0.1, 0.2, 0.3, 0.4)) {
       val w = f.wiggle(confidence)
-      t.probability(0, summon[HasValue[Double]].toDouble(w)) shouldBe (1 - confidence) +- 1E-10
+      t.probability(0.03, summon[HasValue[Double]].toDouble(w)) shouldBe (1 - confidence) +- 1E-10
     }
   }
 
   behavior of "RelativeFuzz convolution Trapezoid*Gaussian"
   it should "normalize Trapezoid to Gaussian before convolving" in {
-    val t = Trapezoid(0.01, 0.02)
+    val t = Trapezoid.ofHalfWidths(0.01, 0.02)
     val f1 = RelativeFuzz[Double](0.03, t)
     val f2 = RelativeFuzz[Double](0.05, Gaussian)
     val result = f1.normalizeShape * (f2, true)
     result should matchPattern { case RelativeFuzz(_, Gaussian) => }
     result.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe
-      Gaussian.convolutionProduct(t.sigma, 0.05, independent = true) +- 1E-10
+      Gaussian.convolutionProduct(t.sigma(0.03), 0.05, independent = true) +- 1E-10
   }
 
   behavior of "Gaussian.wiggle"

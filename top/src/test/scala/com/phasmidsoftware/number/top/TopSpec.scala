@@ -255,8 +255,11 @@ class TopSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfter {
     // NOTE was RelativeFuzz(1.0715681594829235E-14, Box) before #702. The shape moves because
     // the intermediate values here carry a fuzz near machine precision, so the operation's own
     // term is NOT negligible beside them and is genuinely convolved, which normalises to Gaussian.
-    math"\e^{(-1 + \e^\e)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(6.2528727236020995E-15, Gaussian)))
-    math"\e^{(\e^\e + -1)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(6.2528727236020995E-15, Gaussian)))
+    // NOTE the last bit moved under #712: was 6.2528727236020995E-15. A Trapezoid now records its
+    // ratio rather than its two half-widths, so the same sigma is reached by a different sequence
+    // of multiplications and divisions and rounds one ULP away. The quantity is unchanged.
+    math"\e^{(-1 + \e^\e)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(6.252872723602098E-15, Gaussian)))
+    math"\e^{(\e^\e + -1)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(6.252872723602098E-15, Gaussian)))
   }
 
   it should "work for Sine 0, etc." in {
