@@ -11,7 +11,11 @@ import scala.util.Try
 /**
   * Trait to define the behavior of a "mill."
   *
-  * CONSIDER rename Stack as ListMill and extract push, pop and isEmpty as Stack[Item]. (#396)
+  * NOTE the rename half of #286 is done here too: `Stack` is `ListMill`, since it is a `Mill` backed
+  * by a `List` and the stack-like thing is the trait it implements, not the implementation. The
+  * other half -- extracting push, pop and isEmpty as a shared `Stack[A]` -- is left, because it is
+  * not a rename: this file and `core.mill.CoreMill` are near-duplicates differing almost only in
+  * their item type, so the extraction is the decision about THAT, which #396 investigated.
   *
   */
 trait Mill extends Iterable[Item] {
@@ -71,17 +75,17 @@ trait Mill extends Iterable[Item] {
   *
   * @param stack a List[Item] which will represent the stack.
   */
-case class Stack(stack: List[Item]) extends Mill {
+case class ListMill(stack: List[Item]) extends Mill {
   /**
-    * Method to push an Item on to this Stack.
+    * Method to push an Item on to this ListMill.
     *
     * @param x an Item.
     * @return a Mill with the top = x and the rest the same as this.
     */
-  def push(x: Item): Mill = Stack(x :: stack)
+  def push(x: Item): Mill = ListMill(x :: stack)
 
   /**
-    * Method to pop an Item from this Stack.
+    * Method to pop an Item from this ListMill.
     *
     * @return a tuple consisting of the top element wrapped in Some, and the new Mill without that element.
     */
@@ -91,7 +95,7 @@ case class Stack(stack: List[Item]) extends Mill {
     case h :: Nil =>
       (Some(h), Empty)
     case h :: t =>
-      (Some(h), Stack(t))
+      (Some(h), ListMill(t))
   }
 
   /**
@@ -113,7 +117,7 @@ case class Stack(stack: List[Item]) extends Mill {
   }
 
   /**
-    * Evaluate this Stack recursively.
+    * Evaluate this ListMill recursively.
     * We pop the top element from this Mill.
     * If it yields an Expression x with an empty Mill,
     * then we return the expression, appropriately wrapped, together with an empty Mill;
@@ -127,7 +131,7 @@ case class Stack(stack: List[Item]) extends Mill {
   def evaluateInternal: (Option[Expression], Mill) = pop match {
     case (Some(Expr(e)), Empty) =>
       (Some(e), Empty)
-    case (Some(x), m: Stack) =>
+    case (Some(x), m: ListMill) =>
       m.evaluate1(x)
     case (None, _) =>
       throw MillException(s"evaluate: this stack is empty")
@@ -175,7 +179,7 @@ case class Stack(stack: List[Item]) extends Mill {
     case (Some(e), m) =>
       val expression = calculateMonadic(f, e)
       // TODO asInstanceOf (#394)
-      m.push(Expr(expression)).asInstanceOf[Stack].evaluateInternal
+      m.push(Expr(expression)).asInstanceOf[ListMill].evaluateInternal
     case (None, _) =>
       throw MillException(s"evaluateMonadic: $this is empty")
   }
@@ -194,7 +198,7 @@ case class Stack(stack: List[Item]) extends Mill {
     def inner(e: Expression, m: Mill) = m match {
       case Empty =>
         throw MillException(s"evaluateDyadic: malformed stack (expression should be followed by non-empty stack): $this")
-      case m: Stack =>
+      case m: ListMill =>
         m.evaluate2(f, e)
     }
 
@@ -203,7 +207,7 @@ case class Stack(stack: List[Item]) extends Mill {
         inner(e, m)
       case (Some(i), m) =>
         m.push(i) match {
-          case n: Stack => n.evaluateInternal match {
+          case n: ListMill => n.evaluateInternal match {
             case (Some(e), m) => inner(e, m)
             case _ => throw MillException(s"evaluateDyadic: logic error): $f, $n")
           }
@@ -232,7 +236,7 @@ case class Stack(stack: List[Item]) extends Mill {
       case (Some(e), m) =>
         val expression = calculateDyadic(f, x, e)
         // TODO asInstanceOf (#394)
-        m.push(Expr(expression)).asInstanceOf[Stack].evaluateInternal
+        m.push(Expr(expression)).asInstanceOf[ListMill].evaluateInternal
       case (None, _) =>
         throw MillException(s"evaluate2: logic error: $this did not evaluate to an expression")
     }
@@ -298,7 +302,7 @@ case class Stack(stack: List[Item]) extends Mill {
       m.pop
     val result: Option[(Option[Expression], Mill)] =
       (for (z <- zo; y <- yo; x = n.push(z).push(y)) yield x).map {
-        case mill: Stack =>
+        case mill: ListMill =>
           mill.evaluateInternal
         case _ =>
           throw MillException(s"evaluateSwap: logic error")
@@ -311,7 +315,7 @@ case class Stack(stack: List[Item]) extends Mill {
     }
   }
 
-  override def toString: String = s"""Stack(${stack.mkString(", ")})"""
+  override def toString: String = s"""ListMill(${stack.mkString(", ")})"""
 }
 
 /**
@@ -319,12 +323,12 @@ case class Stack(stack: List[Item]) extends Mill {
   */
 case object Empty extends Mill {
   /**
-    * Create a new Stack with x on it.
+    * Create a new ListMill with x on it.
     *
     * @param x an Item.
-    * @return a Stack with just one element (x).
+    * @return a ListMill with just one element (x).
     */
-  def push(x: Item): Mill = Stack(List(x))
+  def push(x: Item): Mill = ListMill(List(x))
 
   /**
     * @return (None, Empty)
@@ -360,7 +364,7 @@ object Mill {
     * @return an appropriate Mill.
     */
   def apply(xs: Item*): Mill =
-    if (xs.isEmpty) Empty else Stack(xs.reverse.to(List))
+    if (xs.isEmpty) Empty else ListMill(xs.reverse.to(List))
 
   /**
     * Alternative method of creating a Mill from a list of Items.

@@ -133,8 +133,9 @@ lazy val mimaSettings = Seq(
   // shape -- seven problems, all in number-algebra. Second, the breaking sweep this window was
   // held open for: the fourteen members deprecated in 1.11.0 and earlier, the dead
   // `Rational.exceedsPrecision`, `NumberSet.isMemberOfSuperSet` (#682), and the two renames
-  // #268 and #340, and the two single-argument `log`s that computed a natural logarithm (#234).
-  // 60 problems across number-core (27), number-algebra (18) and number-expression (15); parse,
+  // #268 and #340, the two single-argument `log`s that computed a natural logarithm (#234), and
+  // `Stack` becoming `ListMill` in both mill packages (#286).
+  // 64 problems across number-core (29), number-algebra (18) and number-expression (17); parse,
   // dimensions and top are untouched.
   //
   // RETIRE THESE WHOLE once previousRelease passes 1.13.0. That is the standing post-release
@@ -149,7 +150,7 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.apply(Double,scala.Option,scala.Option)com.phasmidsoftware.number.algebra.eager.Real"),
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.<init>$default$3(Double,scala.Option)scala.Option"),
 
-    // number-core (27 in all: 22 here, then the renames below)
+    // number-core (29 in all: 22 here, then the renames below)
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AnyContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.CoreContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Factor$package"),
@@ -182,6 +183,10 @@ lazy val mimaSettings = Seq(
     // natural logarithm; the two-argument `log(x, b)` members are log to a base and keep their name.
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.MathFunctions.log(Double)scala.util.Try"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Number.log(com.phasmidsoftware.number.core.numerical.Number)com.phasmidsoftware.number.core.numerical.Field"),
+    // number-core, `Stack` becomes `ListMill` (#286), in this module and in number-expression: it
+    // is a Mill backed by a List, and the stack-like thing is the trait it implements.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Stack"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Stack$"),
     // number-algebra (18)
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.AnyContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.ImpossibleContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
@@ -201,7 +206,7 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Succ.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
-    // number-expression (15)
+    // number-expression (17)
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.AbstractRoot.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.AbstractTranscendental.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Aggregate.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
@@ -217,6 +222,9 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ValueExpression.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.parse.MillParser.factor()scala.util.parsing.combinator.Parsers#Parser"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.parse.ShuntingYardParser.factor()scala.util.parsing.combinator.Parsers#Parser"),
+    // number-expression, the ListMill rename (2): the other half of the pair below.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Stack"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Stack$"),
   )
 )
 

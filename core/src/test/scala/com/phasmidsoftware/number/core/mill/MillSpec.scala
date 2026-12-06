@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.core.mill
 
 import com.phasmidsoftware.number.core.inner.{NatLog, Rational}
-import com.phasmidsoftware.number.core.mill.{Add, CoreMill, CoreMillItem, Empty, Expr, MillException, Stack, TerminalExpression}
+import com.phasmidsoftware.number.core.mill.{Add, CoreMill, CoreMillItem, Empty, Expr, ListMill, MillException, TerminalExpression}
 import com.phasmidsoftware.number.core.numerical.{FuzzyEquality, Number}
 import org.scalatest.Assertion
 import org.scalatest.flatspec.AnyFlatSpec
@@ -55,12 +55,12 @@ class MillSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "create a Mill from list of Items: 42, 37, +" in {
     val target = CoreMill.create(List("42", "37", "+").map(CoreMillItem(_)))
     val items: List[CoreMillItem] = List(Add, Expr(Number(37)), Expr(Number(42)))
-    target shouldBe Stack(items)
+    target shouldBe ListMill(items)
   }
   it should "accept list of Items: 42, 37, +" in {
     val target = CoreMill.apply(List("42", "37", "+").map(CoreMillItem(_)) *)
     val items: List[CoreMillItem] = List(Add, Expr(Number(37)), Expr(Number(42)))
-    target shouldBe Stack(items)
+    target shouldBe ListMill(items)
   }
   it should "process list of Items: 42, 37, +" in {
     checkMill(Number(79), List("42", "37", "+"))
