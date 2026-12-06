@@ -1169,7 +1169,7 @@ half.materialize
 ```
 
 You probably want to see some code: so go to the _worksheets_ package and take a look, starting with
-NumberWorksheet.sc, Foucault1.sc, Newton.sc, and so on.
+NumberWorksheet.sc, Foucault.sc, Newton.sc, and so on.
 
 ### Introduction
 There are three articles on Medium regarding this library.
@@ -1249,7 +1249,7 @@ This module includes:
     - `ExpressionWorksheet.sc` - Working with expressions
     - `NumberWorksheet.sc` - Basic number operations and type conversions
     - `RationalWorksheet.sc` - Basics of rational numbers
-    - `Foucault1.sc` and `Foucault2.sc` - Physics calculations (Foucault pendulum) [I'm not sure why we have two]
+    - `Foucault.sc` - Physics calculations (Foucault pendulum)
     - `Newton.sc` - Numerical approximation methods
     - `RealWorksheet.sc` - Working with fuzzy/uncertain numbers
     - `ContinuedFractions.sc` - Continued fraction demonstrations
@@ -1257,12 +1257,14 @@ This module includes:
     - `Algebraic.sc` - Algebraic number examples (from the `core` package)
     - and others (to be added here).
 
-- **Examples** - Practical usage patterns showing how the modules work together:
-    - `Foucault.scala` - Foucault pendulum example
-    - `Newton.scala` - Newton-Raphson approximation method example
     - `Flog template.sc` - Template for how to use functional logging
 
 See the worksheets for hands-on examples of the library in action.
+
+Every worksheet is compiled by the build (the `worksheets` module), so one that stops compiling
+fails CI rather than waiting to be opened. That checks that a worksheet still *builds*, not that
+it still gives the right answer; for that, a worksheet needs a mirror spec in `top/src/test`,
+as seven of them have. See `worksheets/README.md`.
 
 For version history and migration notes, see the [HISTORY](docs/HISTORY.md).
 
