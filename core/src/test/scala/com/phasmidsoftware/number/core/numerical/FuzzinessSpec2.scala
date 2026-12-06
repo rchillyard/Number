@@ -498,4 +498,70 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
     val absoluteFuzz = relativeFuzz.absolute(1e-100)
     absoluteFuzz should be(defined)
   }
+
+  behavior of "Fuzziness.sameQuantity (#704)"
+
+  // NOTE this is the counterexample NumberLawSpec's multiplicative identities used to fail on:
+  // 5.633122920845831E-17 of 887.6071178026477 is 5.0E-14, so these are one uncertainty written
+  // two ways. Case-class equality on the two Fuzziness values says they differ.
+  it should "equate a relative and an absolute fuzz stating one uncertainty" in {
+    val x = 887.6071178026477
+    val relative = RelativeFuzz[Double](5.633122920845831E-17, Box)
+    val absolute = AbsoluteFuzz[Double](5.0E-14, Box)
+    relative shouldNot be(absolute)
+    Fuzziness.sameQuantity(x, relative, absolute) shouldBe true
+    Fuzziness.sameQuantity(x, absolute, relative) shouldBe true
+  }
+
+  it should "be reflexive, which is the Eq law the rounding protects" in {
+    val x = 887.6071178026477
+    val relative = RelativeFuzz[Double](5.633122920845831E-17, Box)
+    Fuzziness.sameQuantity(x, relative, relative) shouldBe true
+  }
+
+  it should "distinguish two genuinely different uncertainties" in {
+    val x = 100.0
+    Fuzziness.sameQuantity(x, AbsoluteFuzz[Double](1.0E-9, Box), AbsoluteFuzz[Double](2.0E-9, Box)) shouldBe false
+    Fuzziness.sameQuantity(x, AbsoluteFuzz[Double](1.0E-9, Box), RelativeFuzz[Double](2.0E-11, Box)) shouldBe false
+  }
+
+  // NOTE a Box and a Gaussian of the same magnitude are different claims about where the true
+  // value lies, not two notations for one claim, so the shape must match.
+  it should "distinguish two shapes of the same magnitude" in {
+    val x = 100.0
+    Fuzziness.sameQuantity(x, AbsoluteFuzz[Double](1.0E-9, Box), AbsoluteFuzz[Double](1.0E-9, Gaussian)) shouldBe false
+  }
+
+  // NOTE the canonical rounding exists to absorb exactly this: converting between relative and
+  // absolute space divides and then multiplies by the value, which is not an identity in floating
+  // point. One ULP of difference must not make two equal uncertainties unequal.
+  it should "absorb a one-ULP difference between two routes to one magnitude" in {
+    val x = 100.0
+    val m = 5.0E-14
+    val nudged = math.nextUp(math.nextUp(m))
+    nudged shouldNot be(m)
+    Fuzziness.sameQuantity(x, AbsoluteFuzz[Double](m, Box), AbsoluteFuzz[Double](nudged, Box)) shouldBe true
+  }
+
+  // NOTE this is the case that separates a canonical rounding from a tolerance, and it is why
+  // the rounding was chosen. These two magnitudes are 6E-6 apart relatively, so a tolerance of
+  // 1E-5 would call them equal -- and would then call 1.000006m equal to 1.000012m while calling
+  // m and 1.000012m different, which is not transitive and so not a lawful Eq. Rounding is a
+  // function, so whatever it calls equal stays an equivalence relation.
+  it should "not equate magnitudes a tolerance would, which is what keeps it transitive" in {
+    val x = 100.0
+    val m = 5.0E-14
+    Fuzziness.sameQuantity(x, AbsoluteFuzz[Double](m, Box), AbsoluteFuzz[Double](m * 1.000006, Box)) shouldBe false
+    Fuzziness.sameQuantity(x, AbsoluteFuzz[Double](m * 1.000006, Box), AbsoluteFuzz[Double](m * 1.000012, Box)) shouldBe false
+  }
+
+  // NOTE six significant digits, so a difference in the fourth is still a difference. The two
+  // residual additive-associativity counterexamples in NumberLawSpec differ in the fourth, and
+  // this test is here to say that the rounding is not what makes them unequal.
+  it should "not equate magnitudes differing in the fourth significant digit" in {
+    val x = -179.91377557513345
+    val f1 = AbsoluteFuzz[Double](4.0926763859362254E-14, Gaussian)
+    val f2 = AbsoluteFuzz[Double](4.08248290463863E-14, Gaussian)
+    Fuzziness.sameQuantity(x, f1, f2) shouldBe false
+  }
 }

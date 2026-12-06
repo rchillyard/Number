@@ -187,6 +187,14 @@ lazy val mimaSettings = Seq(
     // is a Mill backed by a List, and the stack-like thing is the trait it implements.
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Stack"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Stack$"),
+    // number-core, the two dead Fuzziness instances removed by #704 (4: each appears twice, once
+    // on the CatsKernelInstances trait and once on the CatsKernel object that mixes it in). A
+    // `Fuzziness` carries no value to be relative to, so an absolute and a relative fuzz cannot be
+    // compared at that type at all, which is why neither could be repaired where it stood.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernel.fuzzEq()cats.kernel.Eq"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernel.fuzzPartialOrder()cats.kernel.PartialOrder"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernelInstances.fuzzEq()cats.kernel.Eq"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernelInstances.fuzzPartialOrder()cats.kernel.PartialOrder"),
     // number-algebra (18)
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.AnyContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.ImpossibleContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),

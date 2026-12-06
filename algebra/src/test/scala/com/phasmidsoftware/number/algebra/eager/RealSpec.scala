@@ -8,7 +8,9 @@ import algebra.ring.Ring
 import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.algebra.core.Convertible
 import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real, WholeNumber}
+import cats.kernel.Eq
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, PureNumber, Rational, RelativeFuzz}
+import scala.util.Success
 import com.phasmidsoftware.number.core.numerical.Number as CoreNumber
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -108,6 +110,41 @@ class RealSpec extends AnyFlatSpec with Matchers {
     val x = Real(5)
     x.convert(Real.zero) shouldBe Some(x)
     x.convert(Angle.zero) shouldBe None
+  }
+
+  behavior of "Real.eqv (#704)"
+
+  // NOTE this is the comparison NumberLawSpec's multiplicative identities failed on. #680 states
+  // a product in relative space, so `x * one` is relative while the `x` beside it is absolute;
+  // the two say the same thing about the same value, and case-class equality said they differed.
+  it should "equate a product with its operand when only the fuzz style differs" in {
+    val x = Real(887.6071178026477)
+    val product = x * Real.one
+    x.fuzz shouldBe Some(AbsoluteFuzz(5.0E-14, Box))
+    product.fuzz shouldBe Some(RelativeFuzz(5.633122920845831E-17, Box))
+    x.eqv(product) shouldBe Success(true)
+    product.eqv(x) shouldBe Success(true)
+    Eq[Real].eqv(x, product) shouldBe true
+  }
+
+  // NOTE `equals` is deliberately unchanged: `==` compares the representation and `eqv` the
+  // quantity, which is the division #670 drew for `Angle`.
+  it should "leave == comparing the representation" in {
+    val x = Real(887.6071178026477)
+    (x == x * Real.one) shouldBe false
+  }
+
+  it should "not equate an exact Real with a fuzzy one" in {
+    val exact = Real(Rational(2))
+    val fuzzy = Real(2.0, Some(AbsoluteFuzz(1.0E-30, Box)))
+    exact.value shouldBe fuzzy.value
+    exact.eqv(fuzzy) shouldBe Success(false)
+  }
+
+  it should "not equate two different uncertainties about one value" in {
+    val a = Real(2.0, Some(AbsoluteFuzz(1.0E-9, Box)))
+    val b = Real(2.0, Some(AbsoluteFuzz(2.0E-9, Box)))
+    a.eqv(b) shouldBe Success(false)
   }
 
   // NOTE these are the `Convertible` givens, which are a separate route from `Structure.convert`

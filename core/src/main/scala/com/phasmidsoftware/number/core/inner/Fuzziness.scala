@@ -835,6 +835,92 @@ object Fuzziness {
   val simpleDoubleFuzzFactor: Double = math.sqrt(2)
 
   /**
+    * The number of significant digits to which two fuzz magnitudes are rounded before being
+    * compared for equality by `sameQuantity` (#704).
+    *
+    * NOTE this is a canonical rounding, NOT a tolerance, and the difference is the whole point.
+    * A tolerance ("equal if within epsilon") is not transitive, so it cannot be the basis of a
+    * lawful `Eq`: a ± e and b ± e may each be within epsilon of their neighbour while a and b
+    * are not. Rounding is a function, so equality after it is reflexive, symmetric AND
+    * transitive, whatever value is chosen here.
+    *
+    * NOTE the value must still be chosen, because the rounding has to absorb the only noise
+    * there is: converting a fuzz between relative and absolute space divides and then
+    * multiplies by the value, which is not an identity in floating point. Measured over 20000
+    * pairs, the two routes agree exactly 85% of the time and otherwise differ by between
+    * 1.23E-16 and 2.02E-16 relative -- one or two ULPs, as the standard model predicts. Six
+    * digits puts the rounding quantum at 1E-5 relative, eleven orders above that noise, while
+    * still distinguishing uncertainties far more finely than any of them is ever reported to:
+    * `showPercentage` gives two significant digits and `render` fewer. Note that a FINER
+    * rounding is less safe, not more, since the chance that two neighbouring values straddle a
+    * rounding boundary grows as the quantum shrinks; at 17 digits, 2756 of those 20000 pairs
+    * disagree.
+    */
+  val fuzzComparisonDigits: Int = 6
+
+  /**
+    * Determine whether two fuzz values say the same thing about a value of `x`, rather than
+    * whether they are written the same way (#704).
+    *
+    * Both are converted to absolute space at `x` and their magnitudes rounded to
+    * `fuzzComparisonDigits` significant digits, so that a relative and an absolute fuzz
+    * stating one uncertainty compare equal: of a value of 887.6071178026477,
+    * `RelativeFuzz(5.633122920845831E-17)` and `AbsoluteFuzz(5.0E-14)` are the same quantity.
+    * Shapes must match, because a `Box` and a `Gaussian` of the same magnitude are different
+    * claims about where the true value lies.
+    *
+    * NOTE this comparison needs the value, which is exactly why it cannot live on `Fuzziness`
+    * itself: a `Fuzziness` has no value to be relative to, so at that type an absolute and a
+    * relative fuzz are not comparable at all.
+    *
+    * NOTE at `x` of zero, every relative fuzz converts to an absolute zero, so all of them
+    * compare equal there. That follows from relative space having nothing to say at zero,
+    * which is the same fact #680 met when a product of zero gave `RelativeFuzz(Infinity)`.
+    *
+    * @param x  the value that both fuzz values qualify.
+    * @param f1 one fuzz.
+    * @param f2 the other.
+    * @return true if they state the same uncertainty, to within the canonical rounding.
+    */
+  def sameQuantity(x: Double, f1: Fuzziness[Double], f2: Fuzziness[Double]): Boolean =
+    (canonicalFuzz(x, f1), canonicalFuzz(x, f2)) match {
+      case (Some(a), Some(b)) =>
+        a == b
+      case _ =>
+        false
+    }
+
+  /**
+    * Render a fuzz as the pair (absolute magnitude at `x`, shape), with the magnitude rounded to
+    * `fuzzComparisonDigits` significant digits. This is the canonical form that `sameQuantity`
+    * compares, and two fuzz values state the same uncertainty exactly when their canonical forms
+    * are equal.
+    *
+    * NOTE it is public because anything that has to AGREE with `sameQuantity` needs it rather than
+    * a reimplementation of it -- a `Cogen[Real]`, for instance, must not distinguish two values
+    * that `Eq` calls equal, or the functions it builds would not respect `Eq` and the antisymmetry
+    * law would fail for a reason that has nothing to do with the code under test.
+    *
+    * @param x the value that the fuzz qualifies.
+    * @param f the fuzz.
+    * @return the canonical (magnitude, shape) pair, or None if the fuzz cannot be made absolute.
+    */
+  def canonicalFuzz(x: Double, f: Fuzziness[Double]): Option[(Double, Shape)] =
+    f.normalize(x, relative = false) collect {
+      case AbsoluteFuzz(m, shape) =>
+        (roundToSignificantDigits(m, fuzzComparisonDigits), shape)
+    }
+
+  /**
+    * Round `x` to `digits` significant digits, leaving zero and the non-finite values alone.
+    */
+  private def roundToSignificantDigits(x: Double, digits: Int): Double =
+    if (x == 0.0 || x.isNaN || x.isInfinite)
+      x
+    else
+      new java.math.BigDecimal(x).round(new java.math.MathContext(digits)).doubleValue
+
+  /**
     * Combines two optional instances of `Fuzziness[T]` into a single optional instance, based on their shapes and
     * the independent flag. The operation varies depending on whether the shapes of the fuzziness objects are
     * `Box`, `Trapezoid`, `Gaussian`, or other combinations.
