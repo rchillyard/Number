@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.cats.laws
 
-import cats.kernel.laws.discipline.{EqTests, OrderTests, PartialOrderTests}
+import cats.kernel.laws.discipline.OrderTests
 import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Value}
 import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, GeneralNumber, Number, Real}
@@ -182,8 +182,12 @@ class CatsKernelLawSpec
     }
 
   // Law checks
-  checkAll("Fuzziness[Double]", EqTests[Fuzziness[Double]].eqv)
-  checkAll("Fuzziness[Double]", PartialOrderTests[Fuzziness[Double]].partialOrder)
+  // NOTE the Eq and PartialOrder over Fuzziness[Double] that these two lines checked were removed
+  // in 1.13.0 (#704). They were lawful -- structural equality always is -- and checking them said
+  // nothing, because nothing else called them: a Fuzziness carries no value to be relative to, so
+  // an absolute and a relative fuzz cannot be compared at that type at all. What two fuzz values
+  // SAY is compared by Fuzziness.sameQuantity, which takes the value and is tested in
+  // FuzzinessSpec2; that the Eq built on it is lawful is checked by RealEqLawSpec in algebra.
 //  checkAll("Expression", EqTests[Expression].eqv)
 //  checkAll("Expression", PartialOrderTests[Expression].partialOrder)
 //  checkAll("Algebraic", EqTests[Algebraic].eqv)

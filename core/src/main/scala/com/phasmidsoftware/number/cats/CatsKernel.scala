@@ -9,7 +9,6 @@ import cats.implicits.catsSyntaxEq
 import cats.kernel.{Eq, Order, PartialOrder}
 import com.phasmidsoftware.number.core.inner.{Rational, Value}
 import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, GeneralNumber, Number, Real}
-import com.phasmidsoftware.number.core.inner.{Box, Gaussian}
 
 /**
   * Centralized Cats Kernel instances, kept out of core companion objects
@@ -32,60 +31,13 @@ trait CatsKernelInstances {
 
   //implicit val fuzzyNumberIsFuzzy: Fuzzy[Number] = FuzzyNumber.NumberIsFuzzy
 
-  // ===== Fuzziness equality/ordering (used by Number partial order fallback) =====
-
-  import com.phasmidsoftware.number.core.inner.{Fuzziness, AbsoluteFuzz as Abs, RelativeFuzz as Rel}
-
-  // Structural Eq for Fuzziness[Double]: kind/shape/magnitude
-  implicit val fuzzEq: Eq[Fuzziness[Double]] = Eq.instance { (f, g) =>
-    (f, g) match {
-      case (Abs(m1: Double, s1), Abs(m2: Double, s2)) =>
-        m1 == m2 && s1 == s2
-      case (Rel(m1: Double, s1), Rel(m2: Double, s2)) =>
-        m1 == m2 && s1 == s2
-      case _ =>
-        false
-    }
-  }
-
-  // Fuzziness ordering is delegated to PartialOrder instances below
-  implicit val fuzzPartialOrder: PartialOrder[Fuzziness[Double]] = new PartialOrder[Fuzziness[Double]] {
-    def partialCompare(f: Fuzziness[Double], g: Fuzziness[Double]): Double = {
-      // kind: Abs < Rel; other kinds treated equal
-      val cKind = (f, g) match {
-        case (_: Abs[_], _: Abs[_]) => 0
-        case (_: Rel[_], _: Rel[_]) => 0
-        case (_: Abs[_], _: Rel[_]) => -1
-        case (_: Rel[_], _: Abs[_]) => 1
-        case _ => 0
-      }
-      if (cKind != 0) cKind.toDouble
-      else {
-        // shape: Box < Gaussian; others equal
-        val cShape = (f, g) match {
-          case (Abs(_: Double, Box) | Rel(_: Double, Box),
-          Abs(_: Double, Gaussian) | Rel(_: Double, Gaussian)) => -1
-          case (Abs(_: Double, Gaussian) | Rel(_: Double, Gaussian),
-          Abs(_: Double, Box) | Rel(_: Double, Box)) => 1
-          case _ => 0
-        }
-        if (cShape != 0) cShape.toDouble
-        else {
-          // magnitude compare via raw bits to avoid +0.0/-0.0 collapse and keep stability
-          def magBits(z: Fuzziness[Double]): Option[Long] = z match {
-            case Abs(m: Double, _) => Some(java.lang.Double.doubleToRawLongBits(m))
-            case Rel(m: Double, _) => Some(java.lang.Double.doubleToRawLongBits(m))
-          }
-          (magBits(f), magBits(g)) match {
-            case (Some(a), Some(b)) => java.lang.Long.compare(a, b).toDouble
-            case (Some(_), None)    => 1.0
-            case (None, Some(_))    => -1.0
-            case _                  => 0.0
-          }
-        }
-      }
-    }
-  }
+  // NOTE there were an `Eq[Fuzziness[Double]]` and a `PartialOrder[Fuzziness[Double]]` here,
+  // both structural over kind, shape and magnitude, and both removed in 1.13.0 (#704). Neither
+  // had a single caller. The `Eq` could not be repaired where it stood, which is the point
+  // worth keeping: a `Fuzziness` carries no value to be relative to, so at that type an
+  // absolute and a relative fuzz are not comparable at all, and its `case _ => false` was the
+  // only honest answer it could give. Comparing what two fuzz values SAY needs the value they
+  // qualify, so it lives in `Fuzziness.sameQuantity`, which `algebra.eager.Real.eqv` calls.
 
   /**
     * NOTE: This has changed from the original. It now uses isSame instead of isSameWithinTolerance.

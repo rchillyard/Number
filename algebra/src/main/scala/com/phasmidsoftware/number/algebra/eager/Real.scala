@@ -500,9 +500,34 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     */
   override def eqv(that: Eager): Try[Boolean] = (this, that) match {
     case (a: Real, b: Real) =>
-      Success(a == b)
+      Success(a.value == b.value && sameFuzziness(a, b))
     case _ =>
       super.eqv(that)
+  }
+
+  /**
+    * Determine whether two `Real`s of equal value are equally well known (#704).
+    *
+    * This used to be the second half of a case-class `==`, which compares the fuzz by
+    * CONSTRUCTOR: so `x * one` and `x` were unequal whenever the generator had made `x`
+    * absolute, since #680 states a product in relative space. The two sides said the same
+    * thing about the same value and `==` said they differed, which is what kept `Real` out of
+    * `NumberLawSpec`'s generator. `Fuzziness.sameQuantity` asks the question that was meant.
+    *
+    * NOTE an exact `Real` is NOT equal to a fuzzy one, however narrow its fuzz. That is a
+    * claim about exactness rather than a difference of notation, and `isExact` is `fuzz.isEmpty`.
+    *
+    * NOTE `equals` is deliberately left alone, so `==` still compares the representation while
+    * `eqv` compares the quantity -- the same division #670 drew for `Angle`, where `==`
+    * compares representatives and `eqv` compares points.
+    */
+  private def sameFuzziness(a: Real, b: Real): Boolean = (a.fuzz, b.fuzz) match {
+    case (None, None) =>
+      true
+    case (Some(f), Some(g)) =>
+      Fuzziness.sameQuantity(a.value.toDouble, f, g)
+    case _ =>
+      false
   }
 
   /**
