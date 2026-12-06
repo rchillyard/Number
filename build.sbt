@@ -284,7 +284,7 @@ lazy val mermaid = (project in file("mermaid"))
 
 lazy val root = (project in file("."))
   .enablePlugins(ScalaUnidocPlugin, MermaidDiagramGenerator, PackageGraph, GhpagesPlugin)
-  .aggregate(core, algebra, expression, parse, dimensions, top)
+  .aggregate(core, algebra, expression, parse, dimensions, top, worksheets)
   // mermaid is NOT in aggregate: it is build tooling, not a library module
   .dependsOn(top)
   .settings(
@@ -431,6 +431,109 @@ lazy val dimensions = (project in file("dimensions"))
   )
   .settings(mimaSettings)
   .dependsOn(algebra, core)
+
+// ----------------------------------------------------------------------------
+// WORKSHEETS — not a library module, not published, holds no sources of its own
+//
+// A `.sc` file sits on no source path, so `sbt compile` never looks at one and a worksheet
+// can stop compiling without anything going red. Five of them did exactly that in a package
+// move and nobody noticed until they were opened by hand; that is issue #684.
+//
+// This module closes the loop. `generateWorksheetWrappers` finds every `.sc` in the
+// repository, wraps each one in an `object`, and writes the result into this module's TEST
+// source tree, where `sbt Test/compile` and `sbt test` — both of which CI runs — compile it
+// against `top` and therefore against every module. A worksheet that stops compiling now
+// fails the build.
+//
+// It is the TEST scope on purpose, and the module holds no Compile sources at all:
+//
+//   - `packageGraphCheck` reads `Compile / classDirectory` across the aggregates, so putting
+//     the wrappers in Compile would add 34 generated objects to the package graph and change
+//     the component counts that check exists to hold still;
+//   - `unidoc` takes an explicit project list, which this is not in;
+//   - scoverage instruments Compile sources, so coverage is unaffected.
+//
+// It IS aggregated, unlike `mermaid`. A module outside the aggregate is only reached by the
+// commands that name it, which is the same silence this module was written to remove.
+//
+// This catches compilation, and nothing else. It would have caught all five of the package-move
+// casualties in #684 and none of #606, which compiled perfectly and computed the wrong answer.
+// For that, a worksheet needs a mirror spec; seven have one.
+// ----------------------------------------------------------------------------
+
+lazy val generateWorksheetWrappers = taskKey[Seq[File]]("Wrap every .sc worksheet in an object, so that the compiler sees it")
+
+lazy val worksheets = (project in file("worksheets"))
+  .settings(
+    name := "worksheets",
+    scalaVersion := scalaVersionNumber,
+    publish / skip := true,
+    // Generated wrappers, never published, so there is no previous artifact for MiMa.
+    mimaFailOnNoPrevious := false,
+
+    // A worksheet is a scratchpad: it discards values, leaves imports unused and ends lines on
+    // an expression. Those are the three things the shared options forbid, so they come off
+    // here — and ONLY here, which is the reason this is a module of its own rather than a
+    // source generator bolted onto `top`, whose own tests would have lost -Werror with it.
+    // Everything else stays: a type error, a missing member or a bad import still fails.
+    Test / scalacOptions ~= (_.filterNot(Set("-Werror", "-Wvalue-discard", "-Wnonunit-statement", "-Wunused:all"))),
+
+    Test / sourceGenerators += generateWorksheetWrappers.taskValue,
+
+    generateWorksheetWrappers := {
+      val log = streams.value.log
+      val repo = (LocalRootProject / baseDirectory).value
+      val out = (Test / sourceManaged).value / "worksheets"
+
+      val worksheetFiles = (repo ** "*.sc").get()
+        .filterNot(_.getAbsolutePath.split(java.io.File.separatorChar).contains("target"))
+        .sortBy(_.getAbsolutePath)
+
+      // NOTE the guard. A glob that matches nothing generates nothing, compiles cleanly and
+      // reports success — the silent zero of issue #217, and precisely the failure this module
+      // exists to prevent. If the worksheets ever move or go away, this must be edited knowingly.
+      if (worksheetFiles.isEmpty)
+        sys.error(s"no .sc worksheets found under $repo: see the NOTE in build.sbt (#684)")
+
+      val wrappers = worksheetFiles.map { f =>
+        // The name need only be a legal identifier and unique. `Flog template.sc` is why the
+        // sanitising is here at all.
+        val objectName = "Worksheet_" + f.getName.stripSuffix(".sc").map(c => if (c.isLetterOrDigit) c else '_')
+        (objectName, f)
+      }
+
+      wrappers.groupBy(_._1).filter(_._2.size > 1).foreach { case (objectName, clashes) =>
+        sys.error(s"two worksheets both wrap to $objectName: ${clashes.map(_._2).mkString(", ")}")
+      }
+
+      val generated = wrappers.map { case (objectName, f) =>
+        val relative = repo.toPath.relativize(f.toPath).toString
+        // The whole header is on the opening line, so that a compiler error points at the
+        // worksheet's own line number plus exactly one. Scala has no line directive, so one is
+        // the best that can be done, and a multi-line header would make it four.
+        //
+        // Built by concatenation rather than stripMargin: a worksheet line may begin with `|`.
+        val content =
+          s"object $objectName { // GENERATED from $relative by generateWorksheetWrappers in build.sbt (#684) — do not edit; lines below are the worksheet's, offset by one\n" +
+            IO.read(f) +
+            "\n}\n"
+        val target = out / s"$objectName.scala"
+        // Written only when it has changed, so that an unchanged worksheet does not force a
+        // recompile of the lot on every build.
+        if (!target.exists() || IO.read(target) != content) IO.write(target, content)
+        target
+      }
+
+      // A worksheet that has been deleted or renamed would otherwise keep compiling from its
+      // stale wrapper.
+      val stale = (out ** "*.scala").get().toSet -- generated.toSet
+      stale.foreach(IO.delete)
+
+      log.info(s"worksheets: wrapped ${generated.size} .sc files for compilation")
+      generated
+    }
+  )
+  .dependsOn(top)
 
 // ============================================================================
 // GLOBAL SETTINGS

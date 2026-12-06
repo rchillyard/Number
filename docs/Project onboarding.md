@@ -47,6 +47,7 @@ The project uses sbt submodules:
 - `dimensions` — dimensional analysis
 - `top` — top-level integration
 - `mermaid/` — automated class diagram generation (TASTy-based, forked as subprocess to avoid Scala 2.12/3 runtime mismatch)
+- `worksheets/` — no sources of its own; wraps every `.sc` worksheet in an object so that the build compiles it (#684). See `worksheets/README.md`.
 
 ---
 

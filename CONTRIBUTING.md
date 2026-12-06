@@ -213,6 +213,12 @@ When contributing code:
     - For exact equality: `shouldBe`, `===`
     - For fuzzy equality: `~==` (with appropriate tolerance)
 
+5. **Remember the worksheets**
+    - Every `.sc` worksheet is compiled by the `worksheets` module, so a package move or a
+      renamed member that breaks one will fail the build (see `worksheets/README.md`)
+    - A compile check says nothing about the answer. If a worksheet demonstrates something a
+      reader would copy, give it a mirror spec in `top/src/test`, as seven worksheets have
+
 ## Debugging
 
 ### Expression Matchers
