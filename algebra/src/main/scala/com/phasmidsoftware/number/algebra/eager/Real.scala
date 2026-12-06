@@ -545,8 +545,15 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * @return A FuzzyNumber representation of the current value.
     */
   // NOTE as for `toOldFuzzyNumber` above: a FuzzyNumber takes a Double, by #682's invariant.
+  //
+  // NOTE this called `new FuzzyNumber` until #666 and so bypassed the companion's `apply`, which
+  // is where the half-ULP floor lives. A `Real` holds a `Rational` and has no ULP to be floored
+  // at -- gamma really is known to fifty places -- but the thing being built here is a `Double`,
+  // and it was arriving with gamma's `AbsoluteFuzz(5.0E-51)` still attached to a value whose own
+  // half-ULP is 5.55E-17. That is #689's thirty-five orders of magnitude, crossing the boundary
+  // by the one door that did not check. Measured before the change.
   def toFuzzyNumber(rep: Representation): FuzzyNumber =
-    new FuzzyNumber(Value.fromDouble(Some(value.toDouble)), rep, fuzz)
+    FuzzyNumber(Value.fromDouble(Some(value.toDouble)), rep, fuzz)
 }
 
 /**
