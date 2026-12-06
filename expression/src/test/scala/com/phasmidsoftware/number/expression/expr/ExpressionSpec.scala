@@ -343,7 +343,10 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     val z: Eager = (E * 2).materialize
     val q = eagerToField(z).normalize
     // NOTE one digit wider since #702: a product states its own rounding, and 2e is a product.
-    q.render shouldBe "5.4365636569180900[14]"
+    // NOTE (#706) narrows from [14] to [12]: Rule 1 combines in quadrature rather than applying
+    // sqrt(2) to the larger magnitude whatever the ratio. Same figure as ExpressionMatchersSpec's
+    // "evaluate E * 2", which asserts the same quantity through the matchers.
+    q.render shouldBe "5.4365636569180900[12]"
   }
 
   behavior of "isExact"

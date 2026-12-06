@@ -258,8 +258,11 @@ class TopSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfter {
     // NOTE the last bit moved under #712: was 6.2528727236020995E-15. A Trapezoid now records its
     // ratio rather than its two half-widths, so the same sigma is reached by a different sequence
     // of multiplications and divisions and rounds one ULP away. The quantity is unchanged.
-    math"\e^{(-1 + \e^\e)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(6.252872723602098E-15, Gaussian)))
-    math"\e^{(\e^\e + -1)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(6.252872723602098E-15, Gaussian)))
+    // NOTE (#706) narrows by a factor of 0.7488, from 6.252872723602098E-15. This is the longest
+    // chain in the suite, so it is where the old Rule 1's per-step sqrt(2) accumulated most; the
+    // two groupings still agree with each other, which is the point of the pair of assertions.
+    math"\e^{(-1 + \e^\e)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(4.6819304591289625E-15, Gaussian)))
+    math"\e^{(\e^\e + -1)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(4.6819304591289625E-15, Gaussian)))
   }
 
   it should "work for Sine 0, etc." in {

@@ -182,7 +182,14 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val one = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(RelativeFuzz(1.0E-16, Box)))
     one.fuzz shouldBe Some(RelativeFuzz(UnitRoundoff, Box))
     val z = one.doMultiply(one)
-    z.fuzz shouldBe Some(RelativeFuzz(2.2204460492503136E-16, Box))
+    // NOTE (#706) this was 2.2204460492503136E-16, which is exactly 2u. Three independent
+    // perturbations of magnitude u are combined here -- the two operands and the multiplication's
+    // own rounding -- and in quadrature that is u*sqrt(3), the value below. The old Rule 1 applied
+    // sqrt(2) twice instead, giving 2u: too wide by 2/sqrt(3) = 1.1547.
+    // (u*sqrt(3) exactly is 1.9229626863835638E-16; the code reaches it as sqrt(a² + b²) and
+    // lands one ULP away, hence the tolerance on the symbolic form.)
+    z.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe (UnitRoundoff * math.sqrt(3)) +- 1E-31
+    z.fuzz shouldBe Some(RelativeFuzz(1.922962686383564E-16, Box))
   }
   it should "leave an exact result exact (#702)" in {
     // Two exact operands added in Int arithmetic: nothing was rounded, so nothing is owed.
@@ -453,7 +460,11 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // NOTE was 0.13161866540416922 until #666. sin of a value this close to pi lands near zero,
     // where the result's fuzz was finer than half an ULP of the result; the floor widens it, and a
     // wider fuzz is less confident of being distinguishable from zero. Lower is the honest answer.
-    result.thresholdConfidence shouldBe Some(0.09328109176797413)
+    // NOTE (#706) was 0.09328109176797413, and this is the one figure in that change that moves
+    // UP, because a confidence moves inversely to the width it is computed from: Rule 1 no longer
+    // inflates by sqrt(2), the fuzz narrows, and a narrower fuzz is MORE confident of being
+    // distinguishable from zero. It does not return to the pre-#666 value, since the floor stands.
+    result.thresholdConfidence shouldBe Some(0.1308170195980384)
     Number.zero.asInstanceOf[GeneralNumber].fuzzyCompare(result) shouldBe 0
   }
 

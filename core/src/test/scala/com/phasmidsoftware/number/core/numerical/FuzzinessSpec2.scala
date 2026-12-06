@@ -452,6 +452,48 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
     left shouldBe math.sqrt((1 + x * x) * (1 + y * y) * (1 + z * z) - 1) +- 1E-13
   }
 
+  behavior of "Rule 1 combines in quadrature (#706)"
+
+  /** Convolve two Box fuzzes below the double-precision floor, and read back the magnitude. */
+  private def rule1(a: Double, b: Double): RelativeFuzz[Double] =
+    RelativeFuzz[Double](a, Box).*(RelativeFuzz[Double](b, Box), independent = true).asInstanceOf[RelativeFuzz[Double]]
+
+  it should "be unchanged for two EQUAL magnitudes, which is the case sqrt(2) was right about" in {
+    val r = rule1(1.0E-16, 1.0E-16)
+    r.tolerance shouldBe 1.0E-16 * math.sqrt(2) +- 1E-31
+    r.shape shouldBe Box
+  }
+
+  it should "no longer inflate when the magnitudes are far apart" in {
+    // Ratio 4, so Rule 2 does not fire; the smaller is below the floor, so Rule 1 does.
+    val r = rule1(4.0E-16, 1.0E-16)
+    // quadrature: sqrt(17) x 1E-16. The old rule gave 4E-16 * sqrt(2) = 5.657E-16, 37% wider.
+    r.tolerance shouldBe math.sqrt(17.0) * 1.0E-16 +- 1E-31
+    r.tolerance should be < 4.0E-16 * math.sqrt(2)
+  }
+
+  it should "keep the shape, which is the reason the rule exists" in {
+    // A full convolution would promote Box to Trapezoid here, and #680 makes the shape part of
+    // the rendering contract.
+    rule1(1.0E-16, 1.0E-16).shape shouldBe Box
+    rule1(4.0E-16, 1.0E-16).shape shouldBe Box
+  }
+
+  it should "accumulate as the square root of n over a chain" in {
+    // n applications of a per-step magnitude u, in quadrature, give u * sqrt(n + 1).
+    val u = 1.0E-16
+    var acc = RelativeFuzz[Double](u, Box)
+    for (n <- 1 to 20) {
+      acc = acc.*(RelativeFuzz[Double](u, Box), independent = true).asInstanceOf[RelativeFuzz[Double]]
+      withClue(s"after $n applications: ") {
+        acc.tolerance shouldBe u * math.sqrt(n + 1.0) +- 1E-30
+        acc.shape shouldBe Box
+      }
+    }
+    // The old rule gave u * sqrt(2)^n here, which at n = 20 is 1024u rather than sqrt(21)u.
+    acc.tolerance should be < u * 100
+  }
+
   it should "calculate convolution product for non-independent variables" in {
     val result = Gaussian.convolutionProduct(0.01, 0.02, independent = false)
     // 0.01 + 0.02 = 0.03

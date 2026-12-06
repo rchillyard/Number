@@ -210,6 +210,11 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Trapezoid.copy$default$2()Double"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Trapezoid._2()Double"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Trapezoid.apply(Double,Double)com.phasmidsoftware.number.core.inner.Trapezoid"),
+    // number-core, #706 (1). `simpleDoubleFuzzFactor` was sqrt(2), and `applyRules` Rule 1 applied
+    // it to the larger of two magnitudes whatever their ratio. Rule 1 now combines the two in
+    // quadrature, which is what sqrt(2) was standing in for in the equal case, so the constant has
+    // no caller left and goes with the rule it served.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Fuzziness.simpleDoubleFuzzFactor()Double"),
     // number-algebra (18)
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.AnyContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.ImpossibleContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
