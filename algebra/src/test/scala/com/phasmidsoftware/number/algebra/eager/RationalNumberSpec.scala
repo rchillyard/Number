@@ -111,6 +111,14 @@ class RationalNumberSpec extends AnyFlatSpec with Matchers with AssertionHelpers
 //    x.convert(Angle.zero) shouldBe None
   }
 
+  // NOTE a `Real` has held a `Rational` since #689, so a `RationalNumber` can be converted to
+  // one exactly. This used to go via `r.toDouble` with an explicit fuzz of `None`, so 1/3 arrived
+  // as 3333333333333333/10000000000000000 claiming to be exact (#707).
+  it should "convert to a Real exactly (#707)" in {
+    val x = RationalNumber(Rational(1, 3))
+    x.convert(Real.zero) shouldBe Some(Real(Rational(1, 3)))
+  }
+
   // Edge cases and special values
   it should "handle zero correctly" in {
     val x = RationalNumber(0)

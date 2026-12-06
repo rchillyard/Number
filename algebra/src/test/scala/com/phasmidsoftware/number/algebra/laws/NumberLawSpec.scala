@@ -23,30 +23,39 @@ import org.typelevel.discipline.scalatest.FunSuiteDiscipline
   * It used to be that a `Real` carried a `Double`, so the laws would have been asking about the
   * fuzz model rather than about `Number`'s algebra -- #666, now fixed, and 1.13.0 also gave
   * `Real` a `Rational` value (#689). It was then measured again and blamed on #680. #680 is now
-  * fixed too, and the branch was put back a third time. It still does not pass, and the reason
-  * has split cleanly in two, which is worth recording because neither half is about `Number`.
+  * fixed too, and the branch was put back a third time. The reason it still did not pass split
+  * cleanly in two, and one half has since been fixed.
   *
-  * The MULTIPLICATIVE identities fail on STYLE, and will go on doing so:
+  * The MULTIPLICATIVE identities fail on STYLE, and will go on doing so until #704:
   *
-  * Real(-561.2739668882343 +- RelativeFuzz(8.908305560153733E-17, Box))
-  *   ?== Real(-561.2739668882343 +- AbsoluteFuzz(5.0E-14, Box))
+  * Real(887.6071178026477 +- RelativeFuzz(5.633122920845831E-17, Box))
+  *   ?== Real(887.6071178026477 +- AbsoluteFuzz(5.0E-14, Box))
   *
-  * the same uncertainty twice, since 8.9E-17 of 561.27 is 5.0E-14. #680 settled that a product is
+  * the same uncertainty twice, since 5.6E-17 of 887.6 is 5.0E-14. #680 settled that a product is
   * stated in relative space and a sum in absolute space, and that both routes to a product agree;
   * what it does NOT do, and was never going to, is make a value's style independent of the last
   * operation applied to it. `x * one` is a product and `x` is whatever the generator made, so
   * `==` compares a relative fuzz with an absolute one. Making the laws pass therefore needs
   * equality to compare the QUANTITY rather than the representation, which is a question about
-  * `Eq`, not about the fuzz model.
+  * `Eq`, not about the fuzz model. That is #704, and it is the only thing now keeping `Real` out
+  * of the generator above.
   *
-  * ADDITIVE associativity fails on MAGNITUDE, which is a different thing again:
+  * ADDITIVE associativity used to fail as well, and this NOTE blamed #702 for it. That was wrong,
+  * and worth recording because the measurement that settled it is the one to repeat on the next
+  * law failure. The two sides differed in the 12th digit while each claimed a fuzz of around
+  * 1E-17, which looks like an understated accumulation -- but neither side was the exact rational
+  * sum, and their difference lay far INSIDE the fuzz the operands already carried. So it was never
+  * a magnitude failure: it was two different numbers. The cause was the conversion of an exact
+  * `WholeNumber` or `RationalNumber` to a `Real` going through a `Double`, which truncated, so the
+  * GROUPING decided where the truncation landed. #702 could not have fixed it, since `Real`'s ring
+  * instance adds `Rational`s and never reaches `Fuzziness.dyadicFuzziness` at all. Fixed as #707,
+  * and `NumberSpec` now pins that sum in both groupings.
   *
-  * Real(-263656246.94069247898164231611477523042 +- RelativeFuzz(1.3830568571526464E-17, Box))
-  *   ?== Real(-263656246.940692473251003001461322 +- RelativeFuzz(1.3830568571526464E-17, Box))
-  *
-  * Same style, same fuzz, values differing by 5.7E-9 where the stated fuzz covers 3.6E-9. #666's
-  * floor bounds a single result by its own representation; it does not accumulate over a chain of
-  * operations, because a dyadic operation contributes nothing for its own rounding. That is #702.
+  * NOTE 2 the default `PropertyCheckConfiguration` is `minSuccessful = 10`. With a third branch in
+  * the generator most properties would never draw a `Real` at all, so a green run here would mean
+  * very little. The measurements quoted above were made at `minSuccessful = 200`, where the
+  * additive laws pass every run and the multiplicative ones fail every run. Raise it before
+  * believing this spec about a branch it samples thinly.
   */
 class NumberLawSpec
   extends AnyFunSuite
