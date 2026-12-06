@@ -33,7 +33,9 @@ import org.typelevel.discipline.scalatest.FunSuiteDiscipline
   * #666 is fixed -- a fuzz can no longer be finer than half an ULP of the Double it is written in
   * -- and the branch was put back to prove it. It does NOT pass, and the measurement is worth
   * recording because the reason has moved. Over repeated runs the ADDITIVE laws hold and the
-  * MULTIPLICATIVE ones fail intermittently, on seeds rather than every time, and never on width:
+  * MULTIPLICATIVE ones fail intermittently, on seeds rather than every time, and never on width.
+  * (The additive half holds HERE, where the values are small; the sibling spec in `algebra`
+  * reaches values around 2.6E8 and sees additive associativity fail on magnitude, which is #702.)
   *
   *   466539 ?== FuzzyNumber(466539.00000000006, AbsoluteFuzz(3.79E-10, Trapezoid))
   *   FuzzyNumber(7.50511555737922E10,  AbsoluteFuzz(154330.7454806264))
@@ -43,8 +45,14 @@ import org.typelevel.discipline.scalatest.FunSuiteDiscipline
   * against a gap of 2E-5: both are many times wider than the difference they are asked to cover.
   * What differs is the SHAPE of the two sides -- an exact Int against a FuzzyNumber in the first,
   * two fuzz magnitudes differing in their last bits in the second -- and `Eq` compares those
-  * literally. That is #680's family, an equality question rather than a fuzz-model one, so the
-  * branch stays out until #680 is settled and this NOTE now points there instead.
+  * literally.
+  *
+  * #680 has since been fixed, and it is NOT what this branch was waiting for. #680 was about the
+  * two routes to a product disagreeing on style; `CatsKernel.fuzzEq` is structural equality over
+  * kind, shape and magnitude, so it separates values that differ in none of those ways that
+  * matter and in every way that does not. What this needs is an `Eq` that compares the quantity,
+  * which is the same conclusion the sibling `NumberLawSpec` reaches from the other direction.
+  * The branch stays out for that reason rather than for #680's.
   *
   * NOTE 2, serialization. `GroupLaws` include a "can serialize and deserialize" property, and it
   * threw `InvalidClassException: ExactNumber; no valid constructor`: `GeneralNumber` is an abstract

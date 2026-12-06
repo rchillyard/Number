@@ -441,8 +441,13 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
     make(Value.fromDouble(Some(x)), rep)
 
   /**
-    * Method to "normalize" a number, that's to say make it a PureNumber and also to force
-    * any fuzziness to be absolute.
+    * Method to "normalize" a number, that's to say make it a PureNumber.
+    *
+    * NOTE until #680 this also forced any fuzziness to be absolute, which is what made
+    * `multiply(Field)` -- which is `doMultiply(n).normalize` -- disagree with `doMultiply` on the
+    * style of the very same product. A fuzz is now written in the space its operation was
+    * performed in: relative for a multiplication, absolute for an addition, whichever route is
+    * taken.
     *
     * @return a new Number with representation of PureNumber but with the same magnitude as this.
     */
@@ -465,8 +470,6 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
         Real(scale(PureNumber))
     }
     z match {
-      case Real(fuzzyNumber: FuzzyNumber) =>
-        Real(fuzzyNumber.normalizeFuzz)
       case r@Real(_) =>
         r
       case x: Complex =>

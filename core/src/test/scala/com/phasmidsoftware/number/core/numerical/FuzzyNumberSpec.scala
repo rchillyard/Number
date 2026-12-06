@@ -216,7 +216,11 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val result = convertToNumber(zy.get)
     result.nominalValue shouldBe Left(Left(Some(2.0)))
     result.rep shouldBe PureNumber
-    result.fuzz should matchPattern { case Some(AbsoluteFuzz(1.5, Trapezoid(0.25, 0.5))) => }
+    // NOTE this asserted AbsoluteFuzz(1.5, ...) until #680. The quantity is unchanged -- 0.75 of
+    // 2.0 is 1.5 -- but a multiplication is now written in the space it is performed in, by this
+    // route and by `doMultiply` alike. The sibling test below reaches the absolute form by asking
+    // for it, which is the only way it should be reached.
+    result.fuzz should matchPattern { case Some(RelativeFuzz(0.75, Trapezoid(0.25, 0.5))) => }
   }
   // NOTE the two normalizeShape assertions here are the point of this test, and they needed
   // nothing above `core` in the first place. Only the product did, through `materialize`. The
@@ -234,6 +238,51 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     result.rep shouldBe PureNumber
     result.fuzz.get.normalize(2, relative = false) should matchPattern { case Some(AbsoluteFuzz(1.5, Trapezoid(0.25, 0.5))) => }
   }
+  // NOTE these are the regression guards for #680. A multiplication is performed in relative
+  // space and an addition in absolute space; whichever route the caller takes, the result is
+  // written in the space it was computed in. Before the fix, `multiply(Field)` -- which is
+  // `doMultiply(n).normalize` -- went on to force the product's fuzz absolute, so the same
+  // product read two different ways depending on how it was asked for.
+  it should "give the same fuzz by doMultiply and by multiply (#680)" in {
+    val x = Number.parse("1.*").get
+    val y = Number.parse("2.*").get
+    val direct = x `doMultiply` Number.two
+    val viaField = convertToNumber(Real(x).multiply(Real(Number.two)))
+    direct.fuzz shouldBe Some(RelativeFuzz(0.5, Box))
+    viaField.fuzz shouldBe direct.fuzz
+    val direct2 = x `doMultiply` y
+    val viaField2 = convertToNumber(Real(x).multiply(Real(y)))
+    direct2.fuzz shouldBe Some(RelativeFuzz(0.75, Trapezoid(0.25, 0.5)))
+    viaField2.fuzz shouldBe direct2.fuzz
+  }
+
+  it should "give the same fuzz by doAdd and by add, in absolute space (#680)" in {
+    val x = Number.parse("1.*").get
+    val direct = x `doAdd` Number.two
+    val viaField = convertToNumber(Real(x).add(Real(Number.two)))
+    direct.fuzz shouldBe Some(AbsoluteFuzz(0.5, Box))
+    viaField.fuzz shouldBe direct.fuzz
+  }
+
+  it should "leave a relative fuzz relative through a multiplication (#680)" in {
+    val x = FuzzyNumber(Value.fromDouble(Some(4.0)), PureNumber, Some(RelativeFuzz(0.01, Box)))
+    (x `doMultiply` Number.two).fuzz shouldBe Some(RelativeFuzz(0.01, Box))
+    convertToNumber(Real(x).multiply(Real(Number.two))).fuzz shouldBe Some(RelativeFuzz(0.01, Box))
+  }
+
+  // NOTE a product of zero is the one case where relative space has nothing to say: the ratio is
+  // infinite. Before #680 that is literally what came out -- RelativeFuzz(Infinity) -- and where
+  // the product underflowed to zero instead, a relative fuzz claiming the answer was exactly
+  // zero. The product is propagated in absolute space instead, where d(xy) = y.dx (+) x.dy, so
+  // the answer here is |2| x 0.1.
+  it should "state a zero product's fuzz in absolute space (#680)" in {
+    val zero = FuzzyNumber(Value.fromDouble(Some(0.0)), PureNumber, Some(AbsoluteFuzz(0.1, Box)))
+    val two = FuzzyNumber(Value.fromDouble(Some(2.0)), PureNumber, Some(AbsoluteFuzz(0.1, Box)))
+    (zero `doMultiply` two).fuzz shouldBe Some(AbsoluteFuzz(0.2, Box))
+    (two `doMultiply` zero).fuzz shouldBe Some(AbsoluteFuzz(0.2, Box))
+    (zero `doMultiply` Number.two).fuzz shouldBe Some(AbsoluteFuzz(0.2, Box))
+  }
+
   it should "work for (fuzzy 3)∧2 (i.e. an constant Int power (Box))" in {
     val x: FuzzyNumber = FuzzyNumber(Value.fromInt(3), PureNumber, Some(RelativeFuzz(0.1, Box)))
     val z: Number = x.doMultiply(x)

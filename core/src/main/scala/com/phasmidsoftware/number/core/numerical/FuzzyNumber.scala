@@ -58,7 +58,12 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
 
   /**
     * Method to force the fuzziness of this FuzzyNumber to be absolute.
-    * CONSIDER why do we make the fuzziness absolute here? (#333)
+    *
+    * NOTE the CONSIDER that stood here asked why we make the fuzziness absolute, and #680's
+    * answer is that `normalize` should not: a multiplication is performed in relative space and
+    * an addition in absolute space, and the result is written in the space it was computed in,
+    * by both routes alike. This method remains for a caller that wants the absolute form, but
+    * `GeneralNumber.normalize` no longer calls it (#333).
     *
     * @return the same FuzzyNumber but with absolute fuzziness.
     */
@@ -188,7 +193,15 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     */
   def composeDyadicFuzzy(other: Number, rep: Representation)(op: DyadicOperation, independent: Boolean, coefficients: Option[(Double, Double)]): Option[Number] =
     for (n <- composeDyadic(other, rep)(op); t1 <- this.toNominalDouble; t2 <- other.toNominalDouble) yield {
-      val q = combine(t1, t2, !op.absolute, independent)(Fuzziness.applyCoefficients((fuzz, other.fuzz), coefficients))
+      val q =
+        if (op == DyadicOperationTimes && (n.toNominalDouble contains 0.0))
+          // NOTE a product of zero has no relative fuzz to state -- the ratio is infinite -- so
+          // this one case propagates in absolute space instead, where d(xy) = y.dx (+) x.dy.
+          // Before #680 it produced RelativeFuzz(Infinity), or, where the product underflowed to
+          // zero, a relative fuzz asserting that the result was exactly zero.
+          combine(t1, t2, relative = false, independent)(Fuzziness.applyCoefficients((fuzz, other.fuzz), Some((t2, t1))))
+        else
+          combine(t1, t2, !op.absolute, independent)(Fuzziness.applyCoefficients((fuzz, other.fuzz), coefficients))
       FuzzyNumber(n.nominalValue, n.rep, q)
     }
 
@@ -201,8 +214,13 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     val sb = new mutable.StringBuilder()
     lazy val valueAsString = Value.valueToString(nominalValue, skipOne = false, exact = fuzz.isEmpty)
     val z = fuzz match {
-      // CONSIDER will the following test work in all cases? (#334)
-      case Some(f) if f.wiggle() > 1E-16 =>
+      // NOTE the threshold is a magnitude in the value's own units, so a relative fuzz has to be
+      // converted before it is compared: `RelativeFuzz.wiggle` is a dimensionless ratio while
+      // `AbsoluteFuzz.wiggle` is a magnitude, and one literal cannot mean both. That is the
+      // answer to the CONSIDER (#334) that stood here, and it mattered as soon as #680 made a
+      // product's fuzz relative: `e * 2` rendered as "5.43656365691809*" rather than
+      // "5.436563656918090(1)", the same number with its last digit thrown away.
+      case Some(f) if absoluteWiggle(f) > 1E-16 =>
         f.getQualifiedString(toNominalDouble.getOrElse(0.0))
       case Some(_) =>
         true -> (valueAsString.replace(Ellipsis, "") + Asterisk)
@@ -232,6 +250,20 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     }
     sb.toString
   }
+
+  /**
+    * The half-width of the given fuzz expressed in the units of this number's value, whatever
+    * style the fuzz is written in.
+    *
+    * @param f the fuzz.
+    * @return the wiggle of the absolute form of `f`, falling back to `f`'s own wiggle where no
+    *         absolute form can be formed (a zero, infinite or NaN value).
+    */
+  private def absoluteWiggle(f: Fuzziness[Double]): Double =
+    (for {
+      x <- toNominalDouble
+      a <- f.normalize(x, relative = false)
+    } yield a.wiggle()) getOrElse f.wiggle()
 
   /**
     * Show this FuzzyNumber in a human-friendly manner.
