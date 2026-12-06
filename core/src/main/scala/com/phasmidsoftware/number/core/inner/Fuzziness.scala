@@ -892,6 +892,15 @@ object Fuzziness {
     * return the larger unchanged.
     * Rule 3 - Full convolution: delegate to the caller via the supplied function.
     *
+    * NOTE Rules 1 and 2 are right about one combination and wrong as a per-step rule, which is
+    * #706. Rule 2's justification is quadrature -- a term one tenth the size adds under 0.5% --
+    * but negligibility is not closed under repetition, so a hundred such terms add 41%. That is
+    * why the rounding a dyadic operation contributes for itself (#702) does not accumulate over
+    * a chain: Rule 1 drives the total up by sqrt(2) for four or five steps and Rule 2 then
+    * freezes it. An operand's fuzz may legitimately be swamped by a larger one, which is #197's
+    * case and what these rules were written for; the machine's own error is a fresh, independent
+    * perturbation at every step and is not the same kind of term.
+    *
     * @param m1       magnitude of the first fuzz.
     * @param m2       magnitude of the second fuzz.
     * @param convolve a by-name function to perform the full convolution when Rules 1 and 2 don't apply.
@@ -1052,6 +1061,9 @@ object Fuzziness {
     * `RelativeFuzz(0.75, Trapezoid(0.25, 0.5))`. That is the same uncertainty re-expressed, but
     * #680 established that the shape is part of the rendering contract, so a term that changes
     * nothing must change nothing.
+    *
+    * NOTE this makes the same negligibility judgement that `applyRules` Rule 2 makes, and
+    * inherits its limitation: see #706 for why that judgement is wrong once it is repeated.
     *
     * @param f1o the first fuzz, typically the operands' contribution.
     * @param f2o the second fuzz, typically the operation's own.
