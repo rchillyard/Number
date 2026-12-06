@@ -337,11 +337,54 @@ object FuzzyNumber {
     *         any necessary adjustments for fuzziness.
     */
   def apply(nominalValue: Value, representation: Representation, fuzz: Option[Fuzziness[Double]]): FuzzyNumber = fuzz match {
-    case Some(_) =>
-      new FuzzyNumber(Value.fromDouble(Value.maybeDouble(nominalValue)), representation, fuzz)
+    case Some(f) =>
+      val v = Value.fromDouble(Value.maybeDouble(nominalValue))
+      new FuzzyNumber(v, representation, Some(atLeastHalfUlp(v, f)))
     case None =>
       new FuzzyNumber(nominalValue, representation, fuzz)
   }
+
+  /**
+    * Widen `f` so that it is never finer than half an ULP of `v`, which is the floor below which a
+    * stated uncertainty is not merely optimistic but unrepresentable (#666).
+    *
+    * A `Double` says nothing about where in its own interval the true value lies, so a fuzz narrower
+    * than half the spacing of the doubles at this magnitude claims to know something the
+    * representation threw away. Before this, a `FuzzyNumber` kept the fuzz it was given at the
+    * magnitude where it was created, and arithmetic that moved it to a much larger magnitude left
+    * that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about
+    * -6.8 to about 740558 while the fuzz stayed at AbsoluteFuzz(1.7E-14), which at 740558 is 7000
+    * times finer than one ULP. Additive associativity failed on the fuzz rather than the arithmetic,
+    * since `(a + b) + c` and `a + (b + c)` round at different points and land on adjacent doubles --
+    * a legitimate difference that a fuzz this narrow could not call the same number.
+    *
+    * This is a FLOOR, not a model of the error. Each operation's own error analysis -- the
+    * generalized power rule, the convolutions in `Fuzziness.combine` -- sits on top of it and is
+    * what gives an answer wider than this wherever the inputs justify one. The floor only forbids
+    * the answer from being narrower than the `Double` it is written in.
+    *
+    * Style and shape are preserved, so a relative fuzz stays relative: raising it is the only
+    * change. A zero, infinite or NaN value has no meaningful ULP floor and is left alone.
+    *
+    * @param v the Value, which is a Double by the invariant above.
+    * @param f the fuzz as the caller computed it.
+    * @return f, or a widened f of the same style and shape.
+    */
+  private def atLeastHalfUlp(v: Value, f: Fuzziness[Double]): Fuzziness[Double] =
+    Value.maybeDouble(v) match {
+      case Some(x) if x != 0.0 && !x.isNaN && !x.isInfinite =>
+        val floor = math.ulp(x) / 2
+        f match {
+          case AbsoluteFuzz(m, shape) if m < floor =>
+            AbsoluteFuzz(floor, shape)
+          case RelativeFuzz(t, shape) if t * math.abs(x) < floor =>
+            RelativeFuzz(floor / math.abs(x), shape)
+          case _ =>
+            f
+        }
+      case _ =>
+        f
+    }
 
   /**
     * Round a Double value to the given number of significant figures, returning a String.

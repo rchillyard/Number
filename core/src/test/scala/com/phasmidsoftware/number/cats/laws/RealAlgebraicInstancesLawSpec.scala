@@ -3,8 +3,8 @@ package com.phasmidsoftware.number.cats.laws
 import algebra.laws.RingLaws
 import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.cats.{RealAlgebraicInstances => RA}
-import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.numerical.Real
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, PureNumber, Rational, Value}
+import com.phasmidsoftware.number.core.numerical.{FuzzyNumber, Real}
 import org.scalacheck.{Arbitrary, Gen}
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatestplus.scalacheck.Checkers
@@ -52,8 +52,7 @@ class RealAlgebraicInstancesLawSpec
   implicit val algebraField: algebra.ring.Field[Real] = instances.realField
 
   implicit val arbitraryReal: Arbitrary[Real] = Arbitrary {
-    // Values that can be represented exactly: small integers, and rationals with small denominators.
-    // See NOTE 1 in the class scaladoc for why there is no fuzzy branch here.
+    // Small integers, and rationals with small denominators, both exactly representable.
     val genSmallInt: Gen[Real] = Gen.chooseNum(-1000000, 1000000).map(Real(_))
 
     val genSmallRational: Gen[Real] = for {
@@ -61,9 +60,17 @@ class RealAlgebraicInstancesLawSpec
       d <- Gen.chooseNum[Long](1L, 1000000L).map(BigInt(_))
     } yield Real(Rational(n, d))
 
+    // NOTE 1 in the class scaladoc records why this branch was taken out: without #666's ULP floor,
+    // additive associativity failed here, on the fuzz rather than on the arithmetic. It is back.
+    val genFuzzyReal: Gen[Real] = for {
+      x <- Gen.chooseNum(-1000.0, 1000.0)
+      m <- Gen.chooseNum(1E-14, 1E-3)
+    } yield Real(FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, Some(AbsoluteFuzz(m, Box))))
+
     Gen.frequency(
-      7 -> genSmallInt,
-      3 -> genSmallRational
+      6 -> genSmallInt,
+      3 -> genSmallRational,
+      1 -> genFuzzyReal
     )
   }
 
