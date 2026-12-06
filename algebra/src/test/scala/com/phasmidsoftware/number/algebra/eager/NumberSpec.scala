@@ -6,7 +6,8 @@ package com.phasmidsoftware.number.algebra.eager
 
 import com.phasmidsoftware.number.algebra.core.FuzzyEq.~=
 import com.phasmidsoftware.number.algebra.eager
-import com.phasmidsoftware.number.algebra.eager.{Angle, Real, Scalar}
+import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real, Scalar, WholeNumber}
+import com.phasmidsoftware.number.core.inner.Rational
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -74,6 +75,19 @@ class NumberSpec extends AnyFlatSpec with Matchers {
     (pi.convert(Real.zero).get ~= Real.pi) shouldBe true
     // NOTE that Angle can be converted to Real, but not the other way around.
     x.convert(Angle.zero) shouldBe None
+  }
+
+  // NOTE this is the shape that `NumberLawSpec` fails on when `Real` is in its generator: adding
+  // across all three representations, where the grouping decides which conversion happens first.
+  // While a conversion truncated, the two groupings differed in the 12th digit and the law failed
+  // for a reason that had nothing to do with the fuzz model (#707).
+  it should "add across representations associatively (#707)" in {
+    val a: eager.Number = Real(Rational(1000000000L))
+    val b: eager.Number = WholeNumber(BigInt(960618))
+    val c: eager.Number = RationalNumber(Rational(-382124, 40895))
+    val expected = Real(Rational(1000000000L) + Rational(960618) + Rational(-382124, 40895))
+    (a + b) + c shouldBe expected
+    a + (b + c) shouldBe expected
   }
 
   it should "isExact" in {

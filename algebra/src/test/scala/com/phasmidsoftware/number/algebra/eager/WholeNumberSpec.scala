@@ -8,7 +8,7 @@ import algebra.ring.CommutativeRing
 import cats.Show
 import com.phasmidsoftware.number.algebra.eager.{RationalNumber, Real, WholeNumber}
 import com.phasmidsoftware.number.algebra.core.{AnyContext, RestrictedContext}
-import com.phasmidsoftware.number.core.inner.{PureNumber, Radian}
+import com.phasmidsoftware.number.core.inner.{PureNumber, Radian, Rational}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -208,6 +208,13 @@ class WholeNumberSpec extends AnyFlatSpec with Matchers {
   it should "zero" in {
     WholeNumber.zero.zero shouldBe zero
     WholeNumber.one.zero shouldBe zero
+  }
+
+  // NOTE a `WholeNumber` holds a `BigInt`, so above 2^53 the conversion through `x.toDouble`
+  // could not even represent it: this value used to arrive as 12345678901234567168 (#707).
+  it should "convert to a Real exactly beyond 2^53 (#707)" in {
+    val big = BigInt("12345678901234567890")
+    WholeNumber(big).convert(Real.zero) shouldBe Some(Real(Rational(big)))
   }
 
   behavior of "CommutativeGroup[WholeNumber]"
