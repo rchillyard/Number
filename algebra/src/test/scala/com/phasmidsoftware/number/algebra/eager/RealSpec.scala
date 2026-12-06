@@ -6,7 +6,8 @@ package com.phasmidsoftware.number.algebra.eager
 
 import algebra.ring.Ring
 import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
-import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real}
+import com.phasmidsoftware.number.algebra.core.Convertible
+import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real, WholeNumber}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, PureNumber, Rational, RelativeFuzz}
 import com.phasmidsoftware.number.core.numerical.Number as CoreNumber
 import org.scalatest.flatspec.AnyFlatSpec
@@ -107,6 +108,21 @@ class RealSpec extends AnyFlatSpec with Matchers {
     val x = Real(5)
     x.convert(Real.zero) shouldBe Some(x)
     x.convert(Angle.zero) shouldBe None
+  }
+
+  // NOTE these are the `Convertible` givens, which are a separate route from `Structure.convert`
+  // above and had the same defect: both source types can state an exact `Rational` and both went
+  // via a `Double` (#707). `Convertible[Real, Angle]` is deliberately not of this family -- an
+  // `Angle` has no exact rational form, so a `Double` is the honest thing there.
+  it should "convert a RationalNumber to a Real exactly (#707)" in {
+    val c = summon[Convertible[Real, RationalNumber]]
+    c.convert(Real.zero, RationalNumber(Rational(1, 3))) shouldBe Real(Rational(1, 3))
+  }
+
+  it should "convert a WholeNumber to a Real exactly (#707)" in {
+    val big = BigInt("12345678901234567890")
+    val c = summon[Convertible[Real, WholeNumber]]
+    c.convert(Real.zero, WholeNumber(big)) shouldBe Real(Rational(big))
   }
 
   // Edge cases and special values

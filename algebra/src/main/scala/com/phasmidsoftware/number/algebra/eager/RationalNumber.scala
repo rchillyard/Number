@@ -137,7 +137,9 @@ case class RationalNumber(r: Rational, percentage: Boolean = false)(val maybeNam
     case x if x.getClass == this.getClass =>
       Some(this.asInstanceOf[T])
     case _: Real =>
-      Some(Real(r.toDouble, None).asInstanceOf[T])
+      // NOTE exact, and therefore with no fuzz: a `Real` holds a `Rational` (#689). This used to
+      // be `Real(r.toDouble, None)`, which truncated and then declared the result exact (#707).
+      Some(Real(r).asInstanceOf[T])
     case _: WholeNumber =>
       Option.when(r.isWhole)(WholeNumber(r.toBigInt).asInstanceOf[T])
     case _ =>

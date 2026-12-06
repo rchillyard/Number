@@ -778,35 +778,29 @@ object Real {
     * Provides a given instance of the `Convertible` typeclass to enable conversion
     * from an instance of `RationalNumber` to an instance of `Real`.
     *
-    * This given instance defines a concrete implementation of the `convert` method
-    * that transforms a `RationalNumber` into a `Real` by utilizing the `toDouble` method
-    * of the `RationalNumber` class. The `convert` method takes a `Real` witness object
-    * (serving as a prototype for the conversion) and a `RationalNumber` to be converted.
-    *
-    * The resulting `Real` is constructed using the numeric value of the `RationalNumber`
-    * (converted to a `Double`) and the default fuzziness of the `Real`.
+    * The conversion is exact and carries no fuzz, because both types hold a `Rational`:
+    * `RationalNumber` by definition, and `Real` since #689. It used to go through
+    * `u.toDouble`, which truncated any value of more than about 16 significant digits while
+    * still presenting the result as exact (#707).
     *
     * @define witness the `Real` witness object used as a prototype for the conversion
     * @define u       the source `RationalNumber` instance to be converted to a `Real`
     * @return a new `Real` instance representing the converted `RationalNumber`
     */
   given Convertible[Real, RationalNumber] with
-    def convert(witness: Real, u: RationalNumber): Real = Real(u.toDouble)
+    def convert(witness: Real, u: RationalNumber): Real = Real(u.toRational)
 
   /**
     * A given instance of the `Convertible` typeclass that provides a conversion
     * from `WholeNumber` to `Real`.
     *
-    * The conversion is performed by taking the `WholeNumber` value, converting it
-    * to a `Double`, and then constructing a `Real` instance using the converted value.
-    *
-    * This implementation assumes that the `Real` type represents a numerical value
-    * with support for double-precision, and the `WholeNumber` type represents an
-    * integer-like structure.
+    * The conversion is exact and carries no fuzz: a `WholeNumber` holds a `BigInt`, which is
+    * always a `Rational`, and a `Real` holds a `Rational` (#689). It used to go through
+    * `u.toDouble`, which above 2^53 could not represent the value at all (#707).
     *
     */
   given Convertible[Real, WholeNumber] with
-    def convert(witness: Real, u: WholeNumber): Real = Real(u.toDouble)
+    def convert(witness: Real, u: WholeNumber): Real = Real(u.toRational)
 
   /**
     * A given instance of the `Convertible` typeclass for transforming an instance of type `Angle`
@@ -814,6 +808,12 @@ object Real {
     *
     * This implementation creates a new `Real` by extracting the numerical value from the `Angle`
     * instance and wrapping it within the `Real` type.
+    *
+    * NOTE this one goes through a `Double` on purpose, and is not an instance of #707. The
+    * conversions from `RationalNumber` and `WholeNumber` above were wrong to do so because those
+    * types can state an exact `Rational`; an `Angle` in general cannot, since its value is a
+    * multiple of pi. The `Double` here is the honest representation, and `Real.apply(Double)`
+    * gives it the fuzz that says so.
     *
     * @param witness an instance of type `Real`, representing additional context for the conversion
     * @param u       the source `Angle` instance to be converted into a `Real`
