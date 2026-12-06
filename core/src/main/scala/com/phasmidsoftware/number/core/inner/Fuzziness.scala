@@ -1484,8 +1484,9 @@ case object Gaussian extends Shape {
     *
     * DIMENSIONS: both arguments must be RELATIVE standard deviations, which are dimensionless.
     * The formula is homogeneous only in that case -- `x²y²` cannot sit beside `x²` otherwise --
-    * and there is no correct expression for a product's ABSOLUTE sigma in terms of the two
-    * operand sigmas alone, because the identity above needs the means. That precondition is met
+    * and a product's ABSOLUTE sigma is not a function of the two operand sigmas ALONE, because
+    * the identity above needs the means as well (given those, the absolute form is equally exact
+    * and divides by nothing: that is #716). That precondition is met
     * because the only caller is `RelativeFuzz.*`, where both arguments descend from `tolerance`,
     * and a mixed-style convolute throws there rather than arriving here. Contrast
     * `convolutionSum` above, which takes ABSOLUTE sigmas: it is reached from `AbsoluteFuzz.*`,

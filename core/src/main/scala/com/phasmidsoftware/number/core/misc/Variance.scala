@@ -84,10 +84,17 @@ object Variance {
     * term is the one the delta method drops; Goodman's point was that dropping it is a choice.
     *
     * DIMENSIONS: x and y must be RELATIVE standard deviations, hence dimensionless. The formula
-    * is homogeneous only then, since `x²y²` cannot be added to `x²` otherwise. This is not a
-    * limitation of this particular form: Goodman's identity needs the MEANS, so a product's
-    * absolute sigma simply is not a function of the two operand sigmas. Dividing through by
-    * `(X̄Ȳ)²` is what removes the means, and it is also what removes the dimensions.
+    * is homogeneous only then, since `x²y²` cannot be added to `x²` otherwise. Dividing through by
+    * `(X̄Ȳ)²` is what removes the means, and it is also what removes the dimensions: a product's
+    * absolute sigma is not a function of the two operand sigmas ALONE, because Goodman's identity
+    * needs the means as well.
+    *
+    * That is a statement about this form, not about what is possible. The absolute form
+    * `σ²(XY) = μy²σ²(X) + μx²σ²(Y) + σ²(X)σ²(Y)` is equally exact and needs no division by a
+    * value, and the means ARE available: `Fuzziness.combine` receives both and discards them
+    * before `composeFuzz`. `FuzzyNumber.composeDyadicFuzzy` already takes that route for a zero
+    * product, where the ratio is infinite and relative space is impossible. Whether it should be
+    * the general route is #716.
     *
     * NOTE (#714): the third term used to be `xy` rather than `x²y²`. That is the `ρ = ½` case of
     * the CORRELATED formula `x² + y² + 2ρxy`, so it overstated the uncertainty of every product
