@@ -823,8 +823,11 @@ object Fuzziness {
 
   /**
     * The floor below which a fuzz magnitude is considered pure double-precision noise.
-    * Two fuzz values both below this threshold are combined by scaling the larger by sqrt(2),
-    * rather than by full convolution, to avoid spurious shape promotion.
+    * Where the smaller of two magnitudes is below this threshold they are combined IN QUADRATURE
+    * rather than by full convolution, which avoids spurious shape promotion -- that is the reason
+    * the rule exists -- while still accumulating as sqrt(n) over a chain. Until #706 the larger
+    * was scaled by sqrt(2) instead, which is the quadrature of two EQUAL magnitudes and is
+    * exponential when repeated.
     */
   val doublePrecisionFloor: Double = DoublePrecisionTolerance * 2 // ≈ 4.4E-16
 
@@ -834,12 +837,6 @@ object Fuzziness {
     * The value of this constant is 0.317, which may be interpreted as within one standard deviation..
     */
   val oneSigma: Double = 0.317
-
-  /**
-    * A constant value representing the square root of 2.
-    * This is used when combining two equal fuzz values without changing the underlying shape.
-    */
-  val simpleDoubleFuzzFactor: Double = math.sqrt(2)
 
   /**
     * The number of significant digits to which two fuzz magnitudes are rounded before being
@@ -979,20 +976,30 @@ object Fuzziness {
     * Apply the three-tier combination rules to two fuzz magnitudes and shapes,
     * returning the effective (combinedMagnitude, combinedShape):
     *
-    * Rule 1 - Double-precision floor: if either magnitude < doublePrecisionFloor,
-    * scale the larger by sqrt(2), keep its shape.
-    * Rule 2 - Negligible ratio: if larger/smaller > negligibleRatio (9),
+    * The order below is the order of the tests, which is NOT the order of the numbering:
+    * Rule 2 is asked first.
+    *
+    * Rule 2 - Negligible ratio: if larger/smaller > negligibleRatio (10),
     * return the larger unchanged.
+    * Rule 1 - Double-precision floor: if the smaller magnitude < doublePrecisionFloor,
+    * combine the two IN QUADRATURE, keeping the shape.
     * Rule 3 - Full convolution: delegate to the caller via the supplied function.
     *
-    * NOTE Rules 1 and 2 are right about one combination and wrong as a per-step rule, which is
-    * #706. Rule 2's justification is quadrature -- a term one tenth the size adds under 0.5% --
-    * but negligibility is not closed under repetition, so a hundred such terms add 41%. That is
-    * why the rounding a dyadic operation contributes for itself (#702) does not accumulate over
-    * a chain: Rule 1 drives the total up by sqrt(2) for four or five steps and Rule 2 then
-    * freezes it. An operand's fuzz may legitimately be swamped by a larger one, which is #197's
-    * case and what these rules were written for; the machine's own error is a fresh, independent
-    * perturbation at every step and is not the same kind of term.
+    * NOTE Rule 1 used to read `large * sqrt(2)`, which is the quadrature of two EQUAL magnitudes
+    * applied to every pair whatever their ratio, and that was #706. Repeated, it multiplied a
+    * chain's fuzz by sqrt(2) PER STEP -- exponential, (sqrt 2)^n, measured at x2^5 per ten steps --
+    * where the correct growth is sqrt(n). Rule 2 then capped the run-away, which is why the
+    * accumulation appeared to freeze: the freeze was the symptom and this line was the cause.
+    * In quadrature the same chain measures sqrt(n + 1) x the per-step term exactly, at every
+    * mark from n = 1 to n = 100, and the shape is still preserved -- which is the reason the rule
+    * exists, since a full convolution would promote Box to Trapezoid to Gaussian on the first two
+    * operations and #680 makes the shape part of the rendering contract.
+    *
+    * NOTE Rule 2 is kept, and is right. Its justification is quadrature -- a term one tenth the
+    * size adds under 0.5% -- and negligibility is indeed not closed under repetition, but with
+    * Rule 1 no longer inflating, the measured cost of Rule 2 over a hundred chained operations is
+    * one term in 101, about 0.5%. An operand's fuzz may legitimately be swamped by a larger one,
+    * which is #197's case and what these rules were written for.
     *
     * @param m1       magnitude of the first fuzz.
     * @param m2       magnitude of the second fuzz.
@@ -1008,7 +1015,7 @@ object Fuzziness {
       if (large / small > negligibleRatio)
         Left(large) // Rule 2: negligible — keep larger
       else if (small < doublePrecisionFloor)
-        Left(large * simpleDoubleFuzzFactor) // Rule 1: floor — scale by sqrt(2)
+        Left(rootSumSquares(small, large)) // Rule 1: floor — combine in quadrature, keeping the shape
       else
         Right(convolve) // Rule 3: full convolution
     }

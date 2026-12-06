@@ -886,7 +886,10 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
   }
   it should "evaluate E * 2" in {
     // NOTE one digit wider since #702: a product states its own rounding, and 2e is a product.
-    (Literal(Eager.e) * 2).materialize.render shouldBe "5.4365636569180900[14]"
+    // NOTE (#706) narrows from [14] to [12]: Rule 1 combines in quadrature rather than applying
+    // sqrt(2) to the larger magnitude whatever the ratio. The product's own rounding is still in
+    // the figure -- it is the rule above it that stopped inflating.
+    (Literal(Eager.e) * 2).materialize.render shouldBe "5.4365636569180900[12]"
   }
 
   behavior of "simplifyTerms"
