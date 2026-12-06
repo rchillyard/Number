@@ -249,24 +249,29 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
 
   // ============================================================================
   // BiFunction Tests - Evaluation (Product)
-  // TODO replace variable names below here with target (#478)
+  // NOTE done (#478). Every test below names the expression under test `target`, as the tests above
+  // do, so that a reader can find the subject without reading the assertion first; inputs and
+  // intermediate results keep names that say what they are (`x`, `inner`, `simplified`, `expected`).
+  // Seven tests are left alone because they have two subjects rather than one and `target` could
+  // only name half of each: the four BiFunction equality tests, "have consistent hashCode",
+  // "evaluate product with minus one", and the two identities in "preserve mathematical identities".
   // ============================================================================
 
   behavior of "BiFunction - Evaluation (Product)"
 
   it should "evaluate product correctly" in {
-    val prod = BiFunction(Two, Two, Product)
-    prod.evaluate(pureNumberContext) shouldBe Some(WholeNumber(4))
+    val target = BiFunction(Two, Two, Product)
+    target.evaluate(pureNumberContext) shouldBe Some(WholeNumber(4))
   }
 
   it should "evaluate product with zero" in {
-    val prodZero = BiFunction(Two, Zero, Product)
-    prodZero.evaluate(pureNumberContext) shouldBe Some(WholeNumber.zero)
+    val target = BiFunction(Two, Zero, Product)
+    target.evaluate(pureNumberContext) shouldBe Some(WholeNumber.zero)
   }
 
   it should "evaluate product with one" in {
-    val prodOne = BiFunction(Two, One, Product)
-    prodOne.evaluate(pureNumberContext) shouldBe Some(WholeNumber.two)
+    val target = BiFunction(Two, One, Product)
+    target.evaluate(pureNumberContext) shouldBe Some(WholeNumber.two)
   }
 
   it should "evaluate product with minus one" in {
@@ -283,23 +288,23 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   behavior of "BiFunction - Evaluation (Power)"
 
   it should "evaluate power correctly" in {
-    val power = BiFunction(Two, Two, Power)
-    power.evaluate(pureNumberContext) shouldBe Some(WholeNumber(4))
+    val target = BiFunction(Two, Two, Power)
+    target.evaluate(pureNumberContext) shouldBe Some(WholeNumber(4))
   }
 
   it should "evaluate power with zero exponent" in {
-    val powerZero = BiFunction(Two, Zero, Power)
-    powerZero.evaluate(pureNumberContext) shouldBe Some(WholeNumber.one)
+    val target = BiFunction(Two, Zero, Power)
+    target.evaluate(pureNumberContext) shouldBe Some(WholeNumber.one)
   }
 
   it should "evaluate power with one exponent" in {
-    val powerOne = BiFunction(Two, One, Power)
-    powerOne.evaluate(pureNumberContext) shouldBe Some(WholeNumber.two)
+    val target = BiFunction(Two, One, Power)
+    target.evaluate(pureNumberContext) shouldBe Some(WholeNumber.two)
   }
 
   it should "evaluate negative power" in {
-    val powerNeg = BiFunction(Two, MinusOne, Power)
-    powerNeg.evaluate(pureNumberContext) shouldBe Some(RationalNumber.half)
+    val target = BiFunction(Two, MinusOne, Power)
+    target.evaluate(pureNumberContext) shouldBe Some(RationalNumber.half)
   }
 
   // ============================================================================
@@ -309,19 +314,19 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   behavior of "BiFunction - Simplification (Sum)"
 
   it should "simplify x + 0 to x" in {
-    val sumZero = BiFunction(EulerMascheroni, Zero, Sum)
-    sumZero.simplify shouldBe EulerMascheroni
+    val target = BiFunction(EulerMascheroni, Zero, Sum)
+    target.simplify shouldBe EulerMascheroni
   }
 
   it should "simplify 0 + x to x" in {
-    val zeroSum = BiFunction(Zero, Pi, Sum)
-    zeroSum.simplify shouldBe Pi
+    val target = BiFunction(Zero, Pi, Sum)
+    target.simplify shouldBe Pi
   }
 
   it should "simplify x + x to 2*x for transcendental" in {
     val x = EulerMascheroni
-    val doubleSum = BiFunction(x, x, Sum)
-    val simplified = doubleSum.simplify
+    val target = BiFunction(x, x, Sum)
+    val simplified = target.simplify
     simplified shouldBe a[BiFunction]
     simplified.asInstanceOf[BiFunction].f shouldBe Product
     simplified.asInstanceOf[BiFunction].a shouldBe x
@@ -329,15 +334,15 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "evaluate (named) constant sum completely" in {
-    val sum = BiFunction(Two, Two, Sum)
-    sum.materialize shouldBe WholeNumber(4)
-    sum.simplify shouldBe Literal(4)
+    val target = BiFunction(Two, Two, Sum)
+    target.materialize shouldBe WholeNumber(4)
+    target.simplify shouldBe Literal(4)
   }
 
   it should "evaluate (unnamed) constant sum completely" in {
-    val sum = BiFunction(Literal(WholeNumber(2)), Literal(3), Sum)
-    sum.materialize shouldBe WholeNumber(5)
-    sum.simplify shouldBe Literal(5)
+    val target = BiFunction(Literal(WholeNumber(2)), Literal(3), Sum)
+    target.materialize shouldBe WholeNumber(5)
+    target.simplify shouldBe Literal(5)
   }
 
   // ============================================================================
@@ -347,40 +352,40 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   behavior of "BiFunction - Simplification (Product)"
 
   it should "simplify x * 0 to 0" in {
-    val prodZero = BiFunction(Pi, Zero, Product)
-    prodZero.simplify shouldBe Zero
+    val target = BiFunction(Pi, Zero, Product)
+    target.simplify shouldBe Zero
   }
 
   it should "simplify 0 * x to 0" in {
-    val zeroProd = BiFunction(Zero, EulerMascheroni, Product)
-    zeroProd.simplify shouldBe Zero
+    val target = BiFunction(Zero, EulerMascheroni, Product)
+    target.simplify shouldBe Zero
   }
 
   it should "simplify x * 1 to x" in {
-    val prodOne = BiFunction(Pi, One, Product)
-    prodOne.simplify shouldBe Pi
+    val target = BiFunction(Pi, One, Product)
+    target.simplify shouldBe Pi
   }
 
   it should "simplify 1 * x to x" in {
-    val oneProd = BiFunction(One, EulerMascheroni, Product)
-    oneProd.simplify shouldBe EulerMascheroni
+    val target = BiFunction(One, EulerMascheroni, Product)
+    target.simplify shouldBe EulerMascheroni
   }
 
   it should "simplify x * (-1) to -x" in {
-    val prodNeg = BiFunction(Pi, MinusOne, Product)
-    val actual = prodNeg.simplify
+    val target = BiFunction(Pi, MinusOne, Product)
+    val actual = target.simplify
     val expected = UniFunction(Pi, Negate)
     actual shouldBe expected
   }
 
   it should "simplify -x to -x" in {
-    val prodNeg = UniFunction(Pi, Negate)
-    prodNeg.simplify shouldBe UniFunction(Pi, Negate)
+    val target = UniFunction(Pi, Negate)
+    target.simplify shouldBe UniFunction(Pi, Negate)
   }
 
   it should "simplify (-1) * x to -x" in {
-    val negProd = BiFunction(MinusOne, EulerMascheroni, Product)
-    val simplified = negProd.simplify
+    val target = BiFunction(MinusOne, EulerMascheroni, Product)
+    val simplified = target.simplify
     simplified shouldBe a[UniFunction]
     simplified.asInstanceOf[UniFunction].f shouldBe Negate
     simplified.asInstanceOf[UniFunction].x shouldBe EulerMascheroni
@@ -388,8 +393,8 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
 
   it should "simplify x * x to x² for transcendental" in {
     val x = Pi
-    val square = BiFunction(x, x, Product)
-    val simplified = square.simplify
+    val target = BiFunction(x, x, Product)
+    val simplified = target.simplify
     simplified shouldBe a[BiFunction]
     val bf = simplified.asInstanceOf[BiFunction]
     bf.f shouldBe Power
@@ -398,16 +403,16 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "evaluate constant product completely" in {
-    val prod = BiFunction(Two, Literal(WholeNumber(3)), Product)
-    prod.simplify shouldBe Literal(6)
+    val target = BiFunction(Two, Literal(WholeNumber(3)), Product)
+    target.simplify shouldBe Literal(6)
   }
 
   it should "combine powers of same base" in {
     val x = Root.phi
     val x2 = BiFunction(x, Two, Power)
     val x3 = BiFunction(x, Two plus One, Power)
-    val product = BiFunction(x2, x3, Product)
-    val simplified = product.simplify
+    val target = BiFunction(x2, x3, Product)
+    val simplified = target.simplify
     simplified shouldBe a[BiFunction]
     simplified shouldBe (x + 1) * ((x + 1) * x)
   }
@@ -419,18 +424,18 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   behavior of "BiFunction - Simplification (Power)"
 
   it should "simplify x^0 to 1" in {
-    val powerZero = BiFunction(Pi, Zero, Power)
-    powerZero.simplify shouldBe One
+    val target = BiFunction(Pi, Zero, Power)
+    target.simplify shouldBe One
   }
 
   it should "simplify x^1 to x" in {
-    val powerOne = BiFunction(EulerMascheroni, One, Power)
-    powerOne.simplify shouldBe EulerMascheroni
+    val target = BiFunction(EulerMascheroni, One, Power)
+    target.simplify shouldBe EulerMascheroni
   }
 
   it should "simplify x^(-1) to reciprocal" in {
-    val powerNeg = BiFunction(Pi, MinusOne, Power)
-    val simplified = powerNeg.simplify
+    val target = BiFunction(Pi, MinusOne, Power)
+    val simplified = target.simplify
     simplified shouldBe a[UniFunction]
     val uf = simplified.asInstanceOf[UniFunction]
     uf.f shouldBe Reciprocal
@@ -440,8 +445,8 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   it should "simplify (x^a)^b to x^(a*b) for root" in {
     val x = Root.phi
     val inner = BiFunction(x, Two, Power)
-    val outer = BiFunction(inner, Two, Power)
-    val simplified = outer.simplify
+    val target = BiFunction(inner, Two, Power)
+    val simplified = target.simplify
     simplified shouldBe a[BiFunction]
     // Should be phi^4
     val bf = simplified.asInstanceOf[BiFunction]
@@ -451,32 +456,32 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "evaluate constant power completely" in {
-    val power = BiFunction(Two, Two plus One, Power)
-    power.simplify shouldBe Literal(8)
+    val target = BiFunction(Two, Two plus One, Power)
+    target.simplify shouldBe Literal(8)
   }
 
   it should "simplify φ^2 using golden ratio identity" in {
-    val phiSquared = BiFunction(Root.phi, Two, Power)
-    val simplified = phiSquared.simplify
+    val target = BiFunction(Root.phi, Two, Power)
+    val simplified = target.simplify
     // Should simplify using φ² = φ + 1
-    simplified should not be phiSquared
+    simplified should not be target
     simplified shouldBe a[BiFunction]
   }
 
   it should "simplify e^(iπ) to -1 (Euler's identity)" in {
-    val eulerExp = BiFunction(E, BiFunction(I, Pi, Product), Power)
-    eulerExp.simplify shouldBe MinusOne
+    val target = BiFunction(E, BiFunction(I, Pi, Product), Power)
+    target.simplify shouldBe MinusOne
   }
 
   it should "simplify e^(πi) to -1 (Euler's identity, reversed)" in {
-    val eulerExp = BiFunction(E, BiFunction(Pi, I, Product), Power)
-    eulerExp.simplify shouldBe MinusOne
+    val target = BiFunction(E, BiFunction(Pi, I, Product), Power)
+    target.simplify shouldBe MinusOne
   }
 
   it should "simplify x^(log_x(y)) to y" in {
     val logExpr = BiFunction(Pi, E, Log) // log_e(π) = ln(π)
-    val powerExpr = BiFunction(E, logExpr, Power)
-    powerExpr.simplify shouldBe Pi
+    val target = BiFunction(E, logExpr, Power)
+    target.simplify shouldBe Pi
   }
   
   // ============================================================================
@@ -486,18 +491,18 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   behavior of "BiFunction - Simplification (Log)"
 
   it should "simplify log_x(1) to 0" in {
-    val logOne = BiFunction(One, Pi, Log)
-    logOne.simplify shouldBe Zero
+    val target = BiFunction(One, Pi, Log)
+    target.simplify shouldBe Zero
   }
 
   it should "simplify log_x(x) to 1" in {
-    val logSelf = BiFunction(Pi, Pi, Log)
-    logSelf.simplify shouldBe One
+    val target = BiFunction(Pi, Pi, Log)
+    target.simplify shouldBe One
   }
 
   it should "simplify log_e(x) to ln(x)" in {
-    val logE = BiFunction(EulerMascheroni, E, Log)
-    val simplified = logE.simplify
+    val target = BiFunction(EulerMascheroni, E, Log)
+    val simplified = target.simplify
     simplified shouldBe a[UniFunction]
     val uf = simplified.asInstanceOf[UniFunction]
     uf.f shouldBe Ln
@@ -563,28 +568,28 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "not be atomic" in {
-    val agg = Aggregate.total(One, Two, Two plus One)
-    agg.isAtomic shouldBe false
+    val target = Aggregate.total(One, Two, Two plus One)
+    target.isAtomic shouldBe false
   }
 
   it should "have correct depth" in {
-    val agg = Aggregate.total(One, Two, Two plus One)
-    agg.depth shouldBe 3 // 1 + max depth of terms
+    val target = Aggregate.total(One, Two, Two plus One)
+    target.depth shouldBe 3 // 1 + max depth of terms
   }
 
   it should "provide terms correctly" in {
-    val agg = Aggregate.total(One, Two, Two plus One)
-    agg.terms.length shouldBe 3
+    val target = Aggregate.total(One, Two, Two plus One)
+    target.terms.length shouldBe 3
   }
 
   it should "be exact when all operands are exact" in {
-    val exact = Aggregate.total(One, Two, Two plus One)
-    exact.isExact shouldBe true
+    val target = Aggregate.total(One, Two, Two plus One)
+    target.isExact shouldBe true
   }
 
   it should "not be exact when any operand is fuzzy" in {
-    val fuzzy = Aggregate.total(One, Two, pi)
-    fuzzy.isExact shouldBe false
+    val target = Aggregate.total(One, Two, pi)
+    target.isExact shouldBe false
   }
 
   // ============================================================================
@@ -594,20 +599,20 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   behavior of "Aggregate - Construction"
 
   it should "create sum aggregate" in {
-    val sum = Aggregate.total(One, Two, Two plus One)
-    sum.function shouldBe Sum
-    sum.xs.length shouldBe 3
+    val target = Aggregate.total(One, Two, Two plus One)
+    target.function shouldBe Sum
+    target.xs.length shouldBe 3
   }
 
   it should "create product aggregate" in {
-    val prod = Aggregate.product(One, Two, Two plus One)
-    prod.function shouldBe Product
-    prod.xs.length shouldBe 3
+    val target = Aggregate.product(One, Two, Two plus One)
+    target.function shouldBe Product
+    target.xs.length shouldBe 3
   }
 
   it should "create empty aggregate" in {
-    val emptyAggregate = Aggregate.empty(Sum)
-    emptyAggregate.xs shouldBe empty
+    val target = Aggregate.empty(Sum)
+    target.xs shouldBe empty
   }
 
   it should "throw exception for create with empty sequence" in {
@@ -621,23 +626,23 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   behavior of "Aggregate - Evaluation"
 
   it should "evaluate sum correctly" in {
-    val sum = Aggregate.total(One, Two, Two)
-    sum.evaluate(pureNumberContext) shouldBe Some(WholeNumber(5))
+    val target = Aggregate.total(One, Two, Two)
+    target.evaluate(pureNumberContext) shouldBe Some(WholeNumber(5))
   }
 
   it should "evaluate product correctly" in {
-    val prod = Aggregate.product(Two, Two, Two)
-    prod.evaluate(pureNumberContext) shouldBe Some(WholeNumber(8))
+    val target = Aggregate.product(Two, Two, Two)
+    target.evaluate(pureNumberContext) shouldBe Some(WholeNumber(8))
   }
 
   it should "handle identity elements in sum" in {
-    val sum = Aggregate.total(Zero, Two, Zero)
-    sum.evaluate(pureNumberContext) shouldBe Some(WholeNumber.two)
+    val target = Aggregate.total(Zero, Two, Zero)
+    target.evaluate(pureNumberContext) shouldBe Some(WholeNumber.two)
   }
 
   it should "handle identity elements in product" in {
-    val prod = Aggregate.product(One, Two, One)
-    prod.evaluate(pureNumberContext) shouldBe Some(WholeNumber.two)
+    val target = Aggregate.product(One, Two, One)
+    target.evaluate(pureNumberContext) shouldBe Some(WholeNumber.two)
   }
 
   // ============================================================================
@@ -647,14 +652,14 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   behavior of "Aggregate - Manipulation"
 
   it should "add expression to aggregate" in {
-    val agg = Aggregate.total(One, Two)
-    val newAgg = agg.add(Two plus One)
+    val target = Aggregate.total(One, Two)
+    val newAgg = target.add(Two plus One)
     newAgg.xs.length shouldBe 3
   }
 
   it should "add multiple expressions to aggregate" in {
-    val agg = Aggregate.total(One, Two)
-    val newAgg = agg.addAll(Seq(Two plus One, Two * Two))
+    val target = Aggregate.total(One, Two)
+    val newAgg = target.addAll(Seq(Two plus One, Two * Two))
     newAgg.xs.length shouldBe 4
   }
 
@@ -666,39 +671,39 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
 
   it should "detect angles in sequence" in {
     val angle = Literal(Angle.pi)
-    val exprs = Seq(One, angle, Two)
-    Aggregate.hasAngles(exprs) shouldBe true
+    val target = Seq(One, angle, Two)
+    Aggregate.hasAngles(target) shouldBe true
   }
 
   it should "detect absence of angles" in {
-    val exprs = Seq(One, Two, Two plus One)
-    Aggregate.hasAngles(exprs) shouldBe false
+    val target = Seq(One, Two, Two plus One)
+    Aggregate.hasAngles(target) shouldBe false
   }
 
   it should "detect reciprocal angles" in {
     val angle = Literal(Angle.pi)
     val recAngle = UniFunction(angle, Reciprocal)
-    val exprs = Seq(One, recAngle, Two)
-    Aggregate.hasReciprocalAngles(exprs) shouldBe true
+    val target = Seq(One, recAngle, Two)
+    Aggregate.hasReciprocalAngles(target) shouldBe true
   }
 
   it should "process angles correctly" in {
     val angle = Literal(Angle.pi)
-    val exprs = Seq(One, angle, Two)
-    val processed = Aggregate.getAnglesEtc(exprs)
+    val target = Seq(One, angle, Two)
+    val processed = Aggregate.getAnglesEtc(target)
     // Should expand angle into coefficient and π
-    processed.length should be > exprs.length
+    processed.length should be > target.length
   }
 
   behavior of "protection"
 
   it should "protect 2 * 𝛑 from evaluation" in {
-    val expression = BiFunction(Two, Pi, Product)
-    expression.simplify shouldBe expression
+    val target = BiFunction(Two, Pi, Product)
+    target.simplify shouldBe target
   }
   it should "not protect 1 + 2 from evaluation" in {
-    val expression = BiFunction(One, Two, Sum)
-    expression.simplify shouldBe Literal(3)
+    val target = BiFunction(One, Two, Sum)
+    target.simplify shouldBe Literal(3)
   }
 
   // ============================================================================
@@ -708,21 +713,21 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   behavior of "Aggregate - Simplification"
 
   it should "combine constant terms in sum" in {
-    val sum = Aggregate.total(One, Two, Two)
+    val target = Aggregate.total(One, Two, Two)
     // Should combine to 5
-    sum.simplify shouldBe Literal(5)
+    target.simplify shouldBe Literal(5)
   }
 
   it should "combine constant terms in product" in {
-    val prod = Aggregate.product(Two, Two, Two)
+    val target = Aggregate.product(Two, Two, Two)
     // Should combine to 8
-    prod.simplify shouldBe Literal(8)
+    target.simplify shouldBe Literal(8)
   }
 
   it should "preserve symbolic terms in sum" in {
-    val sum = Aggregate.total(Pi, EulerMascheroni, E)
+    val target = Aggregate.total(Pi, EulerMascheroni, E)
     // Should remain as aggregate or simplified aggregate
-    sum.simplify shouldBe an[Aggregate]
+    target.simplify shouldBe an[Aggregate]
   }
 
   // ============================================================================
@@ -732,18 +737,18 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   behavior of "CompositeExpression object"
 
   it should "create single element as expression" in {
-    val result = CompositeExpression(Sum, Seq(One))
-    result shouldBe One
+    val target = CompositeExpression(Sum, Seq(One))
+    target shouldBe One
   }
 
   it should "create two elements as BiFunction" in {
-    val result = CompositeExpression(Sum, Seq(One, Two))
-    result shouldBe a[BiFunction]
+    val target = CompositeExpression(Sum, Seq(One, Two))
+    target shouldBe a[BiFunction]
   }
 
   it should "create multiple elements as Aggregate" in {
-    val result = CompositeExpression(Sum, Seq(One, Two, Two plus One))
-    result shouldBe an[Aggregate]
+    val target = CompositeExpression(Sum, Seq(One, Two, Two plus One))
+    target shouldBe an[Aggregate]
   }
 
   it should "throw exception for empty sequence" in {
@@ -759,30 +764,30 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
   it should "simplify complex nested expression with constants" in {
     // (1 + 2) * 3
     val inner = BiFunction(One, Two, Sum)
-    val outer = BiFunction(inner, Two plus One, Product)
-    outer.simplify shouldBe Literal(9)
+    val target = BiFunction(inner, Two plus One, Product)
+    target.simplify shouldBe Literal(9)
   }
 
   it should "simplify ((x^2)^3) correctly for constants" in {
     val inner = BiFunction(Two, Two, Power)
-    val outer = BiFunction(inner, Two plus One, Power)
+    val target = BiFunction(inner, Two plus One, Power)
     // Should be 2^6 = 64
-    outer.simplify shouldBe Literal(64)
+    target.simplify shouldBe Literal(64)
   }
 
   it should "simplify nested powers for transcendentals" in {
     val x = Root.phi
     val inner = BiFunction(x, Two, Power)
-    val outer = BiFunction(inner, Two, Power)
+    val target = BiFunction(inner, Two, Power)
     // Should be phi^4 (symbolic)
-    outer.simplify shouldBe a[BiFunction]
+    target.simplify shouldBe a[BiFunction]
   }
 
   it should "handle mixed exact and fuzzy operations" in {
     val fuzzy = Real(2.0, Some(AbsoluteFuzz(0.1, Box)))
-    val expr: BiFunction = BiFunction(fuzzy, Two, Product)
-    expr.isExact shouldBe false
-    expr.evaluate(pureNumberContext) should be(empty)
+    val target: BiFunction = BiFunction(fuzzy, Two, Product)
+    target.isExact shouldBe false
+    target.evaluate(pureNumberContext) should be(empty)
     // NOTE #479 is right that this should be absolute, and wrong about the magnitude. 2.0 +- 0.1
     // is 5% relative; multiplying by an exact 2 leaves the relative fuzz alone; so 4.0 carries an
     // absolute 0.2 -- not the 0.1 the CONSIDER proposes, and not the 10% that was asserted here,
@@ -792,7 +797,7 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
     // #479 is settled. Measured today: Real(4.0, Some(RelativeFuzz(0.1, Box))).
     // Must stay last in this test: `pendingUntilFixed` throws TestPendingException.
     pendingUntilFixed {
-      (expr.materialize shouldBe Real(4.0, Some(AbsoluteFuzz(0.2, Box)))): Unit
+      (target.materialize shouldBe Real(4.0, Some(AbsoluteFuzz(0.2, Box)))): Unit
     }
   }
 

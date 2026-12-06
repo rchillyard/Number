@@ -95,10 +95,10 @@ case class Prime(n: BigInt) {
     * @param c  a composite number (typically one less than this prime).
     * @param qs the prime factors of c.
     * @param a  an arbitrary BigInt such that 0 < a < c.
-    * @return fermat(a) && doLucas(c, qs)(a)
+    * @return fermat(a) && hasNoSmallerOrder(c, qs)(a)
     */
   def Lucas(c: BigInt, qs: Seq[Prime])(a: BigInt): Boolean =
-    fermat(a) == 1 && doLucas(c, qs)(a)
+    fermat(a) == 1 && hasNoSmallerOrder(c, qs)(a)
 
   /**
     * NOTE: this has been known to fail for 23
@@ -233,14 +233,18 @@ case class Prime(n: BigInt) {
   /**
     * Return a Boolean which is true if a.pow(c/q) != 1 mod n for all q where q is a prime factor of c.
     *
-    * CONSIDER renaming this to something more descriptive. (#369)
+    * NOTE named `doLucas` until 1.13.0 (#369). The order of `a` modulo n divides c; it is a PROPER
+    * divisor exactly when a.pow(c/q) == 1 for some prime factor q of c. So this says a's order is no
+    * smaller than c, and together with `fermat(a) == 1` -- which is the other half of `Lucas` and
+    * says the order divides c -- it says the order is exactly c, i.e. that a is a primitive root
+    * modulo n. That is the whole content of the Lucas test, and `doLucas` named none of it.
     *
     * @param c  the value that is one less than a candidate prime number (i.e. a composite number).
     * @param qs the prime factors of c.
     * @param a  an arbitrary BigInt.
     * @return true if for all q, a.pow(c/q) != 1 mod n
     */
-  private def doLucas(c: BigInt, qs: Seq[Prime])(a: BigInt): Boolean = qs.forall(
+  private def hasNoSmallerOrder(c: BigInt, qs: Seq[Prime])(a: BigInt): Boolean = qs.forall(
     q =>
       val compositeFactor = c / q.n
       modPow(a, compositeFactor) != 1
