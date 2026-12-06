@@ -1474,12 +1474,28 @@ case object Gaussian extends Shape {
     *
     * Or, dividing by (mux muy)**2 (i.e., using relative variations)
     *
-    * sigma(x/mux 8 y/muy)**2 = sigma(x/mux)**2 + sigma(y/muy)**2 + (sigma(x/mux) sigma(y/muy))**2
+    * sigma(x/mux * y/muy)**2 = sigma(x/mux)**2 + sigma(y/muy)**2 + (sigma(x/mux) sigma(y/muy))**2
     *
-    * @param sigma1      the first standard deviation.
-    * @param sigma2      the second standard deviation.
+    * NOTE (#714): `Variance.convolution` now implements exactly that. It used to end in
+    * `sigma(x) sigma(y)` rather than its square -- the `rho = 1/2` case of the correlated
+    * formula -- so it overstated every product by up to 22.5%, and made the fuzz of `(a*b)*c`
+    * and `a*(b*c)` disagree. The `else` branch below is the `rho = 1` case, for operands that
+    * are fully correlated: that one is unchanged and still right.
+    *
+    * DIMENSIONS: both arguments must be RELATIVE standard deviations, which are dimensionless.
+    * The formula is homogeneous only in that case -- `x²y²` cannot sit beside `x²` otherwise --
+    * and a product's ABSOLUTE sigma is not a function of the two operand sigmas ALONE, because
+    * the identity above needs the means as well (given those, the absolute form is equally exact
+    * and divides by nothing: that is #716). That precondition is met
+    * because the only caller is `RelativeFuzz.*`, where both arguments descend from `tolerance`,
+    * and a mixed-style convolute throws there rather than arriving here. Contrast
+    * `convolutionSum` above, which takes ABSOLUTE sigmas: it is reached from `AbsoluteFuzz.*`,
+    * and `Fuzziness.combine` normalises to the style the operation needs before either is called.
+    *
+    * @param sigma1      the first RELATIVE standard deviation (dimensionless).
+    * @param sigma2      the second RELATIVE standard deviation (dimensionless).
     * @param independent whether the distributions are independent.
-    * @return
+    * @return the relative standard deviation of the product.
     */
   def convolutionProduct(sigma1: Double, sigma2: Double, independent: Boolean): Double =
     if (independent)

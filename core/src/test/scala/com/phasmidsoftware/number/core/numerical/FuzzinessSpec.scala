@@ -427,14 +427,20 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     q.shape should matchPattern { case Gaussian => }
     q.style shouldBe true
     val r = q.asInstanceOf[RelativeFuzz[Double]].tolerance
-    r shouldBe 0.0020580412706533817 +- 0.0000000001
+    // NOTE (#714): was 0.0020580412706533817, which carried the spurious correlation term.
+    // The operands are unchanged: x = 0.002/1.25 = 1.600E-3 and y = (0.005/4)/sqrt(3) = 7.217E-4,
+    // and sqrt(x² + y² + x²y²) is this value where sqrt(x² + y² + xy) was the old one.
+    r shouldBe 0.0017552306591062802 +- 0.0000000001
     q.shape.wiggle(r, 0.0) shouldBe Double.PositiveInfinity
     q.shape.wiggle(r, 0.1) shouldBe (r * 1.1630871536766743 / Gaussian.sigma) +- 0.00001
     q.shape.wiggle(r, 0.2) shouldBe (r * 0.9061938024368233 / Gaussian.sigma) +- 0.00001
     q.shape.wiggle(r, 0.3) shouldBe (r * 0.7328690779592166 / Gaussian.sigma) +- 0.00001
     q.shape.wiggle(r, 0.4) shouldBe (r * 0.5951160814499948 / Gaussian.sigma) +- 0.00001
     q.shape.wiggle(r, 0.5) shouldBe (r * 0.47693627620446977 / Gaussian.sigma) +- 0.00001
-    q.shape.wiggle(r, 0.5) shouldBe 0.0013881277425362257 +- 0.000001
+    // NOTE (#714): was 0.0013881277425362257. It is the only absolute figure in this block, so it
+    // moves by exactly the ratio r moved by, 0.852861; the line above says the same thing in terms
+    // of r and did not move at all.
+    q.shape.wiggle(r, 0.5) shouldBe 0.0011838850887970986 +- 0.000001
     q.shape.wiggle(r, 0.6) shouldBe (r * 0.37080715859355795 / Gaussian.sigma) +- 0.00001
     q.shape.wiggle(r, 0.7) shouldBe (r * 0.27246271472675443 / Gaussian.sigma) +- 0.00001
     q.shape.wiggle(r, 0.8) shouldBe (r * 0.1791434546212916 / Gaussian.sigma) +- 0.00001
