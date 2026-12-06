@@ -172,6 +172,23 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   }
 
   behavior of "times"
+  it should "widen a product by the operation's own rounding (#702)" in {
+    // Both operands sit at #666's floor: half an ULP of 1.0, which is one unit roundoff. The
+    // product of two such is wider than either, because the multiplication itself rounds.
+    // Measured on the previous commit, where a dyadic operation contributed nothing for its own
+    // rounding, this was RelativeFuzz(1.5700924586837752E-16) -- the operands and nothing else.
+    val one = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(RelativeFuzz(1.0E-16, Box)))
+    one.fuzz shouldBe Some(RelativeFuzz(UnitRoundoff, Box))
+    val z = one.doMultiply(one)
+    z.fuzz shouldBe Some(RelativeFuzz(2.2204460492503136E-16, Box))
+  }
+  it should "leave an exact result exact (#702)" in {
+    // Two exact operands added in Int arithmetic: nothing was rounded, so nothing is owed.
+    val x = FuzzyNumber(Value.fromInt(1), PureNumber, None)
+    val z = x.doAdd(Number.two)
+    z.nominalValue shouldBe Right(3)
+    z.fuzz shouldBe None
+  }
   it should "multiply 1 and 2" in {
     val x = FuzzyNumber(Value.fromInt(1), PureNumber, None)
     val z: Number = x doMultiply Number.two

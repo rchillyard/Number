@@ -626,6 +626,19 @@ sealed trait DyadicOperation extends Operation {
     * Indicates whether the dyadic operation is performed using absolute values.
     */
   val absolute: Boolean
+
+  /**
+    * Relative precision, as used by `Fuzziness.createRoundingFuzz`: the number of bits of
+    * imprecision this operation costs beyond the one unit roundoff that IEEE 754 guarantees for
+    * a correctly rounded one. If None, then this operation does not introduce any precision loss.
+    *
+    * NOTE this is NOT the same unit as `MonadicOperation.fuzz`, which counts doublings of
+    * `DoublePrecisionTolerance` (1.6E-16). This one counts doublings of `UnitRoundoff` (2^-53),
+    * because a dyadic operation is exactly rounded and can say exactly what it costs, where a
+    * transcendental function cannot. The factory each member names is the way to tell them
+    * apart (#702).
+    */
+  val fuzz: Option[Int]
 }
 
 case object DyadicOperationPlus extends DyadicOperation {
@@ -649,6 +662,12 @@ case object DyadicOperationPlus extends DyadicOperation {
     * Indicates whether the operation is absolute.
     */
   val absolute: Boolean = true
+
+  /**
+    * Relative precision, as used by `Fuzziness.createRoundingFuzz`.
+    * IEEE 754 requires a sum to be correctly rounded, so it costs exactly one unit roundoff.
+    */
+  val fuzz: Option[Int] = Some(0)
 }
 
 /**
@@ -680,6 +699,12 @@ case object DyadicOperationTimes extends DyadicOperation {
     * When set to `false`, the operation does not enforce absolute values.
     */
   val absolute: Boolean = false
+
+  /**
+    * Relative precision, as used by `Fuzziness.createRoundingFuzz`.
+    * IEEE 754 requires a product to be correctly rounded, so it costs exactly one unit roundoff.
+    */
+  val fuzz: Option[Int] = Some(0)
 }
 
 /**
@@ -712,6 +737,13 @@ case object DyadicOperationPower extends DyadicOperation {
     * absolute value transformations during the power computation.
     */
   val absolute: Boolean = false
+
+  /**
+    * Relative precision, as used by `Fuzziness.createRoundingFuzz`.
+    * `math.pow` is NOT among the operations IEEE 754 requires to be correctly rounded, and the
+    * usual quality claim for a library implementation is within one ULP, i.e. two unit roundoffs.
+    */
+  val fuzz: Option[Int] = Some(1)
 
   /**
     * Computes the power of an integer raised to a non-negative integer exponent.

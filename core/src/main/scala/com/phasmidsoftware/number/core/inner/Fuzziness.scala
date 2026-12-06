@@ -699,6 +699,26 @@ object Fuzziness {
     * @return An `Option` containing the created `Fuzziness[Double]`
     *         with the specified magnitude, or `None` if the fuzziness could not be created.
     */
+  /**
+    * The fuzz a correctly rounded floating-point operation contributes for its own rounding,
+    * expressed in unit roundoffs (#702).
+    *
+    * `Box` is the shape, for the reason `halfLastPlace` gives: a rounding is not a measurement.
+    * The true value lies somewhere in the interval the rounding could have come from and nowhere
+    * else, with no reason to prefer the middle.
+    *
+    * NOTE this is the dyadic counterpart of `createFuzz` and the two have different bases.
+    * `createFuzz` counts doublings of `DoublePrecisionTolerance` (1.6E-16, one whole relative
+    * ULP); this one counts doublings of `UnitRoundoff` (2^-53), which is what IEEE 754 actually
+    * guarantees for a correctly rounded operation. See `UnitRoundoff` for why they differ.
+    *
+    * @param roundoffs the number of bits of imprecision beyond the one unit roundoff that a
+    *                  correctly rounded operation costs. `None` means the operation is exact.
+    * @return the precision of the operation, expressed as a relative `Box` fuzz.
+    */
+  def createRoundingFuzz(roundoffs: Option[Int]): Option[Fuzziness[Double]] =
+    roundoffs map (f => RelativeFuzz[Double](UnitRoundoff * (1 << f), Box))
+
   def createAbsFuzz(magnitude: Double): Option[Fuzziness[Double]] =
     Some(AbsoluteFuzz(magnitude, Box))
 
@@ -872,6 +892,15 @@ object Fuzziness {
     * return the larger unchanged.
     * Rule 3 - Full convolution: delegate to the caller via the supplied function.
     *
+    * NOTE Rules 1 and 2 are right about one combination and wrong as a per-step rule, which is
+    * #706. Rule 2's justification is quadrature -- a term one tenth the size adds under 0.5% --
+    * but negligibility is not closed under repetition, so a hundred such terms add 41%. That is
+    * why the rounding a dyadic operation contributes for itself (#702) does not accumulate over
+    * a chain: Rule 1 drives the total up by sqrt(2) for four or five steps and Rule 2 then
+    * freezes it. An operand's fuzz may legitimately be swamped by a larger one, which is #197's
+    * case and what these rules were written for; the machine's own error is a fresh, independent
+    * perturbation at every step and is not the same kind of term.
+    *
     * @param m1       magnitude of the first fuzz.
     * @param m2       magnitude of the second fuzz.
     * @param convolve a by-name function to perform the full convolution when Rules 1 and 2 don't apply.
@@ -974,6 +1003,92 @@ object Fuzziness {
     val functionFuzz: Option[Fuzziness[Double]] = sanitize(relativized map (_.transform(op.relativeFuzz)(t)))
     val opFuzz = sanitize(createFuzz(op.fuzz))
     monadicCombine(t)(functionFuzz, opFuzz)
+  }
+
+  /**
+    * Calculate the fuzziness for the result of a `DyadicOperation`.
+    *
+    * This is the dyadic counterpart of `monadicFuzziness`, and it has the same two sources: the
+    * operands' own fuzz, propagated through the partial derivatives (the `coefficients`) and
+    * convolved by `combine`; and `opFuzz`, the error the machine makes in computing the operation
+    * itself. The two are independent, so they combine by RSS convolution (#702).
+    *
+    * Until #702 the second term was simply absent, so a product or a sum was as precise as its
+    * operands said it was and no less -- which is not true of any arithmetic done in double
+    * precision. `FuzzyNumber.apply` floors a result's fuzz at half an ULP of that result (#666),
+    * but a floor bounds the last value where only a per-operation term accumulates over a chain.
+    *
+    * NOTE the term is stated relative to the result and is then normalized into whichever style
+    * the operation works in (#680: relative for a product, absolute for a sum), which is why the
+    * result is needed here and is not needed by `monadicFuzziness`.
+    *
+    * NOTE the term is owed only where a rounding actually happened. `composeDyadic` works in the
+    * representation the operands share, so an `Int` or `Rational` result of two exact operands is
+    * exact and stays exact. Where either operand is fuzzy, `FuzzyNumber.apply` widens the result
+    * to a `Double`, and that conversion is itself the rounding.
+    *
+    * @param op           the dyadic operation.
+    * @param t1           the magnitude of the first operand.
+    * @param t2           the magnitude of the second operand.
+    * @param result       the `Value` of the result of the dyadic operation.
+    * @param relative     true if the operation is performed, and stated, in relative space.
+    * @param independent  true if the fuzziness of the operands are independent.
+    * @param coefficients an optional Tuple representing the coefficients to scale the operand fuzz
+    *                     values by.
+    * @param fuzz         a Tuple of the two operands' (optional) Fuzziness values.
+    * @return the optional fuzziness for the result of the dyadic operation.
+    */
+  def dyadicFuzziness(op: DyadicOperation, t1: Double, t2: Double, result: Value, relative: Boolean, independent: Boolean, coefficients: Option[(Double, Double)])(fuzz: (Option[Fuzziness[Double]], Option[Fuzziness[Double]])): Option[Fuzziness[Double]] = {
+    val operandFuzz: Option[Fuzziness[Double]] = combine(t1, t2, relative, independent)(applyCoefficients(fuzz, coefficients))
+    val opFuzz: Option[Fuzziness[Double]] =
+      for {
+        x <- Value.maybeDouble(result)
+        if Value.isDouble(result) || operandFuzz.isDefined
+        f <- sanitize(createRoundingFuzz(op.fuzz))
+        g <- doNormalize(x, relative, f)
+      } yield g
+    convolveIfSignificant(operandFuzz, opFuzz)
+  }
+
+  /**
+    * Convolve two fuzz values of the same style, unless the second is negligible beside the first,
+    * in which case the first is returned exactly as it stands.
+    *
+    * The negligible test is `applyRules`' own Rule 2, applied here rather than inside the
+    * convolution because `*` normalises the shape to `Gaussian` on the way, even in the cases
+    * where it then discards the smaller term: convolving `Trapezoid(0.25, 0.5)` with a
+    * machine-precision `Box` returns `RelativeFuzz(0.32, Gaussian)` in place of
+    * `RelativeFuzz(0.75, Trapezoid(0.25, 0.5))`. That is the same uncertainty re-expressed, but
+    * #680 established that the shape is part of the rendering contract, so a term that changes
+    * nothing must change nothing.
+    *
+    * NOTE this makes the same negligibility judgement that `applyRules` Rule 2 makes, and
+    * inherits its limitation: see #706 for why that judgement is wrong once it is repeated.
+    *
+    * @param f1o the first fuzz, typically the operands' contribution.
+    * @param f2o the second fuzz, typically the operation's own.
+    * @return the convolution, or `f1o` where `f2o` cannot affect it.
+    */
+  private def convolveIfSignificant(f1o: Option[Fuzziness[Double]], f2o: Option[Fuzziness[Double]]): Option[Fuzziness[Double]] =
+    (f1o, f2o) match {
+      case (Some(f1), Some(f2)) if magnitudeOf(f2) * negligibleRatio < magnitudeOf(f1) =>
+        f1o
+      case _ =>
+        composeFuzz(independent = true, f1o, f2o)
+    }
+
+  /**
+    * The magnitude of a `Fuzziness[Double]`, whichever style it is written in.
+    * Comparing two is meaningful only where both are in the same style.
+    *
+    * @param f the fuzz.
+    * @return its magnitude (an absolute quantity) or tolerance (a ratio).
+    */
+  private def magnitudeOf(f: Fuzziness[Double]): Double = f match {
+    case AbsoluteFuzz(m, _) =>
+      math.abs(m)
+    case RelativeFuzz(t, _) =>
+      math.abs(t)
   }
 }
 

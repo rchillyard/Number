@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.misc.CoreException
-import com.phasmidsoftware.number.core.inner.Fuzziness.{combine, oneSigma}
+import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.withinWiggleRoom
 import com.phasmidsoftware.number.core.numerical.Number.prepareWithSpecialize
 import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
@@ -193,15 +193,14 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     */
   def composeDyadicFuzzy(other: Number, rep: Representation)(op: DyadicOperation, independent: Boolean, coefficients: Option[(Double, Double)]): Option[Number] =
     for (n <- composeDyadic(other, rep)(op); t1 <- this.toNominalDouble; t2 <- other.toNominalDouble) yield {
-      val q =
-        if (op == DyadicOperationTimes && (n.toNominalDouble contains 0.0))
-          // NOTE a product of zero has no relative fuzz to state -- the ratio is infinite -- so
-          // this one case propagates in absolute space instead, where d(xy) = y.dx (+) x.dy.
-          // Before #680 it produced RelativeFuzz(Infinity), or, where the product underflowed to
-          // zero, a relative fuzz asserting that the result was exactly zero.
-          combine(t1, t2, relative = false, independent)(Fuzziness.applyCoefficients((fuzz, other.fuzz), Some((t2, t1))))
-        else
-          combine(t1, t2, !op.absolute, independent)(Fuzziness.applyCoefficients((fuzz, other.fuzz), coefficients))
+      val zeroProduct = op == DyadicOperationTimes && (n.toNominalDouble contains 0.0)
+      // NOTE a product of zero has no relative fuzz to state -- the ratio is infinite -- so
+      // this one case propagates in absolute space instead, where d(xy) = y.dx (+) x.dy.
+      // Before #680 it produced RelativeFuzz(Infinity), or, where the product underflowed to
+      // zero, a relative fuzz asserting that the result was exactly zero.
+      val relative = if (zeroProduct) false else !op.absolute
+      val cs = if (zeroProduct) Some((t2, t1)) else coefficients
+      val q = Fuzziness.dyadicFuzziness(op, t1, t2, n.nominalValue, relative, independent, cs)(fuzz, other.fuzz)
       FuzzyNumber(n.nominalValue, n.rep, q)
     }
 
