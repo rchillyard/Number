@@ -68,16 +68,37 @@ object Variance {
     rootMeanSquare(Seq(x, y))
 
   /**
-    * Computes a transformation on two Double values by calculating the square root of
-    * the sum of the square of the first value and twice the product of the two input values.
+    * Combines the relative standard deviations of two INDEPENDENT quantities into the relative
+    * standard deviation of their product:
     *
-    * This is an approximation of the full formula which is:
     * `σ²(XY)/(XY)² = σ²(X)/X² + σ²(Y)/Y² + σ²(X)σ²(Y)/(X²Y²)`
     *
-    * @param x the first Double value
-    * @param y the second Double value
-    * @return a Double representing the computed result of the transformation
+    * so that, with x and y the two relative standard deviations, the result is
+    * `√(x² + y² + x²y²)`.
+    *
+    * This is EXACT, not an approximation: for independent X and Y,
+    * `Var(XY) = X̄²σ²(Y) + Ȳ²σ²(X) + σ²(X)σ²(Y)`, and dividing through by `(X̄Ȳ)²` gives the
+    * formula above with no terms discarded.
+    *
+    * NOTE (#714): the third term used to be `xy` rather than `x²y²`. That is the `ρ = ½` case of
+    * the CORRELATED formula `x² + y² + 2ρxy`, so it overstated the uncertainty of every product
+    * in the library — by up to `√(3/2)`, 22.5%, which it reaches when `x = y`. For relative
+    * uncertainties much smaller than one, `xy` is the same order as `x²` and `y²` while `x²y²` is
+    * negligible, so the substitution was not small.
+    *
+    * The exact form is also ASSOCIATIVE and COMMUTATIVE, which the `xy` form is not. Writing
+    * `f = convolution(x, y)`, the formula says exactly that `1 + f² = (1 + x²)(1 + y²)`: the
+    * operation is conjugate to multiplying `1 + σ²`, and multiplication is associative. This is
+    * why `(a*b)*c` and `a*(b*c)` now agree on their fuzz. See `Gaussian.convolutionProduct`,
+    * whose `else` branch is the `ρ = 1` case for fully correlated operands.
+    *
+    * @param x the relative standard deviation of the first quantity
+    * @param y the relative standard deviation of the second quantity
+    * @return the relative standard deviation of the product
     */
-  def convolution(x: Double, y: Double): Double =
-    math.sqrt(x * x + y * y + x * y)
+  def convolution(x: Double, y: Double): Double = {
+    val x2 = x * x
+    val y2 = y * y
+    math.sqrt(x2 + y2 + x2 * y2)
+  }
 }

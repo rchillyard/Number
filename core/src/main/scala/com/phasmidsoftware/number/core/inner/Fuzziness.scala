@@ -1474,7 +1474,13 @@ case object Gaussian extends Shape {
     *
     * Or, dividing by (mux muy)**2 (i.e., using relative variations)
     *
-    * sigma(x/mux 8 y/muy)**2 = sigma(x/mux)**2 + sigma(y/muy)**2 + (sigma(x/mux) sigma(y/muy))**2
+    * sigma(x/mux * y/muy)**2 = sigma(x/mux)**2 + sigma(y/muy)**2 + (sigma(x/mux) sigma(y/muy))**2
+    *
+    * NOTE (#714): `Variance.convolution` now implements exactly that. It used to end in
+    * `sigma(x) sigma(y)` rather than its square -- the `rho = 1/2` case of the correlated
+    * formula -- so it overstated every product by up to 22.5%, and made the fuzz of `(a*b)*c`
+    * and `a*(b*c)` disagree. The `else` branch below is the `rho = 1` case, for operands that
+    * are fully correlated: that one is unchanged and still right.
     *
     * @param sigma1      the first standard deviation.
     * @param sigma2      the second standard deviation.

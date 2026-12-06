@@ -66,8 +66,9 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
 
     result shouldBe a[RelativeFuzz[?]]
     val tolerance = result.asInstanceOf[RelativeFuzz[Double]].tolerance
-    // sqrt(0.01² + 0.02² + 0.01×0.02) ≈ 0.02646
-    tolerance shouldBe 0.02646 +- 0.0001
+    // sqrt(0.01² + 0.02² + 0.01²×0.02²) ≈ 0.0223616
+    // NOTE (#714): was 0.02646, which used the product rather than its square as the third term.
+    tolerance shouldBe 0.0223616 +- 0.0000001
   }
 
   it should "convolve with another relative fuzz (non-independent, Gaussian)" in {
@@ -435,8 +436,20 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
 
   it should "calculate convolution product for independent variables" in {
     val result = Gaussian.convolutionProduct(0.01, 0.02, independent = true)
-    // sqrt(0.01² + 0.02² + 0.01×0.02) ≈ 0.02646
-    result shouldBe 0.02646 +- 0.0001
+    // sqrt(0.01² + 0.02² + 0.01²×0.02²) = sqrt(0.00050004) ≈ 0.0223616
+    // NOTE (#714): this assertion used to read 0.02646, which is sqrt(0.01² + 0.02² + 0.01×0.02).
+    // It pinned the defect: the third term is the SQUARE of the product, not the product.
+    result shouldBe 0.0223616 +- 0.0000001
+  }
+
+  it should "make the product convolution associative (#714)" in {
+    val (x, y, z) = (0.01, 0.02, 0.03)
+    val left = Gaussian.convolutionProduct(Gaussian.convolutionProduct(x, y, independent = true), z, independent = true)
+    val right = Gaussian.convolutionProduct(x, Gaussian.convolutionProduct(y, z, independent = true), independent = true)
+    // 1 + f² = (1 + x²)(1 + y²)(1 + z²), whichever way it is bracketed. The algebra is exact;
+    // the 1E-13 allows for the rounding of two sqrts, which costs about 5E-14 relative here.
+    left shouldBe right +- 1E-13
+    left shouldBe math.sqrt((1 + x * x) * (1 + y * y) * (1 + z * z) - 1) +- 1E-13
   }
 
   it should "calculate convolution product for non-independent variables" in {

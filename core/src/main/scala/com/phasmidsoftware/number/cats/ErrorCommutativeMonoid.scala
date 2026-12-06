@@ -31,7 +31,10 @@ object ErrorCommutativeMonoid {
     * Relative standard deviation (σ / μ). Suitable for multiplicative error propagation.
     *
     * NOTE: uses the same rule as Gaussian.convolutionProduct for independent operands:
-    *   `r_xy^2 = r_x^2 + r_y^2 + (r_x r_y).`
+    *   `r_xy^2 = r_x^2 + r_y^2 + r_x^2 r_y^2.`
+    *
+    * The `r_x r_y` third term this NOTE used to quote was the defect fixed under #714; the
+    * squared form is exact for independent operands, and associative.
     *
     * This is abolished.
     */
