@@ -22,16 +22,31 @@ import org.typelevel.discipline.scalatest.FunSuiteDiscipline
   *
   * It used to be that a `Real` carried a `Double`, so the laws would have been asking about the
   * fuzz model rather than about `Number`'s algebra -- #666, now fixed, and 1.13.0 also gave
-  * `Real` a `Rational` value (#689). Measured again with a fuzzy `Real` branch in the generator:
-  * the ADDITIVE laws now pass, which is #666's floor doing its work, and five MULTIPLICATIVE ones
-  * fail, including `leftIdentity`. The failure is not about magnitude:
+  * `Real` a `Rational` value (#689). It was then measured again and blamed on #680. #680 is now
+  * fixed too, and the branch was put back a third time. It still does not pass, and the reason
+  * has split cleanly in two, which is worth recording because neither half is about `Number`.
   *
-  * Real(-0.001 +- RelativeFuzz(1.0E-11, Box)) ?== Real(-0.001 +- AbsoluteFuzz(1.0E-14, Box))
+  * The MULTIPLICATIVE identities fail on STYLE, and will go on doing so:
   *
-  * Those are the same uncertainty -- 1.0E-14 / 0.001 is 1.0E-11 -- written in different styles.
-  * Multiplying by one changed the style and `==` compares styles literally. That is #680, the two
-  * multiply routes leaving the fuzz in different shapes, so the branch stays out until #680 is
-  * settled rather than because of anything about `Real`'s algebra.
+  * Real(-561.2739668882343 +- RelativeFuzz(8.908305560153733E-17, Box))
+  *   ?== Real(-561.2739668882343 +- AbsoluteFuzz(5.0E-14, Box))
+  *
+  * the same uncertainty twice, since 8.9E-17 of 561.27 is 5.0E-14. #680 settled that a product is
+  * stated in relative space and a sum in absolute space, and that both routes to a product agree;
+  * what it does NOT do, and was never going to, is make a value's style independent of the last
+  * operation applied to it. `x * one` is a product and `x` is whatever the generator made, so
+  * `==` compares a relative fuzz with an absolute one. Making the laws pass therefore needs
+  * equality to compare the QUANTITY rather than the representation, which is a question about
+  * `Eq`, not about the fuzz model.
+  *
+  * ADDITIVE associativity fails on MAGNITUDE, which is a different thing again:
+  *
+  * Real(-263656246.94069247898164231611477523042 +- RelativeFuzz(1.3830568571526464E-17, Box))
+  *   ?== Real(-263656246.940692473251003001461322 +- RelativeFuzz(1.3830568571526464E-17, Box))
+  *
+  * Same style, same fuzz, values differing by 5.7E-9 where the stated fuzz covers 3.6E-9. #666's
+  * floor bounds a single result by its own representation; it does not accumulate over a chain of
+  * operations, because a dyadic operation contributes nothing for its own rounding. That is #702.
   */
 class NumberLawSpec
   extends AnyFunSuite

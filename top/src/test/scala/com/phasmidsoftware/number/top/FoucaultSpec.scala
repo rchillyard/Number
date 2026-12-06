@@ -16,8 +16,18 @@ class FoucaultSpec extends AnyFlatSpec with should.Matchers {
     val expression = g * ((t / Pi / 2) ∧ 2)
     val length: Eager = expression.materialize
     val string = length.toString
-    string shouldBe "Real(67.6514577348514±AbsoluteFuzz(1.3530291546970281,Box))"
-    length.render shouldBe "6.76[14]E+01"
+    // NOTE this asserted AbsoluteFuzz(1.3530291546970281) until #680: the same uncertainty, since
+    // 0.02 of 67.65 is 1.353. The outermost operation here is a multiplication, which is
+    // performed -- and now stated -- in relative space.
+    string shouldBe "Real(67.6514577348514±RelativeFuzz(0.02,Box))"
+    // NOTE the render changes with the style, and that is by design rather than by accident:
+    // `RelativeFuzz.getQualifiedString` gives a percentage for any tolerance coarser than 0.01%
+    // and converts to the bracketed form below it. This product is 2%, so it now reads as a
+    // percentage where #680 would once have handed the renderer an absolute fuzz. What the
+    // percentage form does NOT do is round the value to the figures the tolerance justifies --
+    // fifteen digits for an uncertainty in the second -- and that is a pre-existing wart in
+    // `render`, not something #680 introduced.
+    length.render shouldBe "67.6514577348514±2%"
     //    length.render shouldBe "6.77[14]E+01" // Issue #203
     (length ~= Eager(67.65)) shouldBe true
   }

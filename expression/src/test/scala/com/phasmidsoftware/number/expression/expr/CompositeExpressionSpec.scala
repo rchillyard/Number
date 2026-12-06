@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.algebra.core.RestrictedContext
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.PureNumber
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, RelativeFuzz}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -788,16 +788,23 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
     val target: BiFunction = BiFunction(fuzzy, Two, Product)
     target.isExact shouldBe false
     target.evaluate(pureNumberContext) should be(empty)
-    // NOTE #479 is right that this should be absolute, and wrong about the magnitude. 2.0 +- 0.1
-    // is 5% relative; multiplying by an exact 2 leaves the relative fuzz alone; so 4.0 carries an
-    // absolute 0.2 -- not the 0.1 the CONSIDER proposes, and not the 10% that was asserted here,
-    // which is twice as wide again. Note the coincidence that hid it: the input's ABSOLUTE 0.1
-    // reappears as the result's RELATIVE 0.1, which is the shape confusion of #680 as well as a
-    // magnitude error. The assertion states what the arithmetic says and reports pending until
-    // #479 is settled. Measured today: Real(4.0, Some(RelativeFuzz(0.1, Box))).
+    // NOTE #479's CONSIDER asked for an absolute fuzz here, and #680 has since answered that:
+    // a multiplication is performed, and stated, in RELATIVE space, so relative is right and the
+    // CONSIDER was not. An earlier version of this NOTE agreed with the CONSIDER; it was wrong on
+    // the style and right on the magnitude, which is the half that survives.
+    //
+    // 2.0 +- 0.1 is 5% relative; multiplying by an exact 2 leaves the relative fuzz alone; so the
+    // answer is RelativeFuzz(0.05), i.e. an absolute 0.2 at a value of 4. Measured after #680 and
+    // unchanged by it: Real(4, Some(RelativeFuzz(0.1, Box))) -- twice as wide as the arithmetic
+    // allows. The coincidence that hid it is that the input's ABSOLUTE 0.1 reappears verbatim as
+    // the result's RELATIVE 0.1, so it looks like a style question and is not one. It is also not
+    // on either route #680 fixed: `algebra.eager.Real` has a `times` of its own, and this is the
+    // `Expression` path into it.
+    //
+    // The assertion states what the arithmetic says and reports pending until #479 is settled.
     // Must stay last in this test: `pendingUntilFixed` throws TestPendingException.
     pendingUntilFixed {
-      (target.materialize shouldBe Real(4.0, Some(AbsoluteFuzz(0.2, Box)))): Unit
+      (target.materialize shouldBe Real(4.0, Some(RelativeFuzz(0.05, Box)))): Unit
     }
   }
 
