@@ -396,7 +396,7 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
     // The operand fuzz is twelve orders of magnitude larger, so the operation's own rounding
     // cannot affect it. It must not be convolved either: convolution normalises the shape to
     // Gaussian on the way, and #680 made the shape part of the rendering contract.
-    val operand = Some(RelativeFuzz[Double](0.75, Trapezoid(0.25, 0.5)))
+    val operand = Some(RelativeFuzz[Double](0.75, Trapezoid.ofHalfWidths(0.25, 0.5)))
     val result = Fuzziness.dyadicFuzziness(DyadicOperationTimes, 2.0, 3.0, Value.fromDouble(Some(6.0)), relative = true, independent = true, None)((operand, None))
     result shouldBe operand
   }
@@ -563,5 +563,64 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
     val f1 = AbsoluteFuzz[Double](4.0926763859362254E-14, Gaussian)
     val f2 = AbsoluteFuzz[Double](4.08248290463863E-14, Gaussian)
     Fuzziness.sameQuantity(x, f1, f2) shouldBe false
+  }
+
+
+  // #712: a Trapezoid records only the ratio of its two constituent half-widths, so it has no
+  // scale of its own to be left behind when the magnitude it accompanies is scaled. Before, it
+  // carried `a` and `b` as absolute lengths, and four separate sites scaled a magnitude while
+  // none scaled the shape -- so after any conversion between relative and absolute space the
+  // object contradicted itself: its stated magnitude was no longer the support `a + b`.
+  behavior of "Trapezoid is scale-free (#712)"
+
+  it should "recover its half-widths at the support it was built from" in {
+    val t = Trapezoid.ofHalfWidths(2.131650750341064E-5, 4.050222762251924E-5)
+    val (a, b) = t.halfWidths(2.131650750341064E-5 + 4.050222762251924E-5)
+    a shouldBe 2.131650750341064E-5 +- 1E-20
+    b shouldBe 4.050222762251924E-5 +- 1E-20
+  }
+
+  it should "be unchanged by a conversion between relative and absolute space" in {
+    val x = 2.8956432
+    val f = RelativeFuzz[Double](6.181873512592988E-5,
+      Trapezoid.ofHalfWidths(2.131650750341064E-5, 4.050222762251924E-5))
+    val g = f.normalize(x, relative = false).get
+    // the shape is carried across unchanged BECAUSE it holds no scale
+    g.shape shouldBe f.shape
+    // and the magnitude it now accompanies really is the support of that shape
+    val m = g.asInstanceOf[AbsoluteFuzz[Double]].magnitude
+    m shouldBe 6.181873512592988E-5 * x +- 1E-18
+    val (a, b) = g.shape.asInstanceOf[Trapezoid].halfWidths(m)
+    a + b shouldBe m +- 1E-18
+  }
+
+  // NOTE this is the assertion that fails on the unfixed code, and by a factor of the value:
+  // `normalizeShape` used to read the Trapezoid's own `sigma` and ignore the magnitude, so the
+  // two orders disagreed by x = 2.8956432.
+  it should "give the same sigma whichever order the style and the shape are normalized in" in {
+    val x = 2.8956432
+    val f = RelativeFuzz[Double](6.181873512592988E-5,
+      Trapezoid.ofHalfWidths(2.131650750341064E-5, 4.050222762251924E-5))
+    val shapeThenStyle = f.normalizeShape.normalize(x, relative = false).get
+    val styleThenShape = f.normalize(x, relative = false).get.normalizeShape
+    val m1 = shapeThenStyle.asInstanceOf[AbsoluteFuzz[Double]].magnitude
+    val m2 = styleThenShape.asInstanceOf[AbsoluteFuzz[Double]].magnitude
+    m2 shouldBe m1 +- 1E-18
+    m1 shouldBe 7.651704390744151E-5 +- 1E-18
+  }
+
+  // NOTE the live consequence, and the one the issue was filed on: a sum FOLLOWING a product.
+  // A product is stated in relative space (#680) and gives a Trapezoid; every addition converts
+  // its operands to absolute space, which is where the half-widths used to be left behind, so the
+  // sum understated its own uncertainty. Measured before the fix: 3.91357634162979E-5.
+  it should "state the uncertainty of a sum that follows a product" in {
+    val p = RelativeFuzz[Double](6.181873512592988E-5,
+      Trapezoid.ofHalfWidths(2.131650750341064E-5, 4.050222762251924E-5))
+    val x = 2.8956432
+    val sigmaOfProduct = p.normalize(x, relative = false).get.normalizeShape
+      .asInstanceOf[AbsoluteFuzz[Double]].magnitude
+    val sigmaOfAddend = Box.toGaussianAbsolute(5.0E-5)
+    val expected = math.sqrt(sigmaOfProduct * sigmaOfProduct + sigmaOfAddend * sigmaOfAddend)
+    expected shouldBe 8.178136304603065E-5 +- 1E-18
   }
 }

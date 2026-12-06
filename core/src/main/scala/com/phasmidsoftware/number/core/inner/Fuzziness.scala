@@ -229,20 +229,22 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
       // Box ⊗ Box → Trapezoid, subject to the three-tier rules.
       Fuzziness.applyRules(tolerance, t) {
         val (a, b) = (math.min(tolerance, t), math.max(tolerance, t))
-        RelativeFuzz(a + b, Trapezoid(a, b))
+        RelativeFuzz(a + b, Trapezoid.ofHalfWidths(a, b))
       } match {
         case Left(m) => RelativeFuzz(m, Box)
         case Right(r) => r
       }
     case RelativeFuzz(t, thatShape) =>
       // All other combinations → Gaussian via sigmas, subject to the three-tier rules.
+      // NOTE each sigma is taken at its OWN magnitude, which is what makes a scale-free shape work:
+      // `this`'s scale is `tolerance` and the convolute's is `t` (#712).
       val sigma1 = this.shape match {
-        case tr: Trapezoid => tr.sigma
+        case tr: Trapezoid => tr.sigma(tolerance)
         case Box => Box.toGaussianRelative(tolerance)
         case Gaussian => tolerance
       }
       val sigma2 = thatShape match {
-        case tr: Trapezoid => tr.sigma
+        case tr: Trapezoid => tr.sigma(t)
         case Box => Box.toGaussianRelative(t)
         case Gaussian => t
       }
@@ -265,7 +267,7 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
     case Box =>
       RelativeFuzz(Box.toGaussianRelative(tolerance), Gaussian)
     case t: Trapezoid =>
-      RelativeFuzz(t.sigma, Gaussian)
+      RelativeFuzz(t.sigma(tolerance), Gaussian)
   }
 
   /**
@@ -409,20 +411,21 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
       val mB = tv.toDouble(m)
       Fuzziness.applyRules(mA, mB) {
         val (a, b) = (math.min(mA, mB), math.max(mA, mB))
-        AbsoluteFuzz(tv.fromDouble(a + b), Trapezoid(a, b))
+        AbsoluteFuzz(tv.fromDouble(a + b), Trapezoid.ofHalfWidths(a, b))
       } match {
         case Left(m) => AbsoluteFuzz(tv.fromDouble(m), Box)
         case Right(r) => r
       }
     case AbsoluteFuzz(m, _) =>
       // All other combinations → Gaussian via sigmas, subject to the three-tier rules.
+      // NOTE each sigma is taken at its OWN magnitude (#712); see the same NOTE in RelativeFuzz.*.
       val sigma1 = this.shape match {
-        case tr: Trapezoid => tr.sigma
+        case tr: Trapezoid => tr.sigma(tv.toDouble(magnitude))
         case Box => Box.toGaussianRelative(tv.toDouble(magnitude))
         case Gaussian => tv.toDouble(magnitude)
       }
       val sigma2 = convolute.shape match {
-        case tr: Trapezoid => tr.sigma
+        case tr: Trapezoid => tr.sigma(tv.toDouble(m))
         case Box =>
           Box.toGaussianRelative(tv.toDouble(m))
         case Gaussian =>
@@ -453,7 +456,11 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
     case Box =>
       AbsoluteFuzz(Box.toGaussianAbsolute(magnitude), Gaussian)
     case t: Trapezoid =>
-      AbsoluteFuzz(t.toGaussianAbsolute[T], Gaussian)
+      // NOTE this now reads the magnitude, as the Box case above it always did. It used to take
+      // the shape's own sigma and ignore the magnitude entirely, which was correct only while the
+      // shape's parameters were guaranteed to be in the magnitude's space -- and #712 is that they
+      // were not, after any conversion between relative and absolute.
+      AbsoluteFuzz(t.toGaussianAbsolute[T](tv.toDouble(magnitude)), Gaussian)
   }
 
   /**
@@ -1303,48 +1310,86 @@ case object Box extends Shape {
 }
 
 /**
-  * A trapezoidal probability distribution, arising from the convolution of two Box distributions.
-  * The flat top has half-width (b-a) and the ramps extend to (a+b).
-  * NOTE: unlike Box and Gaussian which are case objects with `l` passed as a parameter to `wiggle`,
-  * Trapezoid carries its own scale parameters `a` and `b`. The `l` parameter of `wiggle` and
-  * `probability` is therefore ignored. TODO: at some future point, refactor Box and Gaussian (#257)
-  * similarly, moving `l` into the case class/object.
+  * A trapezoidal probability distribution, arising from the convolution of two Box distributions
+  * of half-widths `a` and `b` with `a <= b`. The flat top has half-width `b - a` and the ramps
+  * extend to `a + b`, which is the support and so the accompanying fuzz's magnitude.
   *
-  * @param a the half-width of the smaller of the two constituent Box distributions (a <= b).
-  * @param b the half-width of the larger of the two constituent Box distributions.
+  * This class is SCALE-FREE, and that is the whole point of it (#712). It records only the
+  * RATIO `a / b`; every method takes the scale as the parameter `l`, exactly as `Box` and
+  * `Gaussian` already did. A shape that carried its own scale had to be rescaled by hand
+  * wherever a magnitude was rescaled -- converting between relative and absolute space, and
+  * applying a derivative -- and four sites did the rescaling of the magnitude while none did the
+  * shape, so an `AbsoluteFuzz(1.79E-4, Trapezoid(2.13E-5, 4.05E-5))` claimed a support of
+  * 6.18E-5 and a magnitude of 1.79E-4 at the same time. There is now no scale here to get wrong.
+  * The class scaladoc used to propose the opposite refactor -- giving `Box` and `Gaussian` their
+  * own scale, #257 -- which would have spread the defect rather than removed it.
+  *
+  * Given `l` (the support, `a + b`) and `ratio` (`a / b`), the half-widths are recovered as
+  * `b = l / (1 + ratio)` and `a = l * ratio / (1 + ratio)`.
+  *
+  * @param ratio the ratio of the smaller constituent half-width to the larger, in [0, 1].
   */
-case class Trapezoid(a: Double, b: Double) extends Shape {
-  require(a <= b, s"Trapezoid requires a <= b, got a=$a, b=$b")
+case class Trapezoid(ratio: Double) extends Shape {
+  require(ratio >= 0 && ratio <= 1, s"Trapezoid requires a ratio in [0, 1], got $ratio")
 
   /**
-    * The standard deviation of this Trapezoid distribution, derived from the sum of variances
-    * of the two constituent Box distributions: Var = a²/3 + b²/3 = (a²+b²)/3.
-    */
-  val sigma: Double = math.sqrt((a * a + b * b) / 3.0)
-
-  /**
-    * Convert this Trapezoid to an equivalent Gaussian AbsoluteFuzz.
-    * Used when further convolution is required (n >= 3 Box distributions).
-    */
-  def toGaussianAbsolute[T: HasValue]: T =
-    summon[HasValue[T]].fromDouble(sigma)
-
-  /**
-    * Computes a value based on the given confidence level. The method distinguishes between two regions:
-    * a flat-top region where the result is independent of confidence, and a ramp region where the result
-    * depends on confidence. Special cases are handled for confidence values of 0.0 and 1.0.
-    * NOTE: the `l` parameter is ignored since scale is encoded in `a` and `b`.
+    * The two constituent half-widths `(a, b)` of this trapezoid at support `l`, with `a <= b`.
+    * The inverse of `Trapezoid.ofHalfWidths`: `ofHalfWidths(a, b).halfWidths(a + b)` is `(a, b)`.
     *
-    * @param l          a parameter intended for use in computations (currently not utilized).
-    * @param confidence a value between 0.0 and 1.0 representing the level of certainty or probability.
-    * @return a computed double value based on the given confidence level.
+    * @param l the support of the distribution, i.e. the accompanying fuzz's magnitude.
+    */
+  def halfWidths(l: Double): (Double, Double) = (aOf(l), bOf(l))
+
+  /**
+    * The larger constituent half-width, for a trapezoid of support `l`.
+    */
+  private def bOf(l: Double): Double = l / (1 + ratio)
+
+  /**
+    * The smaller constituent half-width, for a trapezoid of support `l`.
+    */
+  private def aOf(l: Double): Double = l * ratio / (1 + ratio)
+
+  /**
+    * The standard deviation of this Trapezoid distribution at support `l`, derived from the sum
+    * of variances of the two constituent Box distributions: Var = a²/3 + b²/3 = (a²+b²)/3.
+    *
+    * NOTE this takes `l` where it used to be a `val`, which is what makes the class scale-free:
+    * it was the ONLY reader of `a` and `b` that carried scale, the other two being the pure ratio
+    * `a / b`.
+    *
+    * @param l the support of the distribution, i.e. the accompanying fuzz's magnitude.
+    * @return the standard deviation.
+    */
+  def sigma(l: Double): Double = {
+    val (a, b) = (aOf(l), bOf(l))
+    math.sqrt((a * a + b * b) / 3.0)
+  }
+
+  /**
+    * Convert this Trapezoid to the magnitude of an equivalent Gaussian.
+    * Used when further convolution is required (n >= 3 Box distributions).
+    *
+    * @param l the support of this distribution.
+    */
+  def toGaussianAbsolute[T: HasValue](l: Double): T =
+    summon[HasValue[T]].fromDouble(sigma(l))
+
+  /**
+    * Computes a value based on the given confidence level. The method distinguishes between a
+    * flat-top region, where the result is independent of confidence, and a ramp region, where it
+    * is not. Special cases are handled for confidence values of 0.0 and 1.0.
+    *
+    * @param l          the support of the distribution.
+    * @param confidence a value between 0.0 and 1.0 representing the level of certainty.
+    * @return the half-width of the symmetric interval.
     */
   def wiggle(l: Double, confidence: Double): Double = confidence match {
     case 0.0 => Double.PositiveInfinity
     case 1.0 => 0.0
     case _ =>
-      val threshold = a / b
-      if (a < b && confidence > threshold)
+      val (a, b) = (aOf(l), bOf(l))
+      if (a < b && confidence > ratio)
         b - a // flat-top region: independent of confidence, like Box
       else
         (a + b) - 2 * math.sqrt(a * b * confidence) // ramp region
@@ -1352,34 +1397,52 @@ case class Trapezoid(a: Double, b: Double) extends Shape {
 
   /**
     * Computes the probability that a random point falls within [-x, x].
-    * NOTE: the `l` parameter is ignored since scale is encoded in `a` and `b`.
     *
-    * @param l ignored.
+    * @param l the support of the distribution.
     * @param x the half-width of the region of interest.
     * @return the probability.
     */
-  def probability(l: Double, x: Double): Double = x match {
-    case y if y <= 0.0 => 0.0
-    case y if y >= a + b => 1.0
-    case y if y <= b - a => y / b // flat-top region
-    case y => // ramp region
-      (b - a) / b + (1.0 / (4 * a * b)) * (4 * a * a - (a + b - y) * (a + b - y))
+  def probability(l: Double, x: Double): Double = {
+    val (a, b) = (aOf(l), bOf(l))
+    x match {
+      case y if y <= 0.0 => 0.0
+      case y if y >= a + b => 1.0
+      case y if y <= b - a => y / b // flat-top region
+      case y => // ramp region
+        (b - a) / b + (1.0 / (4 * a * b)) * (4 * a * a - (a + b - y) * (a + b - y))
+    }
   }
 
-  def thresholdConfidence(x: Double, l: Double): Double =
+  def thresholdConfidence(x: Double, l: Double): Double = {
+    val (a, b) = (aOf(l), bOf(l))
     if (x <= b - a)
-      a / b // x is within the flat-top wiggle, threshold is the boundary confidence
+      ratio // x is within the flat-top wiggle, threshold is the boundary confidence
     else
       math.min(((a + b) - x) * ((a + b) - x) / (4 * a * b), 1.0)
+  }
 
   /**
-    * Calculates the effective magnitude of the trapezoid based on the given parameter.
-    * The calculation leverages the `sigma` field of the trapezoid.
+    * Calculates the effective magnitude of the trapezoid of support `l`.
     *
-    * @param l (ignored)
-    * @return the effective magnitude as a double value, derived from the trapezoid's characteristics.
+    * @param l the support of the distribution.
+    * @return the effective magnitude, which for a Trapezoid is its standard deviation.
     */
-  def effectiveMagnitude(l: Double): Double = sigma
+  def effectiveMagnitude(l: Double): Double = sigma(l)
+}
+
+object Trapezoid {
+  /**
+    * Build a Trapezoid from the two constituent half-widths, which is how both of its construction
+    * sites have them. The accompanying magnitude must be `a + b`, the support.
+    *
+    * @param a the smaller half-width.
+    * @param b the larger half-width.
+    * @return a Trapezoid recording only the ratio `a / b`.
+    */
+  def ofHalfWidths(a: Double, b: Double): Trapezoid = {
+    require(a <= b, s"Trapezoid.ofHalfWidths requires a <= b, got a=$a, b=$b")
+    Trapezoid(if (b == 0) 0 else a / b)
+  }
 }
 
 /**
