@@ -397,19 +397,29 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     realIsRing.inverse(t) map (z => realIsRing.times(this, z)) getOrElse Real.Infinity
 
   /**
-    * Scales the instance of type T by the given rational multiplier.
+    * Scales this `Real` by the given rational multiplier.
     *
-    * This method performs a multiplication operation between the current instance and
-    * the specified rational, returning an optional result. The result is defined if
-    * the scaling operation is valid for the specific implementation.
+    * NOTE scaling by a pure number IS a multiplication, and `realIsRing.times` already states a
+    * product's fuzz correctly -- in relative space, which is #680's rule. This was its own
+    * special case until #710, `copy(value = value * factor)`, which carried the fuzz across a
+    * scaled value UNCHANGED. That is right for a relative fuzz, which is scale-invariant, and
+    * wrong for an absolute one, by the scale factor in either direction:
+    * `Real(100 +- AbsoluteFuzz(1.0)) * 1/1000` gave `Real(1/10 +- AbsoluteFuzz(1.0))`, an
+    * uncertainty ten times the value. The fix is to delete the special case rather than to
+    * repair it, so that there is one route for multiplication and not two.
     *
-    * @param factor the rational multiplier used to scale the instance
-    * @return an Option containing the scaled result of type T, or None if the operation is invalid
+    * NOTE the same shape appears in `realIsRing.negate`, `x.copy(value = -x.value)`, and is
+    * correct there: negation does not change the magnitude, so the fuzz really is unchanged.
+    * `copy` is safe exactly when |value| is preserved.
+    *
+    * NOTE the `.toDouble` that used to be on `factor` is gone: scaling by a Rational is exact in
+    * the value, which is the point of #689's representation change.
+    *
+    * @param factor the rational multiplier used to scale this `Real`
+    * @return this `Real` scaled by `factor`, with its uncertainty scaled with it
     */
-  // NOTE the `.toDouble` that used to be on `factor` is gone: scaling by a Rational is now
-  // exact in the value, which is the point of #689's representation change.
   def *(factor: Rational): Real =
-    copy(value = value * factor)(None)
+    realIsRing.times(this, Real(factor))
 
   /**
     * Adds the current `Real` instance to the specified `other` `Real` instance and returns the result.
