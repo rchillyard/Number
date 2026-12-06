@@ -251,4 +251,27 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
     val exact = Number(Rational(24577, 8192)) // exact rational ≈ 3.000122
     fuzzy.isSame(exact, 0.03) shouldBe exact.isSame(fuzzy, 0.03)
   }
+
+  behavior of "DyadicOperation.fuzz (#702)"
+  it should "cost one unit roundoff for a sum" in {
+    DyadicOperationPlus.fuzz shouldBe Some(0)
+    Fuzziness.createRoundingFuzz(DyadicOperationPlus.fuzz) shouldBe Some(RelativeFuzz(UnitRoundoff, Box))
+  }
+  it should "cost one unit roundoff for a product" in {
+    DyadicOperationTimes.fuzz shouldBe Some(0)
+    Fuzziness.createRoundingFuzz(DyadicOperationTimes.fuzz) shouldBe Some(RelativeFuzz(UnitRoundoff, Box))
+  }
+  it should "cost two unit roundoffs for a power" in {
+    // NOTE math.pow is not among the operations IEEE 754 requires to be correctly rounded.
+    DyadicOperationPower.fuzz shouldBe Some(1)
+    Fuzziness.createRoundingFuzz(DyadicOperationPower.fuzz) shouldBe Some(RelativeFuzz(UnitRoundoff * 2, Box))
+  }
+  it should "be stated in a different unit from MonadicOperation.fuzz" in {
+    // NOTE the two members share a name and an Int, and do NOT share a base: the monadic one
+    // counts doublings of DoublePrecisionTolerance (1.6E-16), this one doublings of UnitRoundoff
+    // (2^-53). Each names its own factory. See UnitRoundoff for why.
+    UnitRoundoff shouldBe 1.1102230246251565E-16
+    DoublePrecisionTolerance shouldBe 1.6E-16
+    Fuzziness.createFuzz(Some(0)) should not be Fuzziness.createRoundingFuzz(Some(0))
+  }
 }

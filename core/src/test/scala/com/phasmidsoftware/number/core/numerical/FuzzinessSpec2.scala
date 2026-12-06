@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, DyadicOperationPlus, DyadicOperationTimes, Fuzziness, Gaussian, Rational, RelativeFuzz, Trapezoid, UnitRoundoff, Value}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -359,6 +359,46 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
 
     result should be(defined)
     // Should handle small output values correctly
+  }
+
+  behavior of "Fuzziness.dyadicFuzziness (#702)"
+
+  it should "state the operation's own rounding where the operands are exact" in {
+    // Two exact operands multiplied in double precision: the product is still rounded, and one
+    // unit roundoff is what IEEE 754 guarantees that rounding costs.
+    val result = Fuzziness.dyadicFuzziness(DyadicOperationTimes, 2.0, 3.0, Value.fromDouble(Some(6.0)), relative = true, independent = true, None)((None, None))
+    result shouldBe Some(RelativeFuzz(UnitRoundoff, Box))
+  }
+
+  it should "state a sum's own rounding in absolute space" in {
+    // #680: a sum is performed, and stated, in absolute space, so the relative term is converted
+    // against the result: 5 * 2^-53.
+    val result = Fuzziness.dyadicFuzziness(DyadicOperationPlus, 2.0, 3.0, Value.fromDouble(Some(5.0)), relative = false, independent = true, None)((None, None))
+    result shouldBe Some(AbsoluteFuzz(5 * UnitRoundoff, Box))
+  }
+
+  it should "leave an exact Int result exact" in {
+    // Nothing was rounded: composeDyadic did the arithmetic in Int, and with no operand fuzz the
+    // result is never widened to a Double, so there is no rounding to pay for.
+    val result = Fuzziness.dyadicFuzziness(DyadicOperationPlus, 1.0, 2.0, Value.fromInt(3), relative = false, independent = true, None)((None, None))
+    result shouldBe None
+  }
+
+  it should "owe the term where an exact Rational result is widened to a Double" in {
+    // Here one operand is fuzzy, so FuzzyNumber.apply will hold the result as a Double, and that
+    // conversion is itself a rounding.
+    val result = Fuzziness.dyadicFuzziness(DyadicOperationPlus, 1.0, 2.0, Value.fromRational(Rational(3)), relative = false, independent = true, None)((Some(AbsoluteFuzz(1.0E-16, Box)), None))
+    result should be(defined)
+    result.get shouldBe a[AbsoluteFuzz[?]]
+  }
+
+  it should "leave a negligible term out altogether, shape included" in {
+    // The operand fuzz is twelve orders of magnitude larger, so the operation's own rounding
+    // cannot affect it. It must not be convolved either: convolution normalises the shape to
+    // Gaussian on the way, and #680 made the shape part of the rendering contract.
+    val operand = Some(RelativeFuzz[Double](0.75, Trapezoid(0.25, 0.5)))
+    val result = Fuzziness.dyadicFuzziness(DyadicOperationTimes, 2.0, 3.0, Value.fromDouble(Some(6.0)), relative = true, independent = true, None)((operand, None))
+    result shouldBe operand
   }
 
   behavior of "Fuzziness.createFuzz"

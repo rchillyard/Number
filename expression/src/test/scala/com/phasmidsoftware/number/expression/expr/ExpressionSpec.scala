@@ -210,7 +210,10 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     val e = BiFunction(Literal(1), Pi, Sum)
     e.toString shouldBe """(1 + 𝛑)"""
     e.render shouldBe "(1 + 𝛑)"
-    e.materialize.render shouldBe "4.141592653589793*"
+    // NOTE the fuzz widened when a dyadic operation began to state its own rounding (#702).
+    // It was "4.141592653589793*", i.e. a fuzz too fine to render: adding 1 to pi rounds, and
+    // one unit roundoff of 4.14 is 4.6E-16.
+    e.materialize.render shouldBe "4.14159265358979300[38]"
   }
   it should "evaluate 3 5 + 7 2 – *" in {
     val expression = (Expression(3) :+ 5) * (7 - 2)
@@ -339,7 +342,8 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   it should "evaluate E * 2" in {
     val z: Eager = (E * 2).materialize
     val q = eagerToField(z).normalize
-    q.render shouldBe "5.436563656918090[1]"
+    // NOTE one digit wider since #702: a product states its own rounding, and 2e is a product.
+    q.render shouldBe "5.4365636569180900[14]"
   }
 
   behavior of "isExact"

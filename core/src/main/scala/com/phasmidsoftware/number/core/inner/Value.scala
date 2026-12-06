@@ -130,6 +130,23 @@ object Value {
     * @param value the Value to be checked.
     * @return true if the Value represents zero, otherwise false.
     */
+  /**
+    * True if this `Value` is held in double precision, i.e. if it is on the `Double` branch.
+    *
+    * NOTE this is not the same question as `maybeDouble(value).isDefined`, which is true of every
+    * branch: an `Int` or a `Rational` can always be converted to a `Double`, but it was not
+    * computed as one and carries no rounding of its own (#702).
+    *
+    * @param value the Value to inspect.
+    * @return true if the value is a Double.
+    */
+  def isDouble(value: Value): Boolean = value match {
+    case Left(Left(Some(_))) =>
+      true
+    case _ =>
+      false
+  }
+
   def isZero(value: Value): Boolean = value match {
     case Right(x) =>
       x == 0

@@ -110,7 +110,10 @@ class RealSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "add 1 to pi" in {
     val x1 = Constants.one
     val x2 = Constants.pi
-    (x1 `add` x2).render shouldBe "4.141592653589793*"
+    // NOTE the fuzz widened when a dyadic operation began to state its own rounding (#702).
+    // It was "4.141592653589793*", i.e. a fuzz too fine to render: adding 1 to pi rounds, and
+    // one unit roundoff of 4.14 is 4.6E-16.
+    (x1 `add` x2).render shouldBe "4.14159265358979300[38]"
   }
   it should "add 1 to e" in {
     val x1 = Constants.one

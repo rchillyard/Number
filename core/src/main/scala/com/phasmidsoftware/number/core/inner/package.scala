@@ -34,6 +34,24 @@ package object inner {
   val DoublePrecisionTolerance: Double = 1.6E-16
 
   /**
+    * The unit roundoff of IEEE 754 binary64, u = 2^-53 = 1.1102230246251565E-16.
+    *
+    * This is the standard model of floating-point arithmetic: for round-to-nearest and any of
+    * `+`, `-`, `*`, `/` and `sqrt`, the computed result satisfies fl(x op y) = (x op y)(1 + δ)
+    * with |δ| ≤ u. It is the bound on ONE correctly rounded operation, and it is the unit in
+    * which a `DyadicOperation` states its own contribution to a result's fuzz (#702).
+    *
+    * NOTE it is NOT the same quantity as `DoublePrecisionTolerance` above, which is 1.6E-16 and
+    * is one whole relative ULP, derived there from pi's last bit. The relative ULP of a Double
+    * runs from 1.11E-16 to 2.22E-16 across a binade and the relative half-ULP from 5.55E-17 to
+    * 1.11E-16, so u is the tight upper bound of the latter and 1.6E-16 is 1.44 times it. The
+    * monadic operations are stated in multiples of `DoublePrecisionTolerance`, which is right for
+    * them: a transcendental function is not correctly rounded and its error bound is an estimate
+    * in the first place. The dyadic ones are exactly rounded and can say exactly what they cost.
+    */
+  val UnitRoundoff: Double = math.pow(2, -53)
+
+  /**
     * This is the type of the nominalValue parameter of a GeneralNumber.
     * CONSIDER redefining this as a class rather than as a type alias. (#285)
     *

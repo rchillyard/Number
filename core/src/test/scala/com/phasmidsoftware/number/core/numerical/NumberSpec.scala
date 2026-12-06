@@ -770,7 +770,10 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "add 1 to pi" in {
     val x1 = Number.one
     val x2 = Constants.pi
-    (x1 `add` x2).render shouldBe "4.141592653589793*"
+    // NOTE the fuzz widened when a dyadic operation began to state its own rounding (#702).
+    // It was "4.141592653589793*", i.e. a fuzz too fine to render: adding 1 to pi rounds, and
+    // one unit roundoff of 4.14 is 4.6E-16.
+    (x1 `add` x2).render shouldBe "4.14159265358979300[38]"
   }
   it should "add 1 to e" in {
     val x1 = Number.one
@@ -1120,7 +1123,9 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
   it should "work for 2/3" in {
     // Get the cosine of 2/3 as a pure number.
-    Number(Rational(2, 3)).cos shouldBe FuzzyNumber(Left(Left(Some(0.7858872607769481))), PureNumber, Some(RelativeFuzz(1.28E-15, Box)))
+    // NOTE widened from RelativeFuzz(1.28E-15) by #702: the divisions and multiplications on the
+    // way to the cosine now each state their own rounding.
+    Number(Rational(2, 3)).cos shouldBe FuzzyNumber(Left(Left(Some(0.7858872607769481))), PureNumber, Some(RelativeFuzz(1.810193359837562E-15, Box)))
   }
 
   behavior of "tan"
