@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.algebra.eager
 import algebra.ring.Ring
 import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real}
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Rational, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, PureNumber, Rational, RelativeFuzz}
 import com.phasmidsoftware.number.core.numerical.Number as CoreNumber
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -113,6 +113,22 @@ class RealSpec extends AnyFlatSpec with Matchers {
   it should "handle zero correctly" in {
     val x = Real(0)
     x.isZero shouldBe true
+  }
+
+  // NOTE #666's floor applies to the Double, not to the Rational. A Real holds a Rational and has
+  // no ULP to be floored at: gamma really is known to fifty places, and its AbsoluteFuzz(5.0E-51)
+  // is an honest statement about a value that can carry it. The moment that value is handed across
+  // to a core FuzzyNumber it becomes a Double whose own half-ULP is 5.55E-17, and the fuzz must
+  // rise to meet it or it claims thirty-five orders of magnitude it no longer has. This contrast
+  // is the whole of what the floor does and does not do.
+  it should "keep a Rational's own fuzz, and floor only the Double it converts to (#666)" in {
+    val target = Real.`𝛾`
+    target.value shouldBe a[Rational]
+    target.fuzz shouldBe Some(AbsoluteFuzz(5.0E-51, Box))
+    val converted = target.toFuzzyNumber(PureNumber)
+    converted.toNominalDouble.get shouldBe 0.5772156649015329
+    converted.fuzz shouldBe Some(AbsoluteFuzz(math.ulp(0.5772156649015329) / 2, Box))
+    converted.fuzz shouldBe Some(AbsoluteFuzz(5.551115123125783E-17, Box))
   }
 
   behavior of "Ring[Real]"

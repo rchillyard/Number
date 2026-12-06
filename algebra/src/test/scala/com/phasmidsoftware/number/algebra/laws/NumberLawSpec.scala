@@ -17,9 +17,21 @@ import org.typelevel.discipline.scalatest.FunSuiteDiscipline
   *
   * NOTE the generator mixes `WholeNumber` and `RationalNumber`, because `Number`'s whole job is
   * to dispatch across representations and the interesting failures live on the boundaries
-  * between them -- that is what #512 was. `Real` is deliberately absent: a `Real` carries a
-  * `Double` and optional fuzz, and the laws would then be asking a question about the fuzz model
-  * rather than about `Number`'s algebra, which is #666.
+  * between them -- that is what #512 was. `Real` is deliberately absent, and the reason has
+  * changed twice, so it is worth stating precisely.
+  *
+  * It used to be that a `Real` carried a `Double`, so the laws would have been asking about the
+  * fuzz model rather than about `Number`'s algebra -- #666, now fixed, and 1.13.0 also gave
+  * `Real` a `Rational` value (#689). Measured again with a fuzzy `Real` branch in the generator:
+  * the ADDITIVE laws now pass, which is #666's floor doing its work, and five MULTIPLICATIVE ones
+  * fail, including `leftIdentity`. The failure is not about magnitude:
+  *
+  * Real(-0.001 +- RelativeFuzz(1.0E-11, Box)) ?== Real(-0.001 +- AbsoluteFuzz(1.0E-14, Box))
+  *
+  * Those are the same uncertainty -- 1.0E-14 / 0.001 is 1.0E-11 -- written in different styles.
+  * Multiplying by one changed the style and `==` compares styles literally. That is #680, the two
+  * multiply routes leaving the fuzz in different shapes, so the branch stays out until #680 is
+  * settled rather than because of anything about `Real`'s algebra.
   */
 class NumberLawSpec
   extends AnyFunSuite

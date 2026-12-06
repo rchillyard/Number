@@ -28,7 +28,23 @@ import org.typelevel.discipline.scalatest.FunSuiteDiscipline
   * and `a+(b+c)` then landed on adjacent doubles and the stated uncertainty was far too small to
   * cover the gap. That is the same family of defect as #657: a fuzz that does not account for an
   * error it should. It is a question about the fuzz model and not about `Real`'s algebra, so the
-  * generator is restricted to exactly-representable values and the question is filed as #666.
+  * generator is restricted to exactly-representable values and the question was filed as #666.
+  *
+  * #666 is fixed -- a fuzz can no longer be finer than half an ULP of the Double it is written in
+  * -- and the branch was put back to prove it. It does NOT pass, and the measurement is worth
+  * recording because the reason has moved. Over repeated runs the ADDITIVE laws hold and the
+  * MULTIPLICATIVE ones fail intermittently, on seeds rather than every time, and never on width:
+  *
+  *   466539 ?== FuzzyNumber(466539.00000000006, AbsoluteFuzz(3.79E-10, Trapezoid))
+  *   FuzzyNumber(7.50511555737922E10,  AbsoluteFuzz(154330.7454806264))
+  *     ?== FuzzyNumber(7.505115557379222E10, AbsoluteFuzz(154330.74548062644))
+  *
+  * In the first the fuzz is 3.79E-10 against a gap of 6E-11, and in the second it is 154330
+  * against a gap of 2E-5: both are many times wider than the difference they are asked to cover.
+  * What differs is the SHAPE of the two sides -- an exact Int against a FuzzyNumber in the first,
+  * two fuzz magnitudes differing in their last bits in the second -- and `Eq` compares those
+  * literally. That is #680's family, an equality question rather than a fuzz-model one, so the
+  * branch stays out until #680 is settled and this NOTE now points there instead.
   *
   * NOTE 2, serialization. `GroupLaws` include a "can serialize and deserialize" property, and it
   * threw `InvalidClassException: ExactNumber; no valid constructor`: `GeneralNumber` is an abstract
@@ -52,8 +68,7 @@ class RealAlgebraicInstancesLawSpec
   implicit val algebraField: algebra.ring.Field[Real] = instances.realField
 
   implicit val arbitraryReal: Arbitrary[Real] = Arbitrary {
-    // Values that can be represented exactly: small integers, and rationals with small denominators.
-    // See NOTE 1 in the class scaladoc for why there is no fuzzy branch here.
+    // Small integers, and rationals with small denominators, both exactly representable.
     val genSmallInt: Gen[Real] = Gen.chooseNum(-1000000, 1000000).map(Real(_))
 
     val genSmallRational: Gen[Real] = for {
@@ -61,6 +76,7 @@ class RealAlgebraicInstancesLawSpec
       d <- Gen.chooseNum[Long](1L, 1000000L).map(BigInt(_))
     } yield Real(Rational(n, d))
 
+    // See NOTE 1 in the class scaladoc for why there is still no fuzzy branch here.
     Gen.frequency(
       7 -> genSmallInt,
       3 -> genSmallRational

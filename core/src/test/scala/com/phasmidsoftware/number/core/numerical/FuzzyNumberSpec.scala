@@ -78,7 +78,10 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val z = zy.get
     z.isExact shouldBe false
     z.nominalValue should matchPattern { case Left(Left(Some(_))) => }
-    z.fuzz.get shouldBe AbsoluteFuzz(5.0E-51, Box)
+    // NOTE the 50 decimal places say 5.0E-51, and #666's floor raises that to half an ULP of the
+    // Double the value is held in. The stated uncertainty and the value now agree.
+    z.fuzz.get shouldBe AbsoluteFuzz(math.ulp(0.5772156649015329) / 2, Box)
+    z.fuzz.get shouldBe AbsoluteFuzz(5.551115123125783E-17, Box)
     z.toNominalDouble.get shouldBe 0.5772156649015329 +- 1E-14
     // NOTE this used to assert a Rational nominalValue, with a note saying that forcing gamma to
     // a Double would "lose most of the 50 places of decimals". That is now what happens (#682:
@@ -87,18 +90,24 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // "have gamma" asserts and as is unchanged -- but the loss is real and it is the one place
     // where the invariant costs something rather than buying something.
     //
-    // It leaves gamma stating a fuzz its value cannot support: AbsoluteFuzz(5.0E-51) on a Double
-    // whose own ULP is 1.1E-16. The same goes for sPhi on the next test, whose 104 places give
-    // AbsoluteFuzz(5.0E-105) -- a trailing `*` is not what makes these fuzzy, the decimal places
-    // are. High-precision constants want a representation that is neither a Double nor a
-    // Rational: that is #689, rather than something to fix by relaxing the invariant.
+    // It left gamma stating a fuzz its value cannot support: AbsoluteFuzz(5.0E-51) on a Double
+    // whose own ULP is 1.1E-16. That part is fixed, and generically rather than by restating the
+    // constant: #666's floor forbids ANY Double-backed fuzz finer than half an ULP, which is
+    // option 3 of the four #689 lists. The same goes for sPhi on the next test, whose 104 places
+    // gave AbsoluteFuzz(5.0E-105) -- a trailing `*` is not what makes these fuzzy, the decimal
+    // places are.
+    //
+    // What #689 asks for beyond that is a CAPABILITY, not an honest fuzz: a value shape that can
+    // hold 50 true digits, which is neither a Double nor a Rational. The floor does not restore
+    // it and is not meant to.
   }
   it should "parse phi" in {
     val zy = Number.parse(sPhi)
     zy should matchPattern { case Success(_) => }
     val z = zy.get
     z.isExact shouldBe false
-    z.fuzz.get shouldBe AbsoluteFuzz(5.0E-105, Box)
+    // NOTE as for gamma above: the 104 places said 5.0E-105, floored to half an ULP by #666.
+    z.fuzz.get shouldBe AbsoluteFuzz(1.1102230246251565E-16, Box)
 //    z.toNominalDouble.get === phiApprox
   }
   it should "parse G" in {
@@ -368,7 +377,10 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // #199 is real but narrower than the two disabled tests implied.
     val target = Number("3.1415926535897932384626433")
     val result = target.sin
-    result.thresholdConfidence shouldBe Some(0.13161866540416922)
+    // NOTE was 0.13161866540416922 until #666. sin of a value this close to pi lands near zero,
+    // where the result's fuzz was finer than half an ULP of the result; the floor widens it, and a
+    // wider fuzz is less confident of being distinguishable from zero. Lower is the honest answer.
+    result.thresholdConfidence shouldBe Some(0.09328109176797413)
     Number.zero.asInstanceOf[GeneralNumber].fuzzyCompare(result) shouldBe 0
   }
 
