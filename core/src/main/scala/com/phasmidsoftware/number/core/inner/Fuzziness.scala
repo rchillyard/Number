@@ -1482,10 +1482,19 @@ case object Gaussian extends Shape {
     * and `a*(b*c)` disagree. The `else` branch below is the `rho = 1` case, for operands that
     * are fully correlated: that one is unchanged and still right.
     *
-    * @param sigma1      the first standard deviation.
-    * @param sigma2      the second standard deviation.
+    * DIMENSIONS: both arguments must be RELATIVE standard deviations, which are dimensionless.
+    * The formula is homogeneous only in that case -- `x²y²` cannot sit beside `x²` otherwise --
+    * and there is no correct expression for a product's ABSOLUTE sigma in terms of the two
+    * operand sigmas alone, because the identity above needs the means. That precondition is met
+    * because the only caller is `RelativeFuzz.*`, where both arguments descend from `tolerance`,
+    * and a mixed-style convolute throws there rather than arriving here. Contrast
+    * `convolutionSum` above, which takes ABSOLUTE sigmas: it is reached from `AbsoluteFuzz.*`,
+    * and `Fuzziness.combine` normalises to the style the operation needs before either is called.
+    *
+    * @param sigma1      the first RELATIVE standard deviation (dimensionless).
+    * @param sigma2      the second RELATIVE standard deviation (dimensionless).
     * @param independent whether the distributions are independent.
-    * @return
+    * @return the relative standard deviation of the product.
     */
   def convolutionProduct(sigma1: Double, sigma2: Double, independent: Boolean): Double =
     if (independent)

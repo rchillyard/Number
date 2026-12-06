@@ -78,7 +78,16 @@ object Variance {
     *
     * This is EXACT, not an approximation: for independent X and Y,
     * `Var(XY) = X̄²σ²(Y) + Ȳ²σ²(X) + σ²(X)σ²(Y)`, and dividing through by `(X̄Ȳ)²` gives the
-    * formula above with no terms discarded.
+    * formula above with no terms discarded. That is Goodman's result -- L. A. Goodman,
+    * "On the Exact Variance of Products", Journal of the American Statistical Association 55
+    * (292), December 1960, pp. 708-713, extended to K variables in JASA 57 (1962). The third
+    * term is the one the delta method drops; Goodman's point was that dropping it is a choice.
+    *
+    * DIMENSIONS: x and y must be RELATIVE standard deviations, hence dimensionless. The formula
+    * is homogeneous only then, since `x²y²` cannot be added to `x²` otherwise. This is not a
+    * limitation of this particular form: Goodman's identity needs the MEANS, so a product's
+    * absolute sigma simply is not a function of the two operand sigmas. Dividing through by
+    * `(X̄Ȳ)²` is what removes the means, and it is also what removes the dimensions.
     *
     * NOTE (#714): the third term used to be `xy` rather than `x²y²`. That is the `ρ = ½` case of
     * the CORRELATED formula `x² + y² + 2ρxy`, so it overstated the uncertainty of every product
