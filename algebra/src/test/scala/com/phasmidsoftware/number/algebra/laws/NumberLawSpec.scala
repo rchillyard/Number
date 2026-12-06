@@ -20,10 +20,10 @@ import org.typelevel.discipline.scalatest.FunSuiteDiscipline
   * between them -- that is what #512 was. `Real` is deliberately absent, and the reason has
   * changed twice, so it is worth stating precisely.
   *
-  * The branch has been put back and measured five times now, and it has failed for a DIFFERENT
-  * reason each time. Four of those reasons are fixed; the two that remain are recorded below with
-  * their counterexamples, because the standing lesson of this spec is that the obvious reading of
-  * a law failure here has been wrong more often than it has been right.
+  * The branch has been put back and measured six times now, and it has failed for a DIFFERENT
+  * reason each time. Five of those reasons are fixed; the one that remains is recorded below with
+  * its counterexamples, because the standing lesson of this spec is that the obvious reading of a
+  * law failure here has been wrong more often than it has been right.
   *
   * Fixed, in order: a `Real` carried a `Double` (#666, and 1.13.0 gave `Real` a `Rational` value,
   * #689); the two routes to a product left the fuzz in different styles (#680); a dyadic operation
@@ -32,24 +32,21 @@ import org.typelevel.discipline.scalatest.FunSuiteDiscipline
   * where the truncation landed (#707); and `Eq` compared how a fuzz was WRITTEN rather than what it
   * said, so `x * one` and `x` were unequal whenever the generator had made `x` absolute (#704, the
   * `AbsoluteFuzz(5.0E-14)` against `RelativeFuzz(5.63E-17)` of a value of 887.6 that this NOTE used
-  * to quote). The multiplicative IDENTITIES pass on the strength of that last one.
+  * to quote); and scaling a `Real` by a pure number left an absolute fuzz unchanged while the
+  * value moved (#710, below).
   *
-  * What remains are two defects in the fuzz arithmetic itself, neither of them about equality.
+  * The MULTIPLICATIVE laws now pass in full, which took one more fix after #704. `consistent
+  * remove` and `consistent division` compare `div(a, b)` against `times(a, reciprocal(b))`, and
+  * `div` by an exact divisor went through `Real.*(Rational)`, which was
+  * `copy(value = value * factor)` -- the fuzz carried across a scaled value unchanged. For
+  * `Real(905.3124821405427 +- AbsoluteFuzz(5.0E-14, Box)) / WholeNumber(174495)` that left the
+  * result claiming 5.0E-14 where the other route said `RelativeFuzz(5.5229548897612455E-17)`,
+  * i.e. 2.9E-19 -- wider by the divisor, 174495. Fixed as #710 by deleting the special case:
+  * scaling by a pure number is a multiplication, and the ring's `times` already states a
+  * product's fuzz correctly.
   *
-  * MULTIPLICATIVE `consistent remove` and `consistent division` compare `div(a, b)` against
-  * `times(a, reciprocal(b))`:
-  *
-  * Real(905.3124821405427 +- AbsoluteFuzz(5.0E-14, Box)) / WholeNumber(174495)
-  *   div   -> Real(0.005188185805556277830310324078053812 +- AbsoluteFuzz(5.0E-14, Box))
-  *   times -> Real(0.005188185805556277830310324078053812 +- RelativeFuzz(5.5229548897612455E-17, Box))
-  *
-  * Those are two different uncertainties, not one written twice: 5.52E-17 of the result is 2.9E-19,
-  * where the other side claims 5.0E-14, wider by the divisor 174495. It is the operand's own
-  * ABSOLUTE fuzz carried across a division that shrank the value, with nothing scaling it -- the
-  * shape of #679, which is the same fault in `core`'s monadic operations. Measured over 4000 random
-  * pairs it needs an exact operand; two `Real`s never disagree, so it is specific to the mixed path.
-  *
-  * ADDITIVE associativity fails on about two runs in three, and the two sides differ in the SHAPE
+  * ONE reason remains, and it is why `Real` is still absent from the generator above.
+  * ADDITIVE associativity fails on about one run in three, and the two sides differ in the SHAPE
   * and in the fourth significant digit of the magnitude:
   *
   * Real(-399.01845702219275 +- AbsoluteFuzz(5.5E-13, Trapezoid(5.0E-14, 5.0E-13)))
@@ -61,7 +58,9 @@ import org.typelevel.discipline.scalatest.FunSuiteDiscipline
   * Convolution is associative; `Fuzziness.applyRules` is not. Its three tiers choose a different
   * branch depending on the RATIO of the two terms, so `(a+b)+c` and `a+(b+c)` meet different ratios
   * and come out as a Trapezoid one way and a Gaussian the other. That is #706's territory -- the
-  * model is right and the rules on top of it are what is not.
+  * model is right and the rules on top of it are what is not. It is the LAST of the six reasons
+  * this branch has been kept out; put `Real` back when it is fixed, and run this spec repeatedly
+  * rather than once.
   *
   * NOTE 2 the default `PropertyCheckConfiguration` is `minSuccessful = 10`, which is too few to
   * mean anything here: with a third branch in the generator most properties would never draw a

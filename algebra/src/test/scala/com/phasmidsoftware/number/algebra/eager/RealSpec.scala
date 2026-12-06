@@ -112,6 +112,41 @@ class RealSpec extends AnyFlatSpec with Matchers {
     x.convert(Angle.zero) shouldBe None
   }
 
+  behavior of "Real.*(Rational) (#710)"
+
+  // NOTE 1% of the value before and 1% after, whichever direction it is scaled in. This used to
+  // be `copy(value = value * factor)`, which kept the fuzz while the value moved, so the second
+  // of these gave `Real(1/10 +- AbsoluteFuzz(1.0))` -- an uncertainty ten times the value.
+  it should "scale an absolute fuzz with the value" in {
+    val x = Real(100.0, Some(AbsoluteFuzz(1.0, Box)))
+    (x * Rational(1000)).fuzz shouldBe Some(RelativeFuzz(0.01, Box))
+    (x * Rational(1, 1000)).fuzz shouldBe Some(RelativeFuzz(0.01, Box))
+  }
+
+  // NOTE Scalable defines the Int overload as *(Rational(factor)), so it is the same line.
+  it should "scale by an Int through the same route" in {
+    val x = Real(100.0, Some(AbsoluteFuzz(1.0, Box)))
+    (x * 2).fuzz shouldBe Some(RelativeFuzz(0.01, Box))
+  }
+
+  // NOTE a relative fuzz is scale-invariant, so carrying it across unchanged was always right
+  // for this case -- which is how the defect survived.
+  it should "leave a relative fuzz alone" in {
+    val y = Real(100.0, Some(RelativeFuzz(0.01, Box)))
+    (y * Rational(1000)).fuzz shouldBe Some(RelativeFuzz(0.01, Box))
+  }
+
+  it should "leave an exact Real exact" in {
+    (Real(Rational(100)) * Rational(1000)).fuzz shouldBe None
+  }
+
+  // NOTE this is why it mattered: MultiplicativeGroup[Number].div takes this route whenever the
+  // divisor is exact, so div and times(_, reciprocal) disagreed by the divisor.
+  it should "agree with the ring route" in {
+    val x = Real(100.0, Some(AbsoluteFuzz(1.0, Box)))
+    x * Rational(1000) shouldBe x * Real(Rational(1000))
+  }
+
   behavior of "Real.eqv (#704)"
 
   // NOTE this is the comparison NumberLawSpec's multiplicative identities failed on. #680 states

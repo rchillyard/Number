@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.algebra.eager
 import algebra.ring.AdditiveCommutativeGroup
 import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real, Scalar}
 import com.phasmidsoftware.number.core.inner.Value
-import com.phasmidsoftware.number.core.inner.{Box, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Rational, RelativeFuzz}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -140,5 +140,15 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
   }
   it should "inverse" in {
     ac.negate(pi) shouldBe -pi
+  }
+
+  // NOTE Angle.* delegates to the inner Number's *, so it inherited #710 and is fixed by the
+  // same line. Measured on the previous commit: scaling by 1000 took the relative fuzz from
+  // 1% to 0.001%, because the absolute fuzz underneath did not move with the value.
+  it should "keep its relative uncertainty when scaled (#710)" in {
+    val a = Angle(Real(100.0, Some(AbsoluteFuzz(1.0, Box))))
+    val scaled = a * Rational(1000)
+    a.fuzz shouldBe Some(RelativeFuzz(0.0031830988618379067, Box))
+    scaled.fuzz shouldBe Some(RelativeFuzz(0.01, Box))
   }
 }

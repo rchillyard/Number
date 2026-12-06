@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.core.AnyContext
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.algebra.eager.InversePower.{cubeRoot, squareRoot}
-import com.phasmidsoftware.number.core.inner.{Rational, SquareRoot}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Rational, RelativeFuzz, SquareRoot}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -245,5 +245,15 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
   it should "still order equal roots equal" in {
     squareRoot(8).compare(squareRoot(8)) shouldBe 0
     squareRoot(2).compare(squareRoot(2)) shouldBe 0
+  }
+
+  // NOTE InversePower.* scales the radicand by factor^n, and it does that by multiplying the
+  // inner Number n times -- so it inherited #710 and is fixed by the same line. Measured on the
+  // previous commit: the radicand went to 1E8 still carrying AbsoluteFuzz(1.0), which is a
+  // relative precision 1000 times finer than the 1% it started with.
+  it should "scale the radicand's uncertainty with it (#710)" in {
+    val p = InversePower(2, Real(100.0, Some(AbsoluteFuzz(1.0, Box))))
+    val scaled = p * Rational(1000)
+    scaled.number shouldBe Real(Rational(100000000), Some(RelativeFuzz(0.01, Box)))()
   }
 }
