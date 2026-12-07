@@ -108,7 +108,6 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     z.isExact shouldBe false
     // NOTE as for gamma above: the 104 places said 5.0E-105, floored to half an ULP by #666.
     z.fuzz.get shouldBe AbsoluteFuzz(1.1102230246251565E-16, Box)
-//    z.toNominalDouble.get === phiApprox
   }
   it should "parse G" in {
     val z = Number.parse("6.67430(15)E-11")

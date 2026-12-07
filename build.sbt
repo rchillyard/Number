@@ -135,7 +135,7 @@ lazy val mimaSettings = Seq(
   // `Rational.exceedsPrecision`, `NumberSet.isMemberOfSuperSet` (#682), and the two renames
   // #268 and #340, the two single-argument `log`s that computed a natural logarithm (#234), and
   // `Stack` becoming `ListMill` in both mill packages (#286).
-  // 64 problems across number-core (29), number-algebra (18) and number-expression (17); parse,
+  // 65 problems across number-core (29), number-algebra (18) and number-expression (18); parse,
   // dimensions and top are untouched.
   //
   // RETIRE THESE WHOLE once previousRelease passes 1.13.0. That is the standing post-release
@@ -234,7 +234,7 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Succ.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
-    // number-expression (17)
+    // number-expression (18)
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.AbstractRoot.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.AbstractTranscendental.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Aggregate.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
@@ -250,6 +250,9 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ValueExpression.maybeFactor(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.parse.MillParser.factor()scala.util.parsing.combinator.Parsers#Parser"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.parse.ShuntingYardParser.factor()scala.util.parsing.combinator.Parsers#Parser"),
+    // number-expression, #728: `QuadraticEquation.phiApprox` was a 104-place decimal standing in
+    // for φ, which `Eager.phi` holds exactly. Its only test asserted the type and not the value.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.algebraic.QuadraticEquation.phiApprox"),
     // number-expression, the ListMill rename (2): the other half of the pair below.
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Stack"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Stack$"),

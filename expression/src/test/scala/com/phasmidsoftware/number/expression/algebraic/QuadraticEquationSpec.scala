@@ -421,11 +421,6 @@ class QuadraticEquationSpec extends AnyFlatSpec with Matchers {
     rootThreeEq.q shouldBe Rational(-3)
   }
 
-  it should "provide phi approximation" in {
-    val phi = QuadraticEquation.phiApprox
-    phi shouldBe a[com.phasmidsoftware.number.algebra.eager.Real]
-  }
-
   it should "solve golden ratio equation correctly" in {
     val goldenEq = QuadraticEquation.goldenRatioEquation
     val root0 = goldenEq.solve(0)

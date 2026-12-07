@@ -10,7 +10,6 @@ import com.phasmidsoftware.number.algebra.eager.RationalNumber.convRationalRatio
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.{Rational, SquareRoot, Value}
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.Constants.sPhi
 import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ExactNumber, Field}
 import com.phasmidsoftware.number.expression.expr.{Expression, ExpressionException, Literal}
 
@@ -351,12 +350,10 @@ object QuadraticEquation {
     */
   def squareRootEquation(r: Rational): QuadraticEquation = QuadraticEquation(Rational.zero, r.negate)
 
-  /**
-    * An approximation of the golden ratio (φ), which is an irrational number
-    * often encountered in mathematics, art, and nature. Its value is approximately
-    * 1.6180339887498948.
-    */
-  val phiApprox = Real(sPhi)
+  // NOTE there was a `phiApprox` here until 1.13.0: `Real(Constants.sPhi)`, a 104-place decimal
+  // standing in for φ. It is gone (#728). φ is a root of `x² - x - 1`, so it has an exact form
+  // and `Eager.phi` is it -- `QuadraticSolution(½, √(5/4), 1)`, exact and closed under the
+  // algebra. Use that. The only test of `phiApprox` asserted its TYPE and never its value.
 
   /**
     * A predefined quadratic equation relating to the golden ratio.
