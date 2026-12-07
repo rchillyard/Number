@@ -232,9 +232,23 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
     *
     * Compares two instances, `this` and `that`, for equivalence. If both instances
     * are of type `Number`, it checks for exact equality when both are exact. If
-    * one or both are not exact, it attempts an approximate comparison using their
-    * approximation values. For types other than `Number`, it delegates to the
-    * super implementation.
+    * one or both are not exact, it compares their approximations as `Real`s, which
+    * asks `Real.eqv` and so compares the uncertainty as well as the value. For types
+    * other than `Number`, it delegates to the super implementation.
+    *
+    * NOTE the inexact branch used to read `aApprox.value == bApprox.value`, comparing the two
+    * values and **discarding both fuzzes** (#479). So an exact `WholeNumber(2)` was equivalent
+    * to `Real(2 +- AbsoluteFuzz(0.1))`, and to a `Real` of 2 with any fuzz whatever -- directly
+    * contrary to `Real.eqv`'s own rule that an exact `Real` is not equal to a fuzzy one,
+    * however narrow its fuzz. #704 fixed that rule for a `(Real, Real)` pair and left this
+    * method, which is the one every MIXED pair reaches, saying the old thing. Deferring to the
+    * two approximations' own `eqv` is what removes the second answer rather than repairing it.
+    *
+    * NOTE this is load-bearing well beyond equality, because `ValueExpression.equals` is
+    * `value === that.value`: an `Expression`'s `==` is this comparison. `BiFunction(a, b, Product)
+    * if a == b` rewrites to `a ^ 2`, so with the old reading `x * 2` became `x^2` whenever x's
+    * nominal value was 2, which is right in the value and doubles the relative fuzz. That was
+    * the whole of #479.
     *
     * @param that the `Eager` instance to compare with this instance
     * @return a `Try[Boolean]` indicating:
@@ -248,11 +262,11 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
       if (a.isExact && b.isExact) {
         Success(a.compareExact(b).contains(0)) // TODO check if we should normalize a and b first. (#558)
       } else {
-        // At least one is not exact - use approximation
+        // At least one is not exact: compare the approximations as Reals, uncertainty included.
         val maybeResult = for {
           aApprox <- a.approximation(true)
           bApprox <- b.approximation(true)
-        } yield aApprox.value == bApprox.value
+        } yield aApprox.eqv(bApprox).getOrElse(false)
 
         FP.toTry(maybeResult)(Failure(AlgebraException(s"Number.eqv: cannot compare $this and $that")))
       }

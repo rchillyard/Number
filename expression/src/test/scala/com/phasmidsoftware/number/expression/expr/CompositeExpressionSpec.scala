@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.algebra.core.RestrictedContext
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.PureNumber
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Rational, RelativeFuzz}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -791,21 +791,35 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
     // NOTE #479's CONSIDER asked for an absolute fuzz here, and #680 has since answered that:
     // a multiplication is performed, and stated, in RELATIVE space, so relative is right and the
     // CONSIDER was not. An earlier version of this NOTE agreed with the CONSIDER; it was wrong on
-    // the style and right on the magnitude, which is the half that survives.
+    // the style and right on the magnitude, which is the half that survived.
     //
     // 2.0 +- 0.1 is 5% relative; multiplying by an exact 2 leaves the relative fuzz alone; so the
-    // answer is RelativeFuzz(0.05), i.e. an absolute 0.2 at a value of 4. Measured after #680 and
-    // unchanged by it: Real(4, Some(RelativeFuzz(0.1, Box))) -- twice as wide as the arithmetic
-    // allows. The coincidence that hid it is that the input's ABSOLUTE 0.1 reappears verbatim as
-    // the result's RELATIVE 0.1, so it looks like a style question and is not one. It is also not
-    // on either route #680 fixed: `algebra.eager.Real` has a `times` of its own, and this is the
-    // `Expression` path into it.
+    // answer is RelativeFuzz(0.05), i.e. an absolute 0.2 at a value of 4. This gave
+    // RelativeFuzz(0.1) -- twice as wide -- and the coincidence that hid it is that the input's
+    // ABSOLUTE 0.1 reappeared verbatim as the result's RELATIVE 0.1.
     //
-    // The assertion states what the arithmetic says and reports pending until #479 is settled.
-    // Must stay last in this test: `pendingUntilFixed` throws TestPendingException.
-    pendingUntilFixed {
-      (target.materialize shouldBe Real(4.0, Some(RelativeFuzz(0.05, Box)))): Unit
+    // NOTE the cause was NOT in any multiply, and the NOTE here used to say it was: `Real.times`
+    // gave the right answer all along (`Real(2 +- 0.1) * Real(2)` is RelativeFuzz(0.05), asserted
+    // in RealSpec). The product never ran. `simplify` rewrote `x * 2` to `x ^ 2` through
+    // `BiFunction(a, b, Product) if a == b`, because an `Expression`'s `==` is
+    // `value === that.value` and `Number.eqv` compared the two values with both fuzzes discarded,
+    // so the fuzzy 2.0 was equal to the exact Two. Squaring doubles a relative fuzz: 0.05 twice
+    // over is the 0.1 that was observed, and the value 4 was right only because x's nominal
+    // value happens to be 2. The test below guards the rewrite as well as the arithmetic.
+    target.simplify match {
+      case BiFunction(_, _, Product) => succeed
+      case other => fail(s"x * 2 must not simplify to a power (#479): $other")
     }
+    target.materialize shouldBe Real(4.0, Some(RelativeFuzz(0.05, Box)))
+  }
+
+  // NOTE this is the equality underneath the rewrite above, asserted where it bites. `Two` holds
+  // a `WholeNumber`, so the comparison is a MIXED pair and goes to `Number.eqv`, not to the
+  // `(Real, Real)` case #704 fixed.
+  it should "not equate a fuzzy literal with an exact constant of the same value (#479)" in {
+    Literal(Real(2.0, Some(AbsoluteFuzz(0.1, Box)))) == Two shouldBe false
+    Two == Literal(Real(2.0, Some(AbsoluteFuzz(0.1, Box)))) shouldBe false
+    Literal(Real(Rational(2))) == Two shouldBe true
   }
 
   it should "preserve mathematical identities through simplification" in {

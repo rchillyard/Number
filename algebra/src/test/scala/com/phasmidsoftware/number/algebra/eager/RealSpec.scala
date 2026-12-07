@@ -182,6 +182,25 @@ class RealSpec extends AnyFlatSpec with Matchers {
     a.eqv(b) shouldBe Success(false)
   }
 
+  // NOTE the test above has a MIXED-type twin, and until #479 the two disagreed. #704 fixed the
+  // (Real, Real) case in `Real.eqv`; every other pair falls through to `Number.eqv`, whose
+  // inexact branch compared the two approximations' values and discarded both fuzzes. So the
+  // same question got opposite answers depending on how the exact 2 was written.
+  it should "not equate an exact WholeNumber with a fuzzy Real (#479)" in {
+    val fuzzy = Real(2.0, Some(AbsoluteFuzz(0.1, Box)))
+    fuzzy.eqv(WholeNumber.two) shouldBe Success(false)
+    WholeNumber.two.eqv(fuzzy) shouldBe Success(false)
+  }
+
+  it should "not equate an exact RationalNumber with a fuzzy Real (#479)" in {
+    val fuzzy = Real(2.0, Some(AbsoluteFuzz(1.0E-30, Box)))
+    fuzzy.eqv(RationalNumber(Rational(2))) shouldBe Success(false)
+  }
+
+  it should "still equate an exact WholeNumber with an exact Real (#479)" in {
+    Real(Rational(2)).eqv(WholeNumber.two) shouldBe Success(true)
+  }
+
   // NOTE these are the `Convertible` givens, which are a separate route from `Structure.convert`
   // above and had the same defect: both source types can state an exact `Rational` and both went
   // via a `Double` (#707). `Convertible[Real, Angle]` is deliberately not of this family -- an
