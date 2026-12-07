@@ -86,22 +86,26 @@ case class UniFunction(x: Expression, f: ExpressionMonoFunction) extends Composi
     * in its value. If no meaningful approximation is possible for the number, it
     * returns `None`.
     *
+    * @param force see `approximateUnlessExact`: an exact `UniFunction` declines unless forced,
+    *              while its operand is forced either way.
     * @return an `Option[Real]` containing the approximate representation
     *         of this `Number`, or `None` if no approximation is available.
     */
   def approximation(force: Boolean): Option[eager.Real] =
-    x.approximation(force) flatMap (
-      z =>
-        f.apply(z) match {
-          case r: eager.Real =>
-            Some(r)
-          case q: Structure =>
-            q.convert(Real.zero)
-          case _ =>
-            None
+    approximateUnlessExact(force) {
+      x.approximation(true) flatMap (
+        z =>
+          f.apply(z) match {
+            case r: eager.Real =>
+              Some(r)
+            case q: Structure =>
+              q.convert(Real.zero)
+            case _ =>
+              None
 
-        }
-      )
+          }
+        )
+    }
 
   /**
     * Attempts to compute an approximate representation of a complex number for this object.

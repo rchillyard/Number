@@ -624,6 +624,8 @@ abstract class BinaryFunction(a: Expression, b: Expression, f: ExpressionBiFunct
     * in its value. If no meaningful approximation is possible for the number, it
     * returns `None`.
     *
+    * @param force see `approximateUnlessExact`: an exact `BiFunction` declines unless forced,
+    *              while its operands are forced either way.
     * @return an `Option[Real]` containing the approximate representation
     *         of this `Number`, or `None` if no approximation is available.
     */
@@ -635,15 +637,17 @@ abstract class BinaryFunction(a: Expression, b: Expression, f: ExpressionBiFunct
   // already narrows to the modulus when `isReal`, and returns None when it is genuinely complex,
   // which is the right answer for a method typed `Option[Real]`.
   def approximation(force: Boolean): Option[eager.Real] =
-  // CONSIDER treating empty approximation results as an error. (#419)
-    for {
-      x <- a.approximation(true)
-      y <- b.approximation(true)
-      z <- f(x, y) match {
-        case r: eager.Real => Some(r)
-        case e => e.approximation(true)
-      }
-    } yield z
+    approximateUnlessExact(force) {
+      // CONSIDER treating empty approximation results as an error. (#419)
+      for {
+        x <- a.approximation(true)
+        y <- b.approximation(true)
+        z <- f(x, y) match {
+          case r: eager.Real => Some(r)
+          case e => e.approximation(true)
+        }
+      } yield z
+    }
 
   /**
     * Attempts to compute an approximation of a complex operation defined by `f`

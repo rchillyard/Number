@@ -301,11 +301,13 @@ sealed abstract class AbstractRoot(equ: Equation, branch: Int, @unused maybeName
     * in its value. If no meaningful approximation is possible for the number, it
     * returns `None`.
     *
+    * @param force see `approximateUnlessExact`. A `Root` is always exact, so it declines unless
+    *              forced; its solution is forced either way.
     * @return an `Option[Real]` containing the approximate representation
     *         of this `Number`, or `None` if no approximation is available.
     */
   def approximation(force: Boolean): Option[Real] =
-    solution.approximation(force)
+    approximateUnlessExact(force)(solution.approximation(true))
   
   /**
     * Method to render this Structure in a presentable manner.
