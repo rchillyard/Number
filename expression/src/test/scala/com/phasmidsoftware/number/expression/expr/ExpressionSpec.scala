@@ -98,7 +98,12 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     e.simplify shouldBe expected
 
   it should "obey the Infinity rules" in {
-    Expression(∞) shouldBe Infinity
+    // NOTE (#724) this asserted `Expression(∞) shouldBe Infinity`. `∞` is `Real.infinity` and
+    // `Infinity` holds `Eager(Rational.infinity)`, so the two are the same quantity in different
+    // representations: `===` and not `==`, now that `==` compares the representation and `===`
+    // the quantity. Both halves are asserted, since the pair is a good example of the division.
+    (Expression(∞) == Infinity) shouldBe false
+    Eq[Expression].eqv(Expression(∞), Infinity) shouldBe true
     simplifiesTo(-Infinity + Infinity, Noop.apply)
     simplifiesTo(Infinity + -Infinity, Noop.apply)
     simplifiesTo(Zero * Infinity, Noop.apply)

@@ -4,6 +4,7 @@
 
 package com.phasmidsoftware.number.expression.expr
 
+import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra.core.RestrictedContext
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.PureNumber
@@ -813,13 +814,19 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
     target.materialize shouldBe Real(4.0, Some(RelativeFuzz(0.05, Box)))
   }
 
-  // NOTE this is the equality underneath the rewrite above, asserted where it bites. `Two` holds
-  // a `WholeNumber`, so the comparison is a MIXED pair and goes to `Number.eqv`, not to the
-  // `(Real, Real)` case #704 fixed.
-  it should "not equate a fuzzy literal with an exact constant of the same value (#479)" in {
-    Literal(Real(2.0, Some(AbsoluteFuzz(0.1, Box)))) == Two shouldBe false
-    Two == Literal(Real(2.0, Some(AbsoluteFuzz(0.1, Box)))) shouldBe false
-    Literal(Real(Rational(2))) == Two shouldBe true
+  // NOTE this is the equality underneath the rewrite above, asserted where it bites, and it is
+  // the whole of the division #724 settled: `==` compares the REPRESENTATION and `===` the
+  // QUANTITY. The fuzzy literal differs from `Two` on both counts; the exact one differs only on
+  // the representation, `Two` holding a `WholeNumber`. The last line is #479's own guard: it is a
+  // MIXED pair, so it goes to `Number.eqv` and not to the `(Real, Real)` case #704 fixed.
+  it should "separate representation from quantity for a literal and a constant (#479, #724)" in {
+    val fuzzy = Literal(Real(2.0, Some(AbsoluteFuzz(0.1, Box))))
+    val exact = Literal(Real(Rational(2)))
+    (fuzzy == Two) shouldBe false
+    (Two == fuzzy) shouldBe false
+    (exact == Two) shouldBe false
+    Eq[Expression].eqv(exact, Two) shouldBe true
+    Eq[Expression].eqv(fuzzy, Two) shouldBe false
   }
 
   it should "preserve mathematical identities through simplification" in {

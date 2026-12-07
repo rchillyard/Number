@@ -302,8 +302,17 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     * @param op2 the second operand
     * @return true if the operands match the criteria, false otherwise
     */
+  /**
+    * NOTE this read `a === op1 && b === op2`, comparing the operands' QUANTITIES while `hashCode`
+    * above hashes them, so every `BiFunction` inherited whatever inconsistency its operands had
+    * (#724). `BiFunction(Literal(Real(Rational(2))), x, Sum) == BiFunction(Two, x, Sum)` was true
+    * with hash codes 1216194252 and -918340012. #612 fixed the commutative axis of that hash and
+    * this is the other one, which lives in the leaves. `==` is now the representation comparison
+    * and is what a hash can follow; `===` remains the quantity comparison and is deliberately not
+    * used here.
+    */
   private def operandsMatch(op1: Expression, op2: Expression): Boolean =
-    a === op1 && b === op2
+    a == op1 && b == op2
 
   /**
     * Matches a given literal expression against another expression using a specified binary function.
