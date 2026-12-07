@@ -153,11 +153,15 @@ sealed abstract class AbstractTranscendental(val name: String, val expression: E
     * in its value. If no meaningful approximation is possible for the number, it
     * returns `None`.
     *
+    * @param force see `approximateUnlessExact`: an exact `Transcendental` declines unless forced,
+    *              while the expression it names is forced either way. This is what made `L2` and
+    *              `LgE` disagree -- both exact, but `L2` wraps a `UniFunction` and `LgE` a
+    *              `BiFunction`, and only one of those read the flag (#731).
     * @return an `Option[Real]` containing the approximate representation
     *         of this `Number`, or `None` if no approximation is available.
     */
-  def approximation(force: Boolean): Option[Real] = 
-    expression.approximation(force)
+  def approximation(force: Boolean): Option[Real] =
+    approximateUnlessExact(force)(expression.approximation(true))
 
   /**
     * Determines if the provided object is equal to the current instance.

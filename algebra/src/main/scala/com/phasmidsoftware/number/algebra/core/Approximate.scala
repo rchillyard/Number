@@ -31,17 +31,25 @@ trait Approximate {
   /**
     * Attempts to compute an approximate representation of the current value.
     *
-    * This method provides an optional approximation of the value represented by 
-    * the implementing class. The approximation may account for uncertainties or 
-    * computational limitations. By default, this method does not force computation 
+    * This method provides an optional approximation of the value represented by
+    * the implementing class. The approximation may account for uncertainties or
+    * computational limitations. By default, this method does not force computation
     * of the approximation unless explicitly requested.
     *
-    * @param force a boolean flag indicating whether to force computation of 
-    *              the approximation. If `true`, the method will attempt to 
-    *              generate an approximation even if such computation 
+    * `force` governs the value it is given to, not the values that value is built from (#731).
+    * Only an exact value needs approximating, because an inexact value already is one: so an
+    * exact implementor declines and returns `None` unless `force` is true, while an inexact one
+    * answers whatever it can either way. A composite forces its own operands regardless -- to
+    * approximate `log_2(e)` you must approximate both parts whether or not either is exact -- and
+    * applies the rule to its own result. The one exception is a value that is already a `Real`:
+    * returning it manufactures nothing, so it is returned unforced however exact it is.
+    *
+    * @param force a boolean flag indicating whether to force computation of
+    *              the approximation. If `true`, the method will attempt to
+    *              generate an approximation even if such computation
     *              is resource-intensive or not strictly necessary.
     *
-    * @return an `Option` containing the approximate value as a `Real` if available, 
+    * @return an `Option` containing the approximate value as a `Real` if available,
     *         or `None` if no approximation can be computed.
     */
   def approximation(force: Boolean = false): Option[Real]

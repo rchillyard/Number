@@ -209,15 +209,27 @@ case class Aggregate(function: ExpressionBiFunction, xs: Seq[Expression]) extend
     * in its value. If no meaningful approximation is possible for the number, it
     * returns `None`.
     *
+    * @param force see `approximateUnlessExact`: an exact `Aggregate` declines unless forced,
+    *              while its terms are forced either way. Forcing the terms is what keeps a mixed
+    *              `Aggregate` answerable at all: `FP.sequence` fails on a single `None`, so while
+    *              the terms were asked with `force` an aggregate holding one exact term declined
+    *              whatever its own exactness (#731).
     * @return an `Option[Real]` containing the approximate representation
     *         of this `Number`, or `None` if no approximation is available.
     */
-  def approximation(force: Boolean): Option[eager.Real] = {
-    val identity: Eager = function.maybeIdentityL.getOrElse(Eager.zero) // NOTE should never require the default
-    val vos: Seq[Option[eager.Real]] = xs map (x => x.approximation(force)) // CONSIDER treating empty approximation result as an error (#408)
-    // TODO asInstanceOf (#394)
-    FP.sequence(vos) map (xs => xs.foldLeft[Eager](identity)(function.apply).asInstanceOf[eager.Real])
-  }
+  def approximation(force: Boolean): Option[eager.Real] =
+    approximateUnlessExact(force) {
+      val identity: Eager = function.maybeIdentityL.getOrElse(Eager.zero) // NOTE should never require the default
+      val vos: Seq[Option[eager.Real]] = xs map (x => x.approximation(true)) // CONSIDER treating empty approximation result as an error (#408)
+      // NOTE: this used to end in `.asInstanceOf[eager.Real]`, with a TODO (#394). It threw:
+      // `function.apply` is `(Eager, Eager) => Eager` and nothing obliges it to return a `Real`.
+      // Aggregate(Sum, 2, 3) is the case -- the fold stays a `WholeNumber` all the way. Asking the
+      // result for its own approximation is the same cure BiFunction already applies (#731).
+      FP.sequence(vos) flatMap (ys => ys.foldLeft[Eager](identity)(function.apply) match {
+        case r: eager.Real => Some(r)
+        case e => e.approximation(true)
+      })
+    }
 
   /**
     * Method to render this Structure in a presentable manner.

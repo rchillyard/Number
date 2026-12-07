@@ -186,6 +186,29 @@ trait Expression extends Lazy with Approximate {
   lazy val approximation: Option[eager.Real] = simplify.approximation(true)
 
   /**
+    * The `force` gate shared by the composite `Expression`s (#731).
+    *
+    * `force` governs the node it is given to, not the tree below it: a composite that is itself
+    * exact declines to approximate unless forced, because approximating it would manufacture an
+    * inexact value from an exact one -- and that is the work the caller has not asked for. A
+    * composite that is already inexact has nothing to decline, so it answers whatever it can.
+    *
+    * Operands are a different question and are always forced: to approximate `log_2(e)` you must
+    * approximate both parts, whether or not either is exact. So each composite passes `true` down
+    * and applies this gate to its own result.
+    *
+    * Leaves need no gate: a leaf that already holds a `Real` manufactures nothing by returning it,
+    * and one that does not (a `WholeNumber`, say) is declined by `Structure.approximation` for the
+    * same reason this gate exists.
+    *
+    * @param force        true if the caller requires an approximation whatever the cost.
+    * @param approximation the approximation to compute, by name, if this node does not decline.
+    * @return `approximation` if `force` or if this `Expression` is inexact; otherwise `None`.
+    */
+  protected def approximateUnlessExact(force: Boolean)(approximation: => Option[eager.Real]): Option[eager.Real] =
+    if force || !isExact then approximation else None
+
+  /**
     * Method to determine if the materialized value of this `Expression` is defined and corresponds to a `Number`.
     * If this expression is exact, then evaluate as is and convert the result to a `Number`.
     * Otherwise, we simply materialize this expression and convert the result to a `Number`.
