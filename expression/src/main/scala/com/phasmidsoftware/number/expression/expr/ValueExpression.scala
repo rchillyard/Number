@@ -4,7 +4,6 @@
 
 package com.phasmidsoftware.number.expression.expr
 
-import cats.implicits.catsSyntaxEq
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, Nat, NaturalExponential, Number, RationalNumber, Real, Scalar, WholeNumber}
@@ -173,26 +172,51 @@ sealed abstract class ValueExpression(val value: Eager, val maybeName: Option[St
     s"${maybeName getOrElse string}"
 
   /**
-    * Compares this `ValueExpression` with another object for equality.
-    * The comparison considers the `value` Valuable and whether the other object can
-    * be equal to this instance.
+    * Compares this `ValueExpression` with another for equality of REPRESENTATION.
+    *
+    * This read `value === that.value`, which is `Eager.eqv`: a comparison of QUANTITIES, which
+    * deliberately sees across the `Real` / `WholeNumber` / `RationalNumber` representations. It
+    * is now `==`, and the quantity comparison lives at `===`, which is the given `Eq[Expression]`
+    * in `Expression`'s companion. That is the division `Real.eqv`'s own NOTE describes — "`==`
+    * compares the representation and `eqv` the quantity" — which was true of `Real` and was not
+    * true of the `ValueExpression` wrapping it.
+    *
+    * **The reason is `hashCode`, and it is not a matter of taste** (#724). A hash can track one
+    * representation; it cannot track an equivalence over all of them. With the old `equals`,
+    * `Literal(Real(Rational(2))) == Two` was true — `Two` holds a `WholeNumber` — while the hash
+    * codes were 927869159 and -1206665105, so a hashed collection gave a different answer
+    * according to its own size: Scala's immutable `Set` and `Map` are specialised up to four
+    * elements and compare with `equals` alone, and at five they become hash tries. Measured
+    * before this change, `Set(lit2, Two).size` was 1 and the same set with four others in it was
+    * 6 where an honest one is 5; a `Map` lookup for `Two` answered `Some` in the small map and
+    * `None` in the padded one.
+    *
+    * **Composite expressions inherited it**, `UniFunction` through `Objects.hash(x, f)` and
+    * `BiFunction` through the operand hashes in its own: `BiFunction(lit2, x, Sum)` and
+    * `BiFunction(Two, x, Sum)` were equal with hash codes 1216194252 and -918340012, and nesting
+    * went the same way. #612 had fixed the OTHER axis of `BiFunction`'s hash, the commutative
+    * one, and this axis lives in the leaves.
+    *
+    * **What it costs, measured rather than assumed**: two tests across the whole suite, both of
+    * which were asserting a cross-representation `==` and now assert the division instead. None
+    * of the twenty-six simplification guards in `BiFunction` that match on `==` changed behaviour.
     *
     * @param other the object to compare for equality with this instance.
-    * @return true if the provided object is equal to this instance, false otherwise.
+    * @return true if `other` is a `ValueExpression` holding an equal representation.
     */
   override def equals(other: Any): Boolean = other match {
     case that: ValueExpression =>
-      (this eq that) || (that.canEqual(this) && value === that.value)
+      (this eq that) || (that.canEqual(this) && value == that.value)
     case _ =>
       false
   }
 
   /**
-    * Computes the hash code for this `ValueExpression` instance.
+    * The hash code, which is the `value`'s.
     *
-    * The hash code is derived from the hash code of the `value` Valuable, ensuring
-    * that the behavior adheres to the contract of the `hashCode` method,
-    * particularly in relation to the `equals` method.
+    * This agrees with `equals` above because that compares `value == that.value`: one
+    * representation against one representation, which is exactly what a hash can follow. It did
+    * NOT agree while `equals` compared quantities — see the NOTE there, and #724.
     *
     * @return an integer hash code that represents this `ValueExpression` instance.
     */

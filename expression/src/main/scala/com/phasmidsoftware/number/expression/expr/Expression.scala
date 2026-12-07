@@ -313,23 +313,54 @@ object Expression {
   given Show[Expression] = Show.show(_.materialize.render)
 
   // TODO ExpressionEq.given also handles Aggregate commutatively, but nothing ever imports it,
-  // so this one wins throughout, including the `===` in BiFunction.operandsMatch. Decide which
-  // of the two to keep rather than leaving both (#399).
-  given Eq[Expression] = (x: Expression, y: Expression) => (x, y) match {
-    // Both are atomic - use default equality
-    // TODO there are other case where we should return true, for example where one expression is a Literal and the other is a more specific NamedExpression (#399)
-    case (a: AtomicExpression, b: AtomicExpression) =>
-      a == b
+  // so this one wins throughout. Decide which of the two to keep rather than leaving both (#399).
+  //
+  // NOTE this is the QUANTITY comparison, and `==` is the REPRESENTATION comparison (#724).
+  // `ValueExpression.equals` compares `value == that.value`, so `Literal(Real(Rational(2)))` and
+  // `Two`, which holds a `WholeNumber`, are NOT `==`; they are `===`, because `Eager.eqv` sees
+  // across the representations. That is the division `Real.eqv`'s own NOTE describes, and it is
+  // what lets `hashCode` be `value.hashCode()` and agree with `equals`: a hash can track one
+  // representation and cannot track an equivalence over all of them.
+  //
+  // NOTE therefore `BiFunction.operandsMatch` uses `==` and NOT this. Its `hashCode` hashes its
+  // operands, so an `equals` built on this one would make every BiFunction over a literal
+  // inconsistent with its own hash, which is the defect #724 was filed for.
+  given Eq[Expression] = new Eq[Expression] {
+    def eqv(x: Expression, y: Expression): Boolean = (x, y) match {
+      // Both wrap a value - compare the QUANTITIES, across representations
+      case (a: ValueExpression, b: ValueExpression) =>
+        a.value === b.value
 
-    // Both are composite - compare structure
-    // NOTE BiFunction does handle this: its own equals is symmetric when f.commutes, so
-    // BiFunction(a, b, Sum) == BiFunction(b, a, Sum) already. Aggregate does not, and
-    // reordering its terms gives an unequal expression unless it is simplified first (#399).
-    case (a: CompositeExpression, b: CompositeExpression) =>
-      a == b
+      // Both are atomic - use default equality
+      // TODO there are other case where we should return true, for example where one expression is a Literal and the other is a more specific NamedExpression (#399)
+      case (a: AtomicExpression, b: AtomicExpression) =>
+        a == b
 
-    // Different types - not equal
-    case _ => false
+      // Composites recurse, so that this relation is CONGRUENT with the structure: two
+      // expressions built the same way over equivalent leaves are equivalent. Without the
+      // recursion it was `a == b` here, and `UniFunction(Literal(Real(2)), Negate)` was not
+      // equivalent to `UniFunction(Two, Negate)` although its operand was (#724).
+      case (UniFunction(a1, f1), UniFunction(a2, f2)) if f1 == f2 =>
+        eqv(a1, a2)
+
+      case (BiFunction(a1, b1, f1), BiFunction(a2, b2, f2)) if f1 == f2 =>
+        (eqv(a1, a2) && eqv(b1, b2)) || (f1.commutes && eqv(a1, b2) && eqv(b1, a2))
+
+      // NOTE Aggregate's own `==` is its case class's and is order-SENSITIVE, so reordering its
+      // terms gives an unequal expression unless it is simplified first. This relation is not
+      // used for hashing, so it may be order-independent for a commutative function, and is.
+      case (Aggregate(f1, es1), Aggregate(f2, es2)) if f1 == f2 =>
+        es1.length == es2.length && (
+          if (f1.commutes) es1.forall(e1 => es2.exists(e2 => eqv(e1, e2)))
+          else es1.zip(es2).forall { case (e1, e2) => eqv(e1, e2) })
+
+      // Any other composite pair - compare structure
+      case (a: CompositeExpression, b: CompositeExpression) =>
+        a == b
+
+      // Different types - not equal
+      case _ => false
+    }
   }
 
   /**
