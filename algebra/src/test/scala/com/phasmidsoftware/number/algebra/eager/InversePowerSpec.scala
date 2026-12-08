@@ -256,4 +256,15 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
     val scaled = p * Rational(1000)
     scaled.number shouldBe Real(Rational(100000000), Some(RelativeFuzz(0.01, Box)))()
   }
+
+  // NOTE this test is mostly its own compilation. Until #732 `object InversePower` declared TWO
+  // Show[InversePower] instances -- a `given` and an `implicit val`, both `Show.show(_.render)` --
+  // and the summon below did not compile: "Ambiguous given instances: both given instance
+  // given_Show_InversePower in object InversePower and value showInversePower in object
+  // InversePower". So the type had two Show instances and no usable one. Nothing noticed, because
+  // nothing in main or test had ever summoned it.
+  it should "have exactly one Show instance, so that it can be summoned at all (#732)" in {
+    val p = InversePower(2, 2)
+    cats.Show[InversePower].show(p) shouldBe p.render
+  }
 }

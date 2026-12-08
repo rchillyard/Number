@@ -4,12 +4,13 @@
 
 package com.phasmidsoftware.number.cats
 
+import cats.Show
 import cats.instances.option.*
 import cats.kernel.{Eq, Order, PartialOrder}
 import cats.syntax.show.*
 import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.core.inner.{PureNumber, Radian, Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, Number, RealField}
+import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, Number, NumberLike, RealField}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Gaussian}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -158,6 +159,57 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
 
     // Show
     f1.show should not be empty
+  }
+
+  behavior of "the Show contract (#732)"
+
+  // NOTE `0.785(16)` is the value that exposes this. Of the seventeen measured for #732 it was
+  // the only one whose `show` differed from its `render` at all, so a test that happened to pick
+  // any of the other sixteen would have reported that the two instances agreed.
+  private val divergent: Number = Number("0.785(16)")
+
+  // NOTE this is the premise of the three tests below, asserted rather than assumed: if a later
+  // change to `FuzzyNumber.show` made the percentage form stop appearing here, the rest of this
+  // block would pass while testing nothing at all.
+  it should "still have a value whose show and render differ" in {
+    divergent.render shouldBe "0.785(16)"
+    divergent.show shouldBe "0.785±2%"
+    divergent.show should not be divergent.render
+  }
+
+  // Until #732, Show[NumberLike] went through `show` and the other fifteen instances through
+  // `render`, so which string you got was decided by the static type at the call site.
+  it should "give the same string whether the value is typed as Number or as NumberLike" in {
+    val asNumberLike: NumberLike = divergent
+    Show[Number].show(divergent) shouldBe Show[NumberLike].show(asNumberLike)
+  }
+
+  it should "route through render and not through show" in {
+    val asNumberLike: NumberLike = divergent
+    Show[NumberLike].show(asNumberLike) shouldBe divergent.render
+    Show[NumberLike].show(asNumberLike) should not be divergent.show
+    Show[Number].show(divergent) shouldBe divergent.render
+  }
+
+  // The reason for the rule rather than a restatement of it: `render` is meant to be read back
+  // and `show` is not. Measured over fourteen values for #732; this pins the one that diverges,
+  // whose `show` form does not parse at all.
+  it should "produce a string this library can parse back" in {
+    val asNumberLike: NumberLike = divergent
+    Number(Show[Number].show(divergent)) shouldBe divergent
+    Number(Show[NumberLike].show(asNumberLike)) shouldBe divergent
+    // The reason the rule is render: this is what Show used to emit for a NumberLike.
+    a[Exception] should be thrownBy Number(divergent.show)
+  }
+
+  // NOTE `n.show` on a NumberLike is the METHOD, not `cats.syntax.show`: a member always wins
+  // over an extension. So the `x.show should not be empty` assertions above exercise
+  // `NumberLike.show` and would pass unchanged if these Show instances were deleted. Only
+  // `Rational` reaches the syntax, not being a `NumberLike` since #653. Hence `Show[X].show(x)`
+  // spelled out above, and this test to stop the distinction being quietly lost.
+  it should "shadow cats show syntax with NumberLike's own method" in {
+    divergent.show shouldBe "0.785±2%"
+    Show[Number].show(divergent) shouldBe "0.785(16)"
   }
 }
 
