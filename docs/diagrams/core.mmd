@@ -142,16 +142,16 @@ classDiagram
   class CatsKernelInstances {
     <<trait>>
     -val complexEq Eq~Complex~
-    -val complexShow Show~Complex~
     -val exactNumberEq Eq~ExactNumber~
     -val exactNumberOrder Order~ExactNumber~
-    -val exactNumberShow Show~ExactNumber~
     -val fieldEq Eq~Field~
-    -val fieldShow Show~Field~
     -val numberEq Eq~Number~
     -val numberPartialOrder PartialOrder~Number~
-    -val numberShow Show~Number~
-    ...(6 more)
+    -val rationalEq Eq~Rational~
+    -val rationalOrder Order~Rational~
+    -val rationalShow Show~Rational~
+    -val realEq Eq~RealField~
+    ...(1 more)
   }
   class Complex {
     <<trait>>

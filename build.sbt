@@ -337,6 +337,27 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber.showRationalNumber()cats.Show"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.showFuzzyNumber()cats.Show"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.showWholeNumber()cats.Show"),
+    // #757 (10): the same collapse for `core`. TEN and not the five instances removed, because
+    // each is declared on the TRAIT `CatsKernelInstances` and inherited by the OBJECT
+    // `CatsKernel` that mixes it in, and MiMa counts both -- which is the measure of what a
+    // public trait of instances costs when you take one away. The issue said the count was "not
+    // obviously five"; it is twice five.
+    //
+    // `showNumberLike` itself changes shape here, from `Show[NumberLike]` to a parameterized
+    // `[A <: NumberLike]`, and MiMa reports NOTHING for it: type parameters erase, so the method
+    // is `showNumberLike()cats.Show` either way. Same blind spot as #744's opaque types, and the
+    // same warning -- this one breaks no SOURCE caller either, since an instance is summoned and
+    // not named.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernel.exactNumberShow()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernel.numberShow()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernel.realShow()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernel.fieldShow()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernel.complexShow()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernelInstances.exactNumberShow()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernelInstances.numberShow()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernelInstances.realShow()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernelInstances.fieldShow()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernelInstances.complexShow()cats.Show"),
   )
 )
 
