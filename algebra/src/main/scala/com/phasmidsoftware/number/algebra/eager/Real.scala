@@ -15,7 +15,7 @@ import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.Notation.Asterisk
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, IEEE754, PureNumber, Rational, Representation, Value}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, IEEE754, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.sGamma
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
@@ -340,15 +340,21 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     for {
       f <- fuzz
       absolute <- f.normalize(value.toDouble, relative = false)
-      if absolute.wiggle() <= Fuzziness.MinimumStatableAbsoluteFuzz
-      exact <- value.toBigDecimal
-      if exact.precision > IEEE754.SignificantDecimalDigits
+      // NOTE the magnitude is taken out BEFORE the threshold test rather than after, and that
+      // ordering is the point rather than tidiness: it is what proves `absolute` really is an
+      // `AbsoluteFuzz`, and so what makes the next line a comparison of two half-widths rather
+      // than of a half-width against a ratio. `normalize` promises the absolute form and does
+      // deliver it; the promise is just not something the type says, and `wiggle` erases the
+      // dimension (#744).
       magnitude <- absolute match {
         case AbsoluteFuzz(m: Double, _) =>
           Some(m)
         case _ =>
           None
       }
+      if AbsoluteMagnitude(absolute.wiggle()) <= Fuzziness.MinimumStatableAbsoluteFuzz
+      exact <- value.toBigDecimal
+      if exact.precision > IEEE754.SignificantDecimalDigits
       places <- Fuzziness.decimalPlaces(magnitude)
       if places > 0
       w <- value.renderToPlaces(math.min(places, exact.scale))

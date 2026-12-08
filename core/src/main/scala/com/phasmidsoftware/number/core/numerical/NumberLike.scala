@@ -77,11 +77,32 @@ trait NumberLike {
     asNumber match {
       case Some(ExactNumber(x, PureNumber)) =>
         Value.asJavaNumber(x)
-      // TODO This is not a good test: it needs to ensure that z is relative (#361)
-      case Some(FuzzyNumber(x, PureNumber, Some(z))) if z.wiggle() < Fuzziness.AssumedRelativeUlp =>
+      // #361: the threshold is a RATIO, and `wiggle` is a ratio on a relative fuzz but a
+      // half-width in the value's own units on an absolute one -- so this test used to compare
+      // whichever of the two the fuzz happened to be written in against the one that is a ratio.
+      // `relativeWiggleAt` normalizes at this number's value first, which is what carries the
+      // units, so the comparison is now made in a stated dimension or not made at all. A fuzz
+      // with no relative form -- a fuzz on an exact zero -- is no longer claimed to be exact,
+      // which is the conservative answer for a conversion whose whole contract is losslessness.
+      case Some(n@FuzzyNumber(x, PureNumber, Some(z))) if isRelativelyExact(n, z) =>
         Value.asJavaNumber(x)
       case _ => None
     }
+
+  /**
+    * True if `z`, read as a proportion of `n`, is below one assumed relative ULP -- that is, if
+    * the fuzz is no larger than the noise a `Double` carries anyway, so that handing the value
+    * out as a `java.lang.Number` loses nothing that was there to lose.
+    *
+    * @param n the number the fuzz belongs to, which is what carries the units.
+    * @param z the fuzz.
+    * @return true if the fuzz is negligible in relative terms; false if it is not, and false if
+    *         it has no relative form at all.
+    */
+  private def isRelativelyExact(n: Number, z: Fuzziness[Double]): Boolean =
+    n.toNominalDouble
+            .flatMap(v => z.relativeWiggleAt(v))
+            .exists(_ < Fuzziness.AssumedRelativeUlp)
 
   /**
     * Method to render this NumberLike in a presentable manner.

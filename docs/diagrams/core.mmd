@@ -3,6 +3,7 @@ classDiagram
 
   class AbsoluteFuzz {
     -def *(convolute:Fuzziness~T~,independent:Boolean) Fuzziness~T~
+    -def absoluteWiggle(confidence:Double) AbsoluteMagnitude
     -def getQualifiedString(t:T,forceScientific:Boolean) Tuple2~Boolean,Strin
     -def normalize(t:T,relativeStyle:Boolean) Option~Fuzziness~T~~
     -def relative(t:T) Option~RelativeFuzz~T~~
@@ -11,8 +12,7 @@ classDiagram
     -def transform~..~ _
     -def wiggle(confidence:Double) T
     -val asPercentage String
-    -val magnitude T
-    ...(5 more)
+    ...(6 more)
   }
   class AbstractInfiniteSeries {
     <<abstract>>
@@ -305,6 +305,11 @@ classDiagram
     -val ds _
     -val g Function1~X,X~
   }
+  class Dimensioned {
+    <<trait>>
+    +def fromDouble(x:Double) A
+    +def toDouble(a:A) Double
+  }
   class Dyadic {
     -val leftAssociativity Boolean
     -val precedence Int
@@ -431,7 +436,7 @@ classDiagram
     +def wiggle(confidence:Double) T
     +val shape Shape
     +val style Boolean
-    ...(4 more)
+    ...(6 more)
   }
   %% com.phasmidsoftware.number.core.misc.Fuzzy
   class misc_Fuzzy {
@@ -470,7 +475,7 @@ classDiagram
     -val x Double
   }
   class FuzzyNumber {
-    -def absoluteWiggle(f:Fuzziness~Double~) Double
+    -def absoluteWiggle(f:Fuzziness~Double~) AbsoluteMagnitude
     -def compare(other:Number) Int
     -def composeDyadicFuzzy(other:Number,rep:Representation) _
     -def doAdd(x:Number) Number
@@ -807,6 +812,7 @@ classDiagram
     +def maybeRep Option~Representation~
     +def render String
     -def asJavaNumber Option~Number~
+    -def isRelativelyExact(n:Number,z:Fuzziness~Double~) Boolean
     -def memberOf Option~NumberSet~
     -def memberOf(set:NumberSet) Boolean
     -def show String
@@ -823,19 +829,6 @@ classDiagram
     +def belongsToSetExclusively(x:NumberLike) Boolean
     +val maybeSuperSet Option~NumberSet~
     -def isMember(x:NumberLike) Boolean
-  }
-  class NumericField {
-    -def add(y:Field) Field
-    -def atan(y:NumericField) Field
-    -def divide(y:Field) Field
-    -def isProbablyZero(confidence:Double) Boolean
-    -def isSame(f:Numerical,confidence:Double) Boolean
-    -def multiply(y:Field) Field
-    -def power(p:Field) Field
-    -def power(p:Number) Field
-    -def unary_- Field
-    -val abs NumericField
-    ...(30 more)
   }
   class Numerical {
     <<trait>>
@@ -974,18 +967,31 @@ classDiagram
     -val realField Field~NumericField~
     -val realTruncatedDivisionCRing TruncatedDivisionCRing~NumericField~
   }
+  class NumericField {
+    -def add(y:Field) Field
+    -def atan(y:NumericField) Field
+    -def divide(y:Field) Field
+    -def isProbablyZero(confidence:Double) Boolean
+    -def isSame(f:Numerical,confidence:Double) Boolean
+    -def multiply(y:Field) Field
+    -def power(p:Field) Field
+    -def power(p:Number) Field
+    -def unary_- Field
+    -val abs NumericField
+    ...(30 more)
+  }
   class RelativeFuzz {
     -def *(convolute:Fuzziness~T~,independent:Boolean) Fuzziness~T~
     -def absolute(t:T) Option~AbsoluteFuzz~T~~
     -def asPercentage String
     -def getQualifiedString(t:T,forceScientific:Boolean) Tuple2~Boolean,Strin
     -def normalize(t:T,relative:Boolean) Option~Fuzziness~T~~
+    -def relativeWiggle(confidence:Double) RelativeTolerance
     -def thresholdConfidence(x:Double) Double
     -def transform~..~ _
     -def wiggle(confidence:Double) T
     -val normalizeShape Fuzziness~T~
-    -val shape Shape
-    ...(3 more)
+    ...(4 more)
   }
   class RepeatingDecimal {
     -def value Try~Rational~
@@ -1186,12 +1192,12 @@ classDiagram
   Fuzz <|-- Number
   Numerical <|-- Number
   Polynomial <|-- NumberPolynomial
-  Field <|-- NumericField
   NumberLike <|-- Numerical
   DiFuncBase <|-- Power
   Known <|-- Product
   BaseRNG <|-- RandomLong
   Polynomial <|-- RationalPolynomial
+  Field <|-- NumericField
   Fuzziness <|-- RelativeFuzz
   ValuableNumber <|-- RepeatingDecimal
   CoreContext <|-- RestrictedContext

@@ -179,7 +179,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // Measured on the previous commit, where a dyadic operation contributed nothing for its own
     // rounding, this was RelativeFuzz(1.5700924586837752E-16) -- the operands and nothing else.
     val one = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(RelativeFuzz(1.0E-16, Box)))
-    one.fuzz shouldBe Some(RelativeFuzz(IEEE754.UnitRoundoff, Box))
+    one.fuzz shouldBe Some(RelativeFuzz(IEEE754.UnitRoundoff.toDouble, Box))
     val z = one.doMultiply(one)
     // NOTE (#706) this was 2.2204460492503136E-16, which is exactly 2u. Three independent
     // perturbations of magnitude u are combined here -- the two operands and the multiplication's
@@ -187,7 +187,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // sqrt(2) twice instead, giving 2u: too wide by 2/sqrt(3) = 1.1547.
     // (u*sqrt(3) exactly is 1.9229626863835638E-16; the code reaches it as sqrt(a² + b²) and
     // lands one ULP away, hence the tolerance on the symbolic form.)
-    z.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe (IEEE754.UnitRoundoff * math.sqrt(3)) +- 1E-31
+    z.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe (IEEE754.UnitRoundoff.toDouble * math.sqrt(3)) +- 1E-31
     z.fuzz shouldBe Some(RelativeFuzz(1.922962686383564E-16, Box))
   }
   it should "leave an exact result exact (#702)" in {

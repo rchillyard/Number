@@ -24,21 +24,21 @@ class IEEE754Spec extends AnyFlatSpec with should.Matchers {
   it should "give the unit roundoff as the literal the standard model is stated in" in {
     // DERIVED Wolfram: 2^-53 = 1.1102230246251565404236316680908203125E-16 exactly, which is
     // representable, so the nearest Double prints as 1.1102230246251565E-16.
-    IEEE754.UnitRoundoff shouldBe 1.1102230246251565E-16
+    IEEE754.UnitRoundoff.toDouble shouldBe 1.1102230246251565E-16
   }
 
   it should "give the machine epsilon as the JDK's own ulp of one" in {
     // NOTE `Math.ulp(1.0)` is the independent check: it comes from the JDK rather than from this
     // object's own arithmetic, and it is the definition -- the gap between 1.0 and its successor.
-    IEEE754.MachineEpsilon shouldBe Math.ulp(1.0)
+    IEEE754.MachineEpsilon.toDouble shouldBe Math.ulp(1.0)
     // DERIVED Wolfram: 2^-52 = 2.220446049250313080847263336181640625E-16 exactly.
-    IEEE754.MachineEpsilon shouldBe 2.220446049250313E-16
+    IEEE754.MachineEpsilon.toDouble shouldBe 2.220446049250313E-16
   }
 
   // NOTE this is the relationship the two are routinely conflated over: epsilon is the SPACING at
   // 1.0 and u is the ROUNDING BOUND, which is half of it because rounding goes to nearest.
   it should "make the machine epsilon exactly twice the unit roundoff" in {
-    IEEE754.MachineEpsilon shouldBe IEEE754.UnitRoundoff * 2
+    IEEE754.MachineEpsilon.toDouble shouldBe (IEEE754.UnitRoundoff * 2).toDouble
   }
 
   // NOTE 0.1 + 0.2 is the standard witness: the sum is the Double nearest

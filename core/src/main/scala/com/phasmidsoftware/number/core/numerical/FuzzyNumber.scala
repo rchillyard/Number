@@ -254,15 +254,21 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     * The half-width of the given fuzz expressed in the units of this number's value, whatever
     * style the fuzz is written in.
     *
+    * NOTE the fallback is the one dimension-crossing left in this method, and it is deliberate
+    * rather than overlooked: where this number has no `Double` value there is nothing to express
+    * the fuzz in the units OF, so `f.wiggle()` may be a ratio being read as a half-width. It is
+    * kept because it is what this method has always done, and it is reachable only for a fuzz on
+    * a value that cannot be made a `Double` at all. #361 is the same crossing where it mattered.
+    *
     * @param f the fuzz.
     * @return the wiggle of the absolute form of `f`, falling back to `f`'s own wiggle where no
     *         absolute form can be formed (a zero, infinite or NaN value).
     */
-  private def absoluteWiggle(f: Fuzziness[Double]): Double =
+  private def absoluteWiggle(f: Fuzziness[Double]): AbsoluteMagnitude =
     (for {
       x <- toNominalDouble
-      a <- f.normalize(x, relative = false)
-    } yield a.wiggle()) getOrElse f.wiggle()
+      m <- f.absoluteWiggleAt(x)
+    } yield m) getOrElse AbsoluteMagnitude(f.wiggle())
 
   /**
     * Show this FuzzyNumber in a human-friendly manner.

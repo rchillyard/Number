@@ -18,10 +18,10 @@ package com.phasmidsoftware.number.core.inner
   * fact (two ULPs, `UnitRoundoff * 4`) and the expression reached for a choice (1.6E-16), and the
   * two differed by 39% for nine months without anything failing (#743).
   *
-  * NOTE every quantity here that is a ratio says so, because the one distinction this object
-  * cannot yet enforce is absolute against relative: they are all `Double`, so nothing stops one
-  * being compared against the other. #744's step 3 proposes opaque types for that, and #361 is an
-  * instance of the confusion in live code.
+  * NOTE every quantity here that is a ratio says so in its scaladoc AND in its type: the two
+  * tolerances are `RelativeTolerance`, declared in `Precision`, so neither can be compared with
+  * an absolute magnitude without an explicit conversion through a value. Until #744's step 3 they
+  * were all `Double` and the distinction was prose; #361 was what that cost.
   *
   * References:
   * (1) IEEE 754-2019, clause 3.3 (binary64: 53-bit significand, emin -1022, emax 1023)
@@ -40,7 +40,7 @@ object IEEE754 {
     *
     * RELATIVE: a dimensionless ratio, not a magnitude in the units of any value.
     */
-  val UnitRoundoff: Double = math.pow(2, -53)
+  val UnitRoundoff: RelativeTolerance = RelativeTolerance(math.pow(2, -53))
 
   /**
     * The machine epsilon, ε = 2^-52 = 2.220446049250313E-16, which is `Math.ulp(1.0)`.
@@ -53,7 +53,7 @@ object IEEE754 {
     *
     * RELATIVE.
     */
-  val MachineEpsilon: Double = math.pow(2, -52)
+  val MachineEpsilon: RelativeTolerance = RelativeTolerance(math.pow(2, -52))
 
   /**
     * The decimal digits needed to round-trip a binary64 through decimal and back: 17.

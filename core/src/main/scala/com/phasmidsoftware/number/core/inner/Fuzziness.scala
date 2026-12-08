@@ -104,6 +104,44 @@ sealed trait Fuzziness[T] {
   def wiggle(confidence: Double = oneSigma): T
 
   /**
+    * This fuzz's wiggle room expressed as a dimensionless RATIO at the given value (#744).
+    *
+    * `wiggle` erases the dimension: on a `RelativeFuzz` it is already a ratio and on an
+    * `AbsoluteFuzz` it is a half-width in the units of the value, and the two are the same type.
+    * That is how `NumberLike.asJavaNumber` came to compare a wiggle of unknown style against a
+    * relative tolerance under a TODO for years (#361). These two methods are the way to make the
+    * comparison in a stated dimension: each normalizes FIRST, at the value that carries the
+    * units, and only then reads the wiggle off the form that proves what it is.
+    *
+    * @param t          the value this fuzz belongs to, which is what carries the units.
+    * @param confidence the tail probability. Typical value: oneSigma.
+    * @return the wiggle as a ratio, or `None` if no relative form exists (a zero value).
+    */
+  def relativeWiggleAt(t: T, confidence: Double = oneSigma): Option[RelativeTolerance] =
+    normalize(t, relative = true) match {
+      case Some(RelativeFuzz(tolerance, s)) =>
+        Some(RelativeTolerance(s.wiggle(tolerance, confidence)))
+      case _ =>
+        None
+    }
+
+  /**
+    * This fuzz's wiggle room expressed as a HALF-WIDTH in the units of the given value (#744).
+    * The counterpart of `relativeWiggleAt`, which carries the whole explanation.
+    *
+    * @param t          the value this fuzz belongs to.
+    * @param confidence the tail probability. Typical value: oneSigma.
+    * @return the wiggle as a magnitude, or `None` if no absolute form exists.
+    */
+  def absoluteWiggleAt(t: T, confidence: Double = oneSigma)(using hv: HasValue[T]): Option[AbsoluteMagnitude] =
+    normalize(t, relative = false) match {
+      case Some(a@AbsoluteFuzz(_, _)) =>
+        Some(AbsoluteMagnitude(hv.toDouble(a.wiggle(confidence))))
+      case _ =>
+        None
+    }
+
+  /**
     * Computes the probability that random points will be found with the range `-x` to `+x` where `l` is a measure of the magnitude of this Fuzziness.
     * TODO change the types of l and x to be T (#322)
     *
@@ -227,11 +265,11 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
   def *(convolute: Fuzziness[T], independent: Boolean): Fuzziness[T] = convolute match {
     case RelativeFuzz(t, Box) if this.shape == Box =>
       // Box ⊗ Box → Trapezoid, subject to the three-tier rules.
-      Fuzziness.applyRules(tolerance, t) {
+      Fuzziness.applyRules(RelativeTolerance(tolerance), RelativeTolerance(t), Fuzziness.relativePrecisionFloor) {
         val (a, b) = (math.min(tolerance, t), math.max(tolerance, t))
         RelativeFuzz(a + b, Trapezoid.ofHalfWidths(a, b))
       } match {
-        case Left(m) => RelativeFuzz(m, Box)
+        case Left(m) => RelativeFuzz(m.toDouble, Box)
         case Right(r) => r
       }
     case RelativeFuzz(t, thatShape) =>
@@ -248,10 +286,10 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
         case Box => Box.toGaussianRelative(t)
         case Gaussian => t
       }
-      Fuzziness.applyRules(sigma1, sigma2) {
+      Fuzziness.applyRules(RelativeTolerance(sigma1), RelativeTolerance(sigma2), Fuzziness.relativePrecisionFloor) {
         RelativeFuzz(Gaussian.convolutionProduct(sigma1, sigma2, independent), Gaussian)
       } match {
-        case Left(m) => RelativeFuzz(m, Gaussian)
+        case Left(m) => RelativeFuzz(m.toDouble, Gaussian)
         case Right(r) => r
       }
     case _ =>
@@ -319,6 +357,21 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
     */
   def wiggle(confidence: Double = oneSigma): T =
     tv.fromDouble(shape.wiggle(tolerance, confidence))
+
+  /**
+    * The same quantity as `wiggle`, but typed as the RATIO it is (#744).
+    *
+    * `wiggle` is declared on `Fuzziness`, which does not know whether it is absolute or relative,
+    * so its result is a bare `T` and nothing stops it being compared against a quantity of the
+    * other dimension. This method exists only on this class, so reaching it is itself the proof
+    * that the fuzz is relative -- a caller holding a `Fuzziness` has to establish the shape before
+    * it can ask.
+    *
+    * @param confidence the confidence we wish to have in the result: typical value: oneSigma.
+    * @return the wiggle room as a `RelativeTolerance`.
+    */
+  def relativeWiggle(confidence: Double = oneSigma): RelativeTolerance =
+    RelativeTolerance(shape.wiggle(tolerance, confidence))
 
   /**
     * Computes the threshold confidence value for a given input based on the shape of the distribution.
@@ -409,11 +462,11 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
       // Box ⊗ Box → Trapezoid, subject to the three-tier rules.
       val mA = tv.toDouble(magnitude)
       val mB = tv.toDouble(m)
-      Fuzziness.applyRules(mA, mB) {
+      Fuzziness.applyRules(AbsoluteMagnitude(mA), AbsoluteMagnitude(mB), Fuzziness.doublePrecisionFloor) {
         val (a, b) = (math.min(mA, mB), math.max(mA, mB))
         AbsoluteFuzz(tv.fromDouble(a + b), Trapezoid.ofHalfWidths(a, b))
       } match {
-        case Left(m) => AbsoluteFuzz(tv.fromDouble(m), Box)
+        case Left(m) => AbsoluteFuzz(tv.fromDouble(m.toDouble), Box)
         case Right(r) => r
       }
     case AbsoluteFuzz(m, _) =>
@@ -431,11 +484,11 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
         case Gaussian =>
           tv.toDouble(m)
       }
-      Fuzziness.applyRules(sigma1, sigma2) {
+      Fuzziness.applyRules(AbsoluteMagnitude(sigma1), AbsoluteMagnitude(sigma2), Fuzziness.doublePrecisionFloor) {
         AbsoluteFuzz(tv.fromDouble(Gaussian.convolutionSum(sigma1, sigma2)), Gaussian)
       } match {
         case Left(m) =>
-          AbsoluteFuzz(tv.fromDouble(m), Gaussian)
+          AbsoluteFuzz(tv.fromDouble(m.toDouble), Gaussian)
         case Right(r) =>
           r
       }
@@ -537,6 +590,19 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
     */
   def wiggle(confidence: Double = oneSigma): T =
     tv.fromDouble(shape.wiggle(tv.toDouble(magnitude), confidence))
+
+  /**
+    * The same quantity as `wiggle`, but typed as the HALF-WIDTH it is (#744).
+    *
+    * The counterpart of `RelativeFuzz.relativeWiggle`, and for the same reason: `wiggle` comes
+    * from `Fuzziness`, which does not know its own dimension, whereas reaching this method proves
+    * the fuzz is absolute.
+    *
+    * @param confidence the confidence we wish to have in the result: typical value: oneSigma.
+    * @return the wiggle room as an `AbsoluteMagnitude`, in the units of the value.
+    */
+  def absoluteWiggle(confidence: Double = oneSigma): AbsoluteMagnitude =
+    AbsoluteMagnitude(shape.wiggle(tv.toDouble(magnitude), confidence))
 
   /**
     * Computes a threshold confidence value for the given input `x` based on a normalized Gaussian distribution.
@@ -696,7 +762,7 @@ object Fuzziness {
     * @return the approximate precision for a floating point operation, expressed in terms of RelativeFuzz.
     */
   def createFuzz(relativePrecision: Option[Int]): Option[Fuzziness[Double]] =
-    relativePrecision map (f => RelativeFuzz[Double](AssumedRelativeUlp * (1 << f), Box))
+    relativePrecision map (f => RelativeFuzz[Double]((AssumedRelativeUlp * (1 << f)).toDouble, Box))
 
   /**
     * Creates an absolute fuzziness value with the given magnitude.
@@ -724,7 +790,7 @@ object Fuzziness {
     * @return the precision of the operation, expressed as a relative `Box` fuzz.
     */
   def createRoundingFuzz(roundoffs: Option[Int]): Option[Fuzziness[Double]] =
-    roundoffs map (f => RelativeFuzz[Double](IEEE754.UnitRoundoff * (1 << f), Box))
+    roundoffs map (f => RelativeFuzz[Double]((IEEE754.UnitRoundoff * (1 << f)).toDouble, Box))
 
   def createAbsFuzz(magnitude: Double): Option[Fuzziness[Double]] =
     Some(AbsoluteFuzz(magnitude, Box))
@@ -757,7 +823,7 @@ object Fuzziness {
     * (2) http://cs.boisestate.edu/~alark/cs354/lectures/ieee754.pdf
     * (3) https://babbage.cs.qc.cuny.edu/IEEE-754.old/64bit.html
     */
-  val AssumedRelativeUlp: Double = 1.6E-16
+  val AssumedRelativeUlp: RelativeTolerance = RelativeTolerance(1.6E-16)
 
   /**
     * The fuzz below which a `FuzzyNumber` stops stating its uncertainty and simply marks the value
@@ -775,14 +841,15 @@ object Fuzziness {
     * marked case itself, from its `Rational`, so that a value known to fifty places shows fifty
     * rather than a `Double`'s sixteen. Two copies of a boundary are two boundaries.
     *
-    * CONSIDER the paragraph above is prose because these are all plain `Double`s, so nothing stops
-    * one being compared against another. #744's step 3 proposes opaque types for absolute and
-    * relative, which would make the NOTE unnecessary rather than merely correct; #361 is a live
-    * comparison of an absolute wiggle against a relative tolerance, carrying its own TODO.
+    * NOTE the paragraph above used to be prose doing a type's job, because these were all plain
+    * `Double`s and nothing stopped one being compared against another. Since #744's step 3 the
+    * type says it: this is an `AbsoluteMagnitude` and `AssumedRelativeUlp` is a
+    * `RelativeTolerance`, and the two do not compare. #361 was the live instance of the confusion
+    * and is fixed in the same step.
     *
     * ABSOLUTE: a magnitude in the units of the value it is compared against.
     */
-  val MinimumStatableAbsoluteFuzz: Double = 1E-16
+  val MinimumStatableAbsoluteFuzz: AbsoluteMagnitude = AbsoluteMagnitude(1E-16)
 
   /**
     * This is the (approximate) fuzziness caused in general by trying to represent numbers in double precision.
@@ -790,7 +857,7 @@ object Fuzziness {
     *
     * @return a Fuzziness[Double].
     */
-  lazy val doublePrecision: Fuzziness[Double] = RelativeFuzz[Double](AssumedRelativeUlp, Box)
+  lazy val doublePrecision: Fuzziness[Double] = RelativeFuzz[Double](AssumedRelativeUlp.toDouble, Box)
 
   /**
     * The canonical fuzziness of a value known only to a given written precision: half of its last
@@ -921,7 +988,31 @@ object Fuzziness {
     * Same digits, different shape, and #680 made the shape part of the rendering contract. No test
     * moved when this was corrected, because no test had an operand whose fuzz landed in the band.
     */
-  val doublePrecisionFloor: Double = IEEE754.UnitRoundoff * 4 // 4.440892098500626E-16
+  // NOTE the conversion is written out rather than hidden, because this is the one quantity in the
+  // file that genuinely crosses dimensions: `IEEE754.UnitRoundoff` is a ratio and this gate is
+  // compared against absolute magnitudes. Crossing it without naming a value is the very thing
+  // `RelativeTolerance.at` refuses, and the reason the crossing is sound here is that `applyRules`
+  // never sees the operands' values -- which is the remaining half of #744, stated below.
+  val doublePrecisionFloor: AbsoluteMagnitude =
+    AbsoluteMagnitude(IEEE754.UnitRoundoff.toDouble * 4) // 4.440892098500626E-16
+
+  /**
+    * Rule 1's gate for a pair of RELATIVE tolerances: four unit roundoffs, as a ratio.
+    *
+    * Numerically identical to `doublePrecisionFloor` and deliberately so -- this commit changes
+    * which TYPE each of `applyRules`' four call sites is stated in and nothing about what any of
+    * them computes, so the suite must not move (#744 step 3).
+    *
+    * NOTE the two floors being the same number is sound on this side and questionable on the
+    * other, and the types are what make that askable. Four unit roundoffs of RELATIVE error is
+    * double-precision noise whatever the value, because a ratio carries no units. Four unit
+    * roundoffs as an ABSOLUTE half-width is double-precision noise only near 1: at 1000 the real
+    * noise floor is about 1E-13 and the gate is five orders too tight, at 0.001 it is three orders
+    * too loose. `applyRules` never sees the operands' values and so cannot scale it, which is the
+    * half of #744 this does not fix and **#750** records.
+    */
+  val relativePrecisionFloor: RelativeTolerance =
+    IEEE754.UnitRoundoff * 4 // 4.440892098500626E-16
 
   /**
     * Represents a predefined constant, oneSigma, used to define a confidence interval
@@ -1073,9 +1164,22 @@ object Fuzziness {
     *
     * Rule 2 - Negligible ratio: if larger/smaller > negligibleRatio (10),
     * return the larger unchanged.
-    * Rule 1 - Double-precision floor: if the smaller magnitude < doublePrecisionFloor,
+    * Rule 1 - Double-precision floor: if the smaller magnitude < the supplied `floor`,
     * combine the two IN QUADRATURE, keeping the shape.
     * Rule 3 - Full convolution: delegate to the caller via the supplied function.
+    *
+    * NOTE all three arguments share ONE type `A`, and that is the point of the signature (#744).
+    * Until then they were bare `Double`s and the floor was `doublePrecisionFloor`, an absolute
+    * half-width, read from inside this method -- so the two `RelativeFuzz` call sites were
+    * measuring a dimensionless RATIO against a gate stated in the UNITS OF A VALUE, and nothing
+    * could notice. Each caller now brings its own floor in its own dimension: `RelativeFuzz`
+    * passes `relativePrecisionFloor`, `AbsoluteFuzz` passes `doublePrecisionFloor`. The two are
+    * numerically identical today, which is exactly why the confusion survived; the types, not the
+    * numbers, are what now keep them apart.
+    *
+    * NOTE this method does not and cannot scale the floor by the operands' values, because it
+    * never sees them: see #750, which is the half of the absolute-versus-relative problem the
+    * typing exposes and does not fix.
     *
     * NOTE Rule 1 used to read `large * sqrt(2)`, which is the quadrature of two EQUAL magnitudes
     * applied to every pair whatever their ratio, and that was #706. Repeated, it multiplied a
@@ -1095,19 +1199,25 @@ object Fuzziness {
     *
     * @param m1       magnitude of the first fuzz.
     * @param m2       magnitude of the second fuzz.
+    * @param floor    the Rule 1 gate, in the SAME dimension as `m1` and `m2`.
     * @param convolve a by-name function to perform the full convolution when Rules 1 and 2 don't apply.
+    * @param d        evidence that `A` is a dimensioned quantity, used to compute in `Double` and
+    *                 return in `A`: quadrature and ratios are arithmetic on plain numbers, and the
+    *                 dimension is a property of the ENDS of that computation, not its middle.
+    * @tparam A the dimension the three magnitudes are stated in.
     * @tparam T the underlying fuzz type.
     * @return the result of applying the appropriate rule.
     */
-  private[inner] def applyRules[T](m1: Double, m2: Double)(convolve: => T): Either[Double, T] = {
-    if (m1.isNaN || m2.isNaN || m1 == 0.0 || m2 == 0.0)
-      Left(math.max(m1, m2)) // Guard: NaN or zero — keep the valid one
+  private[inner] def applyRules[A, T](m1: A, m2: A, floor: A)(convolve: => T)(using d: Dimensioned[A]): Either[A, T] = {
+    val (x1, x2, f) = (d.toDouble(m1), d.toDouble(m2), d.toDouble(floor))
+    if (x1.isNaN || x2.isNaN || x1 == 0.0 || x2 == 0.0)
+      Left(d.fromDouble(math.max(x1, x2))) // Guard: NaN or zero — keep the valid one
     else {
-      val (small, large) = (math.min(m1, m2), math.max(m1, m2))
+      val (small, large) = (math.min(x1, x2), math.max(x1, x2))
       if (large / small > negligibleRatio)
-        Left(large) // Rule 2: negligible — keep larger
-      else if (small < doublePrecisionFloor)
-        Left(rootSumSquares(small, large)) // Rule 1: floor — combine in quadrature, keeping the shape
+        Left(d.fromDouble(large)) // Rule 2: negligible — keep larger
+      else if (small < f)
+        Left(d.fromDouble(rootSumSquares(small, large))) // Rule 1: floor — combine in quadrature, keeping the shape
       else
         Right(convolve) // Rule 3: full convolution
     }

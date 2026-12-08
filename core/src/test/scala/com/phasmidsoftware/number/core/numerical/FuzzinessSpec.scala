@@ -565,9 +565,14 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   // claiming this number.
   it should "be four unit roundoffs, which is what its comment always claimed" in {
     // DERIVED Wolfram: 4 * 2^-53 = 4.4408920985006261617E-16, and 1.6E-16 * 2 = 3.2E-16.
-    Fuzziness.doublePrecisionFloor shouldBe 4.440892098500626E-16
-    Fuzziness.doublePrecisionFloor shouldBe IEEE754.UnitRoundoff * 4
-    Fuzziness.doublePrecisionFloor should not be Fuzziness.AssumedRelativeUlp * 2
+    Fuzziness.doublePrecisionFloor.toDouble shouldBe 4.440892098500626E-16
+    Fuzziness.doublePrecisionFloor.toDouble shouldBe (IEEE754.UnitRoundoff * 4).toDouble
+    // NOTE since #744 the last line needs `toDouble` on BOTH sides to compile at all, because
+    // the floor is an `AbsoluteMagnitude` and `AssumedRelativeUlp * 2` is a `RelativeTolerance`.
+    // That is the stronger form of what this line was written to say: the two are not merely
+    // unequal, they are not the same kind of quantity, and the substitution #743 undid could not
+    // be made again without writing these two conversions out.
+    Fuzziness.doublePrecisionFloor.toDouble should not be (Fuzziness.AssumedRelativeUlp * 2).toDouble
   }
 
   // NOTE this is the regression test, and it is about SHAPE rather than magnitude. A value of 2.5
