@@ -1623,6 +1623,13 @@ object Number {
       Real(x.make(PureNumber).simplify)
     case Euler =>
       ComplexPolar(Number.one, x.make(Radian).simplify)
+    case PureNumber if x.signum < 0 =>
+      // NOTE a negative has no real log, and scaling one to NatLog yields <undefined> with its
+      // representation UNCHANGED, so the PureNumber branch below would recurse on it for ever --
+      // a tail call, hence a hang rather than a StackOverflow (#739).
+      // The principal value is ln|x| + iπ, which is what the SquareRoot branch below already
+      // computes for its own case: a negative real is the polar (|x|, π).
+      ComplexPolar(x.makeNegative, pi).ln
     case PureNumber =>
       ln(x.scale(NatLog))
     case SquareRoot if x.signum < 0 =>

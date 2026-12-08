@@ -5,8 +5,10 @@
 package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, NaturalExponential, Real}
+import org.scalatest.concurrent.TimeLimits.failAfter
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
+import org.scalatest.time.{Seconds, Span}
 
 // NOTE: PiTranscendental and ETranscendental were removed in 1.13.0, having been deprecated in
 // favour of Pi and E. The tests that exercised AbstractTranscendental THROUGH them are re-pointed
@@ -127,6 +129,49 @@ class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
   it should "render" in {
     Pi.render shouldBe "\uD835\uDED1"
     L2.render shouldBe "ln(2)"
+  }
+
+  behavior of "toString (#730)"
+
+  // NOTE these are case objects, so what this replaces was the compiler's own toString -- "L2",
+  // which says less than render's "ln(2)". render still gives the name alone, as it should.
+  it should "show the name and the value, where render shows the name alone" in {
+    L2.toString shouldBe "ln(2) \u2248 0.69314718055994530[89]"
+    L2.render shouldBe "ln(2)"
+    LgE.toString shouldBe "log2e \u2248 1.4426950408889634[15]"
+    LgE.render shouldBe "log2e"
+  }
+
+  it should "show the value of an inexact Transcendental too" in {
+    EulerMascheroni.isExact shouldBe false
+    EulerMascheroni.toString shouldBe "\uD835\uDEFE \u2248 0.5772156649015329*"
+    EulerMascheroni.render shouldBe "\uD835\uDEFE"
+  }
+
+  // NOTE function builds an anonymous subclass, not a case object, so this used to be the
+  // Object identity hash: AbstractTranscendental$$anon$1@8d00968f.
+  it should "show the value of a Transcendental built by function" in {
+    val negated = L2.function(Negate)
+    negated.toString shouldBe "-(ln(2)) \u2248 -0.69314718055994530[89]"
+    negated.render shouldBe "-(ln(2))"
+  }
+
+  // NOTE this is a regression test for a HANG (#739), so it carries a time limit: without one a
+  // regression would wedge CI rather than fail it. ln(ln 2) is about -0.367, so the outer ln is
+  // the log of a negative, and toString forces an approximation -- which used not to terminate.
+  it should "terminate for a Transcendental whose value has no real log" in {
+    failAfter(Span(10, Seconds)) {
+      val lnlnln = L2.function(Ln).function(Ln)
+      lnlnln.render shouldBe "ln(ln(ln(2)))"
+      lnlnln.toString shouldBe "ln(ln(ln(2)))"
+    }
+  }
+
+  it should "not be used by render, which must never call toString" in {
+    // NOTE Renderable's own NOTE warns against the other direction; this pins that we took
+    // the safe one, since a render that called toString would recurse forever here.
+    noException should be thrownBy L2.render
+    noException should be thrownBy L2.toString
   }
 
 }

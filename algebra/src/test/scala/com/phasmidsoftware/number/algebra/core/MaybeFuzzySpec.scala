@@ -42,10 +42,13 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
 
   behavior of "MaybeFuzzy extension methods for Real"
 
+  // NOTE this used to expect "3.14159*" from both, which is the defect #738 reports: the value is
+  // EXACT, and the `*` means approximate, so it rendered identically to a fuzzy 3.14159.
   it should "render exact Real with asAbsolute" in {
     val r = Real("3.14159")
-    r.show shouldBe "3.14159*"
-    r.asAbsolute shouldBe "3.14159*"
+    r.isExact shouldBe true
+    r.show shouldBe "3.14159"
+    r.asAbsolute shouldBe "3.14159"
   }
 
   it should "render fuzzy Real with absolute fuzz using asAbsolute" in {
@@ -136,7 +139,9 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
     // NOTE: "Real(2)", not "Real(2.0)": `Real.toString` now renders its `Rational` value with
     // `renderExact`, and an exact 2 is whole.
     ip.toString shouldBe "InversePower(2,Real(2))"
-    ip.render shouldBe "√2.0*"
+    // NOTE was "√2.0*" until #738. The radicand is exact, and this renders it through `show`,
+    // so fixing `render` alone would have left the star here -- which is why `show` is gated too.
+    ip.render shouldBe "√2"
     ip.asAbsolute shouldBe ip.render
   }
 

@@ -11,6 +11,7 @@ import com.phasmidsoftware.number.expression.expr.Expression.em
 import com.phasmidsoftware.number.expression.expr.UniFunction
 
 import scala.language.implicitConversions
+import scala.util.Try
 
 /**
   * Represents a type of `AtomicExpression` that embodies a transcendental entity.
@@ -136,6 +137,31 @@ sealed abstract class AbstractTranscendental(val name: String, val expression: E
     * @return a String
     */
   lazy val render: String = name
+
+  /**
+    * Method to render this `Transcendental` for DEBUGGING, which is what `Renderable`'s own NOTE
+    * says `toString` is for, where `render` is for presentation to the user (#730).
+    *
+    * `render` gives the name alone, and that is right: a named constant is there to be named.
+    * But nothing then showed the digits, and what this replaces was the compiler's `toString` --
+    * `L2`, which tells a reader strictly LESS than `render`'s `ln(2)` does. Worse, a
+    * `Transcendental` built by `function` is not a `case object` at all, so it showed
+    * `AbstractTranscendental$$anon$1@8d00968f`.
+    *
+    * NOTE that `Renderable` warns implementors never to invoke `toString` from `render`, on pain of
+    * a `StackOverflow`. This is the safe direction: the approximation's `render` from `toString`.
+    *
+    * The approximation is FORCED, because a `Transcendental` naming an exact value declines
+    * otherwise (#731), and it is GUARDED, because a debugging method that throws is worse than one
+    * that says little: it takes the debugger and the log line down with it. On either failure this
+    * falls back to the name, which is what it used to be.
+    *
+    * @return a String of the form `ln(2) ≈ 0.69314718055994530[89]`
+    */
+  override def toString: String =
+    Try(approximation(force = true).map(_.render)).toOption.flatten
+      .map(approximation => s"$name ≈ $approximation")
+      .getOrElse(name)
 
   /**
     * Action to evaluate this `Expression` as a `Valuable`, if possible.
