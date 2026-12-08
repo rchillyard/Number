@@ -25,6 +25,9 @@ object MermaidDiagramGenerator extends AutoPlugin {
     val generateMermaidDiagram =
       taskKey[Unit]("Generate Mermaid class diagrams from compiled TASTy (via subprocess)")
 
+    val mermaidDiagramCheck =
+      taskKey[Unit]("Fail if the checked-in type diagrams are not what the build would generate")
+
     val mermaidOutputDir =
       settingKey[File]("Output directory for .mmd files (default: docs/diagrams/)")
 
@@ -43,7 +46,15 @@ object MermaidDiagramGenerator extends AutoPlugin {
 
   import autoImport.*
 
-  // Extracted into a real method so we can use early-return style via Either
+  /** Generates the diagrams into `outDir` and returns the files written, sorted by name.
+    *
+    * NOTE every failure below is a `sys.error` rather than a `log.error`. It used to be the
+    * latter, so a subprocess that exited non-zero left the task GREEN -- and `MermaidMain` exits 1
+    * deliberately when it extracts no types, a guard written for issue #645 precisely because a
+    * total tasty-query failure had written six empty diagrams over the real ones. The guard was
+    * reporting correctly and sbt was discarding the answer, which is #645's own shape one layer
+    * up, and #217's before it. A generator that cannot fail cannot be the basis of a check.
+    */
   private def run(
                    log:      sbt.util.Logger,
                    outDir:   File,
@@ -55,7 +66,7 @@ object MermaidDiagramGenerator extends AutoPlugin {
                    sv:       String,
                    fullCp:   Seq[File],
                    st:       sbt.State
-                 ): Unit = {
+                 ): Seq[File] = {
 
     // -------------------------------------------------------------------------
     // 1. Locate compiled classes dirs for every aggregated module
@@ -74,10 +85,8 @@ object MermaidDiagramGenerator extends AutoPlugin {
       }
     }
 
-    if (moduleClassDirs.isEmpty) {
-      log.error("[MermaidDiagramGenerator] No compiled modules found. Run 'compile' first.")
-      return
-    }
+    if (moduleClassDirs.isEmpty)
+      sys.error("[MermaidDiagramGenerator] No compiled modules found. Run 'compile' first.")
 
     log.info(s"[MermaidDiagramGenerator] Modules: ${moduleClassDirs.map(_._1).mkString(", ")}")
 
@@ -104,58 +113,100 @@ object MermaidDiagramGenerator extends AutoPlugin {
     // -------------------------------------------------------------------------
     // 3. Locate the mermaid submodule's runtime classpath
     // -------------------------------------------------------------------------
-    val mermaidCpOpt: Option[Seq[File]] =
+    val mermaidCp: Seq[File] =
       Project.runTask(LocalProject("mermaid") / Compile / fullClasspath, st) match {
-        case Some((_, Value(cp))) => Some(cp.files)
+        case Some((_, Value(cp))) => cp.files
         case Some((_, Inc(inc))) =>
-          log.error(s"[MermaidDiagramGenerator] Failed to get mermaid classpath: $inc")
-          None
+          sys.error(s"[MermaidDiagramGenerator] Failed to get mermaid classpath: $inc")
         case None =>
-          log.error("[MermaidDiagramGenerator] mermaid project not found -- is it defined in build.sbt?")
-          None
+          sys.error("[MermaidDiagramGenerator] mermaid project not found -- is it defined in build.sbt?")
       }
 
-    mermaidCpOpt match {
-      case None => // error already logged above
-      case Some(mermaidCp) =>
+    // -------------------------------------------------------------------------
+    // 4. Fork the subprocess
+    // -------------------------------------------------------------------------
+    val mainClass = "com.phasmidsoftware.mermaid.MermaidMain"
 
-        // -------------------------------------------------------------------------
-        // 4. Fork the subprocess
-        // -------------------------------------------------------------------------
-        val mainClass = "com.phasmidsoftware.mermaid.MermaidMain"
+    // Explicitly locate mermaid's classes dir — fullClasspath may not include it
+    // when resolved via runTask in this context
+    val mermaidBase = struct.allProjectRefs
+      .flatMap(ref => Project.getProjectForReference(ref, struct))
+      .find(_.id == "mermaid")
+      .map(_.base)
+    val mermaidClassesDir: File = mermaidBase
+      .map(_ / "target" / s"scala-$sv" / "classes")
+      .getOrElse(sys.error("mermaid subproject base not found in build structure"))
 
-        // Explicitly locate mermaid's classes dir — fullClasspath may not include it
-        // when resolved via runTask in this context
-        val mermaidBase = struct.allProjectRefs
-          .flatMap(ref => Project.getProjectForReference(ref, struct))
-          .find(_.id == "mermaid")
-          .map(_.base)
-        val mermaidClassesDir: File = mermaidBase
-          .map(_ / "target" / s"scala-$sv" / "classes")
-          .getOrElse(sys.error("mermaid subproject base not found in build structure"))
+    log.info(s"[MermaidDiagramGenerator] mermaid classes: $mermaidClassesDir (exists=${mermaidClassesDir.exists()})")
 
-        log.info(s"[MermaidDiagramGenerator] mermaid classes: $mermaidClassesDir (exists=${mermaidClassesDir.exists()})")
+    val cpString = (mermaidCp :+ mermaidClassesDir).distinct.mkString(java.io.File.pathSeparator)
 
-        val cpString = (mermaidCp :+ mermaidClassesDir).distinct.mkString(java.io.File.pathSeparator)
+    log.info(s"[MermaidDiagramGenerator] Launching $mainClass ...")
 
-        log.info(s"[MermaidDiagramGenerator] Launching $mainClass ...")
+    val javaHome = sys.props.get("java.home").map(h => new File(h)).getOrElse(new File("/usr"))
+    val javaBin  = new File(javaHome, "bin/java").getAbsolutePath
 
-        val javaHome = sys.props.get("java.home").map(h => new File(h)).getOrElse(new File("/usr"))
-        val javaBin  = new File(javaHome, "bin/java").getAbsolutePath
+    val cmd: Seq[String] = Seq(javaBin, "-cp", cpString, mainClass) ++ mainArgs
 
-        val cmd: Seq[String] = Seq(javaBin, "-cp", cpString, mainClass) ++ mainArgs
+    val exitCode = sys.process.Process(cmd).!(new ProcessLogger {
+      def out(s: => String): Unit = log.info(s"  $s")
+      def err(s: => String): Unit = log.warn(s"  $s")
+      def buffer[T](f: => T): T   = f
+    })
 
-        val exitCode = sys.process.Process(cmd).!(new ProcessLogger {
-          def out(s: => String): Unit = log.info(s"  $s")
-          def err(s: => String): Unit = log.warn(s"  $s")
-          def buffer[T](f: => T): T   = f
-        })
+    if (exitCode != 0)
+      sys.error(s"[MermaidDiagramGenerator] MermaidMain exited with code $exitCode")
 
-        if (exitCode != 0)
-          log.error(s"[MermaidDiagramGenerator] MermaidMain exited with code $exitCode")
-        else
-          log.success(s"[MermaidDiagramGenerator] Diagrams written to ${outDir.getAbsolutePath}")
-    }
+    // Belt and braces for #645: MermaidMain exits 1 when it extracts no types, but a run that
+    // somehow reports success having written nothing is the same defect wearing a different hat.
+    val written = Option(outDir.listFiles()).toSeq.flatten.filter(_.isFile).sortBy(_.getName)
+    if (written.isEmpty)
+      sys.error(s"[MermaidDiagramGenerator] MermaidMain exited 0 but wrote nothing to $outDir")
+
+    log.success(s"[MermaidDiagramGenerator] Diagrams written to ${outDir.getAbsolutePath}")
+    written
+  }
+
+  /** The file in `docs/diagrams` that this generator does NOT own.
+    *
+    * `packages.mmd` is written by `packageGraphWrite` and checked by `packageGraphCheck`; it
+    * shares the directory and nothing else. Without this exclusion the check below would report
+    * it as an orphan on every run.
+    */
+  private val notOurs: Set[String] = Set("packages.mmd")
+
+  /** Compares what the generator would write against what is checked in.
+    *
+    * Modelled on `packageGraphCheck`, and deliberately a byte comparison: the generator is
+    * idempotent and its output does not depend on the path it runs from, both measured for
+    * issue #752, so anything that differs is a real change to the code the diagrams describe.
+    */
+  private def check(log: sbt.util.Logger, generated: Seq[File], committed: File): Unit = {
+    def normalise(f: File): String = IO.read(f).replace("\r\n", "\n")
+
+    val generatedNames = generated.map(_.getName).toSet
+
+    val missing = generated.filterNot(g => (committed / g.getName).exists()).map(_.getName)
+    val differing = generated
+      .filter(g => (committed / g.getName).exists())
+      .filter(g => normalise(g) != normalise(committed / g.getName))
+      .map(_.getName)
+    val orphans = Option(committed.listFiles()).toSeq.flatten
+      .filter(_.isFile)
+      .map(_.getName)
+      .filter(n => n.endsWith(".mmd") || n == "index.md")
+      .filterNot(notOurs)
+      .filterNot(generatedNames)
+      .sorted
+
+    missing.foreach(n => log.error(s"[mermaidDiagram] $n is generated but not checked in"))
+    differing.foreach(n => log.error(s"[mermaidDiagram] $n is out of date"))
+    orphans.foreach(n => log.error(s"[mermaidDiagram] $n is checked in but no longer generated, so delete it"))
+
+    if (missing.nonEmpty || differing.nonEmpty || orphans.nonEmpty)
+      sys.error("mermaidDiagramCheck failed: run `sbt generateMermaidDiagram` and commit the result")
+    else
+      log.success(s"[mermaidDiagram] ${generated.size} diagrams are as generated")
   }
 
   override lazy val projectSettings: Seq[Setting[?]] = Seq(
@@ -163,6 +214,36 @@ object MermaidDiagramGenerator extends AutoPlugin {
     mermaidGroups         := Map.empty,
     mermaidIncludeObjects := false,
     mermaidMembersMax     := 10,
+
+    mermaidDiagramCheck := {
+      // Every `.value` is read before the try block: sbt's task macro lifts them out of the task
+      // body, and reading one inside a try or a conditional is how that goes wrong quietly.
+      val log       = streams.value.log
+      val groups    = mermaidGroups.value
+      val inclObj   = mermaidIncludeObjects.value
+      val maxMem    = mermaidMembersMax.value
+      val struct    = buildStructure.value
+      val refs      = thisProject.value.aggregate
+      val sv        = scalaVersion.value
+      val fullCp    = (Compile / fullClasspath).value.files
+      val st        = state.value
+      val committed = mermaidOutputDir.value
+
+      // Generated into a temporary directory, never over the checked-in files. A check that
+      // writes what it is checking passes on its second run whatever the first one found, and
+      // would have destroyed the evidence in the process.
+      val tmp = IO.createTemporaryDirectory
+      try check(log, run(log, tmp, groups, inclObj, maxMem, struct, refs, sv, fullCp, st), committed)
+      finally IO.delete(tmp)
+    },
+
+    mermaidDiagramCheck :=
+      (mermaidDiagramCheck
+        dependsOn (Compile / compile)
+        dependsOn (LocalProject("mermaid") / Compile / compile)
+        ).value,
+
+    mermaidDiagramCheck / aggregate := false,
 
     generateMermaidDiagram := {
       run(
@@ -177,6 +258,7 @@ object MermaidDiagramGenerator extends AutoPlugin {
         fullCp  = (Compile / fullClasspath).value.files,
         st      = state.value
       )
+      () // `run` returns the files it wrote, which only `mermaidDiagramCheck` needs
     },
 
     // Ensure library modules and the mermaid tool are compiled first
