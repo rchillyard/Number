@@ -71,6 +71,16 @@ jobs:
           name: Package graph
           command: cat /dev/null | sbt packageGraphCheck
 
+      # Type-level architecture, the other half of the step above. packageGraphCheck covers
+      # docs/diagrams/packages.mmd and nothing else, so the six type diagrams and index.md drifted
+      # unchecked: twice between issue #650 and issue #752, the second time by 115 lines in
+      # core.mmd of which only 27 belonged to the PR that happened to regenerate them. This
+      # regenerates into a temporary directory and fails if the result differs from what is
+      # committed. Roughly ten seconds, the modules being compiled already. See issue #752.
+      - run:
+          name: Type diagrams
+          command: cat /dev/null | sbt mermaidDiagramCheck
+
       # Generate the unified Scaladoc (catches doc warnings, and it is what GitHub Pages publishes)
       - run:
           name: Doc
