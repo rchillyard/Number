@@ -5,7 +5,6 @@
 package com.phasmidsoftware.number.algebra.eager
 
 import algebra.ring.AdditiveCommutativeGroup
-import cats.Show
 import cats.implicits.catsSyntaxEq
 import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra.*
@@ -719,14 +718,8 @@ object Angle {
   // CONSIDER using NoScalar instead (#539)
   private val nan: Angle = Angle(RationalNumber(Rational.NaN))
 
-  /**
-    * Provides an implicit `Show` instance for the `Angle` class, enabling conversion
-    * of an `Angle` instance to a string representation using its `render` method.
-    *
-    * This allows the `Angle` class to integrate seamlessly with libraries or frameworks
-    * requiring a `Show` typeclass instance for displaying or logging purposes.
-    */
-  implicit val showAngle: Show[Angle] = Show.show(_.render)
+  // NOTE `showAngle` was here until #755. `Show[Angle]` now comes from `Renderable`'s companion,
+  // which declares the rule once for this module; `Angle` is a `Renderable`, so it is served.
 
   /**
     * Provides an implicit implementation of a commutative group for the `Angle` type, supporting

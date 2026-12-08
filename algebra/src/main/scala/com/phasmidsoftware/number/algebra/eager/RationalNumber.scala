@@ -7,7 +7,6 @@ package com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber
 
 import algebra.ring.{AdditiveCommutativeGroup, Field}
-import cats.Show
 import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.*
@@ -290,13 +289,8 @@ object RationalNumber {
     }
   }
 
-  /**
-    * Provides an implicit `Show` instance for the `RationalNumber` class.
-    * This instance defines how a `RationalNumber` is transformed into a `String`
-    * representation by using its `render` method.
-    */
-  implicit val showRationalNumber: Show[RationalNumber] =
-    Show.show(_.render)
+  // NOTE `showRationalNumber` was here until #755, and nothing in any module named it. The rule
+  // is declared once, in `Renderable`'s companion.
 
   /**
     * Implicitly converts a `Rational` instance into a `RationalNumber`.

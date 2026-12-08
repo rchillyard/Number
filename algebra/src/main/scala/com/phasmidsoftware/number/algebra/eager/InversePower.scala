@@ -4,7 +4,6 @@
 
 package com.phasmidsoftware.number.algebra.eager
 
-import cats.Show
 import cats.implicits.catsSyntaxEq
 import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra
@@ -719,25 +718,12 @@ object InversePower {
 
   val logger: Logger = LoggerFactory.getLogger(getClass)
 
-  /**
-    * Provides a `Show` instance for the `InversePower` type, enabling the conversion
-    * of an `InversePower` instance into a human-readable `String` representation.
-    *
-    * NOTE there were TWO of these in this object until #732 -- an anonymous `given` and an
-    * `implicit val showInversePower`, both `Show.show(_.render)` -- and that made
-    * `summon[Show[InversePower]]` **fail to compile**: "Ambiguous given instances: both given
-    * instance given_Show_InversePower in object InversePower and value showInversePower in object
-    * InversePower". So the type had two `Show` instances and no usable one.
-    *
-    * **The reason nobody noticed is in the test**: `InversePowerSpec`'s "showInversePower" case
-    * reached the instance by its NAME, `InversePower.showInversePower.show(...)`, which resolves
-    * directly and never asks for an implicit, so the one test covering this never took the route
-    * that was broken. The two are merged into this single NAMED given, which keeps that call site
-    * compiling and makes the summon work.
-    *
-    * @return A `Show` instance for the `InversePower` type.
-    */
-  given showInversePower: Show[InversePower] = Show.show(_.render)
+  // NOTE this object is why the rule moved to one place (#755). It held TWO `Show[InversePower]`
+  // instances until #732 -- an anonymous `given` and an `implicit val showInversePower`, both
+  // `Show.show(_.render)` -- and two instances that AGREE still left the type with none the
+  // compiler would accept: "Ambiguous given instances". #732 merged them into one; #755 removes
+  // the one, because a rule written out per type is a rule that can be written twice. It is
+  // `Renderable`'s companion that serves `Show[InversePower]` now.
 
   /**
     * A given instance of `DyadicOperator` for the `InversePower` type. 
