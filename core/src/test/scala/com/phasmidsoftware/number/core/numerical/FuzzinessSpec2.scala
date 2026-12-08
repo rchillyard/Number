@@ -62,7 +62,7 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
     val fuzz1 = RelativeFuzz[Double](0.01, Gaussian)
     val fuzz2 = RelativeFuzz[Double](0.02, Gaussian)
 
-    val result = fuzz1.*(fuzz2, independent = true)
+    val result = fuzz1.*(fuzz2, independent = true, value = 1.0)
 
     result shouldBe a[RelativeFuzz[?]]
     val tolerance = result.asInstanceOf[RelativeFuzz[Double]].tolerance
@@ -75,7 +75,7 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
     val fuzz1 = RelativeFuzz[Double](0.01, Gaussian)
     val fuzz2 = RelativeFuzz[Double](0.02, Gaussian)
 
-    val result = fuzz1.*(fuzz2, independent = false)
+    val result = fuzz1.*(fuzz2, independent = false, value = 1.0)
 
     result shouldBe a[RelativeFuzz[?]]
     val tolerance = result.asInstanceOf[RelativeFuzz[Double]].tolerance
@@ -87,7 +87,7 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
     val fuzz1 = RelativeFuzz[Double](0.01, Box)
     val fuzz2 = RelativeFuzz[Double](0.02, Box)
 
-    val result = fuzz1.*(fuzz2, independent = true)
+    val result = fuzz1.*(fuzz2, independent = true, value = 1.0)
 
     result shouldBe a[RelativeFuzz[?]]
     val tolerance = result.asInstanceOf[RelativeFuzz[Double]].tolerance
@@ -182,7 +182,7 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
     val fuzz1 = AbsoluteFuzz[Double](1.0, Gaussian)
     val fuzz2 = AbsoluteFuzz[Double](2.0, Gaussian)
 
-    val result = fuzz1.*(fuzz2, independent = true)
+    val result = fuzz1.*(fuzz2, independent = true, value = 1.0)
 
     result shouldBe a[AbsoluteFuzz[?]]
     val magnitude = result.asInstanceOf[AbsoluteFuzz[Double]].magnitude
@@ -456,7 +456,7 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
 
   /** Convolve two Box fuzzes below the double-precision floor, and read back the magnitude. */
   private def rule1(a: Double, b: Double): RelativeFuzz[Double] =
-    RelativeFuzz[Double](a, Box).*(RelativeFuzz[Double](b, Box), independent = true).asInstanceOf[RelativeFuzz[Double]]
+    RelativeFuzz[Double](a, Box).*(RelativeFuzz[Double](b, Box), independent = true, value = 1.0).asInstanceOf[RelativeFuzz[Double]]
 
   it should "be unchanged for two EQUAL magnitudes, which is the case sqrt(2) was right about" in {
     val r = rule1(1.0E-16, 1.0E-16)
@@ -484,7 +484,7 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
     val u = 1.0E-16
     var acc = RelativeFuzz[Double](u, Box)
     for (n <- 1 to 20) {
-      acc = acc.*(RelativeFuzz[Double](u, Box), independent = true).asInstanceOf[RelativeFuzz[Double]]
+      acc = acc.*(RelativeFuzz[Double](u, Box), independent = true, value = 1.0).asInstanceOf[RelativeFuzz[Double]]
       withClue(s"after $n applications: ") {
         acc.tolerance shouldBe u * math.sqrt(n + 1.0) +- 1E-30
         acc.shape shouldBe Box

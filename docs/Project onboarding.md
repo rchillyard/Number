@@ -87,7 +87,7 @@ The project uses sbt submodules:
 ### Other Key Constants / Thresholds
 
 - `negligibleRatio = 10`: smaller fuzz contributes less than 0.5% to quadrature combination.
-- `doublePrecisionFloor ≈ 4.4E-16`: three-tier `applyRules` with Rule 2 (negligible ratio) applied before Rule 1 (floor scaling).
+- `relativePrecisionFloor = 4.440892098500626E-16` (`IEEE754.UnitRoundoff * 4`): Rule 1's gate, a RATIO. Three-tier `applyRules` with Rule 2 (negligible ratio) applied before Rule 1 (the floor). The absolute side reads it through `precisionFloorAt(value)`, since 4.4E-16 is double-precision noise only near 1 (#750).
 - `sanitize`: strips NaN/infinite fuzz magnitudes; forces tolerances positive via `math.abs`.
 
 ---

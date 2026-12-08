@@ -334,14 +334,14 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   it should "produce a Trapezoid" in {
     val f1 = AbsoluteFuzz(1.0, Box)
     val f2 = AbsoluteFuzz(2.0, Box)
-    val result = f1 * (f2, true)
+    val result = f1 * (f2, true, 1.0)
     result.shape shouldBe Trapezoid.ofHalfWidths(1.0, 2.0)
     result.asInstanceOf[AbsoluteFuzz[Double]].magnitude shouldBe 3.0
   }
   it should "normalizeShape to Gaussian" in {
     val f1 = AbsoluteFuzz(1.0, Box)
     val f2 = AbsoluteFuzz(2.0, Box)
-    val result = (f1 * (f2, true)).normalizeShape
+    val result = (f1 * (f2, true, 1.0)).normalizeShape
     result should matchPattern { case AbsoluteFuzz(_, Gaussian) => }
     result.asInstanceOf[AbsoluteFuzz[Double]].magnitude shouldBe
       math.sqrt(5.0 / 3.0) +- 1E-10
@@ -350,14 +350,14 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   it should "produce a Trapezoid" in {
     val f1 = RelativeFuzz[Double](0.01, Box)
     val f2 = RelativeFuzz[Double](0.02, Box)
-    val result = f1 * (f2, true)
+    val result = f1 * (f2, true, 1.0)
     result.shape shouldBe Trapezoid.ofHalfWidths(0.01, 0.02)
     result.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.03 +- 1E-10
   }
   it should "normalizeShape to Gaussian" in {
     val f1 = RelativeFuzz[Double](0.01, Box)
     val f2 = RelativeFuzz[Double](0.02, Box)
-    val result = (f1 * (f2, true)).normalizeShape
+    val result = (f1 * (f2, true, 1.0)).normalizeShape
     result should matchPattern { case RelativeFuzz(_, Gaussian) => }
     result.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe
       math.sqrt((0.01 * 0.01 + 0.02 * 0.02) / 3.0) +- 1E-10
@@ -365,7 +365,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   it should "be symmetric" in {
     val f1 = RelativeFuzz[Double](0.01, Box)
     val f2 = RelativeFuzz[Double](0.02, Box)
-    (f1 * (f2, true)) shouldBe (f2 * (f1, true))
+    (f1 * (f2, true, 1.0)) shouldBe (f2 * (f1, true, 1.0))
   }
   it should "combine two Boxes as a Trapezoid" in {
     import com.phasmidsoftware.number.core.numerical.Number
@@ -408,7 +408,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     val t = Trapezoid.ofHalfWidths(0.01, 0.02)
     val f1 = RelativeFuzz[Double](0.03, t)
     val f2 = RelativeFuzz[Double](0.05, Gaussian)
-    val result = f1.normalizeShape * (f2, true)
+    val result = f1.normalizeShape * (f2, true, 1.0)
     result should matchPattern { case RelativeFuzz(_, Gaussian) => }
     result.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe
       Gaussian.convolutionProduct(t.sigma(0.03), 0.05, independent = true) +- 1E-10
@@ -557,44 +557,79 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     Fuzziness.decimalPlaces(Double.PositiveInfinity) shouldBe None
   }
 
-  behavior of "doublePrecisionFloor (#743)"
+  behavior of "relativePrecisionFloor (#743, #750)"
 
   // NOTE the value is pinned because it is a claim about IEEE 754 rather than a tuning knob: two
-  // whole ULPs at the top of a binade, below which a magnitude cannot be told from the rounding of
+  // whole ULPs at the top of a binade, below which an error cannot be told from the rounding of
   // one operation. It read `Fuzziness.AssumedRelativeUlp * 2` = 3.2E-16 until #743, under a comment
   // claiming this number.
   it should "be four unit roundoffs, which is what its comment always claimed" in {
     // DERIVED Wolfram: 4 * 2^-53 = 4.4408920985006261617E-16, and 1.6E-16 * 2 = 3.2E-16.
-    Fuzziness.doublePrecisionFloor.toDouble shouldBe 4.440892098500626E-16
-    Fuzziness.doublePrecisionFloor.toDouble shouldBe (IEEE754.UnitRoundoff * 4).toDouble
-    // NOTE since #744 the last line needs `toDouble` on BOTH sides to compile at all, because
-    // the floor is an `AbsoluteMagnitude` and `AssumedRelativeUlp * 2` is a `RelativeTolerance`.
-    // That is the stronger form of what this line was written to say: the two are not merely
-    // unequal, they are not the same kind of quantity, and the substitution #743 undid could not
-    // be made again without writing these two conversions out.
-    Fuzziness.doublePrecisionFloor.toDouble should not be (Fuzziness.AssumedRelativeUlp * 2).toDouble
+    Fuzziness.relativePrecisionFloor.toDouble shouldBe 4.440892098500626E-16
+    Fuzziness.relativePrecisionFloor shouldBe IEEE754.UnitRoundoff * 4
+    // NOTE since #744 the last line would not compile without `toDouble` on both sides if the two
+    // were of different dimensions. They are not: both are `RelativeTolerance`, which is #750's
+    // point -- there is one floor and it is a ratio.
+    Fuzziness.relativePrecisionFloor should not be Fuzziness.AssumedRelativeUlp * 2
   }
 
+  // NOTE this is #750: the floor is a RATIO, so as an absolute half-width it is whatever four unit
+  // roundoffs of the value come to, and only at a value of 1 is that the 4.44E-16 the old single
+  // absolute floor used. The three rows are the measurement in the issue.
+  it should "convert to an absolute half-width only through a value" in {
+    Fuzziness.precisionFloorAt(1.0).toDouble shouldBe 4.440892098500626E-16
+    Fuzziness.precisionFloorAt(1000.0).toDouble shouldBe 4.440892098500626E-13
+    Fuzziness.precisionFloorAt(0.001).toDouble shouldBe 4.440892098500626E-19
+    // The sign of the value cannot matter: a half-width is a width.
+    Fuzziness.precisionFloorAt(-1000.0).toDouble shouldBe Fuzziness.precisionFloorAt(1000.0).toDouble
+    // At an exact zero there is no scale to hide under, so nothing is below the floor and the pair
+    // is convolved properly rather than waved through as noise.
+    Fuzziness.precisionFloorAt(0.0).toDouble shouldBe 0.0
+  }
+
+  /**
+    * The fuzz of a `Field` that is a fuzzy `Number`, for the shape assertions below.
+    */
+  private def fuzzOf(f: Field): Option[Fuzziness[Double]] =
+    (f.asNumber collect { case n: FuzzyNumber => n.fuzz }).flatten
+
   // NOTE this is the regression test, and it is about SHAPE rather than magnitude. A value of 2.5
-  // carries a half-ULP fuzz of 4.0E-16, which sits in the band between the old gate and the new
-  // one, so the pair used to miss Rule 1, go to the full convolution, and come back promoted from
-  // Box to Gaussian -- which is the promotion Rule 1 exists to prevent. Square brackets are Box
-  // and parentheses are Gaussian, by Notation's own BoxOpen and GaussianOpen.
+  // carries a half-ULP fuzz of 4.0E-16, so the pair should meet Rule 1 and come back a Box rather
+  // than promoted by the full convolution -- which is the promotion Rule 1 exists to prevent.
+  //
+  // NOTE the shape is asserted on the FUZZ and not on the render, which is #750's correction to
+  // this test. `AbsoluteFuzz.getQualifiedString` chooses its brackets with
+  // `if (shape == Gaussian) "()" else "[]"`, so a Box and a Trapezoid render IDENTICALLY -- and
+  // until #750 this test passed with square brackets while the fuzz it was describing was a
+  // Trapezoid of 1.1208E-15. It asserted a string that cannot see the distinction in its own name.
   it should "keep a Box a Box where both magnitudes are double-precision noise" in {
     val fuzzy = FuzzyNumber(
       Value.fromDouble(Some(2.5)), PureNumber, Some(Fuzziness.doublePrecision.normalize(2.5, relative = false).get))
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.0000000000000004E-16, Box)
     val sum = RealField(fuzzy).add(RealField(fuzzy))
-    sum.render shouldBe "5.00000000000000000[45]"
-    sum.render should not be "5.00000000000000000(45)"
+    fuzzOf(sum) should matchPattern { case Some(AbsoluteFuzz(_, Box)) => }
+    sum.render shouldBe "5.00000000000000000[79]"
   }
 
-  // NOTE the complement: 3.0 carries 4.8E-16, which is above the gate on either side of #743, so
-  // it still convolves and is still promoted. The fix widened the band, it did not remove Rule 3.
-  it should "still convolve where the magnitudes are above the floor" in {
+  // NOTE 3.0 behaves the same way, and until #750 it did not: its 4.8E-16 cleared the fixed gate
+  // and was convolved, ending as a Gaussian. Nothing about 3.0 makes its half-ULP fuzz less like
+  // rounding than 2.5's, which is the whole of #750 in one pair of tests.
+  it should "keep a Box a Box at 3.0 too, where the fixed gate used to promote it" in {
     val fuzzy = FuzzyNumber(
       Value.fromDouble(Some(3.0)), PureNumber, Some(Fuzziness.doublePrecision.normalize(3.0, relative = false).get))
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.8E-16, Box)
-    RealField(fuzzy).add(RealField(fuzzy)).render shouldBe "6.00000000000000000(54)"
+    val sum = RealField(fuzzy).add(RealField(fuzzy))
+    fuzzOf(sum) should matchPattern { case Some(AbsoluteFuzz(_, Box)) => }
+    sum.render shouldBe "6.00000000000000000[95]"
+  }
+
+  // NOTE the complement, and the one that proves Rule 3 still exists: a fuzz that is a GENUINE
+  // uncertainty rather than rounding -- 1E-10 on a value of 3.0 is one part in thirty billion,
+  // five orders above that value's own noise floor -- still goes to the full convolution and is
+  // still promoted. #750 moved the gate, it did not remove the rule.
+  it should "still convolve where the fuzz is genuine rather than rounding" in {
+    val fuzzy = FuzzyNumber(Value.fromDouble(Some(3.0)), PureNumber, Some(AbsoluteFuzz(1.0E-10, Box)))
+    val sum = RealField(fuzzy).add(RealField(fuzzy))
+    fuzzOf(sum) should matchPattern { case Some(AbsoluteFuzz(_, _: Trapezoid)) => }
   }
 }

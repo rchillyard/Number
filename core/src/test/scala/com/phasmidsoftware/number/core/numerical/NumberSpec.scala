@@ -773,7 +773,14 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     // NOTE the fuzz widened when a dyadic operation began to state its own rounding (#702).
     // It was "4.141592653589793*", i.e. a fuzz too fine to render: adding 1 to pi rounds, and
     // one unit roundoff of 4.14 is 4.6E-16.
-    (x1 `add` x2).render shouldBe "4.14159265358979300[38]"
+    // NOTE it widened again at #750, from [38] to [68], and the cause is the SHAPE rather than
+    // the arithmetic. Both terms here are double-precision noise -- pi's own 5.0E-16 and the
+    // addition's own 4.6E-16, each about one ULP of the value it belongs to -- so Rule 1 is
+    // exactly the rule they should meet, and it preserves the Box. Until #750 the gate was a
+    // fixed 4.44E-16 whatever the value, so at 4.14 these missed it, went to the full
+    // convolution and came back a Trapezoid; a Trapezoid states less of its half-width at one
+    // sigma than a Box does, which is why the rendered figure was smaller.
+    (x1 `add` x2).render shouldBe "4.14159265358979300[68]"
   }
   it should "add 1 to e" in {
     val x1 = Number.one
