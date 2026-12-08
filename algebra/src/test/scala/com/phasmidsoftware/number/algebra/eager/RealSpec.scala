@@ -9,8 +9,9 @@ import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.algebra.core.Convertible
 import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real, WholeNumber}
 import cats.kernel.Eq
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, PureNumber, Rational, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, PureNumber, Rational, RelativeFuzz}
 import scala.util.Success
+import com.phasmidsoftware.number.core.numerical.Constants.sGamma
 import com.phasmidsoftware.number.core.numerical.Number as CoreNumber
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -278,7 +279,51 @@ class RealSpec extends AnyFlatSpec with Matchers {
   it should "still mark a fuzzy value as approximate" in {
     Real("2.5*").render shouldBe "2.5*"
     Real.`𝛾`.isExact shouldBe false
-    Real.`𝛾`.render shouldBe "0.5772156649015329*"
+    // NOTE the mark is still here, and still means what it says; what changed is that the digits
+    // behind it are now the ones gamma actually carries rather than a Double's sixteen (#689).
+    Real.`𝛾`.render shouldBe "0.57721566490153286060651209008240243104215933593992*"
+  }
+
+  behavior of "render of a fuzzy Real finer than a Double (#689)"
+
+  it should "state every place the fuzz claims, so the constant round-trips" in {
+    // NOTE this is the property worth having: gamma is WRITTEN as a 50-place string with a mark,
+    // and now renders back as the same string. Before this it rendered as 16 places, so the
+    // stated fuzz of 5E-51 and the digits shown disagreed by 34 orders of magnitude -- which is
+    // the complaint #689 was filed about, surviving in the rendering after the value was fixed.
+    Real(sGamma).render shouldBe sGamma
+    Real(sGamma).show shouldBe sGamma
+  }
+
+  it should "take its number of places from the fuzz" in {
+    // DERIVED Fuzziness.halfLastPlace(50) is AbsoluteFuzz(5E-51), and decimalPlaces inverts it.
+    Real.`𝛾`.fuzz shouldBe Some(AbsoluteFuzz(5.0E-51, Box))
+    Real.`𝛾`.render.dropWhile(_ != '.').length - 2 shouldBe 50
+    // a coarser fuzz on the same value shows fewer places
+    // DERIVED Wolfram: Round[gamma50, 10^-20] = 0.57721566490153286061
+    val coarser = Real(Real.`𝛾`.value, Some(Fuzziness.halfLastPlace(20)))()
+    coarser.render shouldBe "0.57721566490153286061*"
+  }
+
+  it should "leave a coarse fuzz to FuzzyNumber, which states it properly" in {
+    // NOTE this is the complement of the branch above, and the reason it is gated: where the fuzz
+    // is coarse enough for a Double to express, FuzzyNumber renders the uncertainty itself, which
+    // says more than a bare asterisk. Taking those over would have been a regression.
+    val coarse = Real("1.00(5)")
+    coarse.isExact shouldBe false
+    coarse.render should not endWith "*"
+    coarse.render shouldBe "1.00(5)"
+  }
+
+  it should "leave a value a Double holds perfectly well alone" in {
+    // NOTE a fine fuzz, but 5/2 has a two-digit expansion, so there is nothing a Double loses and
+    // the new branch declines: this goes to FuzzyNumber as before. What FuzzyNumber then prints is
+    // not "2.5*" -- toFuzzyNumber floors the fuzz at half an ULP of 2.5 (#666), which is 2.22E-16,
+    // and that is coarse enough for FuzzyNumber to state rather than mark, as 22 in the last two
+    // places of seventeen. DERIVED: ULP(2.5) = 4.440892098500626E-16, half of it 2.22E-16.
+    val fine = Real(Rational(5, 2), Some(AbsoluteFuzz(5.0E-30, Box)))()
+    fine.render shouldBe "2.50000000000000000[22]"
+    fine.render.length should be < 25 // i.e. nowhere near the thirty places the fuzz claimed
   }
 
   it should "agree with show, and with a named constant" in {

@@ -1,7 +1,14 @@
 # Package-level architecture
 
-**Measured 2026-12-03**, over the main sources of the six library modules, from the compiled
-classes: **21 packages, 65 edges, three non-trivial strong components**, each of them a pair.
+**Measured 2026-12-08**, over the main sources of the six library modules, from the compiled
+classes: **21 packages, 64 edges, three non-trivial strong components**, each of them a pair.
+
+The edge count was 65 until [#689](https://github.com/rchillyard/Number/issues/689) closed.
+**`number.parse` no longer depends on `core.numerical`**: the one thing it took from there was
+`Constants.gamma`, the Double-backed γ, and pointing `LaTeXParser` at the symbolic
+`EulerMascheroni` — as its neighbours `Pi`, `E` and `Root.phi` already were — removed the import
+and with it the edge. The dependency existed only because one constant had been reached for at the
+wrong layer, which is what that issue's item 2 was about.
 
 **`core` is acyclic** as of [#652](https://github.com/rchillyard/Number/issues/652), which was
 the point of the whole 1.12.0 sweep. The three components that remain are each inside one module
