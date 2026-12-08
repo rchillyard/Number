@@ -5,8 +5,10 @@
 package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, NaturalExponential, Real}
+import org.scalatest.concurrent.TimeLimits.failAfter
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
+import org.scalatest.time.{Seconds, Span}
 
 // NOTE: PiTranscendental and ETranscendental were removed in 1.13.0, having been deprecated in
 // favour of Pi and E. The tests that exercised AbstractTranscendental THROUGH them are re-pointed
@@ -152,6 +154,17 @@ class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
     val negated = L2.function(Negate)
     negated.toString shouldBe "-(ln(2)) \u2248 -0.69314718055994530[89]"
     negated.render shouldBe "-(ln(2))"
+  }
+
+  // NOTE this is a regression test for a HANG (#739), so it carries a time limit: without one a
+  // regression would wedge CI rather than fail it. ln(ln 2) is about -0.367, so the outer ln is
+  // the log of a negative, and toString forces an approximation -- which used not to terminate.
+  it should "terminate for a Transcendental whose value has no real log" in {
+    failAfter(Span(10, Seconds)) {
+      val lnlnln = L2.function(Ln).function(Ln)
+      lnlnln.render shouldBe "ln(ln(ln(2)))"
+      lnlnln.toString shouldBe "ln(ln(ln(2)))"
+    }
   }
 
   it should "not be used by render, which must never call toString" in {

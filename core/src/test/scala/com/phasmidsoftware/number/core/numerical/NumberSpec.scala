@@ -1252,6 +1252,23 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     val log = target.ln
     log should ===(0.6931471805599453)
   }
+  // NOTE these used to HANG, not throw and not decline (#739): scaling a negative to NatLog
+  // yields <undefined> with its representation unchanged, so the PureNumber branch recursed on
+  // itself for ever -- a tail call, so a loop rather than a StackOverflow.
+  it should "be ln|x| + i.pi for a negative, which is the principal value" in {
+    Number.ln(Number(-2)) shouldBe ComplexCartesian(Number(2).ln.asNumber.get, Number.pi)
+    Number.ln(Number(-2)).render shouldBe "(0.69314718055994530[89]+i𝛑)"
+  }
+  it should "be i.pi for -1" in {
+    Number.ln(Number(-1)) shouldBe ComplexCartesian(Number.zero, Number.pi)
+  }
+  it should "be ln|x| + i.pi for a non-integral negative" in {
+    val expected = ComplexCartesian(Number(2.5).ln.asNumber.get, Number.pi)
+    Number.ln(Number(-2.5)) shouldBe expected
+  }
+  it should "still be -infinity for 0" in {
+    Number.ln(Number(0)).render shouldBe "-∞"
+  }
 
   behavior of "log"
   it should "be 1 for E" in {
