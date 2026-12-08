@@ -849,8 +849,24 @@ object Fuzziness {
     * the rule exists -- while still accumulating as sqrt(n) over a chain. Until #706 the larger
     * was scaled by sqrt(2) instead, which is the quadrature of two EQUAL magnitudes and is
     * exponential when repeated.
+    *
+    * NOTE this read `DoublePrecisionTolerance * 2` until #743, under a comment saying `≈ 4.4E-16`.
+    * It is not: 1.6E-16 x 2 is **3.2E-16**, so the gate stood 1.39 times tighter than the comment
+    * beside it claimed. The two were written in the SAME commit, whose message repeats the 4.4E-16,
+    * and `DoublePrecisionTolerance` has been 1.6E-16 throughout -- so the expression was wrong from
+    * birth rather than left stale by a later edit. 4.440892098500626E-16 is exactly `UnitRoundoff`
+    * x 4, which is two whole ULPs at the top of a binade, and that is the quantity meant: a
+    * magnitude below it cannot be distinguished from the rounding of one operation.
+    *
+    * NOTE the gap mattered, and not only to the comment. In the band between the two values Rule 1
+    * did not fire, so the pair went to the full convolution and the Box was promoted to a Gaussian
+    * -- and avoiding exactly that promotion is the reason the scaladoc above gives for the rule
+    * existing. Measured: two fuzzy numbers of 2.5, whose half-ULP fuzz is 4.0E-16 and so falls in
+    * the band, summed to `5.00000000000000000(45)` before and `5.00000000000000000[45]` after.
+    * Same digits, different shape, and #680 made the shape part of the rendering contract. No test
+    * moved when this was corrected, because no test had an operand whose fuzz landed in the band.
     */
-  val doublePrecisionFloor: Double = DoublePrecisionTolerance * 2 // ≈ 4.4E-16
+  val doublePrecisionFloor: Double = UnitRoundoff * 4 // 4.440892098500626E-16
 
   /**
     * Represents a predefined constant, oneSigma, used to define a confidence interval
