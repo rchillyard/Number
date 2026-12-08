@@ -94,9 +94,12 @@ class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
     LgE.evaluateAsIs shouldBe None
     (Two ∧ LgE.expression).materialize shouldEqual Eager.e
   }
+  // NOTE both of these asserted the sixteen places a Double holds. gamma is known to fifty and
+  // says so in its own fuzz, and now renders to fifty (#689).
   it should "evaluate gamma" in {
-    EulerMascheroni.evaluateAsIs.get.render shouldBe "0.5772156649015329*" // matchPattern { case Some(Real(FuzzyNumber(`value1`, PureNumber, Some(`fuzz`)))) => }
-    EulerMascheroni.fuzzy.render shouldBe "0.5772156649015329*"
+    val expected = "0.57721566490153286060651209008240243104215933593992*"
+    EulerMascheroni.evaluateAsIs.get.render shouldBe expected
+    EulerMascheroni.fuzzy.render shouldBe expected
   }
   // NOTE "expression pi" and "expression e" stood here, asserting that PiTranscendental and
   // ETranscendental wrapped Pi and E. With the wrappers gone the question no longer exists.
@@ -142,9 +145,13 @@ class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
     LgE.render shouldBe "log2e"
   }
 
+  // NOTE this is #730's own test, written yesterday, and it pinned sixteen places because that is
+  // what toString gave. The toString is unchanged -- it forces an approximation and renders it --
+  // but what it renders now carries all fifty of gamma's places (#689).
   it should "show the value of an inexact Transcendental too" in {
     EulerMascheroni.isExact shouldBe false
-    EulerMascheroni.toString shouldBe "\uD835\uDEFE \u2248 0.5772156649015329*"
+    EulerMascheroni.toString shouldBe
+        "\uD835\uDEFE \u2248 0.57721566490153286060651209008240243104215933593992*"
     EulerMascheroni.render shouldBe "\uD835\uDEFE"
   }
 

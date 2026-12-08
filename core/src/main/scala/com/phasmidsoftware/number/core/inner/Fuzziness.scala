@@ -760,6 +760,27 @@ object Fuzziness {
     AbsoluteFuzz(Rational(5).applyExponent(exponent - decimalPlaces - 1).toDouble, Box)
 
   /**
+    * The inverse of `halfLastPlace`: how many decimal places a half-last-place fuzz of the given
+    * magnitude says the value was written to.
+    *
+    * `halfLastPlace` is 5 * 10^(-places-1), so this is -log10(magnitude / 5) - 1, rounded. The
+    * two are tested as a round trip rather than against a table, because that is the property
+    * that matters: `decimalPlaces(halfLastPlace(n)) == n`.
+    *
+    * NOTE this reads a magnitude only, so it describes a `Box` -- a value written to so many
+    * places. A `Gaussian` fuzz states a measured uncertainty rather than a count of digits, and
+    * `getQualifiedString` is what renders that.
+    *
+    * @param magnitude the magnitude of an `AbsoluteFuzz`.
+    * @return `Some(places)`, or `None` where the magnitude is not a positive finite number.
+    */
+  def decimalPlaces(magnitude: Double): Option[Int] =
+    if (magnitude > 0 && magnitude.isFinite)
+      Some(math.round(-math.log10(magnitude / 5) - 1).toInt)
+    else
+      None
+
+  /**
     * The canonical fuzziness of a value whose uncertainty is stated rather than implied: the given
     * digits standing in its last places, as a `Gaussian` distribution.
     *

@@ -702,12 +702,57 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     Rational.infinity.negate.render shouldBe "-∞"
   }
 // NOTE this is the diagnostic for Issue #70
+  // NOTE the ASIDE that stood here asked "why doesn't this end in a 2?" and then asserted the
+  // value that had lost it. It does end in a 2, and #689 is the answer to the question: the
+  // numerator has 49 digits, Scala's BigDecimal division inherits its MathContext from the left
+  // operand, and the 50th place was rounded away.
   it should "work for gamma" in {
     val n = BigInt("57721566490153286060651209008240243104215933593992")
     val d = bigTen.pow(50)
     val r = Rational(n, d)
-    // ASIDE why doesn't this end in a 2?
-    r.render shouldBe "0.5772156649015328606065120900824024310421593359399"
+    // DERIVED Wolfram: RealDigits[57721566490153286060651209008240243104215933593992/10^50]
+    // gives 50 digits, the last of them 2.
+    r.render shouldBe "0.57721566490153286060651209008240243104215933593992"
+  }
+
+  // NOTE the digit that was lost above happened to be a 2, so losing it looked like truncation.
+  // It is not: the division ROUNDS, so a dropped 8 carries into the last place shown and puts a
+  // digit there that appears nowhere in the value -- from a method whose contract is exactness.
+  it should "not round the last place of a long exact expansion (#689)" in {
+    val r = Rational(BigInt("12500000000000000000000000000000000000000000000008"), bigTen.pow(50))
+    // DERIVED Wolfram: the reduced numerator is 1562500000000000000000000000000000000000000000001,
+    // 49 digits, so the exact 50-place expansion needs one more digit than the old code allowed.
+    r.render shouldBe "0.12500000000000000000000000000000000000000000000008"
+    r.render should not be "0.1250000000000000000000000000000000000000000000001"
+  }
+
+  it should "give None from toBigDecimal where the expansion does not terminate (#689)" in {
+    // NOTE isDecimal says true for a sixth, because 2 divides 6 -- that it asks the wrong question
+    // is #742. The exact division is what actually decides now, and it refuses, so the wrong
+    // answer no longer escapes. The old code returned a rounded 34-digit value here.
+    Rational(1, 6).isDecimal shouldBe true
+    Rational(1, 6).toBigDecimal shouldBe None
+    Rational(1, 3).toBigDecimal shouldBe None
+    Rational(1, 8).toBigDecimal shouldBe Some(BigDecimal("0.125"))
+  }
+
+  behavior of "renderToPlaces"
+  it should "state as many places as asked for, beyond what a Double holds" in {
+    val gamma = Rational(BigInt("57721566490153286060651209008240243104215933593992"), bigTen.pow(50))
+    gamma.renderToPlaces(50) shouldBe Some("0.57721566490153286060651209008240243104215933593992")
+    // DERIVED Wolfram: Round[gamma50, 10^-20] = 0.57721566490153286061. Digit 21 is a 6, so the
+    // 20th place rounds up from 0 to 1, which is why this is not just the first 20 digits.
+    gamma.renderToPlaces(20) shouldBe Some("0.57721566490153286061")
+    gamma.renderToPlaces(0) shouldBe Some("1")
+    gamma.renderToPlaces(-1) shouldBe None
+  }
+  it should "round rather than fail where the expansion does not terminate" in {
+    Rational(1, 3).renderToPlaces(10) shouldBe Some("0.3333333333")
+    Rational(2, 3).renderToPlaces(10) shouldBe Some("0.6666666667")
+  }
+  it should "decline a non-finite Rational" in {
+    Rational.infinity.renderToPlaces(5) shouldBe None
+    Rational.NaN.renderToPlaces(5) shouldBe None
   }
   it should "work for various prime denominators" in {
     import Rational.*

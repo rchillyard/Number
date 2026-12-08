@@ -394,12 +394,48 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     * If the `Rational` can be precisely represented as a `BigDecimal`, it is returned wrapped in `Some`.
     * Otherwise, `None` is returned.
     *
+    * NOTE the division is Java's, with NO `MathContext`, which is what makes this exact: it yields
+    * the full expansion where one terminates and throws where one does not. Scala's `/`, which
+    * `forceToBigDecimal` still uses, takes its `MathContext` from the LEFT operand, so the quotient
+    * was rounded to the number of digits in the NUMERATOR. That is a silent and arbitrary limit:
+    * gamma's numerator has 49 digits where its expansion needs 50, so `renderExact` lost gamma's
+    * last place, while phi's 104 places survived only because its numerator happens to be longer.
+    * Worse than losing a digit, it ROUNDED, so a value ending `...08` was rendered `...1` -- a
+    * digit that appears nowhere in the number, from a method whose contract is exactness (#689).
+    *
+    * NOTE `isDecimal` is only a cheap pre-filter: it asks whether 2 or 5 divides the denominator,
+    * not whether they are its ONLY prime factors, so it says `true` for 1/6. The exact division is
+    * now the real test -- it throws for 1/6 and we return `None`, as the contract above says we
+    * should and as we did not before: 1/6 used to come back as a rounded 34-digit decimal. That
+    * leaves `isDecimal` itself still wrong as a public predicate, which is #742.
+    *
     * @return an `Option[BigDecimal]`, where `Some(BigDecimal)` represents the exact conversion,
     *         or `None` if the `Rational` cannot be exactly represented.
     */
   lazy val toBigDecimal: Option[BigDecimal] =
-    if (isDecimal)
-      Some(forceToBigDecimal)
+    if (!isDecimal)
+      None
+    else if (isInfinite)
+      throw RationalException(s"cannot convert infinity to BigDecimal: $this")
+    else
+      Try(BigDecimal(new java.math.BigDecimal(n.bigInteger).divide(new java.math.BigDecimal(d.bigInteger)))).toOption
+
+  /**
+    * Renders this `Rational` as a plain decimal String with exactly `places` digits after the
+    * point, rounding HALF_EVEN where the expansion is longer or does not terminate at all.
+    *
+    * Unlike `renderApproximate`, this does NOT go through a `Double`, so it can state more places
+    * than a `Double` holds -- which is the whole point of its one caller, `Real.render` for a value
+    * whose fuzz is finer than double precision (#689).
+    *
+    * @param places the number of digits required after the decimal point; negative is rejected.
+    * @return `Some(s)`, or `None` for a non-finite `Rational` or a negative `places`.
+    */
+  def renderToPlaces(places: Int): Option[String] =
+    if (places >= 0 && !isInfinite && !isNaN)
+      Try(new java.math.BigDecimal(n.bigInteger)
+          .divide(new java.math.BigDecimal(d.bigInteger), places, java.math.RoundingMode.HALF_EVEN)
+          .toPlainString).toOption
     else
       None
 
