@@ -52,6 +52,30 @@ package object inner {
   val UnitRoundoff: Double = math.pow(2, -53)
 
   /**
+    * The fuzz below which a `FuzzyNumber` stops stating its uncertainty and simply marks the value
+    * with an asterisk. A fuzz is stated when it EXCEEDS this and marked when it does not.
+    *
+    * NOTE it is NOT the same quantity as either of its neighbours above, and the difference is the
+    * reason it is a constant of its own rather than derived from one of them. Both of those are
+    * RELATIVE -- dimensionless ratios, one whole relative ULP and the unit roundoff -- whereas this
+    * is compared against `FuzzyNumber.absoluteWiggle`, a half-width in the units of the value
+    * itself. Their being within a factor of two of each other is a coincidence of magnitude, not a
+    * relationship: substituting `DoublePrecisionTolerance` here would move the boundary for no
+    * stated reason and change which numbers get a mark instead of a figure.
+    *
+    * This lived as a bare `1E-16` inside `FuzzyNumber.render` until #689, when `Real.render` grew a
+    * branch that has to agree with it: `Real` serves the marked case itself, from its `Rational`,
+    * so that a value known to fifty places shows fifty rather than a `Double`'s sixteen. Two copies
+    * of a boundary are two boundaries, so there is now one.
+    *
+    * CONSIDER that the paragraph above has to be prose because the three constants are all plain
+    * `Double`s, so nothing stops one being compared against another. #744 proposes separating the
+    * IEEE 754 facts from this library's choices and giving absolute and relative quantities types
+    * that cannot be confused, which would make this NOTE unnecessary rather than merely correct.
+    */
+  val MinimumStatableFuzz: Double = 1E-16
+
+  /**
     * This is the type of the nominalValue parameter of a GeneralNumber.
     * CONSIDER redefining this as a class rather than as a type alias. (#285)
     *

@@ -15,7 +15,7 @@ import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.Notation.Asterisk
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, PureNumber, Rational, Representation, Value}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, MinimumStatableFuzz, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.sGamma
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
@@ -314,8 +314,10 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   /**
     * The digits a fuzzy `Real` is entitled to show, where a `Double` cannot show them (#689).
     *
-    * `FuzzyNumber.render` has a branch for a fuzz too fine to state -- below about 1E-16 -- which
-    * appends `Asterisk` to the value and leaves it there. The mark means "known more precisely
+    * `FuzzyNumber.render` has a branch for a fuzz too fine to state -- at or below
+    * `MinimumStatableFuzz` -- which appends `Asterisk` to the value and leaves it there, and that
+    * boundary is now one named constant rather than a literal in each place. The mark means "known
+    * more precisely
     * than this shows", and it was telling the truth: `Real.render` reached `FuzzyNumber` through
     * `toFuzzyNumber`, which converts to a `Double` by #682's invariant, so gamma's fifty known
     * places were rendered as the sixteen a `Double` holds. The value was never lost -- a `Real`
@@ -338,7 +340,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     for {
       f <- fuzz
       absolute <- f.normalize(value.toDouble, relative = false)
-      if absolute.wiggle() <= Real.tooFineToState
+      if absolute.wiggle() <= MinimumStatableFuzz
       exact <- value.toBigDecimal
       if exact.precision > Real.doubleSignificantDigits
       magnitude <- absolute match {
@@ -662,14 +664,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   * constants, and implicit type class instances for working with fuzzy numbers.
   */
 object Real {
-
-  /**
-    * The fuzz below which `FuzzyNumber.render` stops stating the uncertainty and simply marks the
-    * value with `Asterisk`. `renderToStatedPrecision` takes over exactly that branch, so the two
-    * thresholds have to agree; `FuzzyNumber`'s is a literal inside a private method, which is why
-    * this is a second copy rather than a reference. A test pins that they still line up (#689).
-    */
-  private[eager] val tooFineToState: Double = 1E-16
 
   /**
     * The most significant digits a `Double` can be relied on to carry, and so the point beyond
@@ -1042,6 +1036,20 @@ object Real {
     * constant that characterizes the difference between the harmonic series and
     * the natural logarithm. It is widely used in various branches of mathematics
     * including number theory, analysis, and special functions.
+    *
+    * NOTE **this is the gamma to reach for**: it holds all fifty places of `sGamma`, as a
+    * `Rational`, and `render` now states all fifty. `core.numerical.Constants.gamma` is the same
+    * constant held as a `Double` -- correct there, because `core` carries fuzz on a `Double` by
+    * #682's invariant, but sixteen places rather than fifty. The two differ by about 1E-17, which
+    * is outside the fuzz either states, so they are not interchangeable; that nothing said which
+    * to use was #689's item 2.
+    *
+    * NOTE gamma is NOT a rational number. A fifty-place decimal is a truncation of an irrational
+    * -- whether gamma is even irrational is open -- and holding it as a `Rational` says nothing to
+    * the contrary, because a `Real`'s exactness is `fuzz.isEmpty` and not the shape of its value.
+    * That is the asymmetry that makes this representation right here and wrong in `core`, where
+    * the shape IS the claim. #689's item 3 asked whether the shape wants an "approximation" tag,
+    * and falls away by that issue's own terms now that item 1 was answered by a renderer.
     */
   val 𝛾: Real = Real(sGamma)
 

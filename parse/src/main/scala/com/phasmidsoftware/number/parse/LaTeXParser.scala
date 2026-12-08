@@ -6,7 +6,6 @@ package com.phasmidsoftware.number.parse
 
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, Number, RationalNumber}
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.numerical.Constants
 import com.phasmidsoftware.number.expression.expr.*
 
 import scala.util.parsing.combinator.RegexParsers
@@ -88,7 +87,13 @@ object LaTeXParser extends RegexParsers {
       ("""\psi""" ^^^ Root.psi) |
       ("""\mathrm{\psi}""" ^^^ Root.psi) |
       ("𝛙" ^^^ Root.psi) |
-      ("\uD835\uDEFE" ^^^ Literal(Eager(Constants.gamma))) |
+      // NOTE this was `Literal(Eager(Constants.gamma))`, the core constant, which is Double-backed
+      // under #682 and so knows gamma to sixteen places where `Real.\uD835\uDEFE` knows it to fifty. Every
+      // other constant on this list is already the symbolic one -- Pi, E, Root.phi, Root.psi --
+      // and `EulerMascheroni` is gamma's, wrapping `Literal(Real.\uD835\uDEFE)`. That the one production
+      // caller of the two gamma constants had reached for the less precise one, untested, is what
+      // #689's item 2 was about: nothing said which to reach for (#689).
+      ("\uD835\uDEFE" ^^^ EulerMascheroni) |
       ("½" ^^^ Half) |
       ("∞" ^^^ Infinity) |
       ("i" ^^^ I) // imaginary unit — must be last to avoid prefix conflicts

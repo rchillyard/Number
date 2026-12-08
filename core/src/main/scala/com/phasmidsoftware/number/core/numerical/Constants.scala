@@ -192,6 +192,17 @@ object Constants {
 
   /**
     * [[https://en.wikipedia.org/wiki/Euler–Mascheroni_constant]].
+    *
+    * NOTE this knows gamma to SIXTEEN places, and that is correct here rather than a shortfall.
+    * `core.numerical` carries fuzz on a `Double` by #682's invariant, so `Real(sGamma)` keeps the
+    * `Double` nearest to those fifty places and states half an ULP of it. **If you want gamma to
+    * fifty places, use `algebra.eager.Real.𝛾`**, whose value is a `Rational` and whose exactness
+    * is a separate field, so it can hold a measurement to as many places as were measured; or
+    * `expression.expr.EulerMascheroni`, which is that constant named.
+    *
+    * The two differ by about 1E-17, which is outside the fuzz either of them states, so they are
+    * not interchangeable and this is the one to reach for only when you are working in `core`.
+    * That nothing said so was #689's item 2, and saying it is how that issue closes (#689).
     */
   lazy val gamma: Real = Real(sGamma)
 
