@@ -41,8 +41,12 @@ trait Approximate {
     * exact implementor declines and returns `None` unless `force` is true, while an inexact one
     * answers whatever it can either way. A composite forces its own operands regardless -- to
     * approximate `log_2(e)` you must approximate both parts whether or not either is exact -- and
-    * applies the rule to its own result. The one exception is a value that is already a `Real`:
-    * returning it manufactures nothing, so it is returned unforced however exact it is.
+    * applies the rule to its own result.
+    *
+    * The rule holds for leaves too, with no exception (#735). #731 exempted a leaf already holding
+    * a `Real` on the grounds that returning it manufactures nothing, but that is an argument about
+    * cost where the rule is about exactness, and it did not cover `Functional`: an exact `Angle` or
+    * `NaturalExponential` was handing back an invented fuzzy decimal unforced.
     *
     * @param force a boolean flag indicating whether to force computation of
     *              the approximation. If `true`, the method will attempt to

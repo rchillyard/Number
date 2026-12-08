@@ -36,26 +36,28 @@ trait Structure extends Eager with WithFuzziness with Negatable[Structure] {
 
   /**
     * Attempts to approximate the current instance to a `Real` value.
-    * If the instance is already of type `Real`, it is simply returned, wrapped inside `Some`.
-    * Otherwise, depending on the value of `force`, it either attempts a conversion
-    * to a default `Real` (if `force` is true), or returns `None`.
+    *
+    * Only an exact value needs approximating, because an inexact value already is one.
+    * So an exact `Structure` declines unless `force` is true, while an inexact one answers
+    * either way (see `Approximate.approximation`, where `force` is declared).
     *
     * NOTE that this method tries to keep exact quantities exact.
+    * That applies to every `Structure`, `Functional` included: an exact `Angle` or
+    * `NaturalExponential` must not hand back a fuzzy decimal that nobody asked for (#735).
     *
-    * @param force a boolean flag indicating whether to force the conversion to a default `Real`
-    *              value when the current instance is not of type `Real`
+    * @param force a boolean flag indicating whether to approximate an exact value anyway
     *
     * @return an `Option[Real]` containing the approximated value if successful, or `None` if approximation fails
     */
   def approximation(force: Boolean = false): Option[Real] = this match {
+    case _ if isExact && !force =>
+      None
     case real: Real =>
       Some(real)
     case functional: Functional =>
       functional.convert(Real.zero)
-    case _ if force =>
-      convert(Real.zero)
     case _ =>
-      None
+      convert(Real.zero)
   }
 
   /**
