@@ -297,7 +297,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * @return a string representation of the `Real`
     */
   /**
-    * NOTE an EXACT `Real` is rendered exactly, by the same `value.renderExact` that `toString`
+    * NOTE an EXACT `Real` is rendered exactly, by the same `value.renderLossless` that `toString`
     * uses below (#738). It used to go through `toFuzzyNumber`, which does two things wrong to a
     * value that has no fuzz: it converts through a `Double`, discarding an exact `Rational`, and it
     * then renders with the `*` that means "approximate". So `Real(2)` rendered `2.0*`, `Real(1/3)`
@@ -307,7 +307,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     */
   lazy val render: String =
     maybeName getOrElse (
-        if fuzz.isEmpty then value.renderExact
+        if fuzz.isEmpty then value.renderLossless
         else renderToStatedPrecision getOrElse toFuzzyNumber(PureNumber).render)
 
   /**
@@ -367,20 +367,20 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     */
   override lazy val show: String = // CONSIDER isn't this just the same as in supertype? (#564)
     maybeName getOrElse (
-        if fuzz.isEmpty then value.renderExact
+        if fuzz.isEmpty then value.renderLossless
         else renderToStatedPrecision getOrElse toFuzzyNumber(PureNumber).show)
 
   /**
-    * NOTE `value.renderExact`, not `value`. A `Real` is a real number that happens to be HELD as a
+    * NOTE `value.renderLossless`, not `value`. A `Real` is a real number that happens to be HELD as a
     * `Rational`; `Rational.toString` gives "338257288674257/5000000000000" where what is meant is
-    * 67.6514577348514. `renderExact` is lossless either way: it gives the terminating decimal where
+    * 67.6514577348514. `renderLossless` is lossless either way: it gives the terminating decimal where
     * there is one -- including all fifty of gamma's places -- a repeating form where there is one,
     * and only otherwise the fraction. So the value and its stated uncertainty finally agree, which
     * they did not when the value was a Double carrying a fuzz of 5.0E-51 (#689).
     */
   override lazy val toString: String = {
     val tolerance = fuzz.map(f => s"±$f")
-    s"""Real(${value.renderExact}${tolerance.getOrElse("")})"""
+    s"""Real(${value.renderLossless}${tolerance.getOrElse("")})"""
   }
 
   /**

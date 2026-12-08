@@ -428,7 +428,7 @@ object RationalNumber {
     * - Handles negative values appropriately
     */
   implicit val rationalLatexRenderer: LatexRenderer[Rational] = LatexRenderer.instance { r =>
-    r.renderExact match {
+    r.renderLossless match {
       case Rational.repeatingDecimals(x, repeating) if repeating.nonEmpty =>
         s"$x\\overline{$repeating}"
       case Rational.repeatingDecimals(x, _) =>

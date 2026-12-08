@@ -87,11 +87,11 @@ reasonable denominators.
 ## Examples
 
 ```scala
-Rational(3).invert.renderExact    // "0.<3>"        — period 1
-Rational(7).invert.renderExact    // "0.<142857>"   — period 6
-Rational(37).invert.renderExact   // "0.<027>"      — period 3
-Rational(137).invert.renderExact  // "0.00<72992700>" — period 8 (fixed in Issue #184)
-Rational(541).invert.renderExact  // period 20, works
+Rational(3).invert.renderLossless    // "0.<3>"        — period 1
+Rational(7).invert.renderLossless    // "0.<142857>"   — period 6
+Rational(37).invert.renderLossless   // "0.<027>"      — period 3
+Rational(137).invert.renderLossless  // "0.00<72992700>" — period 8 (fixed in Issue #184)
+Rational(541).invert.renderLossless  // period 20, works
 ```
 
 ---

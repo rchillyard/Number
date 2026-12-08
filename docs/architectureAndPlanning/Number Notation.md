@@ -160,7 +160,7 @@ The transformation from `...` to `*` is acceptable because:
 - **`FuzzyNumber.render`**: Main rendering logic for fuzzy numbers
 - **`Value.valueToString`**: Delegates to `Render.renderValue`
 - **`Render.renderValue`**: Routes to appropriate rendering based on value type
-- **`Rational.renderExact`**: Handles exact rational rendering with pattern detection
+- **`Rational.renderLossless`**: Handles exact rational rendering with pattern detection
 - **`Rational.findRepeatingSequence`**: Detects and formats repeating decimal patterns
 
 ### Key Rendering Decision Points
