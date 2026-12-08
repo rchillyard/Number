@@ -174,6 +174,25 @@ object NumberLike {
     * because nothing has to read it again; `Show` is the typeclass a library reaches for when it
     * prints a value, so the output a library produces should be output this library can consume.
     * `show` remains available as a method for anyone who wants the friendlier form on purpose.
+    *
+    * **It is also the ONLY `Show` for a `NumberLike` now** (#757). `CatsKernel` declared five more
+    * -- `exactNumberShow`, `numberShow`, `realShow`, `fieldShow`, `complexShow` -- each of them
+    * this same line, and #755 did the same collapse for `algebra` in `Renderable`'s companion.
+    * Nothing outside `core`'s own tests used any of the five: deleting them broke four lines in
+    * `CatsKernelSpec` and nothing else in any module.
+    *
+    * NOTE why this is PARAMETERIZED rather than a plain `Show[NumberLike]`: `cats.Show[T]` is
+    * INVARIANT. The variance lives on `Show.ContravariantShow[-T]`, which `Show` extends without
+    * inheriting it, so a `Show[NumberLike]` is NOT a `Show[Number]` and `summon` fails. That is
+    * the whole reason there were six of these; it was measured for #755 after assuming the
+    * opposite. A more specific instance still wins, with no ambiguity, so a type that needs to
+    * show itself differently may still declare its own.
+    *
+    * NOTE `Rational` keeps its own instance in `CatsKernel`, and must: it stopped being a
+    * `NumberLike` at #653, so nothing here would serve it.
+    *
+    * @tparam A any `NumberLike`, including `NumberLike` itself.
+    * @return a `Show` that renders.
     */
-  given showNumberLike: Show[NumberLike] = Show.show(_.render)
+  given showNumberLike[A <: NumberLike]: Show[A] = Show.show(_.render)
 }

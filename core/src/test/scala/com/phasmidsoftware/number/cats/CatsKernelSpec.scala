@@ -10,7 +10,7 @@ import cats.kernel.{Eq, Order, PartialOrder}
 import cats.syntax.show.*
 import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.core.inner.{PureNumber, Radian, Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, Number, NumberLike, RealField}
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, Number, NumberLike, RealField}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Gaussian}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -210,6 +210,45 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
   it should "shadow cats show syntax with NumberLike's own method" in {
     divergent.show shouldBe "0.785±2%"
     Show[Number].show(divergent) shouldBe "0.785(16)"
+  }
+
+  behavior of "the one Show instance for NumberLike (#757)"
+
+  // Until #757 this trait declared five Show instances of its own, each of them the same line as
+  // `showNumberLike`. All five types are NumberLike, so one parameterized instance serves them.
+  // NOTE what this test would have been before: five instances resolving to five declarations.
+  // It is unchanged as source, which is the point -- a caller cannot tell, and could not then.
+  it should "serve every type whose own instance is gone" in {
+    val e = ExactNumber(Value.fromRational(Rational(1)), PureNumber)
+    val n: Number = Number(1)
+    val r: RealField = RealField(Number.one)
+    val f: Field = RealField(Number.one)
+    val c: Complex = ComplexCartesian(Number.one, Number.zero)
+
+    Show[ExactNumber].show(e) shouldBe e.render
+    Show[Number].show(n) shouldBe n.render
+    Show[RealField].show(r) shouldBe r.render
+    Show[Field].show(f) shouldBe f.render
+    Show[Complex].show(c) shouldBe c.render
+  }
+
+  // NOTE this is the one that could have moved. `realShow` and `fieldShow` were instances of
+  // DIFFERENT specificity for the same value, so which of the two a call site got was decided by
+  // the static type -- the very shape of #732, sitting one import away from it, and harmless only
+  // because both said `_.render`. There is one instance now and no decision to get wrong.
+  it should "give one string for a RealField however it is typed" in {
+    val r: RealField = RealField(divergent)
+    val asField: Field = r
+
+    Show[RealField].show(r) shouldBe Show[Field].show(asField)
+    Show[Field].show(asField) shouldBe r.render
+  }
+
+  // NOTE `rationalShow` is the one instance in CatsKernel that survives #757, and it has to:
+  // `Rational` stopped extending `NumberLike` at #653, so `showNumberLike` cannot serve it. If
+  // this stops compiling, that instance has been deleted as though it were one of the five.
+  it should "still need a separate instance for Rational" in {
+    Show[Rational].show(Rational.half) shouldBe Rational.half.render
   }
 }
 

@@ -26,6 +26,15 @@ import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, Com
   * values, every `render` round-trips through `Number.apply`, while `show`'s percentage form does
   * not parse at all. `Show` is what a library reaches for when it prints a value, so what it
   * produces should be something this library can read.
+  *
+  * **There is exactly ONE `Show` left here, and it is the one that has to be here** (#757). This
+  * trait declared five more -- `exactNumberShow`, `numberShow`, `realShow`, `fieldShow`,
+  * `complexShow` -- each of them that same line, and every one of those types is a `NumberLike`,
+  * so `NumberLike`'s own parameterized instance serves them all. `rationalShow` stays because
+  * `Rational` stopped being a `NumberLike` at #653 and nothing else would serve it: the one
+  * exception is the one the type hierarchy makes, which is why it is worth stating rather than
+  * leaving to be rediscovered. #755 did the same collapse for `algebra`, in `Renderable`'s
+  * companion.
   */
 trait CatsKernelInstances {
 
@@ -37,7 +46,7 @@ trait CatsKernelInstances {
   // ExactNumber
   implicit val exactNumberEq: Eq[ExactNumber] = Eq.instance(_ == _)
   implicit val exactNumberOrder: Order[ExactNumber] = Order.from((x, y) => Number.doCompare(x, y))
-  implicit val exactNumberShow: Show[ExactNumber] = Show.show(_.render)
+  // NOTE `exactNumberShow` was here until #757; see the header. So were the four below.
 
   //implicit val fuzzyNumberIsFuzzy: Fuzzy[Number] = FuzzyNumber.NumberIsFuzzy
 
@@ -75,7 +84,7 @@ trait CatsKernelInstances {
       false
   }
 
-  implicit val numberShow: Show[Number] = Show.show(_.render)
+  // NOTE `numberShow` was here until #757.
 
   // Number: prefer PartialOrder to reflect fuzzy/NaN comparability limits
   implicit val numberPartialOrder: PartialOrder[Number] = new PartialOrder[Number] {
@@ -135,10 +144,10 @@ trait CatsKernelInstances {
     override def eqv(a: RealField, b: RealField): Boolean = realEq.eqv(a, b)
   }
 
-  implicit val realShow: Show[RealField] = Show.show(_.render)
+  // NOTE `realShow` was here until #757.
 
   // Field: conservative, law-abiding semantics
-  implicit val fieldShow: Show[Field] = Show.show(_.render)
+  // NOTE `fieldShow` was here until #757.
 
   implicit val complexEq: Eq[Complex] = Eq.instance { (a, b) =>
     // Normalize both sides to Cartesian form, then compare components structurally (real/imag)
@@ -159,7 +168,7 @@ trait CatsKernelInstances {
     ax === bx && ay === by
   }
 
-  implicit val complexShow: Show[Complex] = Show.show(_.render)
+  // NOTE `complexShow` was here until #757.
 
   // Re-introduce Eq[Field] with strict structural semantics (+ Algebraic bridges)
   implicit val fieldEq: Eq[Field] = Eq.instance {
