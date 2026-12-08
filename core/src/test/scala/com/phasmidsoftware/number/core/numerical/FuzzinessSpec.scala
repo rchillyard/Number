@@ -528,6 +528,35 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     q.get shouldBe RelativeFuzz(1.0846958231396446E-9, Gaussian)
   }
 
+  behavior of "decimalPlaces"
+
+  // NOTE tested as the round trip rather than against a table of magnitudes, because that is what
+  // the method is for: it is the inverse of halfLastPlace, and nothing else about it matters (#689).
+  it should "invert halfLastPlace for every place count we might meet" in {
+    for (places <- 0 to 60)
+      Fuzziness.halfLastPlace(places) match {
+        case AbsoluteFuzz(magnitude: Double, Box) =>
+          withClue(s"places=$places magnitude=$magnitude: ") {
+            Fuzziness.decimalPlaces(magnitude) shouldBe Some(places)
+          }
+        case f =>
+          fail(s"halfLastPlace($places) gave $f, which is not an absolute Box fuzz")
+      }
+  }
+
+  it should "give gamma's fifty places" in {
+    // NOTE this is the number that makes Real.render state all of gamma rather than a Double's
+    // sixteen; sGamma is written to 50 places, so its fuzz is half of the 51st.
+    Fuzziness.decimalPlaces(5.0E-51) shouldBe Some(50)
+  }
+
+  it should "decline a magnitude that is not a positive finite number" in {
+    Fuzziness.decimalPlaces(0.0) shouldBe None
+    Fuzziness.decimalPlaces(-1.0E-20) shouldBe None
+    Fuzziness.decimalPlaces(Double.NaN) shouldBe None
+    Fuzziness.decimalPlaces(Double.PositiveInfinity) shouldBe None
+  }
+
   behavior of "doublePrecisionFloor (#743)"
 
   // NOTE the value is pinned because it is a claim about IEEE 754 rather than a tuning knob: two

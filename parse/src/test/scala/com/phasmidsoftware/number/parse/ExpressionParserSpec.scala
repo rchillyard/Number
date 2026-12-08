@@ -58,6 +58,22 @@ class ExpressionParserSpec extends AnyFlatSpec with should.Matchers {
     lazymath"""2*\pi""" shouldBe BiFunction(Two, Pi, Product)
     lazymath"""\pi^2""" shouldBe BiFunction(Pi, Two, Power)
   }
+  // NOTE gamma had no test here at all, which is how it went unnoticed that it was the one
+  // constant on that list parsing to a Literal of the Double-backed core value rather than to
+  // the symbolic constant its neighbours use. It now gives EulerMascheroni, and so carries all
+  // fifty of gamma's places rather than a Double's sixteen (#689, item 2).
+  it should "puremath gamma" in {
+    puremath"""𝛾""" shouldBe EulerMascheroni
+    puremath"""2𝛾""" shouldBe BiFunction(Two, EulerMascheroni, Product)
+    // DERIVED Wolfram: N[EulerGamma, 50] truncated to 50 places, which is Constants.sGamma.
+    puremath"""𝛾""".materialize.render shouldBe
+        "0.57721566490153286060651209008240243104215933593992*"
+  }
+  it should "lazymath gamma" in {
+    lazymath"""𝛾""" shouldBe EulerMascheroni
+    lazymath"""𝛾""".materialize.render shouldBe
+        "0.57721566490153286060651209008240243104215933593992*"
+  }
   it should "puremath e" in {
     puremath"""\e""" shouldBe E
     puremath"""\mathrm{e}""" shouldBe E

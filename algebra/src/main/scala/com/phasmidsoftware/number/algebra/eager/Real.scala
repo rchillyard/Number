@@ -14,7 +14,8 @@ import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representation, Value}
+import com.phasmidsoftware.number.core.inner.Notation.Asterisk
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, MinimumStatableFuzz, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.sGamma
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
@@ -306,7 +307,52 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * nothing. Only a `Real` that really carries fuzz is rendered as fuzzy now.
     */
   lazy val render: String =
-    maybeName getOrElse (if fuzz.isEmpty then value.renderExact else toFuzzyNumber(PureNumber).render)
+    maybeName getOrElse (
+        if fuzz.isEmpty then value.renderExact
+        else renderToStatedPrecision getOrElse toFuzzyNumber(PureNumber).render)
+
+  /**
+    * The digits a fuzzy `Real` is entitled to show, where a `Double` cannot show them (#689).
+    *
+    * `FuzzyNumber.render` has a branch for a fuzz too fine to state -- at or below
+    * `MinimumStatableFuzz` -- which appends `Asterisk` to the value and leaves it there, and that
+    * boundary is now one named constant rather than a literal in each place. The mark means "known
+    * more precisely
+    * than this shows", and it was telling the truth: `Real.render` reached `FuzzyNumber` through
+    * `toFuzzyNumber`, which converts to a `Double` by #682's invariant, so gamma's fifty known
+    * places were rendered as the sixteen a `Double` holds. The value was never lost -- a `Real`
+    * holds a `Rational` -- only the rendering of it.
+    *
+    * So this takes over exactly that branch, and only where there is something to show for it:
+    * the `Rational` must have a terminating expansion longer than a `Double` could carry. A value
+    * with a coarse fuzz, or one a `Double` represents perfectly well, still goes the old way,
+    * where `FuzzyNumber` renders the uncertainty properly as `100.0(5)` or `100±1%`.
+    *
+    * The place to stop is the one the fuzz states: `Fuzziness.decimalPlaces` inverts
+    * `halfLastPlace`, so `AbsoluteFuzz(5.0E-51)` asks for fifty places, capped at however many
+    * the expansion actually has. For gamma those are both fifty, so `Real(sGamma).render` is
+    * `sGamma` again -- the constant round-trips, which it could not before.
+    *
+    * @return `Some(s)` where this is a fuzzy `Real` holding more precision than a `Double`, else
+    *         `None`, meaning "nothing was lost; render it the usual way".
+    */
+  private lazy val renderToStatedPrecision: Option[String] =
+    for {
+      f <- fuzz
+      absolute <- f.normalize(value.toDouble, relative = false)
+      if absolute.wiggle() <= MinimumStatableFuzz
+      exact <- value.toBigDecimal
+      if exact.precision > Real.doubleSignificantDigits
+      magnitude <- absolute match {
+        case AbsoluteFuzz(m: Double, _) =>
+          Some(m)
+        case _ =>
+          None
+      }
+      places <- Fuzziness.decimalPlaces(magnitude)
+      if places > 0
+      w <- value.renderToPlaces(math.min(places, exact.scale))
+    } yield w + Asterisk
 
   /**
     * NOTE gated on exactness exactly as `render` is (#738). `show` keeps its own copy of that line
@@ -315,7 +361,9 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * `render` disagree about the same exact value, which is the very shape #738 is about.
     */
   override lazy val show: String = // CONSIDER isn't this just the same as in supertype? (#564)
-    maybeName getOrElse (if fuzz.isEmpty then value.renderExact else toFuzzyNumber(PureNumber).show)
+    maybeName getOrElse (
+        if fuzz.isEmpty then value.renderExact
+        else renderToStatedPrecision getOrElse toFuzzyNumber(PureNumber).show)
 
   /**
     * NOTE `value.renderExact`, not `value`. A `Real` is a real number that happens to be HELD as a
@@ -616,6 +664,13 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   * constants, and implicit type class instances for working with fuzzy numbers.
   */
 object Real {
+
+  /**
+    * The most significant digits a `Double` can be relied on to carry, and so the point beyond
+    * which rendering through one discards digits the `Rational` actually holds.
+    */
+  private[eager] val doubleSignificantDigits: Int = 17
+
   def apply(value: Rational): Real = new Real(value, None)()
 
   /**
@@ -981,6 +1036,20 @@ object Real {
     * constant that characterizes the difference between the harmonic series and
     * the natural logarithm. It is widely used in various branches of mathematics
     * including number theory, analysis, and special functions.
+    *
+    * NOTE **this is the gamma to reach for**: it holds all fifty places of `sGamma`, as a
+    * `Rational`, and `render` now states all fifty. `core.numerical.Constants.gamma` is the same
+    * constant held as a `Double` -- correct there, because `core` carries fuzz on a `Double` by
+    * #682's invariant, but sixteen places rather than fifty. The two differ by about 1E-17, which
+    * is outside the fuzz either states, so they are not interchangeable; that nothing said which
+    * to use was #689's item 2.
+    *
+    * NOTE gamma is NOT a rational number. A fifty-place decimal is a truncation of an irrational
+    * -- whether gamma is even irrational is open -- and holding it as a `Rational` says nothing to
+    * the contrary, because a `Real`'s exactness is `fuzz.isEmpty` and not the shape of its value.
+    * That is the asymmetry that makes this representation right here and wrong in `core`, where
+    * the shape IS the claim. #689's item 3 asked whether the shape wants an "approximation" tag,
+    * and falls away by that issue's own terms now that item 1 was answered by a renderer.
     */
   val 𝛾: Real = Real(sGamma)
 

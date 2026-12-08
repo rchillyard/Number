@@ -219,7 +219,7 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
       // answer to the CONSIDER (#334) that stood here, and it mattered as soon as #680 made a
       // product's fuzz relative: `e * 2` rendered as "5.43656365691809*" rather than
       // "5.436563656918090(1)", the same number with its last digit thrown away.
-      case Some(f) if absoluteWiggle(f) > 1E-16 =>
+      case Some(f) if absoluteWiggle(f) > MinimumStatableFuzz =>
         f.getQualifiedString(toNominalDouble.getOrElse(0.0))
       case Some(_) =>
         true -> (valueAsString.replace(Ellipsis, "") + Asterisk)
