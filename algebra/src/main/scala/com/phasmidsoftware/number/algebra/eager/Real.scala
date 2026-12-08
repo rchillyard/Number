@@ -296,11 +296,26 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     *
     * @return a string representation of the `Real`
     */
+  /**
+    * NOTE an EXACT `Real` is rendered exactly, by the same `value.renderExact` that `toString`
+    * uses below (#738). It used to go through `toFuzzyNumber`, which does two things wrong to a
+    * value that has no fuzz: it converts through a `Double`, discarding an exact `Rational`, and it
+    * then renders with the `*` that means "approximate". So `Real(2)` rendered `2.0*`, `Real(1/3)`
+    * rendered sixteen digits, and -- the part that makes it a defect rather than a blemish --
+    * exact `Real(2.5)` rendered IDENTICALLY to fuzzy `Real("2.5*")`, so the mark distinguished
+    * nothing. Only a `Real` that really carries fuzz is rendered as fuzzy now.
+    */
   lazy val render: String =
-    maybeName getOrElse toFuzzyNumber(PureNumber).render
+    maybeName getOrElse (if fuzz.isEmpty then value.renderExact else toFuzzyNumber(PureNumber).render)
 
+  /**
+    * NOTE gated on exactness exactly as `render` is (#738). `show` keeps its own copy of that line
+    * because it differs from `render` for a FUZZY value -- `100.0(5)`, `100±1%` -- but for an exact
+    * one there is nothing to differ about, and leaving this ungated would have made `show` and
+    * `render` disagree about the same exact value, which is the very shape #738 is about.
+    */
   override lazy val show: String = // CONSIDER isn't this just the same as in supertype? (#564)
-    maybeName getOrElse toFuzzyNumber(PureNumber).show
+    maybeName getOrElse (if fuzz.isEmpty then value.renderExact else toFuzzyNumber(PureNumber).show)
 
   /**
     * NOTE `value.renderExact`, not `value`. A `Real` is a real number that happens to be HELD as a

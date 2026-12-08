@@ -247,4 +247,47 @@ class RealSpec extends AnyFlatSpec with Matchers {
     rr.negate(Real(3)) shouldBe Real(-3)
   }
 
+  behavior of "render of an exact Real (#738)"
+
+  // NOTE the `*` means approximate. These all used to carry it although they are exact, and
+  // `Real(2.5)` rendered IDENTICALLY to the fuzzy `Real("2.5*")` below, so it marked nothing.
+  it should "not mark a whole number as approximate" in {
+    Real(2).isExact shouldBe true
+    Real(2).render shouldBe "2"
+    Real(0).render shouldBe "0"
+    Real(-3).render shouldBe "-3"
+  }
+
+  it should "not go through a Double, so an exact Rational keeps its value" in {
+    // NOTE this is the same `renderExact` that toString uses, so the two finally agree (#689).
+    Real(Rational(1, 2)).render shouldBe "½"
+    Real(Rational(1, 3)).render shouldBe "⅓"
+    Real(Rational(22, 7)).render shouldBe "3.<142857>"
+  }
+
+  it should "tell an exact value apart from a fuzzy one with the same digits" in {
+    val exact = Real(2.5)
+    val fuzzy = Real("2.5*")
+    exact.isExact shouldBe true
+    fuzzy.isExact shouldBe false
+    exact.render shouldBe "2.5"
+    fuzzy.render shouldBe "2.5*"
+    exact.render should not be fuzzy.render
+  }
+
+  it should "still mark a fuzzy value as approximate" in {
+    Real("2.5*").render shouldBe "2.5*"
+    Real.`𝛾`.isExact shouldBe false
+    Real.`𝛾`.render shouldBe "0.5772156649015329*"
+  }
+
+  it should "agree with show, and with a named constant" in {
+    // NOTE show differs from render for a FUZZY value, but for an exact one there is nothing
+    // to differ about; Real.one carries a name, which takes precedence over both.
+    Real(2).show shouldBe Real(2).render
+    Real(Rational(1, 3)).show shouldBe Real(Rational(1, 3)).render
+    Real.one.render shouldBe "1"
+    Real(1).render shouldBe "1"
+  }
+
 }
