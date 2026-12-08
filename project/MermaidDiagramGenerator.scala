@@ -175,6 +175,80 @@ object MermaidDiagramGenerator extends AutoPlugin {
     */
   private val notOurs: Set[String] = Set("packages.mmd")
 
+  /** Unchanged lines shown either side of a change in the printed diff. */
+  private val diffContext: Int = 3
+
+  /** Printed diff lines per file, after which the rest is summarised. A wholesale regeneration --
+    * a Scala bump, say -- can move most of a diagram, and a CI log is not the place to read it.
+    */
+  private val diffMaxLines: Int = 60
+
+  /** A unified diff of two line sequences, by longest common subsequence.
+    *
+    * Written out rather than shelled out to `diff` so the check reads the same on every platform
+    * and does not depend on a binary being on the PATH.
+    *
+    * The point of printing it is that the CI log should say WHAT moved, not merely that something
+    * did: a diagram's drift is usually a handful of signatures, and seeing them is often enough to
+    * judge the change without regenerating anything locally.
+    *
+    * @param committed the lines checked in.
+    * @param generated the lines the build would write.
+    * @param context   unchanged lines to show either side of a change.
+    * @param maxLines  stop after this many lines, so a wholesale regeneration cannot flood CI.
+    */
+  private def unifiedDiff(committed: Seq[String], generated: Seq[String], context: Int, maxLines: Int): Seq[String] = {
+    val a = committed.toArray
+    val b = generated.toArray
+    val (n, m) = (a.length, b.length)
+
+    // The table is (n+1)(m+1) ints. These files are ~1100 lines, so ~6 MB; the guard is for the
+    // day somebody points this at something much larger, where a diff would be unreadable anyway.
+    if (n.toLong * m.toLong > 4000000L)
+      return Seq(s"    (too large to diff: $n lines committed, $m generated)")
+
+    val lcs = Array.ofDim[Int](n + 1, m + 1)
+    var i = n - 1
+    while (i >= 0) {
+      var j = m - 1
+      while (j >= 0) {
+        lcs(i)(j) =
+          if (a(i) == b(j)) lcs(i + 1)(j + 1) + 1
+          else math.max(lcs(i + 1)(j), lcs(i)(j + 1))
+        j -= 1
+      }
+      i -= 1
+    }
+
+    val script = scala.collection.mutable.ArrayBuffer.empty[(Char, String)]
+    var x = 0
+    var y = 0
+    while (x < n && y < m)
+      if (a(x) == b(y)) { script += ((' ', a(x))); x += 1; y += 1 }
+      else if (lcs(x + 1)(y) >= lcs(x)(y + 1)) { script += (('-', a(x))); x += 1 }
+      else { script += (('+', b(y))); y += 1 }
+    while (x < n) { script += (('-', a(x))); x += 1 }
+    while (y < m) { script += (('+', b(y))); y += 1 }
+
+    val changed = script.indices.filter(k => script(k)._1 != ' ')
+    if (changed.isEmpty) return Nil
+
+    // Expand each change by `context` lines and merge the ranges that overlap.
+    val ranges = changed
+      .map(k => (math.max(0, k - context), math.min(script.length - 1, k + context)))
+      .foldLeft(List.empty[(Int, Int)]) {
+        case ((lo, hi) :: rest, (s, e)) if s <= hi + 1 => (lo, math.max(hi, e)) :: rest
+        case (acc, r)                                  => r :: acc
+      }
+      .reverse
+
+    val out = ranges.flatMap { case (lo, hi) =>
+      "    @@" +: (lo to hi).map(k => s"    ${script(k)._1}${script(k)._2}")
+    }
+    if (out.length > maxLines) out.take(maxLines) :+ s"    ... (${out.length - maxLines} more diff lines)"
+    else out
+  }
+
   /** Compares what the generator would write against what is checked in.
     *
     * Modelled on `packageGraphCheck`, and deliberately a byte comparison: the generator is
@@ -199,9 +273,22 @@ object MermaidDiagramGenerator extends AutoPlugin {
       .filterNot(generatedNames)
       .sorted
 
-    missing.foreach(n => log.error(s"[mermaidDiagram] $n is generated but not checked in"))
-    differing.foreach(n => log.error(s"[mermaidDiagram] $n is out of date"))
-    orphans.foreach(n => log.error(s"[mermaidDiagram] $n is checked in but no longer generated, so delete it"))
+    // `-` is what is committed, `+` is what the build would write, as `git diff` reads.
+    def lines(f: File): Seq[String] = normalise(f).split("\n", -1).toSeq
+
+    // No diff for a file that is new: every line of it is an addition, and printing a whole
+    // diagram says less than its line count does.
+    missing.foreach { n =>
+      val size = generated.find(_.getName == n).map(g => lines(g).length).getOrElse(0)
+      log.error(s"[mermaidDiagram] $n is generated but not checked in ($size lines)")
+    }
+    differing.foreach { n =>
+      log.error(s"[mermaidDiagram] $n is out of date")
+      generated.find(_.getName == n).foreach(g =>
+        unifiedDiff(lines(committed / n), lines(g), diffContext, diffMaxLines).foreach(l => log.error(s"[mermaidDiagram] $l")))
+    }
+    orphans.foreach(n =>
+      log.error(s"[mermaidDiagram] $n is checked in but no longer generated, so delete it"))
 
     if (missing.nonEmpty || differing.nonEmpty || orphans.nonEmpty)
       sys.error("mermaidDiagramCheck failed: run `sbt generateMermaidDiagram` and commit the result")

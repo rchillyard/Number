@@ -465,6 +465,18 @@ that has never failed is exactly the thing this issue is about. **Not covered**:
 path itself, which needs a broken tasty-query to reach and has no natural case — said here rather
 than left to be found.
 
+  **And it prints the diff, because regenerating is still a manual step.** The check detects
+staleness; it does not fix it, exactly as `packageGraphWrite` stands beside `packageGraphCheck`.
+So a failure that only names the file makes you regenerate locally just to find out what moved.
+It now prints a unified diff per stale file — `-` what is committed, `+` what the build would
+write, as `git diff` reads — with three lines of context, so three changed signatures in a
+thousand-line diagram show up as three changed signatures in the CI log. It is a longest-common-
+subsequence diff written out in the build rather than a call to `diff`, so it behaves the same on
+every platform and needs nothing on the PATH; sixty lines per file, then a count of the rest,
+since a Scala bump can move most of a diagram and a CI log is not the place to read that. **A new
+file gets its line count rather than a diff** — every line of it is an addition, and printing a
+whole diagram says less than "94 lines" does.
+
   **Rule 1's gate is a ratio now, and the absolute side reads it at the value** (#750, closing it).
 This is the half of the absolute-versus-relative problem that #744's typing exposed and did not
 fix, and which that step left standing as a NOTE. **`doublePrecisionFloor` is gone.** There is one
