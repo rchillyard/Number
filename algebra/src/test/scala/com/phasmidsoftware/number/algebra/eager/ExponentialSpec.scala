@@ -203,9 +203,12 @@ class ExponentialSpec extends AnyFlatSpec with should.Matchers {
     exp1.fuzzyEqv(0.95)(exp2).get shouldBe true
   }
 
-  it should "approximation returns Real" in {
+  it should "approximation returns Real when forced" in {
     val exp = NaturalExponential(WholeNumber.one)
-    val approx = exp.approximation()
+    // NOTE exp is exact, so it declines unforced and must be asked (#735).
+    exp.isExact shouldBe true
+    exp.approximation() shouldBe None
+    val approx = exp.approximation(force = true)
 
     approx.isDefined shouldBe true
     approx.get.toDouble shouldBe math.E +- 1e-10

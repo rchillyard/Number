@@ -4,12 +4,12 @@
 
 package com.phasmidsoftware.number.expression.expr
 
-import com.phasmidsoftware.number.algebra.eager.Real
+import com.phasmidsoftware.number.algebra.eager.{Angle, NaturalExponential, Real, WholeNumber}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
 /**
-  * Tests of the `force` flag on `approximation` (#731).
+  * Tests of the `force` flag on `approximation` (#731, extended to the leaves by #735).
   *
   * The rule, documented on `Approximate.approximation` and implemented by
   * `Expression.approximateUnlessExact`, is that `force` governs the node it is given to and not
@@ -94,14 +94,26 @@ class ApproximationForceSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "approximation(force) on a leaf"
 
-  it should "return a Real value unforced, exact or not, since it manufactures nothing" in {
-    Literal(Real(1)).approximation(false) shouldBe Some(Real(1))
+  it should "decline an exact Real unless forced, and answer a fuzzy one either way" in {
+    Literal(Real(1)).approximation(false) shouldBe None
+    Literal(Real(1)).approximation(true) shouldBe Some(Real(1))
     fuzzy.approximation(false).isDefined shouldBe true
+    fuzzy.approximation(true).isDefined shouldBe true
   }
 
   it should "decline to convert a non-Real value unless forced" in {
     Two.isExact shouldBe true
     Two.approximation(false) shouldBe None
     Two.approximation(true) shouldBe Some(Real(2))
+  }
+
+  it should "keep an exact Angle or NaturalExponential exact unless forced (#735)" in {
+    Literal(Angle.pi).isExact shouldBe true
+    Literal(Angle.pi).approximation(false) shouldBe None
+    Literal(Angle.pi).approximation(true).map(_.toDouble) shouldBe Some(math.Pi)
+    val e = NaturalExponential(WholeNumber.one)
+    e.isExact shouldBe true
+    e.approximation(false) shouldBe None
+    e.approximation(true).map(_.toDouble) shouldBe Some(math.E)
   }
 }

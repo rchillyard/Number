@@ -125,12 +125,18 @@ sealed abstract class ValueExpression(val value: Eager, val maybeName: Option[St
     * in its value. If no meaningful approximation is possible for the number, it
     * returns `None`.
     *
+    * An exact value declines unless `force` is true, in the same way as every other
+    * `Expression` (#735). NOTE that the `Real` case here duplicates the one in
+    * `Structure.approximation` and shadows it, so the gate is needed in both places.
+    *
     * @return an `Option[Real]` containing the approximate representation
     *         of this `Number`, or `None` if no approximation is available.
     */
   def approximation(force: Boolean): Option[Real] = value match {
-    case r: Real =>
+    case r: Real if force || !r.isExact =>
       Some(r)
+    case _: Real =>
+      None
     case eager =>
       eager.approximation(force)
   }
