@@ -23,7 +23,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
 
   /**
     * Method to return this Field as a Complex.
-    * If this is a NumericField number x, return ComplexPolar(x) otherwise, return this.
+    * If this is a RealField number x, return ComplexPolar(x) otherwise, return this.
     *
     * @return a Complex.
     */
@@ -37,7 +37,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
     */
   def isSame(x: Numerical, confidence: Double = oneSigma): Boolean =
     (this, x) match {
-      case (z, NumericField(n)) =>
+      case (z, RealField(n)) =>
         z.`isSame`(n.asComplex, confidence)
       case (c1@ComplexCartesian(_, _), c2@ComplexPolar(_, _, _)) =>
         c2.isSame(c1, confidence)
@@ -46,7 +46,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
       case (c1, c2: Complex) =>
         (c1 `subtract` c2).isProbablyZero(confidence)
       case (z, x: Number) =>
-        z.`isSame`(NumericField(x), confidence)
+        z.`isSame`(RealField(x), confidence)
       case _ =>
         false
     }
@@ -97,7 +97,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
     * * @return the product.
     */
   def multiply(x: Field): Field = x match {
-    case NumericField(n) =>
+    case RealField(n) =>
       numberProduct(n)
     case c@BaseComplex(_, _) =>
       product(c)
@@ -257,7 +257,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
       // cos(z) = (exp(iz) + exp(-iz)) / 2
       val (expIz: _root_.com.phasmidsoftware.number.core.numerical.Field, expNegIz: _root_.com.phasmidsoftware.number.core.numerical.Field) = asExponents(x, y) // iz = i(x+iy) = -y + ix
       val numerator = expIz.asComplex `add` expNegIz
-      numerator `divide` NumericField(Number.two)
+      numerator `divide` RealField(Number.two)
     case c@ComplexPolar(_, _, _) =>
       convertToCartesian(c).cos
   }
@@ -276,15 +276,15 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
     * @param y the real number representing the y coordinate.
     * @return a `Field` representing the arc tangent atan2(y, x).
     */
-  def atan(y: NumericField): Field = this match {
+  def atan(y: RealField): Field = this match {
     case ComplexCartesian(x, imag) if imag.isZero =>
       // Standard atan2(y, x) for real numbers
       // Use Number's atan method: x.atan(y)
-      NumericField(x.atan(y.x))
+      RealField(x.atan(y.x))
     case c@ComplexCartesian(_, _) =>
       // For complex x, use the real part and compute atan2
       val cartesian = convertToCartesian(c)
-      NumericField(cartesian.real.atan(y.x))
+      RealField(cartesian.real.atan(y.x))
     case c@ComplexPolar(_, _, _) =>
       convertToCartesian(c).atan(y)
   }
@@ -366,7 +366,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
   lazy val exp: Field = this match {
     case ComplexCartesian(x, y) if y.isZero =>
       // exp(x + 0i) = e^x (real exponential)
-      NumericField(x.exp)
+      RealField(x.exp)
     case ComplexCartesian(x, y) if x.isZero =>
       // exp(0 + iy) = cos(y) + i*sin(y)
       // Use Euler's formula directly in Cartesian form
@@ -502,7 +502,7 @@ object BaseComplex {
       if (polar) convertToPolar(c) else c
     case c@ComplexPolar(_, _, _) =>
       if (!polar) convertToCartesian(c) else c
-    case NumericField(x) =>
+    case RealField(x) =>
       ComplexCartesian(x, Number.zero)
     case _ =>
       throw CoreException(s"BaseComplex: narrow: x can't be matched: $x")
@@ -639,13 +639,13 @@ case class ComplexCartesian(x: Number, y: Number) extends BaseComplex(x, y) {
     val mag = modulus
     val arg = argument
     mag.ln match {
-      case NumericField(lnMag) =>
+      case RealField(lnMag) =>
         // argument is in Radian representation (units of π), convert to pure number (actual radians)
         // Use scale to convert: Scalar.convert uses scaleDouble which multiplies by π
         val argPure = arg.scale(PureNumber)
         ComplexCartesian(lnMag, argPure)
       case _ =>
-        throw ComplexException("ln of modulus did not produce a NumericField")
+        throw ComplexException("ln of modulus did not produce a RealField")
     }
   }
 
@@ -656,14 +656,14 @@ case class ComplexCartesian(x: Number, y: Number) extends BaseComplex(x, y) {
     * The normalization process involves:
     * - Converting the normalized `x` and `y` components into numerical representations.
     * - Constructing a `ComplexCartesian` representation from these components.
-    * - Simplifying the result to a `NumericField` if the imaginary part is zero, or retaining the `ComplexCartesian` otherwise.
+    * - Simplifying the result to a `RealField` if the imaginary part is zero, or retaining the `ComplexCartesian` otherwise.
     *
     * @return A `Field` instance representing the normalized form of the current value.
     */
   lazy val normalize: Field =
     ComplexCartesian(convertToNumber(x.normalize), convertToNumber(y.normalize)) match {
       case ComplexCartesian(real, imag) if imag.isZero =>
-        NumericField(real)
+        RealField(real)
       case c =>
         c
     }
@@ -752,17 +752,17 @@ case class ComplexCartesian(x: Number, y: Number) extends BaseComplex(x, y) {
     ComplexCartesian(a, b)
 
   /**
-    * Method to return this Complex as a NumericField, if possible.
-    * If this is a NumericField number x, return Some(x) otherwise, return None.
+    * Method to return this Complex as a RealField, if possible.
+    * If this is a RealField number x, return Some(x) otherwise, return None.
     *
-    * @return an Option[NumericField].
+    * @return an Option[RealField].
     */
-  def asReal: Option[NumericField] =
-    if (isReal) Some(NumericField(x)) else None
+  def asReal: Option[RealField] =
+    if (isReal) Some(RealField(x)) else None
 
   /**
     * Determine the "sign" of this field.
-    * For a real-valued quantity (NumericField or Number), we try to determine if it is to the right, left, or at the origin.
+    * For a real-valued quantity (RealField or Number), we try to determine if it is to the right, left, or at the origin.
     * For a complex number, we get the signum of the real part.
     *
     * @return +1 if to the right of the origin, -1 if to the left, 0 if at the origin.
@@ -930,7 +930,7 @@ case class ComplexPolar(r: Number, theta: Number, n: Int = 1) extends BaseComple
     */
   lazy val ln: Field =
     r.ln match {
-      case NumericField(n) =>
+      case RealField(n) =>
         ComplexCartesian(n, theta)
       case _ =>
         throw ComplexException("logic error: ComplexPolar.ln")
@@ -985,7 +985,7 @@ case class ComplexPolar(r: Number, theta: Number, n: Int = 1) extends BaseComple
     */
   lazy val normalize: Field = (r, Number.modulate(theta), n) match {
     case (z, ExactNumber(Value(0), Radian), 1) =>
-      NumericField(z)
+      RealField(z)
     case (z, ExactNumber(Value(1), Radian), 1) =>
       -z
     case (z, t, n) =>
@@ -1066,12 +1066,12 @@ case class ComplexPolar(r: Number, theta: Number, n: Int = 1) extends BaseComple
     ComplexPolar(a, b)
 
   /**
-    * Method to return this Field as a NumericField, if possible.
-    * If this is a NumericField number x, return Some(x) otherwise, return None.
+    * Method to return this Field as a RealField, if possible.
+    * If this is a RealField number x, return Some(x) otherwise, return None.
     *
-    * @return an Option[NumericField].
+    * @return an Option[RealField].
     */
-  def asReal: Option[NumericField] =
+  def asReal: Option[RealField] =
     if (isReal) convertToCartesian(this).asReal else None
 
   /**
@@ -1085,7 +1085,7 @@ case class ComplexPolar(r: Number, theta: Number, n: Int = 1) extends BaseComple
 
   /**
     * Determine the "sign" of this field.
-    * For a real-valued quantity (NumericField or Number), we try to determine if it is to the right, left or at the origin.
+    * For a real-valued quantity (RealField or Number), we try to determine if it is to the right, left or at the origin.
     * For a complex number, we get the signum of the real part.
     *
     * @return +1 if to the right of the origin, -1 if to the left, 0 if at the origin.

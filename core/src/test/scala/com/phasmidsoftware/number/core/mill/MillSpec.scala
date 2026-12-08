@@ -187,7 +187,7 @@ class MillSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
 
   // NOTE this helper, and everything above that uses it, was commented out because it was written
-  // in terms of `NumericField`, `Field` and `convertMillExpressionToExpression` (#610). The first two live
+  // in terms of `RealField`, `Field` and `convertMillExpressionToExpression` (#610). The first two live
   // in modules above `core` and the third no longer exists anywhere. `CoreMillExpression.value` is
   // a `Number`, which is what this module can actually say, so that is what it compares.
   private def checkMill(expected: Number, list: List[String]): Assertion =

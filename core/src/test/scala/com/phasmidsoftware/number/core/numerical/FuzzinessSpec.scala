@@ -545,7 +545,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "give gamma's fifty places" in {
-    // NOTE this is the number that makes NumericField.render state all of gamma rather than a Double's
+    // NOTE this is the number that makes RealField.render state all of gamma rather than a Double's
     // sixteen; sGamma is written to 50 places, so its fuzz is half of the 51st.
     Fuzziness.decimalPlaces(5.0E-51) shouldBe Some(50)
   }
@@ -584,7 +584,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     val fuzzy = FuzzyNumber(
       Value.fromDouble(Some(2.5)), PureNumber, Some(Fuzziness.doublePrecision.normalize(2.5, relative = false).get))
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.0000000000000004E-16, Box)
-    val sum = NumericField(fuzzy).add(NumericField(fuzzy))
+    val sum = RealField(fuzzy).add(RealField(fuzzy))
     sum.render shouldBe "5.00000000000000000[45]"
     sum.render should not be "5.00000000000000000(45)"
   }
@@ -595,6 +595,6 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     val fuzzy = FuzzyNumber(
       Value.fromDouble(Some(3.0)), PureNumber, Some(Fuzziness.doublePrecision.normalize(3.0, relative = false).get))
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.8E-16, Box)
-    NumericField(fuzzy).add(NumericField(fuzzy)).render shouldBe "6.00000000000000000(54)"
+    RealField(fuzzy).add(RealField(fuzzy)).render shouldBe "6.00000000000000000(54)"
   }
 }

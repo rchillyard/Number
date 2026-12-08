@@ -256,12 +256,12 @@ lazy val mimaSettings = Seq(
     // number-expression, the ListMill rename (2): the other half of the pair below.
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Stack"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Stack$"),
-    // #746 (39): `core.numerical.Real` is `NumericField` now, so that the two `Real` types
+    // #746 (39): `core.numerical.Real` is `RealField` now, so that the two `Real` types
     // stop colliding. Taken verbatim from MiMa's own output. Most of these are not the class
     // itself but every signature that NAMED it -- all 24 `Constants` members, `Field.atan`
     // and `BaseComplex.atan` -- which is the measure of how far a public type name reaches.
     // The two in number-algebra are `eager.Real.apply` and `convertFromOldReal`, the latter
-    // renamed `convertFromNumericField` here because its old name only parsed while the
+    // renamed `convertFromRealField` here because its old name only parsed while the
     // collision stood.
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.BaseComplex.atan(com.phasmidsoftware.number.core.numerical.Real)com.phasmidsoftware.number.core.numerical.Field"),
     ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.one()com.phasmidsoftware.number.core.numerical.Real"),
@@ -289,7 +289,7 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.c()com.phasmidsoftware.number.core.numerical.Real"),
     ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.mu()com.phasmidsoftware.number.core.numerical.Real"),
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.Field.atan(com.phasmidsoftware.number.core.numerical.Real)com.phasmidsoftware.number.core.numerical.Field"),
-    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Field.atan(com.phasmidsoftware.number.core.numerical.NumericField)com.phasmidsoftware.number.core.numerical.Field"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Field.atan(com.phasmidsoftware.number.core.numerical.RealField)com.phasmidsoftware.number.core.numerical.Field"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Real"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Real$"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Real$NaN$"),

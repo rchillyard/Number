@@ -46,7 +46,7 @@ flowchart TB
   parse["core.parse<br/>generic parsing toolkit"]
   misc["core.misc<br/>utilities"]
   inner["core.inner<br/>Value, Rational, fuzz"]
-  numerical["core.numerical<br/>Number, Field, NumericField, Complex"]
+  numerical["core.numerical<br/>Number, Field, RealField, Complex"]
   mill["core.mill<br/>RPN evaluation"]
   inner --> misc
   inner --> parse
@@ -70,7 +70,7 @@ flowchart TB
   [#637](https://github.com/rchillyard/Number/pull/637)). Since
   [#652](https://github.com/rchillyard/Number/issues/652) it names nothing in `core.numerical`,
   which is what makes `core` acyclic; `packageGraphCheck` fails if that edge returns.
-- **`core.numerical`** is the numeric tower proper: `Number`, `Field`, `NumericField`, `Complex`.
+- **`core.numerical`** is the numeric tower proper: `Number`, `Field`, `RealField`, `Complex`.
 - **`core.mill`** sits above `numerical`, evaluating RPN over it.
 
 The other modules' packages are small enough to read off the diagram. `number.cats`, `number.java`,
@@ -89,7 +89,7 @@ sweep was working on, and **untied** by [#652](https://github.com/rchillyard/Num
 | edge | where | fate |
 |---|---|---|
 | `core.inner -> core.numerical` | ~~`CoreContext.scala` imports `Field` for `fieldQualifies` and `qualifyingField`~~ | gone ([#228](https://github.com/rchillyard/Number/issues/228)) |
-| | ~~`Representation.scala` imports `Field`, `Number` and `NumericField` for `canRaise`~~ | gone ([#228](https://github.com/rchillyard/Number/issues/228)) |
+| | ~~`Representation.scala` imports `Field`, `Number` and `RealField` for `canRaise`~~ | gone ([#228](https://github.com/rchillyard/Number/issues/228)) |
 | | ~~`Rational.scala`: `case class Rational ... extends NumberLike`, with `asNumber: Option[Number]`~~ | gone ([#653](https://github.com/rchillyard/Number/issues/653)) |
 | | ~~`Rational.scala`: `implicit def convertToNumber(x: Rational): Number`~~ | moved up ([#652](https://github.com/rchillyard/Number/issues/652)) |
 | | ~~`Representation.scala` and `Value.scala`: five guards reading `rational.isInteger`~~ | rewritten ([#652](https://github.com/rchillyard/Number/issues/652)) |
@@ -147,7 +147,7 @@ files, the last two rewritten instead) and four in tests.
 `inner` — but not below it, which is what `core.misc` is.
 
 [#360](https://github.com/rchillyard/Number/issues/360) CONSIDERs redefining `asNumber` as
-`Option[Field]` or `Option[NumericField]`. It is unaffected either way now: `Rational` has not declared
+`Option[Field]` or `Option[RealField]`. It is unaffected either way now: `Rational` has not declared
 `asNumber` since #653, and does not depend on `core.numerical` at all since #652.
 
 Merging `core.inner` and `core.numerical` back into one package was recorded here as the only

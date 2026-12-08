@@ -934,7 +934,7 @@ object Fuzziness {
     * `doublePrecision`.
     *
     * NOTE this is the single definition of that policy. `GeneralNumber.createNumberFromDouble` and
-    * `NumericField.apply(Double)` both call it, having previously disagreed: `NumericField(4.0)` was fuzzy in one
+    * `RealField.apply(Double)` both call it, having previously disagreed: `RealField(4.0)` was fuzzy in one
     * and exact in the other (#618).
     *
     * NOTE a `Double` parsed from a String does NOT come through here. There the digits written are
@@ -1084,7 +1084,7 @@ object Fuzziness {
     * are equal.
     *
     * NOTE it is public because anything that has to AGREE with `sameQuantity` needs it rather than
-    * a reimplementation of it -- a `Cogen[NumericField]`, for instance, must not distinguish two values
+    * a reimplementation of it -- a `Cogen[RealField]`, for instance, must not distinguish two values
     * that `Eq` calls equal, or the functions it builds would not respect `Eq` and the antisymmetry
     * law would fail for a reason that has nothing to do with the code under test.
     *

@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.expression.mill
 
-import com.phasmidsoftware.number.core.numerical.{Field, Number, NumericField}
+import com.phasmidsoftware.number.core.numerical.{Field, Number, RealField}
 
 /**
   * Trait representing a mathematical expression, which can be combined or transformed
@@ -126,11 +126,11 @@ case class MonadicExpression(expression: Expression, str: String) extends Expres
     val f: Number => Field = str match {
       case "-" => x => -x
       case "/" => x => x.invert
-      case "√" => x => NumericField(x.sqrt)
+      case "√" => x => RealField(x.sqrt)
       case "ln" => x => x.ln
-      case "exp" => x => NumericField(x.exp)
-      case "sin" => x => NumericField(x.sin)
-      case "cos" => x => NumericField(x.cos)
+      case "exp" => x => RealField(x.exp)
+      case "sin" => x => RealField(x.sin)
+      case "cos" => x => RealField(x.cos)
       case _ => throw new IllegalArgumentException(s"unknown operator $str")
     }
     f(expression.value).asNumber.get // TODO this should not be a problem but we should make it more elegant (#396)

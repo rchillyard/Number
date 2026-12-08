@@ -78,7 +78,7 @@ class NumberLikeSpec extends AnyFlatSpec with should.Matchers {
     // NOTE pi is exact in its own representation; it is the conversion to a PureNumber that is not.
     Constants.pi.isExact shouldBe true
     Number.pi.scale(PureNumber).isExact shouldBe false
-    NumericField(Number("1.00*")).isExact shouldBe false
+    RealField(Number("1.00*")).isExact shouldBe false
   }
   it should "memberOf" in {
     Constants.one.memberOf shouldBe Some(N)

@@ -629,7 +629,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
       // Compute difference and check if probably zero
       val diff = realIsRing.minus(a, b)
       Eager.eagerToField(diff) match {
-        case numerical.NumericField(x) =>
+        case numerical.RealField(x) =>
           Success(x.isProbablyZero(confidence))
         case _ =>
           Success(false)
@@ -756,7 +756,7 @@ object Real {
     * @param x the input `numericalReal` instance, providing the value and optional fuzziness for the new `Real`
     * @return a `Real` instance initialized with the value and fuzziness derived from the input `numericalReal`
     */
-  def apply(x: numerical.NumericField): Real = convertFromNumericField(x)
+  def apply(x: numerical.RealField): Real = convertFromRealField(x)
 
   /**
     * Constructs a `Real` instance with a specified numeric value and optional fuzziness.
@@ -808,7 +808,7 @@ object Real {
     }
 
   private def applyViaNumber(w: String): Real = {
-    NumberParser.parseNumber(w).map(x => numerical.NumericField(x)) match {
+    NumberParser.parseNumber(w).map(x => numerical.RealField(x)) match {
       case Success(f: numerical.Field) =>
         Eager(f) match {
           case r@Real(_, Some(_)) =>
@@ -973,23 +973,23 @@ object Real {
 
   /**
     
-    * Constructs an eager `Real` from a `core.numerical.NumericField`, which is the `Field`
+    * Constructs an eager `Real` from a `core.numerical.RealField`, which is the `Field`
     * whose value is a `Number` -- what this class was reached for through before #746 gave the
     * two types different names.
     *
-    * @param numericField the `core.numerical.NumericField` to convert
+    * @param realField the `core.numerical.RealField` to convert
     * @return an eager `Real` carrying its value and its fuzziness
     */
-  // NOTE prefer the Rational that the NumericField carries, where it has one, rather than going
+  // NOTE prefer the Rational that the RealField carries, where it has one, rather than going
   // via its Double. An EXACT `numerical.Number` may still hold a Rational -- only the fuzzy ones
   // were made Double-only by #682 -- and there is no reason to throw that away on the way in.
-  def convertFromNumericField(numericField: numerical.NumericField): Real = {
-    val fo = numericField.asNumber.flatMap(_.fuzz)
-    numericField.asNumber.flatMap(n => Value.maybeRational(n.nominalValue)) match {
+  def convertFromRealField(realField: numerical.RealField): Real = {
+    val fo = realField.asNumber.flatMap(_.fuzz)
+    realField.asNumber.flatMap(n => Value.maybeRational(n.nominalValue)) match {
       case Some(r) =>
         new Real(r, fo)()
       case None =>
-        new Real(rationalOf(numericField.toDouble), fo)()
+        new Real(rationalOf(realField.toDouble), fo)()
     }
   }
 
@@ -1221,7 +1221,7 @@ object Real {
     * @return an `Option[Real]`, which will contain a `Real` instance if the conversion from `Value` to `Double`
     *         succeeds, or `None` otherwise
     */
-  // NOTE as for `convertFromNumericField`: take the Rational where the Value has one.
+  // NOTE as for `convertFromRealField`: take the Rational where the Value has one.
   private def fromFuzzyPureValue(v: Value, fo: Option[Fuzziness[Double]]): Option[Real] =
     Value.maybeRational(v).map(r => new Real(r, fo)()) orElse
         Value.maybeDouble(v).map(x => new Real(rationalOf(x), fo)())

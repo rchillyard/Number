@@ -30,7 +30,7 @@ class BaseComplexSpec extends AnyFlatSpec with Matchers {
     val z = ComplexCartesian(Number.pi `doMultiply` Number(Rational.half), Number.zero)
     val result = z.sin
     result match {
-      case NumericField(x) => x.toNominalDouble.get should be(1.0 +- 1e-10)
+      case RealField(x) => x.toNominalDouble.get should be(1.0 +- 1e-10)
       case c: Complex =>
         // Should be close to 1 + 0i
         val cartesian = Complex.convertToCartesian(c)
@@ -85,7 +85,7 @@ class BaseComplexSpec extends AnyFlatSpec with Matchers {
     val z = ComplexCartesian(Number.zero, Number.zero)
     val result = z.cos
     result match {
-      case NumericField(x) => x.toNominalDouble.get should be(1.0 +- 1e-10)
+      case RealField(x) => x.toNominalDouble.get should be(1.0 +- 1e-10)
       case c: Complex =>
         val cartesian = Complex.convertToCartesian(c)
         cartesian.real.toNominalDouble.get should be(1.0 +- 1e-10)
@@ -103,7 +103,7 @@ class BaseComplexSpec extends AnyFlatSpec with Matchers {
     val z = ComplexCartesian(Number.pi, Number.zero)
     val result = z.cos
     result match {
-      case NumericField(x) => x.toNominalDouble.get should be(-1.0 +- 1e-10)
+      case RealField(x) => x.toNominalDouble.get should be(-1.0 +- 1e-10)
       case c: Complex =>
         val cartesian = Complex.convertToCartesian(c)
         cartesian.real.toNominalDouble.get should be(-1.0 +- 1e-10)
@@ -116,7 +116,7 @@ class BaseComplexSpec extends AnyFlatSpec with Matchers {
     val result = z.cos
     // cos(i) = cosh(1) ≈ 1.543080...
     result match {
-      case NumericField(x) => x.toNominalDouble.get should be(1.5431 +- 0.001)
+      case RealField(x) => x.toNominalDouble.get should be(1.5431 +- 0.001)
       case c: Complex =>
         val cartesian = Complex.convertToCartesian(c)
         cartesian.real.toNominalDouble.get should be(1.5431 +- 0.001)
@@ -147,7 +147,7 @@ class BaseComplexSpec extends AnyFlatSpec with Matchers {
     val z = ComplexCartesian(Number.pi `doMultiply` Number(Rational(1, 4)), Number.zero)
     val result = z.tan
     result match {
-      case NumericField(x) => x.toNominalDouble.get should be(1.0 +- 1e-10)
+      case RealField(x) => x.toNominalDouble.get should be(1.0 +- 1e-10)
       case c: Complex =>
         val cartesian = Complex.convertToCartesian(c)
         cartesian.real.toNominalDouble.get should be(1.0 +- 1e-10)
@@ -165,7 +165,7 @@ class BaseComplexSpec extends AnyFlatSpec with Matchers {
 
     // The sum should be very close to 1
     sum match {
-      case NumericField(x) => x.toNominalDouble.get should be(1.0 +- 1e-8)
+      case RealField(x) => x.toNominalDouble.get should be(1.0 +- 1e-8)
       case c: Complex =>
         val cartesian = Complex.convertToCartesian(c)
         cartesian.real.toNominalDouble.get should be(1.0 +- 1e-8)
@@ -188,10 +188,10 @@ class BaseComplexSpec extends AnyFlatSpec with Matchers {
   // Test atan function (atan2 variant)
   it should "compute atan2(1, 1) = π/4" in {
     val x = ComplexCartesian(Number.one, Number.zero)
-    val y = NumericField(Number.one)
+    val y = RealField(Number.one)
     val result = x.atan(y)
     result match {
-      case NumericField(angle) =>
+      case RealField(angle) =>
         angle.rep shouldBe Radian
         angle.toNominalDouble.get should be(0.25 +- 1e-10)
     }
@@ -199,30 +199,30 @@ class BaseComplexSpec extends AnyFlatSpec with Matchers {
 
   it should "compute atan2(1, 0) = π/2" in {
     val x = ComplexCartesian(Number.zero, Number.zero)
-    val y = NumericField(Number.one)
+    val y = RealField(Number.one)
     val result = x.atan(y)
     result match {
-      case NumericField(angle) =>
+      case RealField(angle) =>
         angle.toNominalDouble.get should be(0.5 +- 1e-10)
     }
   }
 
   it should "compute atan2(0, 1) = 0" in {
     val x = ComplexCartesian(Number.one, Number.zero)
-    val y = NumericField(Number.zero)
+    val y = RealField(Number.zero)
     val result = x.atan(y)
     result match {
-      case NumericField(angle) =>
+      case RealField(angle) =>
         angle.toNominalDouble.get should be < 1e-10
     }
   }
 
   it should "compute atan2(-1, -1) = -3π/4" in {
     val x = ComplexCartesian(Number.negOne, Number.zero)
-    val y = NumericField(Number.negOne)
+    val y = RealField(Number.negOne)
     val result = x.atan(y)
     result match {
-      case NumericField(angle) =>
+      case RealField(angle) =>
         angle.toNominalDouble.get should be(-3.0 / 4.0 +- 1e-10)
     }
   }
@@ -232,7 +232,7 @@ class BaseComplexSpec extends AnyFlatSpec with Matchers {
     val z = ComplexCartesian(Number.zero, Number.zero)
     val result = z.exp
     result match {
-      case NumericField(x) => x.toNominalDouble.get should be(1.0 +- 1e-10)
+      case RealField(x) => x.toNominalDouble.get should be(1.0 +- 1e-10)
       case c: Complex =>
         c.modulus.toNominalDouble.get should be(1.0 +- 1e-10)
         Complex.convertToCartesian(c).real.toNominalDouble.get should be(1.0 +- 1e-10)
@@ -243,7 +243,7 @@ class BaseComplexSpec extends AnyFlatSpec with Matchers {
     val z = ComplexCartesian(Number.one, Number.zero)
     val result = z.exp
     result match {
-      case NumericField(x) =>
+      case RealField(x) =>
         x.toNominalDouble.get should be(1.0 +- 1e-10)
         x.rep should be(NatLog)
     }
@@ -254,7 +254,7 @@ class BaseComplexSpec extends AnyFlatSpec with Matchers {
     val result = z.exp
     // exp(iπ) = -1
     result match {
-      case NumericField(x) => x.toNominalDouble.get should be(-1.0 +- 1e-10)
+      case RealField(x) => x.toNominalDouble.get should be(-1.0 +- 1e-10)
       case c: Complex =>
         val cartesian = Complex.convertToCartesian(c)
         cartesian.real.toNominalDouble.get should be(-1.0 +- 1e-10)
@@ -391,7 +391,7 @@ class BaseComplexSpec extends AnyFlatSpec with Matchers {
     val modSquared = z.modulusSquared
 
     product match {
-      case NumericField(x) => x.toNominalDouble.get should be(modSquared.toNominalDouble.get +- 1e-10)
+      case RealField(x) => x.toNominalDouble.get should be(modSquared.toNominalDouble.get +- 1e-10)
       case ComplexCartesian(x, y) =>
         x.toNominalDouble.get should be(modSquared.toNominalDouble.get +- 1e-10)
         y.toNominalDouble.get should be < 1e-10
@@ -495,8 +495,8 @@ class BaseComplexSpec extends AnyFlatSpec with Matchers {
     val z = ComplexCartesian(Number(3), Number.zero)
     val normalized = z.normalize
     normalized match {
-      case NumericField(x) => x.toNominalDouble.get should be(3.0)
-      case _ => fail("Should normalize to NumericField")
+      case RealField(x) => x.toNominalDouble.get should be(3.0)
+      case _ => fail("Should normalize to RealField")
     }
   }
 

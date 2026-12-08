@@ -1,7 +1,7 @@
 //import com.phasmidsoftware.number.algebra.eager.{Angle, Eager}
 //import com.phasmidsoftware.number.core.applications.Approximation
 //import com.phasmidsoftware.number.expression.expr.{E, I, Pi}
-//import com.phasmidsoftware.number.core.numerical.{Number, NumericField}
+//import com.phasmidsoftware.number.core.numerical.{Number, RealField}
 //import com.phasmidsoftware.number.expression.expr
 //import com.phasmidsoftware.number.expression.expr.Expression
 //
@@ -41,8 +41,8 @@
 //  * This is a demonstration of how to calculate the length of Foucault's pendulum.
 //  * NOTE that we do not use the carat (^) operator here because it is not defined for Expression.
 //  */
-//val g = Expression(Eager(NumericField("9.81*")))
-//val t = Expression(Eager(NumericField("16.5*")))
+//val g = Expression(Eager(RealField("9.81*")))
+//val t = Expression(Eager(RealField("16.5*")))
 //val expression = g * ((t / Angle.twoPi) ∧ 2)
 //val length: Eager = expression.materialize
 //length.render

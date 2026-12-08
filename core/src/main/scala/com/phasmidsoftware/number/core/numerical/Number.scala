@@ -277,10 +277,10 @@ trait Number extends Fuzz[Double] with Ordered[Number] with Numerical with Seria
     */
   def add(x: Field): Field =
     x match {
-      case NumericField(n) if n.isImaginary =>
+      case RealField(n) if n.isImaginary =>
         ComplexCartesian.fromImaginary(n) `doAdd` Complex(this)
-      case NumericField(n) =>
-        NumericField(doAdd(n))
+      case RealField(n) =>
+        RealField(doAdd(n))
       case c@BaseComplex(_, _) =>
         c.add(this.asComplex)
       case _ =>
@@ -319,19 +319,19 @@ trait Number extends Fuzz[Double] with Ordered[Number] with Numerical with Seria
     case (Number.one, _) =>
       x
     case (_, Constants.one) =>
-      NumericField(this)
+      RealField(this)
     case (Number.i, Constants.pi) | (Number.pi, Constants.i) =>
       Constants.iPi
     case (n, Constants.i) =>
       n.asComplex.rotate
-    case (a@ExactNumber(va, fa), NumericField(b@ExactNumber(vb, fb))) =>
+    case (a@ExactNumber(va, fa), RealField(b@ExactNumber(vb, fb))) =>
       fa.multiply(va, vb, fb) match {
         case Some((v, f, _)) =>
-          NumericField(a.make(v, f))
+          RealField(a.make(v, f))
         case None =>
           doMultiply(b).normalize
       }
-    case (_, NumericField(n)) =>
+    case (_, RealField(n)) =>
       doMultiply(n).normalize
     case (_, c@BaseComplex(_, _)) =>
       c.multiply(this.asComplex)
@@ -346,8 +346,8 @@ trait Number extends Fuzz[Double] with Ordered[Number] with Numerical with Seria
     * @return the quotient.
     */
   def divide(x: Field): Field = x match {
-    case NumericField(n) =>
-      NumericField(doDivide(n))
+    case RealField(n) =>
+      RealField(doDivide(n))
     case c@BaseComplex(_, _) =>
       this.asComplex.divide(c)
   }
@@ -356,7 +356,7 @@ trait Number extends Fuzz[Double] with Ordered[Number] with Numerical with Seria
     * Change the sign of this Number.
     */
   def unary_- : Field =
-    NumericField(makeNegative)
+    RealField(makeNegative)
 
   def power(p: Number): Number = p match {
     case Number.zero =>
@@ -386,8 +386,8 @@ trait Number extends Fuzz[Double] with Ordered[Number] with Numerical with Seria
     * @return this Number raised to power p.
     */
   def power(p: Field): Field = p match {
-    case NumericField(n) =>
-      NumericField(doPower(n))
+    case RealField(n) =>
+      RealField(doPower(n))
     case ComplexCartesian(x, y) =>
       ComplexPolar(doPower(x), y)
     case _ =>
@@ -402,7 +402,7 @@ trait Number extends Fuzz[Double] with Ordered[Number] with Numerical with Seria
     * CONSIDER allowing logarithmic numbers to be inverted simply by changing the sign of the value. (#235)
     */
   lazy val invert: Field =
-    NumericField(getInverse)
+    RealField(getInverse)
 
   /**
     * Yields the inverse of this Number.
@@ -1620,7 +1620,7 @@ object Number {
     */
   def ln(x: Number): Field = x.rep match {
     case NatLog =>
-      NumericField(x.make(PureNumber).simplify)
+      RealField(x.make(PureNumber).simplify)
     case Euler =>
       ComplexPolar(Number.one, x.make(Radian).simplify)
     case PureNumber if x.signum < 0 =>
@@ -1635,7 +1635,7 @@ object Number {
     case SquareRoot if x.signum < 0 =>
       ComplexPolar(x.make(PureNumber).makeNegative, piBy2, 2).ln
     case NthRoot(r) if x.signum > 0 =>
-      NumericField(ln(x.make(PureNumber)) `divide` NumericField(r))
+      RealField(ln(x.make(PureNumber)) `divide` RealField(r))
     case _ =>
       ln(x.scale(PureNumber))
   }

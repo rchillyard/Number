@@ -34,8 +34,8 @@ trait Exactitude {
     * When we are forced to approximate a value, for example when we want to print the decimal value of 𝛗, the Golden Ratio, 
     * then we mark such a representation as approximate, i.e., this method returns `false`.
     *
-    * NOTE a fuzzy value is exact in no context at all. `NumericField(4.0)` is not exact, because a
-    * one-decimal literal carries ±0.05 of fuzz; `NumericField(4)` is (#551).
+    * NOTE a fuzzy value is exact in no context at all. `RealField(4.0)` is not exact, because a
+    * one-decimal literal carries ±0.05 of fuzz; `RealField(4)` is (#551).
     *
     * @return a `Boolean` indicating whether the entity is exact (`true`)
     *         or is an approximation (`false`).

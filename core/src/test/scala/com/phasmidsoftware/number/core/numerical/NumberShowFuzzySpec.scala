@@ -93,20 +93,20 @@ class NumberShowFuzzySpec extends AnyFlatSpec with Matchers {
   }
 
   // ---------------------------------------------------------------------------
-  // NumericField.show delegates correctly for fuzzy values
+  // RealField.show delegates correctly for fuzzy values
   // ---------------------------------------------------------------------------
 
-  behavior of "NumericField.show (fuzzy delegation)"
+  behavior of "RealField.show (fuzzy delegation)"
 
-  it should "show NumericField with relative fuzz as percentage" in {
+  it should "show RealField with relative fuzz as percentage" in {
     val n = FuzzyNumber(Number.parse("100").get.nominalValue, PureNumber,
       Some(RelativeFuzz(0.01, Gaussian)))
-    NumericField(n).show shouldBe "100±1%"
+    RealField(n).show shouldBe "100±1%"
   }
 
-  it should "show NumericField with absolute fuzz as percentage" in {
+  it should "show RealField with absolute fuzz as percentage" in {
     val n = FuzzyNumber(Number.parse("100").get.nominalValue, PureNumber,
       Some(AbsoluteFuzz(1.0, Gaussian)))
-    NumericField(n).show shouldBe "100±1%"
+    RealField(n).show shouldBe "100±1%"
   }
 }

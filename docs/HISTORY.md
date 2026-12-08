@@ -276,9 +276,17 @@
   **`Constants.sPhi` stays, against what #689 says about it.** The issue records that it "survives only to feed `FuzzyNumberSpec`'s 'parse phi', and can go when this issue closes". It is still that test's only caller, but the test is no longer what it was when that was written: since #666 it asserts that 104 decimal places are floored to half an ULP, which is a live check on that floor rather than a leftover. Deleting the constant would mean inlining 104 characters into the test for nothing.
 
   **The two `Real` types have different names now** (#746, closing it, Robin's issue).
-`core.numerical.Real` is **`NumericField`**: the `Field` whose value is a `Number`, named for what
+`core.numerical.Real` is **`RealField`**: the `Field` whose value is a `Number`, named for what
 it is and sitting beside `Field` and `Complex` in the package where `Field` is declared.
 `algebra.eager.Real` keeps its name, which is the one a user writes.
+
+  **The name was not invented for the rename; it was already in the code.** `Real`'s companion has
+carried `def createFromRealField(x: Field): Real` since long before this release -- "make the real
+`Field` out of this `Field`" -- so the codebase had been calling the type a real field all along,
+in the one place where the collision did not stop it. `Field`'s two direct children are this one
+and `Multivariate`, under which `Complex` sits, so the name says what it is *not* as well as what
+it is. The method itself becomes **`RealField.fromField`**, because `createFromRealField` would now
+be read as taking a `RealField`, which it does not: it takes any `Field` and narrows it.
 
   **The collision had already been worked around four times, and not one of the workarounds reads
 as a workaround.** `ExpressionFunction.scala` opened with `import core.numerical.{Real, *}` --
@@ -286,7 +294,7 @@ naming `Real` explicitly *alongside* the wildcard that already brings it, which 
 beats a competing wildcard. `eager/Solution.scala` sits in `package algebra.eager`, imports
 `core.numerical.*`, and has to write `eager.Real` to name the type declared in its own package.
 `eager.Real.convertFromOldReal` is a public method whose name only parses while the collision
-stands -- it is `convertFromNumericField` here, since there is no old `Real` any more. And
+stands -- it is `convertFromRealField` here, since there is no old `Real` any more. And
 `docs/diagrams/index.md` carried two rows both reading `` `Real` | case class ``, told apart only
 by the module column. My own probes for #689 had to write `import ... Real as ARe`.
 
@@ -294,8 +302,8 @@ by the module column. My own probes for #689 had to write `import ... Real as AR
 types named after it follow: `RealOps`, `RealIsOrdering`, `RealIsNumeric`, `RealIsFractional`,
 `Real.NaN`, and core's `RealSpec`. Term-level names that mean *the reals* do not: `isReal`,
 `asReal`, `realField`, `realEq`, and the parsers' `realNumber` and `RealNumber`. The Scala type is
-a `NumericField`; the mathematical object it represents is still the reals. Renaming `realField`
-would have given `Field[NumericField]` the name `numericFieldField`, and that tautology is the
+a `RealField`; the mathematical object it represents is still the reals. Renaming `realField`
+would have given `Field[RealField]` the name `realFieldField`, and that tautology is the
 signal that the name was never the type's.
 
   **Three passes, each with a safety argument, and the one that bit was the one not guarded.**
@@ -313,7 +321,7 @@ said, since `core` cannot see `algebra` at all -- or prose about real numbers. A
 
   **The type diagrams are regenerated, and most of that churn is not this change.** `index.md`
 carried the collision in its plainest form -- two rows reading `` `Real` | case class ``, one
-`core` and one `algebra` -- and now reads `NumericField` and `Real`. But only 27 of the 115
+`core` and one `algebra` -- and now reads `RealField` and `Real`. But only 27 of the 115
 changed lines in `core.mmd` are the rename; the other 88 are staleness accumulated since the
 diagrams were last written, including the two `Fuzziness` typeclass instances #704 deleted and
 the deprecated `factor` members that went with the `Representation` rename. That is the second

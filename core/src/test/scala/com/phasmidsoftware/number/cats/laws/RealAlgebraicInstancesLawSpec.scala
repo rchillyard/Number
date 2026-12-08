@@ -4,14 +4,14 @@ import algebra.laws.RingLaws
 import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.cats.{RealAlgebraicInstances => RA}
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.numerical.NumericField
+import com.phasmidsoftware.number.core.numerical.RealField
 import org.scalacheck.{Arbitrary, Gen}
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatestplus.scalacheck.Checkers
 import org.typelevel.discipline.scalatest.FunSuiteDiscipline
 
 /**
-  * Discipline-based algebra-laws testing: verify that the `algebra.ring` instances of `NumericField`
+  * Discipline-based algebra-laws testing: verify that the `algebra.ring` instances of `RealField`
   * defined in `RealAlgebraicInstances` satisfy the laws they claim.
   *
   * NOTE until 1.12.0 this file checked **nothing**. Both `checkAll` calls were commented out, one
@@ -27,7 +27,7 @@ import org.typelevel.discipline.scalatest.FunSuiteDiscipline
   * given at the smaller magnitude -- some 7000 times finer than one ULP at the larger one. `(a+b)+c`
   * and `a+(b+c)` then landed on adjacent doubles and the stated uncertainty was far too small to
   * cover the gap. That is the same family of defect as #657: a fuzz that does not account for an
-  * error it should. It is a question about the fuzz model and not about `NumericField`'s algebra, so the
+  * error it should. It is a question about the fuzz model and not about `RealField`'s algebra, so the
   * generator is restricted to exactly-representable values and the question was filed as #666.
   *
   * #666 is fixed -- a fuzz can no longer be finer than half an ULP of the Double it is written in
@@ -63,7 +63,7 @@ import org.typelevel.discipline.scalatest.FunSuiteDiscipline
   *
   * NOTE 3, the field laws. They were not checked at first, and not for want of an instance: 56 of
   * the 57 passed, and the one failure, `fromDouble`, was an arithmetic defect in `Number` (#665)
-  * rather than anything about `NumericField` as a field. With #665 fixed, all 57 pass, so this spec now
+  * rather than anything about `RealField` as a field. With #665 fixed, all 57 pass, so this spec now
   * checks `field` rather than `commutativeRing` -- 57 properties where it ran zero before 1.12.0
   * and 41 after the first half of this work. See the NOTE in `RealAlgebraicInstances`.
   */
@@ -73,16 +73,16 @@ class RealAlgebraicInstancesLawSpec
   with FunSuiteDiscipline {
 
   private object instances extends RA
-  implicit val algebraField: algebra.ring.Field[NumericField] = instances.realField
+  implicit val algebraField: algebra.ring.Field[RealField] = instances.realField
 
-  implicit val arbitraryReal: Arbitrary[NumericField] = Arbitrary {
+  implicit val arbitraryReal: Arbitrary[RealField] = Arbitrary {
     // Small integers, and rationals with small denominators, both exactly representable.
-    val genSmallInt: Gen[NumericField] = Gen.chooseNum(-1000000, 1000000).map(NumericField(_))
+    val genSmallInt: Gen[RealField] = Gen.chooseNum(-1000000, 1000000).map(RealField(_))
 
-    val genSmallRational: Gen[NumericField] = for {
+    val genSmallRational: Gen[RealField] = for {
       n <- Gen.chooseNum[Long](-1000000L, 1000000L).map(BigInt(_))
       d <- Gen.chooseNum[Long](1L, 1000000L).map(BigInt(_))
-    } yield NumericField(Rational(n, d))
+    } yield RealField(Rational(n, d))
 
     // See NOTE 1 in the class scaladoc for why there is still no fuzzy branch here.
     Gen.frequency(
@@ -91,5 +91,5 @@ class RealAlgebraicInstancesLawSpec
     )
   }
 
-  checkAll("NumericField", RingLaws[NumericField].field)
+  checkAll("RealField", RingLaws[RealField].field)
 }

@@ -209,7 +209,7 @@ object HasImaginary {
   @tailrec
   def unapply(x: Eager): Option[Eager] = x match {
     case Complex(ComplexCartesian(_, i)) =>
-      Some(Eager(numerical.NumericField(i)))
+      Some(Eager(numerical.RealField(i)))
     case Complex(cp: ComplexPolar) =>
       unapply(Complex(convertToCartesian(cp)))
     case IsImaginary(z) =>

@@ -45,7 +45,7 @@ classDiagram
   }
   class Approximatable {
     <<trait>>
-    +def approximation Option~NumericField~
+    +def approximation Option~RealField~
   }
   class Approximate {
     <<trait>>
@@ -59,7 +59,7 @@ classDiagram
     +def modulusSquared Number
     -def add(x:Field) Field
     -def asExponents(x:Number,y:Number) Tuple2~Field,Field~
-    -def atan(y:NumericField) Field
+    -def atan(y:RealField) Field
     -def divide(x:Field) Field
     -def doRationalPowerForComplexPolar(n:Number,re:Number,im:Number,w:Int) C
     -def isIPi(p:Field) Boolean
@@ -171,7 +171,7 @@ classDiagram
     -val complexCommutativeRing CommutativeRing~Complex~
   }
   class ComplexCartesian {
-    -def asReal Option~NumericField~
+    -def asReal Option~RealField~
     -def doAdd(complex:Complex) BaseComplex
     -def doMultiply(complex:Complex) Complex
     -def isProbablyZero(confidence:Double) Boolean
@@ -193,7 +193,7 @@ classDiagram
   }
   class ComplexPolar {
     -def abs Numerical
-    -def asReal Option~NumericField~
+    -def asReal Option~RealField~
     -def doAdd(complex:Complex) Complex
     -def doMultiply(complex:Complex) Complex
     -def isProbablyZero(confidence:Double) Boolean
@@ -388,7 +388,7 @@ classDiagram
   class Field {
     <<trait>>
     +def add(x:Field) Field
-    +def atan(y:NumericField) Field
+    +def atan(y:RealField) Field
     +def cos Field
     +def cosh Field
     +def divide(x:Field) Field
@@ -515,7 +515,7 @@ classDiagram
     -def alignValueTypes(q:Number) Tuple2~Number,Number~
     -def applyFunc(f:Function1~Double,Double~,dfByDx:Function1~Double,Double~
     -def asComparedWith(other:Number) Option~Fuzziness~Double~~
-    -def asReal Option~NumericField~
+    -def asReal Option~RealField~
     -def atan(y:Number) Number
     -def composeDyadic(other:Number,rep:Representation) _
     -def createNumberFromDouble(d:Value,x:Double) Number
@@ -834,7 +834,7 @@ classDiagram
     <<trait>>
     +def abs Numerical
     +def asComplex Complex
-    +def asReal Option~NumericField~
+    +def asReal Option~RealField~
     +def invert Field
     +def isInfinite Boolean
     +def isProbablyZero(confidence:Double) Boolean
@@ -963,13 +963,13 @@ classDiagram
   }
   class RealAlgebraicInstances {
     <<trait>>
-    -val realCommutativeRing CommutativeRing~NumericField~
-    -val realField Field~NumericField~
-    -val realTruncatedDivisionCRing TruncatedDivisionCRing~NumericField~
+    -val realCommutativeRing CommutativeRing~RealField~
+    -val realField Field~RealField~
+    -val realTruncatedDivisionCRing TruncatedDivisionCRing~RealField~
   }
-  class NumericField {
+  class RealField {
     -def add(y:Field) Field
-    -def atan(y:NumericField) Field
+    -def atan(y:RealField) Field
     -def divide(y:Field) Field
     -def isProbablyZero(confidence:Double) Boolean
     -def isSame(f:Numerical,confidence:Double) Boolean
@@ -977,7 +977,7 @@ classDiagram
     -def power(p:Field) Field
     -def power(p:Number) Field
     -def unary_- Field
-    -val abs NumericField
+    -val abs RealField
     ...(30 more)
   }
   class RelativeFuzz {
@@ -1197,7 +1197,7 @@ classDiagram
   Known <|-- Product
   BaseRNG <|-- RandomLong
   Polynomial <|-- RationalPolynomial
-  Field <|-- NumericField
+  Field <|-- RealField
   Fuzziness <|-- RelativeFuzz
   ValuableNumber <|-- RepeatingDecimal
   CoreContext <|-- RestrictedContext

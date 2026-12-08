@@ -131,7 +131,7 @@ trait Field extends Numerical with Approximatable {
     */
   infix def power(p: Int): Field = p match {
     case 0 =>
-      NumericField(Number.one)
+      RealField(Number.one)
     case 1 =>
       this
     case 2 =>
@@ -168,11 +168,11 @@ trait Field extends Numerical with Approximatable {
     * This method attempts to map the underlying numerical representation
     * to a real value.
     *
-    * @return an Option containing the NumericField representation of this field if it can be
+    * @return an Option containing the RealField representation of this field if it can be
     *         approximated, or None if the approximation is not possible.
     */
-  def approximation: Option[NumericField] =
-    asNumber map (NumericField(_)) // TODO check this is correct (#320)
+  def approximation: Option[RealField] =
+    asNumber map (RealField(_)) // TODO check this is correct (#320)
 
   /**
     * Computes the sine of this Field.
@@ -196,12 +196,12 @@ trait Field extends Numerical with Approximatable {
   def tan: Field
 
   /**
-    * Calculates the arctangent (inverse tangent) of the given NumericField number.
+    * Calculates the arctangent (inverse tangent) of the given RealField number.
     *
-    * @param y the NumericField number whose arctangent is to be calculated.
-    * @return the arctangent of the specified NumericField number, represented as a Field.
+    * @param y the RealField number whose arctangent is to be calculated.
+    * @return the arctangent of the specified RealField number, represented as a Field.
     */
-  def atan(y: NumericField): Field
+  def atan(y: RealField): Field
 
   /**
     * Computes the natural logarithm (log base e) of this Field.
@@ -238,7 +238,7 @@ object Field {
     * @return a `Field` instance constructed from the given `Value` and `Representation`.
     */
   def apply(value: Value, rep: Representation): Field =
-    NumericField(one.make(value, rep))
+    RealField(one.make(value, rep))
 
   /**
     * Attempt to force the given field to be a Number.
@@ -255,7 +255,7 @@ object Field {
     * @param r the Rational value to be converted.
     * @return a Field representation of the provided Rational value.
     */
-  implicit def convertRationalToField(r: Rational): Field = NumericField(r)
+  implicit def convertRationalToField(r: Rational): Field = RealField(r)
 
   /**
     * Definition of concrete (implicit) type class object for Field being Fuzzy.

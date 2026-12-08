@@ -7,13 +7,13 @@
 //import com.phasmidsoftware.number.core.inner.Rational.RationalOps
 //import com.phasmidsoftware.number.core.inner.{AnyContext, PureNumber, Rational, RestrictedContext}
 //import com.phasmidsoftware.number.core.numerical.Number.√
-//import com.phasmidsoftware.number.core.numerical.{Field, Fuzzy, Number, NumericField}
+//import com.phasmidsoftware.number.core.numerical.{Field, Fuzzy, Number, RealField}
 //
 //val three: Number = 2 + Number.one // should be GeneralNumber 3
 //
 //// NOTE see the corresponding expression in Expression.sc
-//val root3 = NumericField(√(3))
-//val two = (root3 add NumericField(Number.one)) multiply (root3 subtract NumericField(1))
+//val root3 = RealField(√(3))
+//val two = (root3 add RealField(Number.one)) multiply (root3 subtract RealField(1))
 //
 //val ok = {
 //  implicitly[Fuzzy[Field]].same(0.8)(two, two)

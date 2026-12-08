@@ -15,7 +15,7 @@ import org.scalatest.matchers.should.Matchers
   * Covers:
   *   - ExactNumber.show: vulgar fractions, integers, general fallback to render
   *   - FuzzyNumber.show: trailing zero stripping before uncertainty markers
-  *   - NumericField.show: delegation to underlying Number
+  *   - RealField.show: delegation to underlying Number
   *   - NumberLike.show: default fallback to render
   *   - Cats Show[NumberLike] typeclass instance
   */
@@ -144,22 +144,22 @@ class NumberShowSpec extends AnyFlatSpec with Matchers {
   }
 
   // ---------------------------------------------------------------------------
-  // NumericField.show — delegation
+  // RealField.show — delegation
   // ---------------------------------------------------------------------------
 
-  behavior of "NumericField.show"
+  behavior of "RealField.show"
 
   it should "delegate to the underlying Number for an exact rational" in {
-    NumericField(Rational(1, 3)).show shouldBe "⅓"
+    RealField(Rational(1, 3)).show shouldBe "⅓"
   }
 
   it should "delegate to the underlying Number for an integer" in {
-    NumericField(5).show shouldBe "5"
+    RealField(5).show shouldBe "5"
   }
 
   it should "delegate to the underlying Number for a fuzzy value" in {
     val numberString = "1.10*"
-    val r = NumericField(Number.parse(numberString).get)
+    val r = RealField(Number.parse(numberString).get)
     r.show shouldBe numberString
   }
 

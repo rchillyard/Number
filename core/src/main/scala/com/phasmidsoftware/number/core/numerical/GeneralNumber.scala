@@ -456,21 +456,21 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
 
     val z: Field = rep match {
       case PureNumber =>
-        NumericField(this)
+        RealField(this)
       case NthRoot(2) if maybeIntValue.isDefined =>
-        val ro1 = maybeIntValue.filter(_ > 0).flatMap(Rational.squareRoots.get).map(NumericField(_))
-        val ro2 = maybeIntValue.filter(_ > 0).map(_ => NumericField(this))
-        val ro3 = maybeIntValue.filter(_ < 0).filter(x => math.abs(x) <= Rational.maxSquare).map(_ => NumericField(this))
+        val ro1 = maybeIntValue.filter(_ > 0).flatMap(Rational.squareRoots.get).map(RealField(_))
+        val ro2 = maybeIntValue.filter(_ > 0).map(_ => RealField(this))
+        val ro3 = maybeIntValue.filter(_ < 0).filter(x => math.abs(x) <= Rational.maxSquare).map(_ => RealField(this))
         ro1 orElse ro2 orElse ro3 getOrElse normalizeRoot(this)
       case NthRoot(_) =>
         normalizeRoot(this)
       case Radian =>
-        NumericField(this) // Number.modulate(this) NOTE: we do modulation at other times
+        RealField(this) // Number.modulate(this) NOTE: we do modulation at other times
       case _ =>
-        NumericField(scale(PureNumber))
+        RealField(scale(PureNumber))
     }
     z match {
-      case r@NumericField(_) =>
+      case r@RealField(_) =>
         r
       case x: Complex =>
         x
@@ -642,11 +642,11 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
     Value.maybeDouble(nominalValue)
 
   /**
-    * Method to return this ExactNumber as a NumericField.
+    * Method to return this ExactNumber as a RealField.
     *
-    * @return Some(NumericField(this)).
+    * @return Some(RealField(this)).
     */
-  def asReal: Option[NumericField] = Some(NumericField(this))
+  def asReal: Option[RealField] = Some(RealField(this))
 
   /**
     * Ensure that this is consistent with hashCode.
@@ -1002,6 +1002,6 @@ object GeneralNumber {
 
   private def normalizeRoot(x: Number): Field = {
     val result: Number = x.scale(PureNumber)
-    NumericField(result)
+    RealField(result)
   }
 }
