@@ -425,7 +425,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     * point, rounding HALF_EVEN where the expansion is longer or does not terminate at all.
     *
     * Unlike `renderApproximate`, this does NOT go through a `Double`, so it can state more places
-    * than a `Double` holds -- which is the whole point of its one caller, `Real.render` for a value
+    * than a `Double` holds -- which is the whole point of its one caller, `algebra.eager.Real.render` for a value
     * whose fuzz is finer than double precision (#689).
     *
     * @param places the number of digits required after the decimal point; negative is rejected.

@@ -147,7 +147,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     zy.get.fuzz should matchPattern { case Some(AbsoluteFuzz(0.5, Box)) => }
   }
   it should "add 1 and 2.*" in {
-    val xy = Real.parse("2.*")
+    val xy = RealField.parse("2.*")
     val yy = Success(Number(1))
     val zy = for (x <- xy; y <- yy) yield convertToNumber(y `add` x)
     zy should matchPattern { case Success(_) => }
@@ -161,7 +161,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     xy.get.fuzz.get.normalizeShape should matchPattern { case AbsoluteFuzz(0.2886751345948129, Gaussian) => }
     val yy = Number.parse("2.*")
     yy.get.fuzz should matchPattern { case Some(AbsoluteFuzz(0.5, Box)) => }
-    val zy: Try[Number] = for (x <- xy; y <- yy) yield convertToNumber(x `add` Real(y))
+    val zy: Try[Number] = for (x <- xy; y <- yy) yield convertToNumber(x `add` RealField(y))
     zy should matchPattern { case Success(_) => }
     zy.get.nominalValue shouldBe Left(Left(Some(3.0)))
     zy.get.rep shouldBe PureNumber
@@ -179,7 +179,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // Measured on the previous commit, where a dyadic operation contributed nothing for its own
     // rounding, this was RelativeFuzz(1.5700924586837752E-16) -- the operands and nothing else.
     val one = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(RelativeFuzz(1.0E-16, Box)))
-    one.fuzz shouldBe Some(RelativeFuzz(UnitRoundoff, Box))
+    one.fuzz shouldBe Some(RelativeFuzz(IEEE754.UnitRoundoff.toDouble, Box))
     val z = one.doMultiply(one)
     // NOTE (#706) this was 2.2204460492503136E-16, which is exactly 2u. Three independent
     // perturbations of magnitude u are combined here -- the two operands and the multiplication's
@@ -187,7 +187,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // sqrt(2) twice instead, giving 2u: too wide by 2/sqrt(3) = 1.1547.
     // (u*sqrt(3) exactly is 1.9229626863835638E-16; the code reaches it as sqrt(a² + b²) and
     // lands one ULP away, hence the tolerance on the symbolic form.)
-    z.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe (UnitRoundoff * math.sqrt(3)) +- 1E-31
+    z.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe (IEEE754.UnitRoundoff.toDouble * math.sqrt(3)) +- 1E-31
     z.fuzz shouldBe Some(RelativeFuzz(1.922962686383564E-16, Box))
   }
   it should "leave an exact result exact (#702)" in {
@@ -235,7 +235,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "multiply 1.* and 2.*" in {
     val xy: Try[Number] = Number.parse("1.*")
-    val yy = Real.parse("2.*")
+    val yy = RealField.parse("2.*")
     val zy: Try[Field] = for (x <- xy; y <- yy) yield x.multiply(y)
     zy should matchPattern { case Success(_) => }
     val result = convertToNumber(zy.get)
@@ -274,11 +274,11 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val x = Number.parse("1.*").get
     val y = Number.parse("2.*").get
     val direct = x `doMultiply` Number.two
-    val viaField = convertToNumber(Real(x).multiply(Real(Number.two)))
+    val viaField = convertToNumber(RealField(x).multiply(RealField(Number.two)))
     direct.fuzz shouldBe Some(RelativeFuzz(0.5, Box))
     viaField.fuzz shouldBe direct.fuzz
     val direct2 = x `doMultiply` y
-    val viaField2 = convertToNumber(Real(x).multiply(Real(y)))
+    val viaField2 = convertToNumber(RealField(x).multiply(RealField(y)))
     direct2.fuzz shouldBe Some(RelativeFuzz(0.75, Trapezoid.ofHalfWidths(0.25, 0.5)))
     viaField2.fuzz shouldBe direct2.fuzz
   }
@@ -286,7 +286,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   it should "give the same fuzz by doAdd and by add, in absolute space (#680)" in {
     val x = Number.parse("1.*").get
     val direct = x `doAdd` Number.two
-    val viaField = convertToNumber(Real(x).add(Real(Number.two)))
+    val viaField = convertToNumber(RealField(x).add(RealField(Number.two)))
     direct.fuzz shouldBe Some(AbsoluteFuzz(0.5, Box))
     viaField.fuzz shouldBe direct.fuzz
   }
@@ -294,7 +294,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   it should "leave a relative fuzz relative through a multiplication (#680)" in {
     val x = FuzzyNumber(Value.fromDouble(Some(4.0)), PureNumber, Some(RelativeFuzz(0.01, Box)))
     (x `doMultiply` Number.two).fuzz shouldBe Some(RelativeFuzz(0.01, Box))
-    convertToNumber(Real(x).multiply(Real(Number.two))).fuzz shouldBe Some(RelativeFuzz(0.01, Box))
+    convertToNumber(RealField(x).multiply(RealField(Number.two))).fuzz shouldBe Some(RelativeFuzz(0.01, Box))
   }
 
   // NOTE a product of zero is the one case where relative space has nothing to say: the ratio is

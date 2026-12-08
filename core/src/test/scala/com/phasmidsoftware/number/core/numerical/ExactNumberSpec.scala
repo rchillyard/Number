@@ -18,7 +18,7 @@ class ExactNumberSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "isSame" in {
     Number.one.isSame(Number.one, oneSigma) shouldBe true
-    Number.one.isSame(Real(Number.one), oneSigma) shouldBe true
+    Number.one.isSame(RealField(Number.one), oneSigma) shouldBe true
     Number.one.isSame(Number(2), oneSigma) shouldBe false
     // NOTE the second half of the ExactNumber case: two numbers with DIFFERENT representations
     // are still the same number when their difference is zero.
@@ -57,9 +57,9 @@ class ExactNumberSpec extends AnyFlatSpec with should.Matchers {
     Number.zero == tiny shouldBe false
   }
   it should "not collapse an exactly representable product to zero" in {
-    val product = tiny.multiply(Real(Number(2)))
+    val product = tiny.multiply(RealField(Number(2)))
     product.isZero shouldBe false
-    product shouldBe Real(Number(Rational(2, BigInt(10).pow(400))))
+    product shouldBe RealField(Number(Rational(2, BigInt(10).pow(400))))
   }
   it should "isExact" in {
     Number.one.isExact shouldBe true

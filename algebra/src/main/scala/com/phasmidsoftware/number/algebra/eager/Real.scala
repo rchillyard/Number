@@ -15,7 +15,7 @@ import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.Notation.Asterisk
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, MinimumStatableFuzz, PureNumber, Rational, Representation, Value}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, IEEE754, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.sGamma
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
@@ -315,7 +315,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * The digits a fuzzy `Real` is entitled to show, where a `Double` cannot show them (#689).
     *
     * `FuzzyNumber.render` has a branch for a fuzz too fine to state -- at or below
-    * `MinimumStatableFuzz` -- which appends `Asterisk` to the value and leaves it there, and that
+    * `Fuzziness.MinimumStatableAbsoluteFuzz` -- which appends `Asterisk` to the value and leaves it there, and that
     * boundary is now one named constant rather than a literal in each place. The mark means "known
     * more precisely
     * than this shows", and it was telling the truth: `Real.render` reached `FuzzyNumber` through
@@ -340,15 +340,21 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     for {
       f <- fuzz
       absolute <- f.normalize(value.toDouble, relative = false)
-      if absolute.wiggle() <= MinimumStatableFuzz
-      exact <- value.toBigDecimal
-      if exact.precision > Real.doubleSignificantDigits
+      // NOTE the magnitude is taken out BEFORE the threshold test rather than after, and that
+      // ordering is the point rather than tidiness: it is what proves `absolute` really is an
+      // `AbsoluteFuzz`, and so what makes the next line a comparison of two half-widths rather
+      // than of a half-width against a ratio. `normalize` promises the absolute form and does
+      // deliver it; the promise is just not something the type says, and `wiggle` erases the
+      // dimension (#744).
       magnitude <- absolute match {
         case AbsoluteFuzz(m: Double, _) =>
           Some(m)
         case _ =>
           None
       }
+      if AbsoluteMagnitude(absolute.wiggle()) <= Fuzziness.MinimumStatableAbsoluteFuzz
+      exact <- value.toBigDecimal
+      if exact.precision > IEEE754.SignificantDecimalDigits
       places <- Fuzziness.decimalPlaces(magnitude)
       if places > 0
       w <- value.renderToPlaces(math.min(places, exact.scale))
@@ -623,7 +629,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
       // Compute difference and check if probably zero
       val diff = realIsRing.minus(a, b)
       Eager.eagerToField(diff) match {
-        case numerical.Real(x) =>
+        case numerical.RealField(x) =>
           Success(x.isProbablyZero(confidence))
         case _ =>
           Success(false)
@@ -665,11 +671,9 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   */
 object Real {
 
-  /**
-    * The most significant digits a `Double` can be relied on to carry, and so the point beyond
-    * which rendering through one discards digits the `Rational` actually holds.
-    */
-  private[eager] val doubleSignificantDigits: Int = 17
+  // NOTE this was a local `17` until #744. It is not this class's number to choose: it is what
+  // IEEE 754 fixes as the digits needed to round-trip a binary64, so it is cited from `IEEE754`
+  // rather than restated here, where it would have been a second copy free to drift.
 
   def apply(value: Rational): Real = new Real(value, None)()
 
@@ -752,7 +756,7 @@ object Real {
     * @param x the input `numericalReal` instance, providing the value and optional fuzziness for the new `Real`
     * @return a `Real` instance initialized with the value and fuzziness derived from the input `numericalReal`
     */
-  def apply(x: numerical.Real): Real = convertFromOldReal(x)
+  def apply(x: numerical.RealField): Real = convertFromRealField(x)
 
   /**
     * Constructs a `Real` instance with a specified numeric value and optional fuzziness.
@@ -804,7 +808,7 @@ object Real {
     }
 
   private def applyViaNumber(w: String): Real = {
-    NumberParser.parseNumber(w).map(x => numerical.Real(x)) match {
+    NumberParser.parseNumber(w).map(x => numerical.RealField(x)) match {
       case Success(f: numerical.Field) =>
         Eager(f) match {
           case r@Real(_, Some(_)) =>
@@ -968,24 +972,24 @@ object Real {
   }
 
   /**
-    * Constructs a new `Real` instance based on the values of an existing `Real`.
+    
+    * Constructs an eager `Real` from a `core.numerical.RealField`, which is the `Field`
+    * whose value is a `Number` -- what this class was reached for through before #746 gave the
+    * two types different names.
     *
-    * This method takes a `Real` instance as an input and creates a new `Real`
-    * with the same numerical value but potentially adjusted fuzziness.
-    *
-    * @param real the input `Real` used to initialize the new `Real` instance
-    * @return a `Real` instance initialized with the value of the input `Real`
+    * @param realField the `core.numerical.RealField` to convert
+    * @return an eager `Real` carrying its value and its fuzziness
     */
-  // NOTE prefer the Rational that the old Real carries, where it has one, rather than going
+  // NOTE prefer the Rational that the RealField carries, where it has one, rather than going
   // via its Double. An EXACT `numerical.Number` may still hold a Rational -- only the fuzzy ones
   // were made Double-only by #682 -- and there is no reason to throw that away on the way in.
-  def convertFromOldReal(real: numerical.Real): Real = {
-    val fo = real.asNumber.flatMap(_.fuzz)
-    real.asNumber.flatMap(n => Value.maybeRational(n.nominalValue)) match {
+  def convertFromRealField(realField: numerical.RealField): Real = {
+    val fo = realField.asNumber.flatMap(_.fuzz)
+    realField.asNumber.flatMap(n => Value.maybeRational(n.nominalValue)) match {
       case Some(r) =>
         new Real(r, fo)()
       case None =>
-        new Real(rationalOf(real.toDouble), fo)()
+        new Real(rationalOf(realField.toDouble), fo)()
     }
   }
 
@@ -1217,7 +1221,7 @@ object Real {
     * @return an `Option[Real]`, which will contain a `Real` instance if the conversion from `Value` to `Double`
     *         succeeds, or `None` otherwise
     */
-  // NOTE as for `convertFromOldReal`: take the Rational where the Value has one.
+  // NOTE as for `convertFromRealField`: take the Rational where the Value has one.
   private def fromFuzzyPureValue(v: Value, fo: Option[Fuzziness[Double]]): Option[Real] =
     Value.maybeRational(v).map(r => new Real(r, fo)()) orElse
         Value.maybeDouble(v).map(x => new Real(rationalOf(x), fo)())

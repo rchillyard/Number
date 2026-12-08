@@ -161,13 +161,13 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     val target = Number.e.scale(PureNumber).normalize
     target.render.substring(0, 17) shouldBe "2.718281828459045"
   }
-  it should "work for E∧2 as Real" in {
-    val target = Number("2\uD835\uDF00").normalize.asInstanceOf[Real]
+  it should "work for E∧2 as RealField" in {
+    val target = Number("2\uD835\uDF00").normalize.asInstanceOf[RealField]
     target.x.scale(PureNumber).render shouldBe "7.3890560989306500[95]"
   }
   it should "work for E, SquareRoot" in {
     val target = Number(math.E * math.E)
-    val result = target.sqrt.normalize.asInstanceOf[Real]
+    val result = target.sqrt.normalize.asInstanceOf[RealField]
     result.render shouldBe "2.7182818284590450[35]"
   }
   // TODO fix this--it fails in CircleCI (fails here, too) (#247)
@@ -186,7 +186,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     val expected = Number(math.E * math.E, SquareRoot)
     val normalized = target.scale(SquareRoot).normalize
     normalized match {
-      case r: Real =>
+      case r: RealField =>
 //        r.render shouldBe "2.7182818284590455[98]"
         r.render.substring(0, 17) shouldBe "2.718281828459045"
         r.x should ===(expected)
@@ -200,7 +200,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "multiply e and e" in {
     val eSquared: Field = (Constants.e `multiply` Constants.e).normalize
     eSquared match {
-      case Real(x) =>
+      case RealField(x) =>
         x.rep shouldBe NatLog
         x.nominalValue shouldBe Value.fromInt(2)
       case _ =>
@@ -210,7 +210,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "multiply e and pi" in {
     val ePi: Field = (Constants.e `multiply` Constants.pi).normalize
     ePi match {
-      case Real(x) =>
+      case RealField(x) =>
         x.rep shouldBe PureNumber
         x.toNominalDouble.get should be(8.539734222673568 +- 1e-10)
       case _ =>
@@ -220,7 +220,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "multiply pi and e" in {
     val ePi: Field = (Constants.pi `multiply` Constants.e).normalize
     ePi match {
-      case Real(x) =>
+      case RealField(x) =>
         // CONSIDER should the representation by Radian, with a nominal value of 2.718? (#385)
         x.rep shouldBe PureNumber
         x.toNominalDouble.get should be(8.539734222673568 +- 1e-10)
@@ -238,7 +238,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
   it should "work for easy Rational" in {
     val z = Number(Rational(9, 4)).sqrt
-    z.normalize shouldBe Real(Rational(3, 2))
+    z.normalize shouldBe RealField(Rational(3, 2))
   }
 
   behavior of "toDouble"
@@ -424,7 +424,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     val x = 1836.15267343 ~ 11
     x.isExact shouldBe false
     x.render shouldBe "1836.15267343(11)"
-    Real(x) shouldEqual Constants.mu
+    RealField(x) shouldEqual Constants.mu
   }
   it should "get G using the ~ operator on String" in {
     import Number.~
@@ -435,7 +435,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     // TODO do this through pattern matching (#244)
     val fuzzyX = x.asInstanceOf[FuzzyNumber]
     fuzzyX.fuzz shouldBe Some(AbsoluteFuzz(1.5E-15, Gaussian))
-    Real(x) shouldEqual Constants.G // "6.67430(15)E-11"
+    RealField(x) shouldEqual Constants.G // "6.67430(15)E-11"
     x.render shouldBe "6.67430(15)E-11"
   }
   it should "get alpha" in {
@@ -740,31 +740,31 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "add 1 and 2" in {
     val x = numberOne
     val y = Constants.two
-    (x `add` y) shouldBe Real(3)
+    (x `add` y) shouldBe RealField(3)
   }
   it should "add BigInt 1 and 2" in {
     val x = Number(bigOne)
     val y = Constants.two
-    (x `add` y) shouldBe Real(3)
+    (x `add` y) shouldBe RealField(3)
   }
   it should "add Rational 1 and 2" in {
     val x = Number(ratOne)
     val y = Constants.two
-    (x `add` y) shouldBe Real(3)
+    (x `add` y) shouldBe RealField(3)
   }
   it should "add Double 1 and 2" in {
     val x = Number(doubleOne)
     val y = Constants.two
-    (x `add` y) shouldBe Real(3)
+    (x `add` y) shouldBe RealField(3)
   }
   it should "add Double 1 and Radian" in {
     val x = Number(doubleOne)
-    val y = Real(Number(1, Radian))
+    val y = RealField(Number(1, Radian))
     convertToNumber(x `add` y) should ===(Number(Math.PI + 1))
   }
   it should "add Radian and 2Pi" in {
     val x = Number(1, Radian)
-    val y = Real(Number(2, Radian))
+    val y = RealField(Number(2, Radian))
     convertToNumber(x `add` y) shouldBe Number(3, Radian)
   }
   it should "add 1 to pi" in {
@@ -778,22 +778,22 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "add 1 to e" in {
     val x1 = Number.one
     val x2 = Constants.e
-    (x1 `add` x2) should ===(Real(3.7182818284590450))
+    (x1 `add` x2) should ===(RealField(3.7182818284590450))
   }
   it should "add 1 to √2" in {
     val x1 = Number.one
     val x2 = Constants.root2
-    (x1 `add` x2) should ===(Real(2.414213562373095))
+    (x1 `add` x2) should ===(RealField(2.414213562373095))
   }
   it should "add 1 to √3" in {
     val x1 = Number.one
-    val x2 = Real(Number.root3)
-    (x1 `add` x2) should ===(Real(2.732050807568878))
+    val x2 = RealField(Number.root3)
+    (x1 `add` x2) should ===(RealField(2.732050807568878))
   }
   it should "add 1 to √5" in {
     val x1 = Number.one
-    val x2 = Real(Number.root5)
-    (x1 `add` x2) should ===(Real(3.23606797749979))
+    val x2 = RealField(Number.root5)
+    (x1 `add` x2) should ===(RealField(3.23606797749979))
   }
   it should "add pi to -pi" in {
     val x1: Number = Number.pi
@@ -808,15 +808,15 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
   it should "negate BigInt 1" in {
     val x = Number(bigOne)
-    -x shouldBe Real(Number(BigInt(-1)))
+    -x shouldBe RealField(Number(BigInt(-1)))
   }
   it should "negate Rational 1" in {
     val x = Number(ratOne)
-    -x shouldBe Real(Number(Rational(-1)))
+    -x shouldBe RealField(Number(Rational(-1)))
   }
   it should "negate Double 1" in {
     val x = Number(doubleOne)
-    -x shouldBe Real(-doubleOne)
+    -x shouldBe RealField(-doubleOne)
   }
 
   behavior of "subtract"
@@ -864,13 +864,13 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
   it should "multiply 2 and Radian" in {
     val x = Constants.two
-    val y = Real(Number(1, Radian))
-    (x `multiply` y).isSame(Real(Number.zeroR))
+    val y = RealField(Number(1, Radian))
+    (x `multiply` y).isSame(RealField(Number.zeroR))
   }
   it should "multiply Radian and 2" in {
     val x = Number(1, Radian)
     val y = Constants.two
-    (x `multiply` y).`isSame`(Real(Number.zeroR))
+    (x `multiply` y).`isSame`(RealField(Number.zeroR))
   }
   it should "multiply rational by Int" in {
     val target = Number("3/5")
@@ -890,19 +890,19 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
   it should "invert 2" in {
     val x = Constants.two
-    x.invert shouldBe Real(Rational.half)
+    x.invert shouldBe RealField(Rational.half)
   }
   it should "invert BigInt 2" in {
     val x = Number(BigInt(2))
-    x.invert shouldBe Real(Rational.half)
+    x.invert shouldBe RealField(Rational.half)
   }
   it should "invert Rational 2" in {
     val x = Number(Rational.two)
-    x.invert shouldBe Real(Rational.half)
+    x.invert shouldBe RealField(Rational.half)
   }
   it should "invert Double pi" in {
     val x = Number(Math.PI)
-    x.invert should ===(Real(1 / Math.PI))
+    x.invert should ===(RealField(1 / Math.PI))
   }
 
   behavior of "division"
@@ -923,7 +923,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
   it should "divide Double 1 by Double Radian" in {
     val x = Number(doubleOne)
-    val y = Real(Number(Math.PI))
+    val y = RealField(Number(Math.PI))
     convertToNumber(x `divide` y) should ===(Number(1 / Math.PI))
   }
 
@@ -931,7 +931,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   behavior of "**"
   it should "work for 2∧2" in {
     val target = Constants.two
-    (target `power` 2) shouldBe Real(4)
+    (target `power` 2) shouldBe RealField(4)
   }
 
   behavior of "power"
@@ -942,11 +942,11 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
   it should "work for squaring SquareRoot" in {
     val target = Number.root2
-    Real(target.power(2)).`isSame`(Constants.two)
+    RealField(target.power(2)).`isSame`(Constants.two)
   }
   it should "work for squaring CubeRoot" in {
     val target = Number.root3
-    Real(target.power(2)).`isSame`(Real(3))
+    RealField(target.power(2)).`isSame`(RealField(3))
   }
   it should "work for cubing cube-root2" in {
     val target = Number(2, CubeRoot)
@@ -965,7 +965,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
   it should "power by one half" in {
     val x = Number("1.643(1)")
-    val pi = (x `multiply` Real(6)) `power` Number.half
+    val pi = (x `multiply` RealField(6)) `power` Number.half
     pi should matchPattern { case ComplexPolar(_, `zeroR`, 2) => }
     pi.render shouldBe "±3.1397452125928944±0.03%"
   }
@@ -1129,7 +1129,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     // The difference from #702's figure was exactly sqrt(2): one step on the way where the two
     // magnitudes were far apart, and the old Rule 1 multiplied the larger by sqrt(2) whatever the
     // ratio, where quadrature leaves it essentially unchanged. The operation's own term is
-    // discarded here by RULE 2, not by Rule 1 -- it is UnitRoundoff against a result fuzz of
+    // discarded here by RULE 2, not by Rule 1 -- it is IEEE754.UnitRoundoff against a result fuzz of
     // 1.28E-15, a ratio of 11.5 to 1, past negligibleRatio -- and Rule 2 is deliberately kept.
     // That the machine term still arrives where it is significant is asserted directly by
     // FuzzyNumberSpec's "widen a product by the operation's own rounding (#702)", now u*sqrt(3).
@@ -1157,7 +1157,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "work for Pi/6" in {
     // NOTE that at some point, the angle becomes non-exact (0.1666666...)
     val target = Number.pi `doDivide` 6
-    Real(target.tan) should ===(Number(3).sqrt.invert)
+    RealField(target.tan) should ===(Number(3).sqrt.invert)
   }
 
   behavior of "atan"
@@ -1273,12 +1273,12 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   behavior of "log"
   it should "be 1 for E" in {
     val target = Number.e
-    val actual = Real(target.log(Number.e))
+    val actual = RealField(target.log(Number.e))
     actual shouldBe Constants.one
   }
   it should "be 0 for 1" in {
     val target = Number.one
-    val actual = Real(target.log(Number.two))
+    val actual = RealField(target.log(Number.two))
     actual shouldBe Constants.zero
   }
   it should "be 0.69... for 2" in {
@@ -1577,7 +1577,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   behavior of "multiply"
   it should "work for pure numbers" in {
     Number.root2 `multiply` Constants.root2 shouldBe Constants.two
-    Number.two `multiply` Constants.two shouldBe Real(4)
+    Number.two `multiply` Constants.two shouldBe RealField(4)
   }
   it should "work for complex numbers" in {
     (Number.two `multiply` ComplexCartesian(2, 3)).isSame(ComplexCartesian(4, 6)) shouldBe true
@@ -1603,6 +1603,6 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   behavior of "field operations"
   it should "work with asReal" in {
     val target = Number.one
-    target.asReal shouldBe Some(Real(1))
+    target.asReal shouldBe Some(RealField(1))
   }
 }

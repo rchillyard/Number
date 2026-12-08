@@ -66,7 +66,6 @@ classDiagram
     +def zero T
     -def +(that:U) _
     -def acm(x$1:AdditiveCommutativeMonoid~T~) AdditiveCommutativeMonoid~T~
-    -def plus(that:Structure) _
   }
   class CanAddAndSubtract {
     <<trait>>
@@ -111,7 +110,7 @@ classDiagram
     -def doMultiply(other:Complex) Complex
     -def eqv(that:Eager) Try~Boolean~
     -def fuzzyEqv(confidence:Double) _
-    ...(17 more, 1 deprecated)
+    ...(16 more)
   }
   class Context {
     <<trait>>
@@ -356,14 +355,13 @@ classDiagram
     -def compare(that:Number) Int
     -def compareExact(that:Scalar) Option~Int~
     -def convert~..~ _
-    ...(33 more)
+    ...(35 more)
   }
   class Renderable {
     <<trait>>
     +def render String
   }
   class RestrictedContext {
-    -[D] def factor Representation
     -def repQualifies(rep:Representation) Boolean
     -val representation Representation
   }
@@ -433,7 +431,6 @@ classDiagram
     <<trait>>
     +def materialize Eager
     +def maybeRep(context:Context) Option~Representation~
-    -[D] def maybeFactor(context:Context) Option~Representation~
     -def product(other:Valuable) Valuable
     -def show String
     -val asMonotone Structure

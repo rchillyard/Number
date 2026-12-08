@@ -24,7 +24,7 @@ class NumberSetSpec extends AnyFlatSpec with should.Matchers {
     C.isMember(Number.i) shouldBe true
   }
 
-  it should "isMember (Real)" in {
+  it should "isMember (RealField)" in {
     N.isMember(Constants.one) shouldBe true
     Z.isMember(Constants.zero) shouldBe true
     Q.isMember(Constants.half) shouldBe true

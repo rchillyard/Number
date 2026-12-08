@@ -3,6 +3,7 @@ classDiagram
 
   class AbsoluteFuzz {
     -def *(convolute:Fuzziness~T~,independent:Boolean) Fuzziness~T~
+    -def absoluteWiggle(confidence:Double) AbsoluteMagnitude
     -def getQualifiedString(t:T,forceScientific:Boolean) Tuple2~Boolean,Strin
     -def normalize(t:T,relativeStyle:Boolean) Option~Fuzziness~T~~
     -def relative(t:T) Option~RelativeFuzz~T~~
@@ -11,8 +12,7 @@ classDiagram
     -def transform~..~ _
     -def wiggle(confidence:Double) T
     -val asPercentage String
-    -val magnitude T
-    ...(5 more)
+    ...(6 more)
   }
   class AbstractInfiniteSeries {
     <<abstract>>
@@ -45,7 +45,7 @@ classDiagram
   }
   class Approximatable {
     <<trait>>
-    +def approximation Option~Real~
+    +def approximation Option~RealField~
   }
   class Approximate {
     <<trait>>
@@ -59,7 +59,7 @@ classDiagram
     +def modulusSquared Number
     -def add(x:Field) Field
     -def asExponents(x:Number,y:Number) Tuple2~Field,Field~
-    -def atan(y:Real) Field
+    -def atan(y:RealField) Field
     -def divide(x:Field) Field
     -def doRationalPowerForComplexPolar(n:Number,re:Number,im:Number,w:Int) C
     -def isIPi(p:Field) Boolean
@@ -83,15 +83,15 @@ classDiagram
     <<abstract>>
     -def calculateFuzz(exponent:Int,decimalPlaces:Int) Option~Fuzziness~Doubl
     -def exponent Parser~String~
-    -[D] def factor Parser~Representation~
     -def fuzz Parser~Option~String~~
+    -def fuzzinessOf(vn:ValuableNumber) Option~Fuzziness~Double~~
     -def generalNumber Parser~ValuableNumber~
     -def maybeNumber Parser~Option~Number~~
     -def number Parser~Number~
     -def numberWithFuzziness Parser~NumberWithFuzziness~
     -def optionalNumber(ro:Option~ValuableNumber~,fo:Option~Representation~) 
     -def parseNumber(w:String) Try~Number~
-    ...(3 more, 1 deprecated)
+    ...(4 more)
   }
   class BaseRNG {
     <<abstract>>
@@ -148,10 +148,10 @@ classDiagram
     -val exactNumberShow Show~ExactNumber~
     -val fieldEq Eq~Field~
     -val fieldShow Show~Field~
-    -val fuzzEq Eq~Fuzziness~Double~~
-    -val fuzzPartialOrder PartialOrder~Fuzziness~Double~~
     -val numberEq Eq~Number~
-    ...(8 more)
+    -val numberPartialOrder PartialOrder~Number~
+    -val numberShow Show~Number~
+    ...(6 more)
   }
   class Complex {
     <<trait>>
@@ -171,7 +171,7 @@ classDiagram
     -val complexCommutativeRing CommutativeRing~Complex~
   }
   class ComplexCartesian {
-    -def asReal Option~Real~
+    -def asReal Option~RealField~
     -def doAdd(complex:Complex) BaseComplex
     -def doMultiply(complex:Complex) Complex
     -def isProbablyZero(confidence:Double) Boolean
@@ -193,7 +193,7 @@ classDiagram
   }
   class ComplexPolar {
     -def abs Numerical
-    -def asReal Option~Real~
+    -def asReal Option~RealField~
     -def doAdd(complex:Complex) Complex
     -def doMultiply(complex:Complex) Complex
     -def isProbablyZero(confidence:Double) Boolean
@@ -252,7 +252,6 @@ classDiagram
     <<trait>>
     +def repQualifies(rep:Representation) Boolean
     -def and(that:CoreContext) CoreContext
-    -[D] def factorQualifies(f:Representation) Boolean
     -def not CoreContext
     -def or(that:CoreContext) CoreContext
   }
@@ -306,6 +305,11 @@ classDiagram
     -val ds _
     -val g Function1~X,X~
   }
+  class Dimensioned {
+    <<trait>>
+    +def fromDouble(x:Double) A
+    +def toDouble(a:A) Double
+  }
   class Dyadic {
     -val leftAssociativity Boolean
     -val precedence Int
@@ -320,6 +324,7 @@ classDiagram
     <<trait>>
     +val absolute Boolean
     +val functions DyadicFunctions
+    +val fuzz Option~Int~
   }
   class Evaluatable {
     <<trait>>
@@ -383,7 +388,7 @@ classDiagram
   class Field {
     <<trait>>
     +def add(x:Field) Field
-    +def atan(y:Real) Field
+    +def atan(y:RealField) Field
     +def cos Field
     +def cosh Field
     +def divide(x:Field) Field
@@ -431,7 +436,7 @@ classDiagram
     +def wiggle(confidence:Double) T
     +val shape Shape
     +val style Boolean
-    ...(4 more)
+    ...(6 more)
   }
   %% com.phasmidsoftware.number.core.misc.Fuzzy
   class misc_Fuzzy {
@@ -470,6 +475,7 @@ classDiagram
     -val x Double
   }
   class FuzzyNumber {
+    -def absoluteWiggle(f:Fuzziness~Double~) AbsoluteMagnitude
     -def compare(other:Number) Int
     -def composeDyadicFuzzy(other:Number,rep:Representation) _
     -def doAdd(x:Number) Number
@@ -479,8 +485,7 @@ classDiagram
     -def isSame(x:Numerical,confidence:Double) Boolean
     -def make(fo:Option~Fuzziness~Double~~) Number
     -def make(v:Double,rep:Representation,fo:Option~Fuzziness~Double~~) Numbe
-    -def make(v:Value,rep:Representation) Number
-    ...(13 more)
+    ...(14 more)
   }
   class FuzzyNumberException {
     -val str String
@@ -506,16 +511,16 @@ classDiagram
   class GeneralNumber {
     <<abstract>>
     -def addFuzz(f:Fuzziness~Double~) Number
-    -[D] def alignFactors(x:Number) Tuple2~Number,Number~
     -def alignRepresentations(x:Number) Tuple2~Number,Number~
-    -def alignTypes(q:Number) Tuple2~Number,Number~
+    -def alignValueTypes(q:Number) Tuple2~Number,Number~
     -def applyFunc(f:Function1~Double,Double~,dfByDx:Function1~Double,Double~
     -def asComparedWith(other:Number) Option~Fuzziness~Double~~
-    -def asReal Option~Real~
+    -def asReal Option~RealField~
     -def atan(y:Number) Number
     -def composeDyadic(other:Number,rep:Representation) _
     -def createNumberFromDouble(d:Value,x:Double) Number
-    ...(45 more, 1 deprecated)
+    -def doComposeDyadic(other:Number,rep:Representation) _
+    ...(44 more)
   }
   class HasValue {
     <<trait>>
@@ -626,6 +631,19 @@ classDiagram
     -def parseString(str:String) Option~LazyNumber~Rational~~
     -val f Function1~Rational,Rational~
     -val x Rational
+  }
+  class ListMill {
+    -def calculateDyadic(f:Dyadic,x1:CoreMillExpression,x2:CoreMillExpression
+    -def calculateMonadic(f:Monadic,x:CoreMillExpression) CoreMillExpression
+    -def evaluate1(x:CoreMillItem) Tuple2~Option~CoreMillExpression~,CoreMill
+    -def evaluate2(f:Dyadic,x:CoreMillExpression) Tuple2~Option~CoreMillExpre
+    -def evaluateDyadic(f:Dyadic) Tuple2~Option~CoreMillExpression~,CoreMill~
+    -def evaluateMonadic(f:Monadic) Tuple2~Option~CoreMillExpression~,CoreMil
+    -def evaluateSwap Tuple2~Option~CoreMillExpression~,CoreMill~
+    -def push(x:CoreMillItem) CoreMill
+    -val evaluate Option~CoreMillExpression~
+    -val evaluateInternal Tuple2~Option~CoreMillExpression~,CoreMill~
+    ...(3 more)
   }
   class LogLevel {
     <<trait>>
@@ -785,7 +803,7 @@ classDiagram
     +val cos Number
     +val sin Number
     +val sqrt Number
-    ...(21 more, 1 deprecated)
+    ...(20 more)
   }
   class NumberLike {
     <<trait>>
@@ -794,7 +812,7 @@ classDiagram
     +def maybeRep Option~Representation~
     +def render String
     -def asJavaNumber Option~Number~
-    -[D] def maybeFactor Option~Representation~
+    -def isRelativelyExact(n:Number,z:Fuzziness~Double~) Boolean
     -def memberOf Option~NumberSet~
     -def memberOf(set:NumberSet) Boolean
     -def show String
@@ -811,13 +829,12 @@ classDiagram
     +def belongsToSetExclusively(x:NumberLike) Boolean
     +val maybeSuperSet Option~NumberSet~
     -def isMember(x:NumberLike) Boolean
-    -def isMemberOfSuperSet(x:NumberLike) Boolean
   }
   class Numerical {
     <<trait>>
     +def abs Numerical
     +def asComplex Complex
-    +def asReal Option~Real~
+    +def asReal Option~RealField~
     +def invert Field
     +def isInfinite Boolean
     +def isProbablyZero(confidence:Double) Boolean
@@ -861,8 +878,8 @@ classDiagram
   }
   class Prime {
     -def Lucas(c:BigInt,qs:Seq~Prime~) _
-    -def doLucas(c:BigInt,qs:Seq~Prime~) _
     -def fermat(a:BigInt) BigInt
+    -def hasNoSmallerOrder(c:BigInt,qs:Seq~Prime~) _
     -def isCoprimeTo(x:BigInt) Boolean
     -def modPow(base:BigInt,exponent:BigInt) BigInt
     -def multiplicativeInverse(a:BigInt) BigInt
@@ -924,7 +941,7 @@ classDiagram
     -def -(that:BigInt) Rational
     -def -(that:Rational) Rational
     -def /(that:Long) Rational
-    ...(51 more, 1 deprecated)
+    ...(50 more)
   }
   class RationalAlgebraicInstances {
     <<trait>>
@@ -944,9 +961,15 @@ classDiagram
     -val degree Int
     -val ev Numeric~Rational~
   }
-  class Real {
+  class RealAlgebraicInstances {
+    <<trait>>
+    -val realCommutativeRing CommutativeRing~RealField~
+    -val realField Field~RealField~
+    -val realTruncatedDivisionCRing TruncatedDivisionCRing~RealField~
+  }
+  class RealField {
     -def add(y:Field) Field
-    -def atan(y:Real) Field
+    -def atan(y:RealField) Field
     -def divide(y:Field) Field
     -def isProbablyZero(confidence:Double) Boolean
     -def isSame(f:Numerical,confidence:Double) Boolean
@@ -954,13 +977,8 @@ classDiagram
     -def power(p:Field) Field
     -def power(p:Number) Field
     -def unary_- Field
-    -val abs Real
+    -val abs RealField
     ...(30 more)
-  }
-  class RealAlgebraicInstances {
-    <<trait>>
-    -val realCommutativeRing CommutativeRing~Real~
-    -val realTruncatedDivisionCRing TruncatedDivisionCRing~Real~
   }
   class RelativeFuzz {
     -def *(convolute:Fuzziness~T~,independent:Boolean) Fuzziness~T~
@@ -968,12 +986,12 @@ classDiagram
     -def asPercentage String
     -def getQualifiedString(t:T,forceScientific:Boolean) Tuple2~Boolean,Strin
     -def normalize(t:T,relative:Boolean) Option~Fuzziness~T~~
+    -def relativeWiggle(confidence:Double) RelativeTolerance
     -def thresholdConfidence(x:Double) Double
     -def transform~..~ _
     -def wiggle(confidence:Double) T
     -val normalizeShape Fuzziness~T~
-    -val shape Shape
-    ...(3 more)
+    ...(4 more)
   }
   class RepeatingDecimal {
     -def value Try~Rational~
@@ -1049,19 +1067,6 @@ classDiagram
     -def stringParser~..~ _
     ...(3 more)
   }
-  class Stack {
-    -def calculateDyadic(f:Dyadic,x1:CoreMillExpression,x2:CoreMillExpression
-    -def calculateMonadic(f:Monadic,x:CoreMillExpression) CoreMillExpression
-    -def evaluate1(x:CoreMillItem) Tuple2~Option~CoreMillExpression~,CoreMill
-    -def evaluate2(f:Dyadic,x:CoreMillExpression) Tuple2~Option~CoreMillExpre
-    -def evaluateDyadic(f:Dyadic) Tuple2~Option~CoreMillExpression~,CoreMill~
-    -def evaluateMonadic(f:Monadic) Tuple2~Option~CoreMillExpression~,CoreMil
-    -def evaluateSwap Tuple2~Option~CoreMillExpression~,CoreMill~
-    -def push(x:CoreMillItem) CoreMill
-    -val evaluate Option~CoreMillExpression~
-    -val evaluateInternal Tuple2~Option~CoreMillExpression~,CoreMill~
-    ...(3 more)
-  }
   class Sum {
     -val y X
   }
@@ -1090,14 +1095,16 @@ classDiagram
     -val x Double
   }
   class Trapezoid {
+    -def aOf(l:Double) Double
+    -def bOf(l:Double) Double
     -def effectiveMagnitude(l:Double) Double
+    -def halfWidths(l:Double) Tuple2~Double,Double~
     -def probability(l:Double,x:Double) Double
+    -def sigma(l:Double) Double
     -def thresholdConfidence(x:Double,l:Double) Double
     -def toGaussianAbsolute~..~ _
     -def wiggle(l:Double,confidence:Double) Double
-    -val a Double
-    -val b Double
-    -val sigma Double
+    -val ratio Double
   }
   class Valuable {
     <<trait>>
@@ -1170,6 +1177,7 @@ classDiagram
   Valuable <|-- LazyNumber
   PowerSeries <|-- LazyPowerSeries
   LazyNumber <|-- LazyRational
+  CoreMill <|-- ListMill
   Representation <|-- Logarithmic
   CoreMillItem <|-- Monadic
   CoreMillExpression <|-- MonadicExpression
@@ -1189,12 +1197,11 @@ classDiagram
   Known <|-- Product
   BaseRNG <|-- RandomLong
   Polynomial <|-- RationalPolynomial
-  Field <|-- Real
+  Field <|-- RealField
   Fuzziness <|-- RelativeFuzz
   ValuableNumber <|-- RepeatingDecimal
   CoreContext <|-- RestrictedContext
   Representation <|-- Scalar
-  CoreMill <|-- Stack
   Known <|-- Sum
   PowerSeries <|-- TaylorSeries
   CoreMillExpression <|-- TerminalExpression

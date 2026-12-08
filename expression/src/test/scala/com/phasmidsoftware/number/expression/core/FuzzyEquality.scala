@@ -5,7 +5,7 @@ import com.phasmidsoftware.number.algebra.eager.Eager.eagerToField
 import com.phasmidsoftware.number.algebra.eager.{Eager, Solution}
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.{Complex, Field, Number, Numerical, Real}
+import com.phasmidsoftware.number.core.numerical.{Complex, Field, Number, Numerical, RealField}
 import com.phasmidsoftware.number.expression.expr.Expression
 import org.scalactic.Equality
 
@@ -59,7 +59,7 @@ trait FuzzyEquality {
     * the algebraic expression and delegating to `NumberLikeEquality`.
     * - If the `Field` instance is of type `Complex`, it checks if the other value is an instance
     * of `Numerical` and evaluates equality using the `Complex.isSame` method.
-    * - If the `Field` instance is of type `Real`, it delegates the comparison to `NumberEquality`.
+    * - If the `Field` instance is of type `RealField`, it delegates the comparison to `NumberEquality`.
     *
     * This equality comparison ensures compatibility with mixed types while maintaining precise
     * behavior for the underlying mathematical constructs.
@@ -73,25 +73,25 @@ trait FuzzyEquality {
         case _ =>
           false
       }
-      case Real(x) =>
+      case RealField(x) =>
         NumberEquality.areEqual(x, b)
     }
   }
 
   /**
-    * An implicit object providing a custom equality implementation for comparing instances of the `Real` type.
+    * An implicit object providing a custom equality implementation for comparing instances of the `RealField` type.
     *
     * The equality comparison is based on specific matching rules:
-    * - When compared with another instance of `Real`, the equality is determined by comparing their respective values.
+    * - When compared with another instance of `RealField`, the equality is determined by comparing their respective values.
     * - When compared with an instance of `Algebraic`, the equality is determined by solving the algebraic representation and using the associated `NumberLikeEquality`.
     * - For all other cases, the comparison falls back to the `NumberEquality` logic.
     *
-    * This implementation is useful for ensuring that comparisons between `Real` and other numerical representations behave in a predictable and type-safe manner.
+    * This implementation is useful for ensuring that comparisons between `RealField` and other numerical representations behave in a predictable and type-safe manner.
     */
-  implicit object RealEquality extends Equality[Real] {
+  implicit object RealEquality extends Equality[RealField] {
 
-    def areEqual(a: Real, b: Any): Boolean = b match {
-      case Real(y) =>
+    def areEqual(a: RealField, b: Any): Boolean = b match {
+      case RealField(y) =>
         a.x.isSame(y)
       case _ =>
         NumberEquality.areEqual(a.x, b)

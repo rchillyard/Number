@@ -48,12 +48,12 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     * @return true if they are the same, otherwise false.
     */
   def isSame(x: Numerical, confidence: Double): Boolean = x match {
-    case Real(n) =>
+    case RealField(n) =>
       isSame(n, confidence)
     case n: Number =>
       fuzzyCompare(n, confidence) == 0
     case c: Complex =>
-      c.isSame(Real(this), confidence)
+      c.isSame(RealField(this), confidence)
   }
 
   /**
@@ -219,7 +219,7 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
       // answer to the CONSIDER (#334) that stood here, and it mattered as soon as #680 made a
       // product's fuzz relative: `e * 2` rendered as "5.43656365691809*" rather than
       // "5.436563656918090(1)", the same number with its last digit thrown away.
-      case Some(f) if absoluteWiggle(f) > MinimumStatableFuzz =>
+      case Some(f) if absoluteWiggle(f) > Fuzziness.MinimumStatableAbsoluteFuzz =>
         f.getQualifiedString(toNominalDouble.getOrElse(0.0))
       case Some(_) =>
         true -> (valueAsString.replace(Ellipsis, "") + Asterisk)
@@ -254,15 +254,21 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     * The half-width of the given fuzz expressed in the units of this number's value, whatever
     * style the fuzz is written in.
     *
+    * NOTE the fallback is the one dimension-crossing left in this method, and it is deliberate
+    * rather than overlooked: where this number has no `Double` value there is nothing to express
+    * the fuzz in the units OF, so `f.wiggle()` may be a ratio being read as a half-width. It is
+    * kept because it is what this method has always done, and it is reachable only for a fuzz on
+    * a value that cannot be made a `Double` at all. #361 is the same crossing where it mattered.
+    *
     * @param f the fuzz.
     * @return the wiggle of the absolute form of `f`, falling back to `f`'s own wiggle where no
     *         absolute form can be formed (a zero, infinite or NaN value).
     */
-  private def absoluteWiggle(f: Fuzziness[Double]): Double =
+  private def absoluteWiggle(f: Fuzziness[Double]): AbsoluteMagnitude =
     (for {
       x <- toNominalDouble
-      a <- f.normalize(x, relative = false)
-    } yield a.wiggle()) getOrElse f.wiggle()
+      m <- f.absoluteWiggleAt(x)
+    } yield m) getOrElse AbsoluteMagnitude(f.wiggle())
 
   /**
     * Show this FuzzyNumber in a human-friendly manner.

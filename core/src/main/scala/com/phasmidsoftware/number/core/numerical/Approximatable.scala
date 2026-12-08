@@ -15,7 +15,7 @@ trait Approximatable {
     * Computes and returns an approximate numerical value for this Approximatable.
     * All Fields, PowerSeries and Expressions that implement this method should work except for complex quantities.
     *
-    * @return if possible, returns a `Real` representing the approximation of this expression.
+    * @return if possible, returns a `RealField` representing the approximation of this expression.
     */
-  def approximation: Option[Real]
+  def approximation: Option[RealField]
 }

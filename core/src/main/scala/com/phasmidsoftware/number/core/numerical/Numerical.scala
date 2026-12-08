@@ -54,7 +54,7 @@ trait Numerical extends NumberLike {
 
   /**
     * Determine the "sign" of this field.
-    * For a real-valued quantity (Real or Number), we try to determine if it is to the right, left or at the origin.
+    * For a real-valued quantity (RealField or Number), we try to determine if it is to the right, left or at the origin.
     * For a complex number, we get the signum of the real part.
     *
     * @return +1 if to the right of the origin, -1 if to the left, 0 if at the origin.
@@ -91,17 +91,17 @@ trait Numerical extends NumberLike {
 
   /**
     * Method to return this Field as a Complex.
-    * If this is a Real number x, return ComplexPolar(x) otherwise, return this.
+    * If this is a RealField number x, return ComplexPolar(x) otherwise, return this.
     *
     * @return a Complex.
     */
   def asComplex: Complex
 
   /**
-    * Method to return this Field as a Real, if possible.
-    * If this is a Real number x, return Some(x) otherwise, return None.
+    * Method to return this Field as a RealField, if possible.
+    * If this is a RealField number x, return Some(x) otherwise, return None.
     *
-    * @return an Option[Real].
+    * @return an Option[RealField].
     */
-  def asReal: Option[Real]
+  def asReal: Option[RealField]
 }

@@ -176,14 +176,14 @@ classDiagram
     +def depth Int
     +def evaluate(context:Context) Option~Eager~
     +def isAtomic Boolean
+    -def approximateUnlessExact(force:Boolean) _
     -def multiply(other:Lazy) Lazy
     -def normalizeIfAppropriate(e:Eager) Eager
     -def unit(x:Eager) Lazy
     -val approximation Option~Real~
     -val approximationComplex Option~Eager~
     -val asCoreNumber Option~Number~
-    -val containsI Boolean
-    ...(6 more)
+    ...(7 more)
   }
   %% com.phasmidsoftware.number.expression.mill.Expression
   class mill_Expression {
@@ -307,6 +307,19 @@ classDiagram
     -val equ Equation
     -val maybeName Option~String~
   }
+  class ListMill {
+    -def calculateDyadic(f:Dyadic,x1:Expression,x2:Expression) Expression
+    -def calculateMonadic(f:Monadic,x:Expression) Expression
+    -def evaluate Option~Expression~
+    -def evaluate1(x:Item) Tuple2~Option~Expression~,Mill~
+    -def evaluate2(f:Dyadic,x:Expression) Tuple2~Option~Expression~,Mill~
+    -def evaluateDyadic(f:Dyadic) Tuple2~Option~Expression~,Mill~
+    -def evaluateInternal Tuple2~Option~Expression~,Mill~
+    -def evaluateMonadic(f:Monadic) Tuple2~Option~Expression~,Mill~
+    -def evaluateSwap Tuple2~Option~Expression~,Mill~
+    -def isEmpty Boolean
+    ...(3 more)
+  }
   class Literal {
     -def doMonoFunction(f:ExpressionMonoFunction) Option~Eager~
     -def monadicFunction(f:ExpressionMonoFunction) Option~ValueExpression~
@@ -419,19 +432,6 @@ classDiagram
     -val parity Parity
     -val sine Boolean
   }
-  class Stack {
-    -def calculateDyadic(f:Dyadic,x1:Expression,x2:Expression) Expression
-    -def calculateMonadic(f:Monadic,x:Expression) Expression
-    -def evaluate Option~Expression~
-    -def evaluate1(x:Item) Tuple2~Option~Expression~,Mill~
-    -def evaluate2(f:Dyadic,x:Expression) Tuple2~Option~Expression~,Mill~
-    -def evaluateDyadic(f:Dyadic) Tuple2~Option~Expression~,Mill~
-    -def evaluateInternal Tuple2~Option~Expression~,Mill~
-    -def evaluateMonadic(f:Monadic) Tuple2~Option~Expression~,Mill~
-    -def evaluateSwap Tuple2~Option~Expression~,Mill~
-    -def isEmpty Boolean
-    ...(3 more)
-  }
   class TerminalExpression {
     -val value Number
   }
@@ -522,6 +522,7 @@ classDiagram
   ExpressionMonoFunction <|-- Hyperbolic
   Equation <|-- LinearEquation
   AbstractRoot <|-- LinearRoot
+  Mill <|-- ListMill
   ValueExpression <|-- Literal
   Item <|-- Monadic
   mill_Expression <|-- MonadicExpression
@@ -535,7 +536,6 @@ classDiagram
   Zeroable <|-- Root
   NamedConstant <|-- ScalarConstant
   ExpressionMonoFunction <|-- SineCos
-  Mill <|-- Stack
   mill_Expression <|-- TerminalExpression
   AtomicExpression <|-- Transcendental
   CompositeExpression <|-- UniFunction

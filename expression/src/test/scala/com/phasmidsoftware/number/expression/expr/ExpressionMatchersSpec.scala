@@ -388,7 +388,7 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     val a = BiFunction(One, Literal(x), Sum)
     val b = BiFunction(Literal(half), Literal(y), Sum)
     val z = a :* b
-    z.evaluateAsIs shouldBe Some(Eager(numerical.Real(r"21/2")))
+    z.evaluateAsIs shouldBe Some(Eager(numerical.RealField(r"21/2")))
   }
   it should "distributeProductPower on root(3) * root(3)" in {
     import BiFunction.*
@@ -970,7 +970,7 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     val y = x * 3
     val z: ExpressionMatchers#MatchResult[Expression] = p(y)
     z.successful shouldBe true
-    z.get.materialize shouldBe Eager(numerical.Real(42))
+    z.get.materialize shouldBe Eager(numerical.RealField(42))
   }
   it should "work for sums" in {
     val p = Expression.matchSimpler
@@ -979,7 +979,7 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     val y = x :+ 3
     val z: ExpressionMatchers#MatchResult[Expression] = p(y)
     z.successful shouldBe true
-    z.get.materialize shouldBe Eager(numerical.Real(12))
+    z.get.materialize shouldBe Eager(numerical.RealField(12))
   }
   it should "gather powers of 2 and * 1/2" in {
     val x: Expression = 7
@@ -1495,7 +1495,7 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
   it should "get 0 from -√3 :+ √3" in {
     import BiFunction.*
     val p = Expression.matchSimpler
-    val root3 = Eager(numerical.Real(√(3)))
+    val root3 = Eager(numerical.RealField(√(3)))
     val e1: BiFunction = BiFunction(Literal(root3), MinusOne, Product)
     val e: DyadicTriple = Sum ~ Literal(root3) ~ e1
     val result = p(e)

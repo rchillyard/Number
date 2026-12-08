@@ -545,7 +545,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "give gamma's fifty places" in {
-    // NOTE this is the number that makes Real.render state all of gamma rather than a Double's
+    // NOTE this is the number that makes RealField.render state all of gamma rather than a Double's
     // sixteen; sGamma is written to 50 places, so its fuzz is half of the 51st.
     Fuzziness.decimalPlaces(5.0E-51) shouldBe Some(50)
   }
@@ -561,13 +561,18 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
 
   // NOTE the value is pinned because it is a claim about IEEE 754 rather than a tuning knob: two
   // whole ULPs at the top of a binade, below which a magnitude cannot be told from the rounding of
-  // one operation. It read `DoublePrecisionTolerance * 2` = 3.2E-16 until #743, under a comment
+  // one operation. It read `Fuzziness.AssumedRelativeUlp * 2` = 3.2E-16 until #743, under a comment
   // claiming this number.
   it should "be four unit roundoffs, which is what its comment always claimed" in {
     // DERIVED Wolfram: 4 * 2^-53 = 4.4408920985006261617E-16, and 1.6E-16 * 2 = 3.2E-16.
-    Fuzziness.doublePrecisionFloor shouldBe 4.440892098500626E-16
-    Fuzziness.doublePrecisionFloor shouldBe UnitRoundoff * 4
-    Fuzziness.doublePrecisionFloor should not be DoublePrecisionTolerance * 2
+    Fuzziness.doublePrecisionFloor.toDouble shouldBe 4.440892098500626E-16
+    Fuzziness.doublePrecisionFloor.toDouble shouldBe (IEEE754.UnitRoundoff * 4).toDouble
+    // NOTE since #744 the last line needs `toDouble` on BOTH sides to compile at all, because
+    // the floor is an `AbsoluteMagnitude` and `AssumedRelativeUlp * 2` is a `RelativeTolerance`.
+    // That is the stronger form of what this line was written to say: the two are not merely
+    // unequal, they are not the same kind of quantity, and the substitution #743 undid could not
+    // be made again without writing these two conversions out.
+    Fuzziness.doublePrecisionFloor.toDouble should not be (Fuzziness.AssumedRelativeUlp * 2).toDouble
   }
 
   // NOTE this is the regression test, and it is about SHAPE rather than magnitude. A value of 2.5
@@ -579,7 +584,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     val fuzzy = FuzzyNumber(
       Value.fromDouble(Some(2.5)), PureNumber, Some(Fuzziness.doublePrecision.normalize(2.5, relative = false).get))
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.0000000000000004E-16, Box)
-    val sum = Real(fuzzy).add(Real(fuzzy))
+    val sum = RealField(fuzzy).add(RealField(fuzzy))
     sum.render shouldBe "5.00000000000000000[45]"
     sum.render should not be "5.00000000000000000(45)"
   }
@@ -590,6 +595,6 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     val fuzzy = FuzzyNumber(
       Value.fromDouble(Some(3.0)), PureNumber, Some(Fuzziness.doublePrecision.normalize(3.0, relative = false).get))
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.8E-16, Box)
-    Real(fuzzy).add(Real(fuzzy)).render shouldBe "6.00000000000000000(54)"
+    RealField(fuzzy).add(RealField(fuzzy)).render shouldBe "6.00000000000000000(54)"
   }
 }

@@ -241,13 +241,13 @@ object Valuable {
     case nat: Nat =>
       Some(intToField(nat.toInt, PureNumber))
     case Real(x, fo) =>
-      Some(numerical.Real(realToNumber(x, fo)))
+      Some(numerical.RealField(realToNumber(x, fo)))
     case q: Q =>
       Some(rationalToField(q.toRational, PureNumber))
     case Angle(radians, _) =>
-      Some(numerical.Real(numberToField(radians).x.make(inner.Radian)))
+      Some(numerical.RealField(numberToField(radians).x.make(inner.Radian)))
     case NaturalExponential(x) =>
-      Some(numerical.Real(numberToField(x).x.make(inner.NatLog)))
+      Some(numerical.RealField(numberToField(x).x.make(inner.NatLog)))
     case i@InversePower(2, x) if x.signum == -1 =>
       i.asComplex.map(_.complex)
     case InversePower(n, x) =>
@@ -300,9 +300,9 @@ object Valuable {
     case RationalNumber(r, _) =>
       rationalToField(r, PureNumber)
     case Real(x, fo) =>
-      numerical.Real(realToNumber(x, fo))
+      numerical.RealField(realToNumber(x, fo))
     case WholeNumber(x) =>
-      numerical.Real(ExactNumber(Value.fromRational(Rational(x)), PureNumber))
+      numerical.RealField(ExactNumber(Value.fromRational(Rational(x)), PureNumber))
     case _ =>
       throw AlgebraException(s"Valuable.numberToField: Cannot convert $number to a Field")
   }
@@ -314,7 +314,7 @@ object Valuable {
     * @param rep      the scaling `Representation` to be applied to the conversion.
     * @return a `Real` representation of the `Rational` number scaled by the given `Representation`.
     */
-  private def rationalToField(rational: Rational, rep: Representation) = numerical.Real(ExactNumber(Value.fromRational(rational), rep))
+  private def rationalToField(rational: Rational, rep: Representation) = numerical.RealField(ExactNumber(Value.fromRational(rational), rep))
 
   /**
     * Convert an algebra `Real`'s value and fuzz into a `numerical.Number`.
@@ -343,6 +343,6 @@ object Valuable {
     * @param rep    the representation to be applied in the `Real` representation.
     * @return a `Real` representing the converted integer value.
     */
-  private def intToField(x: Int, rep: Representation) = numerical.Real(ExactNumber(Value.fromInt(x), rep))
+  private def intToField(x: Int, rep: Representation) = numerical.RealField(ExactNumber(Value.fromInt(x), rep))
 
 }

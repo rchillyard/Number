@@ -48,7 +48,7 @@ object Fibonacci {
   /**
     * The nth Fibonacci number as an `Expression`, by Binet's formula.
     *
-    * The result materializes to a fuzzy `Real` whose nominal value is the Fibonacci number:
+    * The result materializes to a fuzzy `RealField` whose nominal value is the Fibonacci number:
     * the φⁿ and ψⁿ terms are irrational and the cancellation that makes the answer an integer
     * happens numerically, so the fuzz grows with `n`. For an exact answer, use `fib`.
     *
@@ -62,7 +62,7 @@ object Fibonacci {
     * The nth Fibonacci number, exactly.
     *
     * This is the recurrence, not Binet's formula, and deliberately so: `fibExpression`
-    * materializes to a fuzzy `Real` whose error grows with `n`, so reading an exact `BigInt`
+    * materializes to a fuzzy `RealField` whose error grows with `n`, so reading an exact `BigInt`
     * off it would be sound only for small `n` and would silently stop being sound later.
     * The two are cross-checked against each other in `FibonacciSpec`.
     *

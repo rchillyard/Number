@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, DyadicOperationPlus, DyadicOperationTimes, Fuzziness, Gaussian, Rational, RelativeFuzz, Trapezoid, UnitRoundoff, Value}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, DyadicOperationPlus, DyadicOperationTimes, Fuzziness, Gaussian, Rational, RelativeFuzz, Trapezoid, IEEE754, Value}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -368,14 +368,14 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
     // Two exact operands multiplied in double precision: the product is still rounded, and one
     // unit roundoff is what IEEE 754 guarantees that rounding costs.
     val result = Fuzziness.dyadicFuzziness(DyadicOperationTimes, 2.0, 3.0, Value.fromDouble(Some(6.0)), relative = true, independent = true, None)((None, None))
-    result shouldBe Some(RelativeFuzz(UnitRoundoff, Box))
+    result shouldBe Some(RelativeFuzz(IEEE754.UnitRoundoff.toDouble, Box))
   }
 
   it should "state a sum's own rounding in absolute space" in {
     // #680: a sum is performed, and stated, in absolute space, so the relative term is converted
     // against the result: 5 * 2^-53.
     val result = Fuzziness.dyadicFuzziness(DyadicOperationPlus, 2.0, 3.0, Value.fromDouble(Some(5.0)), relative = false, independent = true, None)((None, None))
-    result shouldBe Some(AbsoluteFuzz(5 * UnitRoundoff, Box))
+    result shouldBe Some(AbsoluteFuzz((IEEE754.UnitRoundoff * 5).toDouble, Box))
   }
 
   it should "leave an exact Int result exact" in {

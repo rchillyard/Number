@@ -12,7 +12,7 @@ import scala.language.implicitConversions
   * Represents a numeric value with an optional level of fuzziness or uncertainty.
   * Fuzziness quantifies the margin of error or uncertainty associated with the value.
   * NOTE that this class has no obvious "raison d'etre."
-  * It is structurally the same as `Real` in the algebra module, but missing a lot of functionality.
+  * It is structurally the same as `RealField` in the algebra module, but missing a lot of functionality.
   * CONSIDER eliminating this class. (#326)
   *
   * @param x    The numeric value represented by this instance.

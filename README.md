@@ -205,8 +205,8 @@ val third = RationalNumber(r"1/3")
 val percent = RationalNumber(r"1/2", isPercentage = true)
 percent.render  // "50%"
 
-// Real - fuzzy/uncertain numbers  
-val piApprox = Real("3.14159*")
+// RealField - fuzzy/uncertain numbers  
+val piApprox = RealField("3.14159*")
 ```
 For details of the parsing of fuzzy numbers like for `piApprox` (above), please see **Core Module Parsing** below.
 
@@ -247,14 +247,14 @@ The algebra module integrates with Cats to provide standard algebraic structures
 | Type             | Cats Typeclass(es)                | Meaning                                  |
 |------------------|-----------------------------------|------------------------------------------|
 | `RationalNumber` | `Field[RationalNumber]`           | All operations with inverses (strongest) |
-| `Real`           | `Ring[Real]`                      | Addition group + multiplication monoid   |
+| `RealField`           | `Ring[RealField]`                      | Addition group + multiplication monoid   |
 | `WholeNumber`    | `CommutativeRing[WholeNumber]`    | No additive inverses (can't subtract)    |
 | `Angle`          | `AdditiveCommutativeGroup[Angle]` | Circle group structure                   |
 
 #### Why These Typeclasses?
 
 - **`RationalNumber`** gets `Field` because rationals support all operations: +, -, ×, ÷
-- **`Real`** gets `Ring` (not `Field`) because fuzzy numbers don't have proper multiplicative inverses
+- **`RealField`** gets `Ring` (not `Field`) because fuzzy numbers don't have proper multiplicative inverses
 - **`WholeNumber`** gets `CommutativeRing` because you can't subtract and stay in whole numbers
 - **`Angle`** gets `AdditiveCommutativeGroup` for the circle group, but multiplication doesn't make geometric sense
 
@@ -279,6 +279,7 @@ For `Angle` and `RationalNumber`, equality ignores display flags (radians/degree
 Additionally, the algebra module provides both `FuzzyEq` instances for `Eager` types:
 ```scala
 import com.phasmidsoftware.number.algebra.core.FuzzyEq.~=
+import com.phasmidsoftware.number.algebra.eager.{Angle, Real}
 
 val x: Eager = Real(scala.math.Pi)
 val y: Eager = Angle(Real(1.0))
@@ -400,14 +401,14 @@ A String representing a number with 14 or fewer decimal places is considered exa
 places is
 considered fuzzy, unless it ends in two zeroes, in which case it is considered exact.
 Here are some examples:
-* Real("1.00"): exact
-* Real("1.0100"): exact
-* Real("1.100"): exact
-* Real("1.010"): exact
+* RealField("1.00"): exact
+* RealField("1.0100"): exact
+* RealField("1.100"): exact
+* RealField("1.010"): exact
 
 You can always override this behavior by adding "*" or "..." to the end of a number with fewer than 14 DPs,
 or by adding two 0s to the end of a number with more than 14 decimal places.
-* Real("1.100*")" fuzzy
+* RealField("1.100*")" fuzzy
 
 See _RealWorksheet.sc_
 
@@ -607,10 +608,10 @@ Thus, a _Rational_ with numerator _x_ and unit denominator, where _x_ is in the 
 It is also possible that a _Double_ _x_ will be represented by a _Left(Right(Rational(x)))_.
 For this to happen, the value in question must have fewer than three decimal places (similar to the parsing scheme).
 
-### Real
+### RealField
 _Real_ is a wrapper around a _Number_ and implements _Field_.
 Most of the things you can do with a _Number_, you can also do with a _Real_.
-In general, a Real will be part of the domain $\mathbb{R}$ but specific instances might belong to $\mathbb{N}$, $\mathbb{Z}$, or $\mathbb{Q}$.
+In general, a RealField will be part of the domain $\mathbb{R}$ but specific instances might belong to $\mathbb{N}$, $\mathbb{Z}$, or $\mathbb{Q}$.
 It's even possible to have a _Real_ which belongs to $\mathbb{C}$, in the case of a root of a negative quantity.
 
 In addition to the properties of _Field_, the following methods are defined:
@@ -620,8 +621,8 @@ def sqrt: Field
 def sin: Field
 def cos: Field
 def tan: Field
-def atan(y: Real): Field
-def log(b: Real): Field
+def atan(y: RealField): Field
+def log(b: RealField): Field
 def ln: Field
 def exp: Field
 def toDouble: Double
@@ -770,7 +771,7 @@ def unary_- : Field
 def invert: Field
 def normalize: Field
 def asComplex: Complex
-def asReal: Option[Real]
+def asReal: Option[RealField]
 ```
 
 ### NumberSet (obsolete)
@@ -1078,9 +1079,9 @@ The Expression trait supports the following operations:
 
 * **`materialize`** - Simplifies and evaluates the expression (as an `Eager`) by applying rules of arithmetic.
 * **`simplify`** - Simplifies the expression by applying rules of arithmetic, returning a new `Expression`.
-* **`approximation`** - Approximates the expression as an `Option[Real]` value, but only if the expression is not exact.
+* **`approximation`** - Approximates the expression as an `Option[eager.Real]` value, but only if the expression is not exact.
   An exact expression can be approximated by passing the parameter `force=true` into this method.
-* **`approximate`** - Approximates the expression as an `Real` value always.
+* **`approximate`** - Approximates the expression as an `eager.Real` value always.
 * **`evaluateAsIs`** - Evaluates the expression to an `Option[Eager]` value, which will be defined providing that the
   expression is exact (i.e., it can be evaluated in the natural context of the expression).
 * **`evaluate(Context)`** - Evaluates the expression to an `Option[Eager]` value, in the given context.

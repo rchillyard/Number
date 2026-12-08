@@ -633,7 +633,7 @@ sealed trait DyadicOperation extends Operation {
     * a correctly rounded one. If None, then this operation does not introduce any precision loss.
     *
     * NOTE this is NOT the same unit as `MonadicOperation.fuzz`, which counts doublings of
-    * `DoublePrecisionTolerance` (1.6E-16). This one counts doublings of `UnitRoundoff` (2^-53),
+    * `Fuzziness.AssumedRelativeUlp` (1.6E-16). This one counts doublings of `IEEE754.UnitRoundoff` (2^-53),
     * because a dyadic operation is exactly rounded and can say exactly what it costs, where a
     * transcendental function cannot. The factory each member names is the way to tell them
     * apart (#702).

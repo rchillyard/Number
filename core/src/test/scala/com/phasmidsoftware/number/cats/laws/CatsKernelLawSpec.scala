@@ -3,7 +3,7 @@ package com.phasmidsoftware.number.cats.laws
 import cats.kernel.laws.discipline.OrderTests
 import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, GeneralNumber, Number, Real}
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, GeneralNumber, Number, RealField}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, RelativeFuzz}
 import org.scalacheck.{Arbitrary, Cogen, Gen}
 import org.scalatest.funsuite.AnyFunSuite
@@ -106,14 +106,14 @@ class CatsKernelLawSpec
       (nominalDouble, nominalRational, representationId, fuzzInfo)
     }
 
-  // Arbitrary[Real] and Cogen[Real]: delegate to underlying Number generators
-  implicit val arbitraryReal: Arbitrary[Real] =
-    Arbitrary(arbitraryNumber.arbitrary.map(n => Real(n)))
+  // Arbitrary[RealField] and Cogen[RealField]: delegate to underlying Number generators
+  implicit val arbitraryReal: Arbitrary[RealField] =
+    Arbitrary(arbitraryNumber.arbitrary.map(n => RealField(n)))
 
-  implicit val cogenReal: Cogen[Real] =
+  implicit val cogenReal: Cogen[RealField] =
     cogenNumber.contramap(_.x)
 
-  // Arbitrary/Cogen[Field]: combine Real and simple Complex constructors
+  // Arbitrary/Cogen[Field]: combine RealField and simple Complex constructors
   implicit val arbitraryField: Arbitrary[Field] = Arbitrary {
     val genReal: Gen[Field] = arbitraryReal.arbitrary
     val genCartesian: Gen[Field] = for {
@@ -134,7 +134,7 @@ class CatsKernelLawSpec
   }
 
   implicit val cogenField: Cogen[Field] = Cogen[(Int, Option[Double], Option[(BigInt, BigInt)], String, Option[(Double, String, Boolean)], Option[Double], Option[(BigInt, BigInt)], Int)].contramap {
-    case Real(n) =>
+    case RealField(n) =>
       (0, n.toNominalDouble, n.toNominalRational.map(r => (r.n, r.d)), n.rep.toString, None, None, None, 0)
     case ComplexCartesian(x, y) =>
       (1, x.toNominalDouble, x.toNominalRational.map(r => (r.n, r.d)), x.rep.toString, None, y.toNominalDouble, y.toNominalRational.map(r => (r.n, r.d)), 0)
@@ -196,8 +196,8 @@ class CatsKernelLawSpec
   checkAll("ExactNumber", OrderTests[ExactNumber].order)
 //  checkAll("Number", EqTests[Number].eqv)
 //  checkAll("Number", PartialOrderTests[Number].partialOrder)
-//  checkAll("Real", EqTests[Real].eqv)
-//  checkAll("Real", PartialOrderTests[Real].partialOrder)
+//  checkAll("RealField", EqTests[RealField].eqv)
+//  checkAll("RealField", PartialOrderTests[RealField].partialOrder)
   // Now that Eq[Field] is provided globally, we can test Eq and PartialOrder
 //  checkAll("Field", EqTests[Field].eqv)
 //  checkAll("Field", PartialOrderTests[Field].partialOrder)

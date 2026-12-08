@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber
 
-import com.phasmidsoftware.number.core.inner.{NatLog, PureNumber, Radian, Rational, SquareRoot}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, NatLog, PureNumber, Radian, Rational, SquareRoot, Value}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -20,6 +20,39 @@ class NumberLikeSpec extends AnyFlatSpec with should.Matchers {
     Rational.third.asJavaNumber shouldBe Some(Double.box(1.0 / 3))
     Constants.pi.asJavaNumber shouldBe None
     Constants.e.asJavaNumber shouldBe None
+  }
+
+  // NOTE these three are the measurement of #361, and they exist because fixing it moved NOTHING in
+  // a suite of 4332 tests. The threshold `AssumedRelativeUlp` is a RATIO, but the test applied it
+  // to `wiggle`, which is a ratio on a relative fuzz and a half-width in the value's own units on
+  // an absolute one. So the answer for an absolute fuzz depended on how far the value was from 1,
+  // and in neither direction did anything notice. All three below are absolute-fuzz cases, two of
+  // them either side of 1, and each was CHECKED by restoring the old predicate and watching it
+  // fail in the direction claimed -- a test written after a fix otherwise proves nothing about
+  // what the fix changed.
+
+  // A tiny value known to nine figures: an absolute half-width of 1E-17 is far below the threshold
+  // as a magnitude, so this used to be handed out as an exact java.lang.Number -- claiming
+  // losslessness for a number whose uncertainty is about one part in a billion.
+  it should "asJavaNumber refuse a small value whose fuzz is tiny but relatively large (#361)" in {
+    val small: Number = FuzzyNumber(Value.fromDouble(Some(1E-8)), PureNumber, Some(AbsoluteFuzz(1E-17, Box)))
+    small.asJavaNumber shouldBe None
+  }
+
+  // A large value known to all the figures a Double holds: an absolute half-width of 1E-9 is far
+  // ABOVE the threshold as a magnitude, so this used to be refused -- although relatively it is
+  // 1E-17, below one assumed ULP, which is as exact as a Double gets.
+  it should "asJavaNumber accept a large value whose fuzz is big but relatively negligible (#361)" in {
+    val large: Number = FuzzyNumber(Value.fromDouble(Some(1E8)), PureNumber, Some(AbsoluteFuzz(1E-9, Box)))
+    large.asJavaNumber shouldBe Some(Double.box(1E8))
+  }
+
+  // NOTE the conservative edge: a fuzz on an exact zero has no relative form at all -- no
+  // half-width is a proportion of nothing -- so `relativeWiggleAt` returns None and the number is
+  // not claimed to be exact. The old test compared the half-width directly and said it was.
+  it should "asJavaNumber refuse a fuzzy zero, which has no relative form (#361)" in {
+    val zero: Number = FuzzyNumber(Value.fromDouble(Some(0.0)), PureNumber, Some(AbsoluteFuzz(1E-18, Box)))
+    zero.asJavaNumber shouldBe None
   }
   it should "asNumber" in {
     Constants.zero.asNumber shouldBe Some(Number.zero)
@@ -45,7 +78,7 @@ class NumberLikeSpec extends AnyFlatSpec with should.Matchers {
     // NOTE pi is exact in its own representation; it is the conversion to a PureNumber that is not.
     Constants.pi.isExact shouldBe true
     Number.pi.scale(PureNumber).isExact shouldBe false
-    Real(Number("1.00*")).isExact shouldBe false
+    RealField(Number("1.00*")).isExact shouldBe false
   }
   it should "memberOf" in {
     Constants.one.memberOf shouldBe Some(N)
