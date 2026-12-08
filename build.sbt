@@ -325,6 +325,18 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Fuzziness.*(com.phasmidsoftware.number.core.inner.Fuzziness,Boolean,Double)com.phasmidsoftware.number.core.inner.Fuzziness"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Fuzziness.doublePrecisionFloor()Double"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.*(com.phasmidsoftware.number.core.inner.Fuzziness,Boolean)com.phasmidsoftware.number.core.inner.Fuzziness"),
+    // #755 (7): `algebra` declared the #732 rule once per type, seven times, each of them
+    // `Show.show(_.render)` written out again. They are replaced by one parameterized given in
+    // `Renderable`'s companion. SEVEN and not eight: `InversePower.given_Show_InversePower()` is
+    // already filtered above, by #732, which removed it. The addition costs nothing, because
+    // `object Renderable` is an object and not a trait a caller can implement.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Angle.showAngle()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Exponential.showLogarithm()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.showInversePower()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.NaturalExponential.given_Show_NaturalExponential()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber.showRationalNumber()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.showFuzzyNumber()cats.Show"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.showWholeNumber()cats.Show"),
   )
 )
 

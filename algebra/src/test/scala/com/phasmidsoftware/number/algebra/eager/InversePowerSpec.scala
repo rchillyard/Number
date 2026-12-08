@@ -165,9 +165,13 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
     cubeRoot(8).toRational.get shouldBe Rational(2)
   }
 
+  // NOTE until #755 this reached the instance by NAME, `InversePower.showInversePower.show(...)`,
+  // which resolves directly and never asks for an implicit. That is exactly why nothing noticed
+  // #732's ambiguity: the one test covering this never took the route that was broken. It asks
+  // for the instance now, which is the route a caller takes.
   it should "showInversePower" in {
-    InversePower.showInversePower.show(squareRoot(4)) should include("√4")
-    InversePower.showInversePower.show(cubeRoot(8)) should include("³√8")
+    cats.Show[InversePower].show(squareRoot(4)) should include("√4")
+    cats.Show[InversePower].show(cubeRoot(8)) should include("³√8")
   }
 
   it should "render" in {
@@ -262,7 +266,9 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
   // and the summon below did not compile: "Ambiguous given instances: both given instance
   // given_Show_InversePower in object InversePower and value showInversePower in object
   // InversePower". So the type had two Show instances and no usable one. Nothing noticed, because
-  // nothing in main or test had ever summoned it.
+  // nothing in main or test had ever summoned it. Since #755 the object declares NONE, and this
+  // still passes: the instance comes from `Renderable`'s companion. That is the point of the
+  // test now -- it is indifferent to where the instance lives, which is what a caller is.
   it should "have exactly one Show instance, so that it can be summoned at all (#732)" in {
     val p = InversePower(2, 2)
     cats.Show[InversePower].show(p) shouldBe p.render

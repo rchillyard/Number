@@ -5,7 +5,6 @@
 package com.phasmidsoftware.number.algebra.eager
 
 import algebra.ring.{AdditiveCommutativeGroup, Ring}
-import cats.Show
 import cats.implicits.catsSyntaxEq
 import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra.*
@@ -1057,16 +1056,8 @@ object Real {
     */
   val 𝛾: Real = Real(sGamma)
 
-  /**
-    * Provides an implicit instance of `Show` for the `Real` type.
-    *
-    * This implementation defines how instances of `Real` are converted
-    * to a human-readable string representation by invoking their `render` method.
-    *
-    * It enables seamless integration with type classes requiring a `Show` instance,
-    * allowing `Real` objects to be printed or logged in a human-readable format.
-    */
-  implicit val showFuzzyNumber: Show[Real] = Show.show(_.render)
+  // NOTE `showFuzzyNumber` was here until #755 -- named for a type this class stopped being --
+  // and nothing in any module named it. The rule is declared once, in `Renderable`'s companion.
 
   /**
     * Provides an implicit implementation of the `Ring` typeclass for the `Real` type.

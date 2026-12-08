@@ -5,7 +5,6 @@
 package com.phasmidsoftware.number.algebra.eager
 
 import algebra.CommutativeMonoid
-import cats.Show
 import cats.implicits.catsSyntaxEq
 import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra.*
@@ -515,14 +514,8 @@ object Exponential {
       x === y || x.fuzzyEqv(p)(y).getOrElse(false)
   }
 
-  /**
-    * Provides an implicit `Show` instance for the `Exponential` class, enabling conversion
-    * of a `Exponential` instance to a string representation using its `render` method.
-    *
-    * This allows the `Exponential` class to integrate seamlessly with libraries or frameworks
-    * requiring a `Show` typeclass instance for displaying or logging purposes.
-    */
-  implicit val showLogarithm: Show[Exponential] = Show.show(_.render)
+  // NOTE `showLogarithm` was here until #755, and `given Show[NaturalExponential]` in that
+  // companion below. Both came from `Renderable`'s rule and both now come from its companion.
 
   // In Exponential companion object
   implicit val latexRenderer: LatexRenderer[Exponential] = LatexRenderer.instance {
@@ -593,8 +586,6 @@ object NaturalExponential {
     (x, y, p) =>
       x === y || x.fuzzyEqv(p)(y).getOrElse(false)
   }
-
-  given Show[NaturalExponential] = Show.show(_.render)
 
   /**
     * Represents the zero value of the `Exponential` class.

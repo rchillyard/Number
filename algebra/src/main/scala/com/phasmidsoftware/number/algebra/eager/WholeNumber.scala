@@ -5,7 +5,6 @@
 package com.phasmidsoftware.number.algebra.eager
 
 import algebra.ring.{AdditiveCommutativeGroup, CommutativeRing}
-import cats.Show
 import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.*
@@ -295,14 +294,8 @@ object WholeNumber {
 
   val three: WholeNumber = WholeNumber(3L)(Some("3"))
 
-  /**
-    * Provides an implicit `Show` instance for the `WholeNumber` class, enabling conversion
-    * of an `WholeNumber` instance to a string representation using its `render` method.
-    *
-    * This allows the `WholeNumber` class to integrate seamlessly with libraries or frameworks
-    * requiring a `Show` typeclass instance for displaying or logging purposes.
-    */
-  implicit val showWholeNumber: Show[WholeNumber] = Show.show(_.render)
+  // NOTE `showWholeNumber` was here until #755. `WholeNumberSpec` summons `Show[WholeNumber]`
+  // and still does: `Renderable`'s companion declares the rule once and serves every type here.
 
   /**
     * Converts an `Int` to a `WholeNumber` implicitly.
