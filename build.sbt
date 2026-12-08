@@ -308,6 +308,12 @@ lazy val mimaSettings = Seq(
     // `UnitRoundoff` and `MinimumStatableFuzz` were both added after 1.12.0, so removing them
     // breaks nothing that 1.12.0 could have called.
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.package.DoublePrecisionTolerance()Double"),
+    // #732 (1): `object InversePower` declared TWO Show[InversePower] instances -- an anonymous
+    // `given` and an `implicit val showInversePower` -- which made `summon[Show[InversePower]]`
+    // ambiguous and so unusable. They are merged into one NAMED given, and that is why there is
+    // only one filter: `showInversePower()` keeps the signature the `implicit val` had, and the
+    // anonymous one, which is the member nothing could name, is the only thing that goes.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.given_Show_InversePower()cats.Show"),
     // #750 (5): Rule 1's floor becomes relative, so `Fuzziness.*` has to be told the value it is
     // working at. Note the contrast with #744 above: there, opaque types broke every SOURCE caller
     // and MiMa saw nothing, because `RelativeTolerance` erases to `double`. Here the erasure is

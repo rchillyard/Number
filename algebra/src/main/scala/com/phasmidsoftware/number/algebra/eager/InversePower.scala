@@ -723,9 +723,21 @@ object InversePower {
     * Provides a `Show` instance for the `InversePower` type, enabling the conversion
     * of an `InversePower` instance into a human-readable `String` representation.
     *
+    * NOTE there were TWO of these in this object until #732 -- an anonymous `given` and an
+    * `implicit val showInversePower`, both `Show.show(_.render)` -- and that made
+    * `summon[Show[InversePower]]` **fail to compile**: "Ambiguous given instances: both given
+    * instance given_Show_InversePower in object InversePower and value showInversePower in object
+    * InversePower". So the type had two `Show` instances and no usable one.
+    *
+    * **The reason nobody noticed is in the test**: `InversePowerSpec`'s "showInversePower" case
+    * reached the instance by its NAME, `InversePower.showInversePower.show(...)`, which resolves
+    * directly and never asks for an implicit, so the one test covering this never took the route
+    * that was broken. The two are merged into this single NAMED given, which keeps that call site
+    * compiling and makes the summon work.
+    *
     * @return A `Show` instance for the `InversePower` type.
     */
-  given Show[InversePower] = Show.show(_.render)
+  given showInversePower: Show[InversePower] = Show.show(_.render)
 
   /**
     * A given instance of `DyadicOperator` for the `InversePower` type. 
@@ -796,12 +808,4 @@ object InversePower {
     */
   val one: InversePower = InversePower(1, WholeNumber.one)(Some("1"))
 
-  /**
-    * Provides an implicit `Show` instance for the `Root` class, enabling conversion
-    * of a `Root` instance to a string representation using its `render` method.
-    *
-    * This allows the `Root` class to integrate seamlessly with libraries or frameworks
-    * requiring a `Show` typeclass instance for displaying or logging purposes.
-    */
-  implicit val showInversePower: Show[InversePower] = Show.show(_.render)
 }

@@ -116,6 +116,13 @@ trait NumberLike {
     * Subclasses may override for prettier output (vulgar fractions, dropped trailing zeros, etc.).
     * The default falls back to render.
     *
+    * NOTE this is NOT what `cats.Show` uses; every `Show` instance in this library goes through
+    * `render` (#732). The division is that **`render` is meant to be read back and `show` is
+    * not**: measured over fourteen values, every `render` round-trips through `Number.apply`
+    * while `show`'s percentage form -- `0.785±2%` for a value rendering `0.785(16)` -- does not
+    * parse at all. That freedom is what `show` is FOR, and it is also why a typeclass that a
+    * library reaches for when printing should not be routed here.
+    *
     * @return a String
     */
   def show: String = render
@@ -147,12 +154,26 @@ trait NumberLike {
   * Companion object for the `NumberLike` class.
   *
   * This object provides typeclass instances and utility methods for working with `NumberLike`.
-  * It includes an implicit instance of the `cats.Show` typeclass, allowing `NumberLike` objects
-  * to be easily converted to their string representation in a human-readable format.
   */
 object NumberLike {
 
   import cats.Show
 
-  given showNumberLike: Show[NumberLike] = Show.show(_.show)
+  /**
+    * **Every `Show` instance in this library goes through `render`** (#732).
+    *
+    * This one went through `show` until #732, and it was the only one of sixteen that did, so the
+    * string a call site got was decided by the STATIC TYPE of the value there rather than by the
+    * value: `Show[NumberLike]` wins by implicit scope for anything typed as `NumberLike`, while
+    * `Show[Number]` has to be imported from `CatsKernel`. `Number("0.785(16)")` showed as
+    * `0.785±2%` through the first and `0.785(16)` through the second.
+    *
+    * **The rule is `render` rather than `show`, and the deciding fact is that `render` parses
+    * back.** Measured over fourteen values: every `render` round-trips through `Number.apply`,
+    * and `show`'s percentage form does not parse at all. `show` is free to be prettier precisely
+    * because nothing has to read it again; `Show` is the typeclass a library reaches for when it
+    * prints a value, so the output a library produces should be output this library can consume.
+    * `show` remains available as a method for anyone who wants the friendlier form on purpose.
+    */
+  given showNumberLike: Show[NumberLike] = Show.show(_.render)
 }

@@ -16,6 +16,16 @@ import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, Com
   *
   * Import usage:
   *   import com.phasmidsoftware.number.instances.catsKernel._
+  *
+  * **Every `Show` instance here, and everywhere else in this library, goes through `render`**,
+  * which is the rule #732 settled. `NumberLike`'s own instance went through `show` and was the
+  * only one of sixteen that did, so which string a call site got depended on the STATIC TYPE of
+  * the value there and not on the value.
+  *
+  * The deciding fact is that **`render` parses back and `show` need not**: measured over fourteen
+  * values, every `render` round-trips through `Number.apply`, while `show`'s percentage form does
+  * not parse at all. `Show` is what a library reaches for when it prints a value, so what it
+  * produces should be something this library can read.
   */
 trait CatsKernelInstances {
 
