@@ -8,7 +8,7 @@ import cats.Show
 import cats.implicits.catsSyntaxEq
 import cats.kernel.{Eq, Order, PartialOrder}
 import com.phasmidsoftware.number.core.inner.{Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, GeneralNumber, Number, Real}
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, GeneralNumber, Number, NumericField}
 
 /**
   * Centralized Cats Kernel instances, kept out of core companion objects
@@ -93,7 +93,7 @@ trait CatsKernelInstances {
 
     private def normalizeToPure(n: GeneralNumber): Option[GeneralNumber] =
     n.normalize match {
-      case Real(m: GeneralNumber) => Some(m.simplify.specialize.asInstanceOf[GeneralNumber])
+      case NumericField(m: GeneralNumber) => Some(m.simplify.specialize.asInstanceOf[GeneralNumber])
       case _                      => None
     }
 
@@ -117,15 +117,15 @@ trait CatsKernelInstances {
     
   }
 
-  // Real: delegate to underlying Number semantics
-  implicit val realEq: Eq[Real] = Eq.instance((a, b) => a.x === b.x)
-  implicit val realPartialOrder: PartialOrder[Real] = new PartialOrder[Real] {
-    def partialCompare(a: Real, b: Real): Double =
+  // NumericField: delegate to underlying Number semantics
+  implicit val realEq: Eq[NumericField] = Eq.instance((a, b) => a.x === b.x)
+  implicit val realPartialOrder: PartialOrder[NumericField] = new PartialOrder[NumericField] {
+    def partialCompare(a: NumericField, b: NumericField): Double =
       if (realEq.eqv(a, b)) 0.0 else numberPartialOrder.partialCompare(a.x, b.x)
-    override def eqv(a: Real, b: Real): Boolean = realEq.eqv(a, b)
+    override def eqv(a: NumericField, b: NumericField): Boolean = realEq.eqv(a, b)
   }
 
-  implicit val realShow: Show[Real] = Show.show(_.render)
+  implicit val realShow: Show[NumericField] = Show.show(_.render)
 
   // Field: conservative, law-abiding semantics
   implicit val fieldShow: Show[Field] = Show.show(_.render)
@@ -153,7 +153,7 @@ trait CatsKernelInstances {
 
   // Re-introduce Eq[Field] with strict structural semantics (+ Algebraic bridges)
   implicit val fieldEq: Eq[Field] = Eq.instance {
-    case (Real(x), Real(y)) => x === y
+    case (NumericField(x), NumericField(y)) => x === y
     case (a: Complex, b: Complex) => a === b
     case _ => false
   }
@@ -164,13 +164,13 @@ trait CatsKernelInstances {
 //      // Cannot use a === b in PartialOrder because of StackOverflowError
 //      if (fieldEq.eqv(a, b) || a == b) 0.0
 //      else (a, b) match {
-//        case (Real(x), Real(y)) => numberPartialOrder.partialCompare(x, y)
+//        case (NumericField(x), NumericField(y)) => numberPartialOrder.partialCompare(x, y)
 //        case (_: Complex, _: Complex) => Double.NaN
 //        case _ => Double.NaN
 //      }
 //  }
 //
-//  // Algebraic: equality by comparing resolved Real/Complex explicitly; partial order via Field
+//  // Algebraic: equality by comparing resolved NumericField/Complex explicitly; partial order via Field
 //  implicit val algebraicEq: Eq[Algebraic] = Eq.instance { (a, b) =>
 //    (a eq b) || {
 //      val (va, vb) = (a.value, b.value)

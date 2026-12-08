@@ -5,7 +5,7 @@
 //import com.phasmidsoftware.number.core.expression.{Exp, L2, Transcendental}
 //import com.phasmidsoftware.number.core.inner.Rational
 //import com.phasmidsoftware.number.core.numerical.Number.NumberOps
-//import com.phasmidsoftware.number.core.numerical.{Constants, ExactNumber, InfiniteSeries, Number, Real}
+//import com.phasmidsoftware.number.core.numerical.{Constants, ExactNumber, InfiniteSeries, Number, NumericField}
 //import com.phasmidsoftware.number.expression.expr.E
 //
 //import scala.util.*

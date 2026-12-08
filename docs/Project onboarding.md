@@ -128,7 +128,7 @@ The following are known deferred items, in approximate priority order:
 2. **`evaluateToTolerance` dedup** — merge duplicate code
 3. **Trapezoid eccentricity refactor** — store only `a/b` as `Rational` for stateless consistency
 4. **Issue #196** — Box/Gaussian fuzz combination too strict in subtraction
-5. **Issue #197** — asymmetric `Complex + Real` addition
+5. **Issue #197** — asymmetric `Complex + NumericField` addition
 6. **Issue #199** — `fuzzyCompare` asymmetry
 7. **`tan`/`tanh` as first-class functions** (currently represented as Sin/Cos division)
 8. **Symbolic hyperbolic identity** (`cosh²−sinh²=1` for concrete numeric args) — architecturally blocked

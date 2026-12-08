@@ -27,7 +27,7 @@ class PowerSeriesSpec extends AnyFlatSpec with should.Matchers {
   it should "approximate sine about x = 0" in {
     val point = Number.zeroR
     val taylorSeries: TaylorSeries = TaylorSeries.createSine(point)
-    val piOver100: Number = Number.pi.divide(Real(100)).asReal.get.x
+    val piOver100: Number = Number.pi.divide(NumericField(100)).asReal.get.x
     val sinePiOver100: Series[Number] = taylorSeries.apply(piOver100)
     println(sinePiOver100.render(10))
     val result: Try[Number] = sinePiOver100.evaluateToTolerance(1E-8)

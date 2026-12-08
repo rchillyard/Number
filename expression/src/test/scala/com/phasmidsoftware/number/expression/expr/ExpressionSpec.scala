@@ -209,7 +209,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     val x2 = Eager.pi
     val e = BiFunction(Literal(x1), Literal(x2), Sum)
     val result: Eager = e.materialize
-    eagerToField(result) shouldEqual numerical.Real(numerical.Number(Math.PI + 1))
+    eagerToField(result) shouldEqual numerical.NumericField(numerical.Number(Math.PI + 1))
   }
   it should "render" in {
     val e = BiFunction(Literal(1), Pi, Sum)

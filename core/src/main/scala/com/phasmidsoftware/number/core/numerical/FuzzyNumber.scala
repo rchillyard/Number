@@ -48,12 +48,12 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     * @return true if they are the same, otherwise false.
     */
   def isSame(x: Numerical, confidence: Double): Boolean = x match {
-    case Real(n) =>
+    case NumericField(n) =>
       isSame(n, confidence)
     case n: Number =>
       fuzzyCompare(n, confidence) == 0
     case c: Complex =>
-      c.isSame(Real(this), confidence)
+      c.isSame(NumericField(this), confidence)
   }
 
   /**

@@ -503,7 +503,7 @@ object Eager {
     */
   def apply(field: numerical.Field): Eager =
     field match {
-      case numerical.Real(n) =>
+      case numerical.NumericField(n) =>
         Scalar(n)
       case c: numerical.Complex =>
         Complex(c)()

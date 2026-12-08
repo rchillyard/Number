@@ -14,7 +14,7 @@ import com.phasmidsoftware.number.algebra.eager.{Algebraic, Angle, Eager, Ration
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.*
-import com.phasmidsoftware.number.core.numerical.{Real, *}
+import com.phasmidsoftware.number.core.numerical.{NumericField, *}
 import com.phasmidsoftware.number.core.{inner, numerical}
 import com.phasmidsoftware.number.expression.expr.ExpressionFunction.{lift1, lift2}
 import org.slf4j.{Logger, LoggerFactory}
@@ -395,17 +395,17 @@ object Commutes {
 /**
   * Represents an arctangent operation as a binary function.
   * Calculates the angle (in radians) whose tangent is the quotient of the two provided Valuables.
-  * If either input is not a real number, the result will be `NaN` encapsulated in a `Real`.
+  * If either input is not a real number, the result will be `NaN` encapsulated in a `NumericField`.
   *
   * - Operates on two `Valuable` values as the input.
   * - Uses the `atan` function to compute the angle between the two numbers.
-  * - Returns a `Real` result if both inputs can be interpreted as numbers; otherwise, returns `Real(Number.NaN)`.
+  * - Returns a `NumericField` result if both inputs can be interpreted as numbers; otherwise, returns `NumericField(Number.NaN)`.
   *
   * Constraints:
   * - This operation is not commutative.
   * - May yield inexact results if the inputs are not exact.
   */
-case object Atan extends ExpressionBiFunction("atan", ExpressionFunction.lift2(Real.atan), false, None, None) {
+case object Atan extends ExpressionBiFunction("atan", ExpressionFunction.lift2(NumericField.atan), false, None, None) {
   /**
     * Identifies and retrieves a restricted evaluation context suitable for left-hand operations.
     *
@@ -453,7 +453,7 @@ case object Atan extends ExpressionBiFunction("atan", ExpressionFunction.lift2(R
         Some(Angle.piBy3)
       case (Eager.zero, Eager.one) =>
         Some(Angle.piBy2)
-      case (Real(ExactNumber(xValue, PureNumber)), Real(ExactNumber(yValue, PureNumber))) =>
+      case (NumericField(ExactNumber(xValue, PureNumber)), NumericField(ExactNumber(yValue, PureNumber))) =>
         for // TESTME (this is never called apparently) (#442)
           xRat <- Value.maybeRational(xValue) // a is x-coordinate
           yRat <- Value.maybeRational(yValue) // b is y-coordinate
@@ -461,7 +461,7 @@ case object Atan extends ExpressionBiFunction("atan", ExpressionFunction.lift2(R
           xSign = Value.signum(xValue)
           ySign = Value.signum(yValue)
           v <- Operations.doTransformValueMonadic(Value.fromRational(ratio))(MonadicOperationAtan(xSign, ySign).functions)
-        yield Eager(Real(ExactNumber(v, Radian)))
+        yield Eager(NumericField(ExactNumber(v, Radian)))
       case _ =>
         None
     }
@@ -477,7 +477,7 @@ case object Atan extends ExpressionBiFunction("atan", ExpressionFunction.lift2(R
   * This class supports restricted evaluation contexts and provides mechanisms
   * for exact computation or fallback to default behavior when exact evaluation is not possible.
   */
-case object Log extends ExpressionBiFunction("log", lift2(Real.log), false, None, None) {
+case object Log extends ExpressionBiFunction("log", lift2(NumericField.log), false, None, None) {
   /**
     * Identifies and retrieves a restricted evaluation context suitable for left-hand operations.
     *
@@ -516,13 +516,13 @@ case object Log extends ExpressionBiFunction("log", lift2(Real.log), false, None
         None // CONSIDER throwing an exception here instead (#443)
       case (Eager.one, _) =>
         Some(Eager.zero)
-      case (Real(x@ExactNumber(_, Log2)), Eager.two) =>
-        Some(Eager(Real(x.make(PureNumber))))
-      case (Real(x@ExactNumber(_, Log10)), Eager.ten) =>
-        Some(Eager(Real(x.make(PureNumber))))
-      case (Real(x@ExactNumber(_, NatLog)), Eager.e) => // ASIDE not strictly necessary as this will be handled by the default case
-        Some(Eager(Real(x.make(PureNumber))))
-      case (Real(x@ExactNumber(_, Euler)), Eager.e) =>
+      case (NumericField(x@ExactNumber(_, Log2)), Eager.two) =>
+        Some(Eager(NumericField(x.make(PureNumber))))
+      case (NumericField(x@ExactNumber(_, Log10)), Eager.ten) =>
+        Some(Eager(NumericField(x.make(PureNumber))))
+      case (NumericField(x@ExactNumber(_, NatLog)), Eager.e) => // ASIDE not strictly necessary as this will be handled by the default case
+        Some(Eager(NumericField(x.make(PureNumber))))
+      case (NumericField(x@ExactNumber(_, Euler)), Eager.e) =>
         Some(Eager(ComplexPolar(numerical.Number.one, x.make(Radian).simplify)))
       case _ if a == b =>
         Some(Eager.one)
@@ -634,7 +634,7 @@ case object Negate extends ExpressionMonoFunction("-", lift1(x => -x), Parity.Od
 
   /**
     * Applies an exact mathematical operation to negate certain types of exact numeric Valuables.
-    * This method specifically handles cases where the input is a `Real` containing an `ExactNumber`
+    * This method specifically handles cases where the input is a `NumericField` containing an `ExactNumber`
     * with either a `PureNumber` or `Radian` representation.
     *
     * @param x the input Valuable to which the exact operation is applied.
@@ -644,10 +644,10 @@ case object Negate extends ExpressionMonoFunction("-", lift1(x => -x), Parity.Od
     *         otherwise `None`.
     */
   def applyExact(x: Eager): Option[Eager] = x match {
-    case Valuable(Real(ExactNumber(v, f@PureNumber))) =>
-      Some(Eager(Real(ExactNumber(Value.negate(v), f))))
-    case Valuable(Real(ExactNumber(v, f@Radian))) =>
-      Some(Eager(Real(ExactNumber(Value.negate(v), f))))
+    case Valuable(NumericField(ExactNumber(v, f@PureNumber))) =>
+      Some(Eager(NumericField(ExactNumber(Value.negate(v), f))))
+    case Valuable(NumericField(ExactNumber(v, f@Radian))) =>
+      Some(Eager(NumericField(ExactNumber(Value.negate(v), f))))
     case _ =>
       None
   }
@@ -664,7 +664,7 @@ case object Negate extends ExpressionMonoFunction("-", lift1(x => -x), Parity.Od
 case object Reciprocal extends ExpressionMonoFunction("rec", lift1(x => x.invert), Parity.Odd) {
   /**
     * Attempts to compute the reciprocal (exact inverse) of the given `Valuable`.
-    * For specific cases of `Real` representations, such as `ExactNumber` with pure, logarithmic, or root representations,
+    * For specific cases of `NumericField` representations, such as `ExactNumber` with pure, logarithmic, or root representations,
     * the method determines the inverse or applies negation as appropriate.
     * Complex or unsupported `Valuable` cases are ignored, and `None` is returned.
     *
@@ -672,18 +672,18 @@ case object Reciprocal extends ExpressionMonoFunction("rec", lift1(x => x.invert
     * @return an `Option[Valuable]` containing the exact reciprocal if it can be computed, otherwise `None`.
     */
   def applyExact(x: Eager): Option[Eager] = x match {
-    case Valuable(Real(ExactNumber(v, f@PureNumber))) =>
+    case Valuable(NumericField(ExactNumber(v, f@PureNumber))) =>
       Value.inverse(v).map(x =>
         // NOTE: experimental code. If it works well, we could use it elsewhere. {
-        val real: Real = Constants.pureConstants.getOrElse(x,
-          Real(ExactNumber(x, f)))
+        val real: NumericField = Constants.pureConstants.getOrElse(x,
+          NumericField(ExactNumber(x, f)))
         Eager(real)
       )
-    case Valuable(Real(ExactNumber(v, f@inner.Logarithmic(_)))) =>
-      Some(Eager(Real(ExactNumber(Value.negate(v), f))))
-    case Valuable(Real(ExactNumber(v, f@inner.NthRoot(_)))) =>
+    case Valuable(NumericField(ExactNumber(v, f@inner.Logarithmic(_)))) =>
+      Some(Eager(NumericField(ExactNumber(Value.negate(v), f))))
+    case Valuable(NumericField(ExactNumber(v, f@inner.NthRoot(_)))) =>
       Value.inverse(v).map(x =>
-        Eager(Real(ExactNumber(x, f))))
+        Eager(NumericField(ExactNumber(x, f))))
     case _ =>
       None
   }

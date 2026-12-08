@@ -63,8 +63,8 @@ package object inner {
     * relationship: substituting `DoublePrecisionTolerance` here would move the boundary for no
     * stated reason and change which numbers get a mark instead of a figure.
     *
-    * This lived as a bare `1E-16` inside `FuzzyNumber.render` until #689, when `Real.render` grew a
-    * branch that has to agree with it: `Real` serves the marked case itself, from its `Rational`,
+    * This lived as a bare `1E-16` inside `FuzzyNumber.render` until #689, when `algebra.eager.Real.render` grew a
+    * branch that has to agree with it: `algebra.eager.Real` serves the marked case itself, from its `Rational`,
     * so that a value known to fifty places shows fifty rather than a `Double`'s sixteen. Two copies
     * of a boundary are two boundaries, so there is now one.
     *

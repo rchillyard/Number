@@ -31,18 +31,18 @@ case class ExactNumber(override val nominalValue: Value, override val rep: Repre
   /**
     * Determines if this ExactNumber is equivalent to another Numerical object (x).
     *
-    * @param x the other Numerical object to compare against. It could be of type Real, FuzzyNumber, ExactNumber, or Complex.
+    * @param x the other Numerical object to compare against. It could be of type NumericField, FuzzyNumber, ExactNumber, or Complex.
     * @return true if the two Numerical objects are considered the same, otherwise false.
     */
   def isSame(x: Numerical, confidence: Double): Boolean = x match {
-    case Real(n) =>
+    case NumericField(n) =>
       isSame(n, confidence)
     case n: FuzzyNumber =>
       n.isSame(this, confidence)
     case n@ExactNumber(v, f) =>
       Value.isEqual(nominalValue, v) && rep == f || doSubtract(n).isZero
     case c: Complex =>
-      c.isSame(Real(this), confidence)
+      c.isSame(NumericField(this), confidence)
   }
 
   /**

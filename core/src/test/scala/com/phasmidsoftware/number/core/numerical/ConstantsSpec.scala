@@ -31,29 +31,29 @@ class ConstantsSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
     val target = Constants.root2
     val value = target.normalize
     value match {
-      case Real(n) => n should ===(Number(math.sqrt(2)))
+      case NumericField(n) => n should ===(Number(math.sqrt(2)))
       case _ => fail(s"wrong result: $value")
     }
     target.multiply(target) shouldBe Constants.two
   }
   it should "have root2 a" in {
     val target: Field = Constants.root2
-    val expected = Real(Number(Rational.half, Log2))
+    val expected = NumericField(Number(Rational.half, Log2))
     target should ===(expected)
   }
   it should "have root3" in {
     val target = Constants.root3
     target.isExact shouldBe true
     val value = target.normalize
-    value should ===(Real(math.sqrt(3)))
-    target.multiply(target) shouldBe Real(3)
+    value should ===(NumericField(math.sqrt(3)))
+    target.multiply(target) shouldBe NumericField(3)
   }
   it should "have root5" in {
     val target = Constants.root5
     target.isExact shouldBe true
     val value = target.normalize
-    value should ===(Real(math.sqrt(5)))
-    target.multiply(target) shouldBe Real(5)
+    value should ===(NumericField(math.sqrt(5)))
+    target.multiply(target) shouldBe NumericField(5)
   }
   it should "have G" in {
     val target = Constants.G
@@ -70,24 +70,24 @@ class ConstantsSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   it should "have avagadro" in {
     val target = Constants.avagadro
     target.isExact shouldBe true
-    target should ===(Real(6.0221407600E23))
+    target should ===(NumericField(6.0221407600E23))
     target.render shouldBe "602214076000000000000000"
   }
   it should "have boltzmann" in {
     val target = Constants.boltzmann
     target.isExact shouldBe true
-    target shouldBe Real("1.38064900E-23")
+    target shouldBe NumericField("1.38064900E-23")
     target.render shouldBe "1.380649E-23"
   }
   it should "have planck" in {
     val target = Constants.planck
     target.isExact shouldBe true
     // TODO find out why we have to put the following in quotes (compare with avagadro above). (#383)
-    target shouldBe Real("6.6260701500E-34")
+    target shouldBe NumericField("6.6260701500E-34")
     target.render shouldBe "6.62607015E-34"
   }
   it should "have c" in {
-    val target: Real = Constants.c
+    val target: NumericField = Constants.c
     target.isExact shouldBe true
     target.toInt shouldBe 299792458
     target.render shouldBe sC
@@ -95,7 +95,7 @@ class ConstantsSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   it should "have mu" in {
     val target = Constants.mu
     target.isExact shouldBe false
-    target shouldBe Real(1836.15267343 ~ 11)
+    target shouldBe NumericField(1836.15267343 ~ 11)
     target.render shouldBe "1836.15267343(11)"
   }
   it should "show proton/electron ratio with appropriate precision" in {

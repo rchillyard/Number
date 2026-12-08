@@ -1,7 +1,7 @@
 package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational}
-import com.phasmidsoftware.number.core.numerical.Real.RealIsFractional.mkNumericOps
+import com.phasmidsoftware.number.core.numerical.NumericField.NumericFieldIsFractional.mkNumericOps
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -9,7 +9,7 @@ class FieldSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "Field"
   it should "isExact" in {
-    val x = (Constants.pi / Real(2))
+    val x = (Constants.pi / NumericField(2))
     x.isExact shouldBe true
   }
   it should "multiply i by itself correctly" in {
@@ -28,7 +28,7 @@ class FieldSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "take the natural log of 2" in {
     val x = Constants.two.ln
-    x should matchPattern { case Real(FuzzyNumber(Left(Left(Some(0.6931471805599453))), PureNumber, _)) => }
+    x should matchPattern { case NumericField(FuzzyNumber(Left(Left(Some(0.6931471805599453))), PureNumber, _)) => }
     x.render shouldBe "0.69314718055994530[89]"
   }
   it should "add infinity to infinity" in {
@@ -36,11 +36,11 @@ class FieldSpec extends AnyFlatSpec with should.Matchers {
     result shouldBe Constants.infinity
   }
   it should "add infinity to negative infinity" in {
-    val result = Constants.infinity `add` Real(Rational(-1).invert)
+    val result = Constants.infinity `add` NumericField(Rational(-1).invert)
     result shouldBe Constants.infinity
   }
   it should "add infinity to a finite number" in {
-    val result = Constants.infinity `add` Real(1)
+    val result = Constants.infinity `add` NumericField(1)
     result shouldBe Constants.infinity
   }
   it should "multiply infinity by zero" in {
@@ -48,7 +48,7 @@ class FieldSpec extends AnyFlatSpec with should.Matchers {
     result shouldBe Constants.infinity
   }
   it should "multiply infinity by a finite number" in {
-    val result = Constants.infinity `multiply` Real(1)
+    val result = Constants.infinity `multiply` NumericField(1)
     result shouldBe Constants.infinity
   }
   it should "divide infinity by infinity" in {

@@ -412,9 +412,9 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     */
   def add(addend: Rational): Algebraic = {
     val zo: Option[Structure] = for {
-      case numerical.Real(n) <- Valuable.valuableToMaybeField(base) if n.rep == PureNumber
+      case numerical.NumericField(n) <- Valuable.valuableToMaybeField(base) if n.rep == PureNumber
       value <- doComposeValueDyadic(n.nominalValue, fromRational(addend))(DyadicOperationPlus.functions)
-      field = numerical.Real(ExactNumber(value, PureNumber))
+      field = numerical.NumericField(ExactNumber(value, PureNumber))
       case m: Structure <- Some(Eager(field))
     } yield m
     FP.recover(zo.map(z => copy(base = z)(None)))(AlgebraException(s"QuadraticSolution: add($addend) not supported"))

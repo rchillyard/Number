@@ -9,7 +9,7 @@ import cats.kernel.{Eq, Order, PartialOrder}
 import cats.syntax.show.*
 import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.core.inner.{PureNumber, Radian, Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, Number, Real}
+import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, Number, NumericField}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Gaussian}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -139,15 +139,15 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
   behavior of "Cats instances for Field"
 
   it should "provide PartialOrder/Eq/Show for Field" in {
-    val f1: Field = Real(Number.one)
-    val f1b: Field = Real(Number(1))
+    val f1: Field = NumericField(Number.one)
+    val f1b: Field = NumericField(Number(1))
     val f2: Field = ComplexCartesian(Number.one, Number.zero)
     val f3: Field = ComplexPolar(Number.one, Number.zeroR, 1)
 
     // Eq
     Eq[Field].eqv(f1, f1b) shouldBe true
     Eq[Field].eqv(f2, f3) shouldBe true
-    // Real vs Complex are not structurally equal
+    // NumericField vs Complex are not structurally equal
     Eq[Field].eqv(f1, f2) shouldBe false
 
     // PartialOrder

@@ -256,6 +256,52 @@ lazy val mimaSettings = Seq(
     // number-expression, the ListMill rename (2): the other half of the pair below.
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Stack"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Stack$"),
+    // #746 (39): `core.numerical.Real` is `NumericField` now, so that the two `Real` types
+    // stop colliding. Taken verbatim from MiMa's own output. Most of these are not the class
+    // itself but every signature that NAMED it -- all 24 `Constants` members, `Field.atan`
+    // and `BaseComplex.atan` -- which is the measure of how far a public type name reaches.
+    // The two in number-algebra are `eager.Real.apply` and `convertFromOldReal`, the latter
+    // renamed `convertFromNumericField` here because its old name only parsed while the
+    // collision stood.
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.BaseComplex.atan(com.phasmidsoftware.number.core.numerical.Real)com.phasmidsoftware.number.core.numerical.Field"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.one()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.two()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.three()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.ten()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.half()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.zero()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.infinity()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.negInfinity()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.pi()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.twoPi()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.piBy2()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.piBy4()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.piBy3()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.𝛑()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.e()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.i()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.gamma()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.G()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.alpha()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.avagadro()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.boltzmann()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.planck()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.c()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.numerical.Constants.mu()com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.Field.atan(com.phasmidsoftware.number.core.numerical.Real)com.phasmidsoftware.number.core.numerical.Field"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Field.atan(com.phasmidsoftware.number.core.numerical.NumericField)com.phasmidsoftware.number.core.numerical.Field"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Real"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Real$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Real$NaN$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Real$RealIsFractional"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Real$RealIsFractional$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Real$RealIsNumeric"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Real$RealIsOrdering"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Real$RealIsOrdering$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Real$RealOps"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.apply(com.phasmidsoftware.number.core.numerical.Real)com.phasmidsoftware.number.algebra.eager.Real"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.convertFromOldReal(com.phasmidsoftware.number.core.numerical.Real)com.phasmidsoftware.number.algebra.eager.Real"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.convertFromOldReal(com.phasmidsoftware.number.core.numerical.Real)com.phasmidsoftware.number.algebra.eager.Real"),
   )
 )
 

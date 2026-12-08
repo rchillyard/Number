@@ -176,7 +176,7 @@ trait Expression extends Lazy with Approximate {
     *
     * This field holds the result of simplifying the `Expression`
     * with the `approximation` flag set to `true`. If the approximation
-    * is possible, it will store the approximated `Real` value; otherwise,
+    * is possible, it will store the approximated `NumericField` value; otherwise,
     * it will remain `None`.
     *
     * This approximation is computed based on the context of
@@ -197,7 +197,7 @@ trait Expression extends Lazy with Approximate {
     * approximate both parts, whether or not either is exact. So each composite passes `true` down
     * and applies this gate to its own result.
     *
-    * Leaves need no gate: a leaf that already holds a `Real` manufactures nothing by returning it,
+    * Leaves need no gate: a leaf that already holds a `NumericField` manufactures nothing by returning it,
     * and one that does not (a `WholeNumber`, say) is declined by `Structure.approximation` for the
     * same reason this gate exists.
     *
@@ -296,7 +296,7 @@ trait Expression extends Lazy with Approximate {
 
   // NOTE This can be useful for debugging: it allows you to see the value of this Expression.
   // However, it can also cause a stack overflow so use it sparingly!
-  //  val approx = simplify.approximation getOrElse Real.NaN
+  //  val approx = simplify.approximation getOrElse NumericField.NaN
 }
 
 /**
@@ -339,9 +339,9 @@ object Expression {
   // so this one wins throughout. Decide which of the two to keep rather than leaving both (#399).
   //
   // NOTE this is the QUANTITY comparison, and `==` is the REPRESENTATION comparison (#724).
-  // `ValueExpression.equals` compares `value == that.value`, so `Literal(Real(Rational(2)))` and
+  // `ValueExpression.equals` compares `value == that.value`, so `Literal(NumericField(Rational(2)))` and
   // `Two`, which holds a `WholeNumber`, are NOT `==`; they are `===`, because `Eager.eqv` sees
-  // across the representations. That is the division `Real.eqv`'s own NOTE describes, and it is
+  // across the representations. That is the division `NumericField.eqv`'s own NOTE describes, and it is
   // what lets `hashCode` be `value.hashCode()` and agree with `equals`: a hash can track one
   // representation and cannot track an equivalence over all of them.
   //
@@ -361,7 +361,7 @@ object Expression {
 
       // Composites recurse, so that this relation is CONGRUENT with the structure: two
       // expressions built the same way over equivalent leaves are equivalent. Without the
-      // recursion it was `a == b` here, and `UniFunction(Literal(Real(2)), Negate)` was not
+      // recursion it was `a == b` here, and `UniFunction(Literal(NumericField(2)), Negate)` was not
       // equivalent to `UniFunction(Two, Negate)` although its operand was (#724).
       case (UniFunction(a1, f1), UniFunction(a2, f2)) if f1 == f2 =>
         eqv(a1, a2)
@@ -649,13 +649,13 @@ object Expression {
     parse(w) getOrElse Noop(w)
 
   /**
-    * Converts a given number into an Expression by wrapping it as a Real.
+    * Converts a given number into an Expression by wrapping it as a NumericField.
     *
     * @param x the number to be converted into an Expression
     * @return an Expression representing the input number
     */
   implicit def convertNumber(x: numerical.Number): Expression =
-    apply(Eager(numerical.Real(x)))
+    apply(Eager(numerical.NumericField(x)))
 
   /**
     * The following constants are helpful in getting an expression started.

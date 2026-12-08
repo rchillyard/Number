@@ -44,7 +44,7 @@ trait NumberLike {
     *
     * NOTE: to force this as a Number, use convertToNumber in the companion Object.
     *
-    * CONSIDER redefining this as Option[Field] or Option[Real]. (#360)
+    * CONSIDER redefining this as Option[Field] or Option[NumericField]. (#360)
     *
     * NOTE: this declaration was once described here as what ties `core.inner` to
     * `core.numerical`, because `Rational` extended `NumberLike` and so had to see `Number`.

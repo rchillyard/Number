@@ -8,7 +8,7 @@ import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.NumberIsFuzzy
 import com.phasmidsoftware.number.core.numerical.Number.{createFromDouble, negate}
-import com.phasmidsoftware.number.core.numerical.{Number, Real}
+import com.phasmidsoftware.number.core.numerical.{Number, NumericField}
 
 import scala.annotation.tailrec
 import scala.util.{Failure, Success, Try}
@@ -35,9 +35,9 @@ object Approximation {
       for {
         p <- evaluate(f, dfByDx)(x)
         q <- evaluateWithoutDerivative(dfByDx)(x)
-        r = negate(convertToNumber(p.divide(Real(q))))
+        r = negate(convertToNumber(p.divide(NumericField(q))))
         s <- correction(q, x, r, functions)
-        t = x.doAdd(convertToNumber(Real(s)))
+        t = x.doAdd(convertToNumber(NumericField(s)))
       } yield t
   }
 
