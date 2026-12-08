@@ -527,4 +527,40 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     val q: Option[Fuzziness[Double]] = monadicFuzziness(op, t, x, fuzz)
     q.get shouldBe RelativeFuzz(1.0846958231396446E-9, Gaussian)
   }
+
+  behavior of "doublePrecisionFloor (#743)"
+
+  // NOTE the value is pinned because it is a claim about IEEE 754 rather than a tuning knob: two
+  // whole ULPs at the top of a binade, below which a magnitude cannot be told from the rounding of
+  // one operation. It read `DoublePrecisionTolerance * 2` = 3.2E-16 until #743, under a comment
+  // claiming this number.
+  it should "be four unit roundoffs, which is what its comment always claimed" in {
+    // DERIVED Wolfram: 4 * 2^-53 = 4.4408920985006261617E-16, and 1.6E-16 * 2 = 3.2E-16.
+    Fuzziness.doublePrecisionFloor shouldBe 4.440892098500626E-16
+    Fuzziness.doublePrecisionFloor shouldBe UnitRoundoff * 4
+    Fuzziness.doublePrecisionFloor should not be DoublePrecisionTolerance * 2
+  }
+
+  // NOTE this is the regression test, and it is about SHAPE rather than magnitude. A value of 2.5
+  // carries a half-ULP fuzz of 4.0E-16, which sits in the band between the old gate and the new
+  // one, so the pair used to miss Rule 1, go to the full convolution, and come back promoted from
+  // Box to Gaussian -- which is the promotion Rule 1 exists to prevent. Square brackets are Box
+  // and parentheses are Gaussian, by Notation's own BoxOpen and GaussianOpen.
+  it should "keep a Box a Box where both magnitudes are double-precision noise" in {
+    val fuzzy = FuzzyNumber(
+      Value.fromDouble(Some(2.5)), PureNumber, Some(Fuzziness.doublePrecision.normalize(2.5, relative = false).get))
+    fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.0000000000000004E-16, Box)
+    val sum = Real(fuzzy).add(Real(fuzzy))
+    sum.render shouldBe "5.00000000000000000[45]"
+    sum.render should not be "5.00000000000000000(45)"
+  }
+
+  // NOTE the complement: 3.0 carries 4.8E-16, which is above the gate on either side of #743, so
+  // it still convolves and is still promoted. The fix widened the band, it did not remove Rule 3.
+  it should "still convolve where the magnitudes are above the floor" in {
+    val fuzzy = FuzzyNumber(
+      Value.fromDouble(Some(3.0)), PureNumber, Some(Fuzziness.doublePrecision.normalize(3.0, relative = false).get))
+    fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.8E-16, Box)
+    Real(fuzzy).add(Real(fuzzy)).render shouldBe "6.00000000000000000(54)"
+  }
 }
