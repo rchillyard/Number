@@ -561,13 +561,13 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
 
   // NOTE the value is pinned because it is a claim about IEEE 754 rather than a tuning knob: two
   // whole ULPs at the top of a binade, below which a magnitude cannot be told from the rounding of
-  // one operation. It read `DoublePrecisionTolerance * 2` = 3.2E-16 until #743, under a comment
+  // one operation. It read `Fuzziness.AssumedRelativeUlp * 2` = 3.2E-16 until #743, under a comment
   // claiming this number.
   it should "be four unit roundoffs, which is what its comment always claimed" in {
     // DERIVED Wolfram: 4 * 2^-53 = 4.4408920985006261617E-16, and 1.6E-16 * 2 = 3.2E-16.
     Fuzziness.doublePrecisionFloor shouldBe 4.440892098500626E-16
-    Fuzziness.doublePrecisionFloor shouldBe UnitRoundoff * 4
-    Fuzziness.doublePrecisionFloor should not be DoublePrecisionTolerance * 2
+    Fuzziness.doublePrecisionFloor shouldBe IEEE754.UnitRoundoff * 4
+    Fuzziness.doublePrecisionFloor should not be Fuzziness.AssumedRelativeUlp * 2
   }
 
   // NOTE this is the regression test, and it is about SHAPE rather than magnitude. A value of 2.5

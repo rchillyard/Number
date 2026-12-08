@@ -302,6 +302,12 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.apply(com.phasmidsoftware.number.core.numerical.Real)com.phasmidsoftware.number.algebra.eager.Real"),
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.convertFromOldReal(com.phasmidsoftware.number.core.numerical.Real)com.phasmidsoftware.number.algebra.eager.Real"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.convertFromOldReal(com.phasmidsoftware.number.core.numerical.Real)com.phasmidsoftware.number.algebra.eager.Real"),
+    // #744 (1): the double-precision quantities move out of the `core.inner` package object,
+    // the IEEE 754 facts to `IEEE754` and this library's choices to `Fuzziness`. Only ONE
+    // filter is needed, which is itself the measure of how new the other two are:
+    // `UnitRoundoff` and `MinimumStatableFuzz` were both added after 1.12.0, so removing them
+    // breaks nothing that 1.12.0 could have called.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.package.DoublePrecisionTolerance()Double"),
   )
 )
 

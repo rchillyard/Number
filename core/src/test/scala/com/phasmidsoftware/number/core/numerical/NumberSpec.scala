@@ -1129,7 +1129,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     // The difference from #702's figure was exactly sqrt(2): one step on the way where the two
     // magnitudes were far apart, and the old Rule 1 multiplied the larger by sqrt(2) whatever the
     // ratio, where quadrature leaves it essentially unchanged. The operation's own term is
-    // discarded here by RULE 2, not by Rule 1 -- it is UnitRoundoff against a result fuzz of
+    // discarded here by RULE 2, not by Rule 1 -- it is IEEE754.UnitRoundoff against a result fuzz of
     // 1.28E-15, a ratio of 11.5 to 1, past negligibleRatio -- and Rule 2 is deliberately kept.
     // That the machine term still arrives where it is significant is asserted directly by
     // FuzzyNumberSpec's "widen a product by the operation's own rounding (#702)", now u*sqrt(3).

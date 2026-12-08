@@ -696,7 +696,7 @@ object Fuzziness {
     * @return the approximate precision for a floating point operation, expressed in terms of RelativeFuzz.
     */
   def createFuzz(relativePrecision: Option[Int]): Option[Fuzziness[Double]] =
-    relativePrecision map (f => RelativeFuzz[Double](DoublePrecisionTolerance * (1 << f), Box))
+    relativePrecision map (f => RelativeFuzz[Double](AssumedRelativeUlp * (1 << f), Box))
 
   /**
     * Creates an absolute fuzziness value with the given magnitude.
@@ -715,19 +715,74 @@ object Fuzziness {
     * else, with no reason to prefer the middle.
     *
     * NOTE this is the dyadic counterpart of `createFuzz` and the two have different bases.
-    * `createFuzz` counts doublings of `DoublePrecisionTolerance` (1.6E-16, one whole relative
-    * ULP); this one counts doublings of `UnitRoundoff` (2^-53), which is what IEEE 754 actually
-    * guarantees for a correctly rounded operation. See `UnitRoundoff` for why they differ.
+    * `createFuzz` counts doublings of `AssumedRelativeUlp` (1.6E-16, one whole relative
+    * ULP); this one counts doublings of `IEEE754.UnitRoundoff` (2^-53), which is what IEEE 754 actually
+    * guarantees for a correctly rounded operation. See `IEEE754.UnitRoundoff` for why they differ.
     *
     * @param roundoffs the number of bits of imprecision beyond the one unit roundoff that a
     *                  correctly rounded operation costs. `None` means the operation is exact.
     * @return the precision of the operation, expressed as a relative `Box` fuzz.
     */
   def createRoundingFuzz(roundoffs: Option[Int]): Option[Fuzziness[Double]] =
-    roundoffs map (f => RelativeFuzz[Double](UnitRoundoff * (1 << f), Box))
+    roundoffs map (f => RelativeFuzz[Double](IEEE754.UnitRoundoff * (1 << f), Box))
 
   def createAbsFuzz(magnitude: Double): Option[Fuzziness[Double]] =
     Some(AbsoluteFuzz(magnitude, Box))
+
+  /**
+    * The relative error this library assumes for a `Double` of unknown provenance: 1.6E-16.
+    *
+    * This is a CHOICE, not a fact, which is what its old name `AssumedRelativeUlp` did not
+    * say (#744). It is one whole relative ULP **of pi**, derived from pi's last bit: in IEEE 754
+    * binary, pi is `400921fb54442d18` = 3.141592653589793, against a true value of
+    * 3.1415926535897932384626433...; moving the lowest-order bit down gives 3.1415926535897927 and
+    * up gives 3.1415926535897936, so the absolute tolerance for pi is ±5E-16 and the relative one
+    * ±1.6E-16.
+    *
+    * The relative ULP of a `Double` is not a constant: it runs from `IEEE754.UnitRoundoff`
+    * (1.11E-16) at the top of a binade to `IEEE754.MachineEpsilon` (2.22E-16) at the bottom, and
+    * this value sits inside that band at the point pi happens to occupy. Picking one number out of
+    * a band is the policy; which number is the choice.
+    *
+    * It is the right basis for the MONADIC operations, which count doublings of it in
+    * `createFuzz`: a transcendental function is not correctly rounded and its error bound is an
+    * estimate to begin with. The DYADIC ones are correctly rounded and say exactly what they cost,
+    * in `IEEE754.UnitRoundoff`, through `createRoundingFuzz` (#702).
+    *
+    * RELATIVE: a dimensionless ratio. See the NOTE on `MinimumStatableAbsoluteFuzz` for why that
+    * matters and `IEEE754` for what cannot be chosen.
+    *
+    * References for the format itself:
+    * (1) https://en.wikipedia.org/wiki/IEEE_754
+    * (2) http://cs.boisestate.edu/~alark/cs354/lectures/ieee754.pdf
+    * (3) https://babbage.cs.qc.cuny.edu/IEEE-754.old/64bit.html
+    */
+  val AssumedRelativeUlp: Double = 1.6E-16
+
+  /**
+    * The fuzz below which a `FuzzyNumber` stops stating its uncertainty and simply marks the value
+    * with an asterisk: 1E-16. A fuzz is stated when it EXCEEDS this and marked when it does not.
+    *
+    * A CHOICE, like `AssumedRelativeUlp` above, and deliberately a constant of its own rather than
+    * derived from it or from `IEEE754.UnitRoundoff`. Those two are RELATIVE -- dimensionless
+    * ratios -- whereas this is compared against `FuzzyNumber.absoluteWiggle`, a half-width in the
+    * units of the value itself. Their being within a factor of two of each other is a coincidence
+    * of magnitude and not a relationship: substituting either here would move the boundary for no
+    * stated reason and change which numbers get a mark instead of a figure.
+    *
+    * This lived as a bare `1E-16` inside `FuzzyNumber.render` until #689, when
+    * `algebra.eager.Real.render` grew a branch that has to agree with it: that class serves the
+    * marked case itself, from its `Rational`, so that a value known to fifty places shows fifty
+    * rather than a `Double`'s sixteen. Two copies of a boundary are two boundaries.
+    *
+    * CONSIDER the paragraph above is prose because these are all plain `Double`s, so nothing stops
+    * one being compared against another. #744's step 3 proposes opaque types for absolute and
+    * relative, which would make the NOTE unnecessary rather than merely correct; #361 is a live
+    * comparison of an absolute wiggle against a relative tolerance, carrying its own TODO.
+    *
+    * ABSOLUTE: a magnitude in the units of the value it is compared against.
+    */
+  val MinimumStatableAbsoluteFuzz: Double = 1E-16
 
   /**
     * This is the (approximate) fuzziness caused in general by trying to represent numbers in double precision.
@@ -735,7 +790,7 @@ object Fuzziness {
     *
     * @return a Fuzziness[Double].
     */
-  lazy val doublePrecision: Fuzziness[Double] = RelativeFuzz[Double](DoublePrecisionTolerance, Box)
+  lazy val doublePrecision: Fuzziness[Double] = RelativeFuzz[Double](AssumedRelativeUlp, Box)
 
   /**
     * The canonical fuzziness of a value known only to a given written precision: half of its last
@@ -850,11 +905,11 @@ object Fuzziness {
     * was scaled by sqrt(2) instead, which is the quadrature of two EQUAL magnitudes and is
     * exponential when repeated.
     *
-    * NOTE this read `DoublePrecisionTolerance * 2` until #743, under a comment saying `≈ 4.4E-16`.
+    * NOTE this read `AssumedRelativeUlp * 2` until #743, under a comment saying `≈ 4.4E-16`.
     * It is not: 1.6E-16 x 2 is **3.2E-16**, so the gate stood 1.39 times tighter than the comment
     * beside it claimed. The two were written in the SAME commit, whose message repeats the 4.4E-16,
-    * and `DoublePrecisionTolerance` has been 1.6E-16 throughout -- so the expression was wrong from
-    * birth rather than left stale by a later edit. 4.440892098500626E-16 is exactly `UnitRoundoff`
+    * and `AssumedRelativeUlp` has been 1.6E-16 throughout -- so the expression was wrong from
+    * birth rather than left stale by a later edit. 4.440892098500626E-16 is exactly `IEEE754.UnitRoundoff`
     * x 4, which is two whole ULPs at the top of a binade, and that is the quantity meant: a
     * magnitude below it cannot be distinguished from the rounding of one operation.
     *
@@ -866,7 +921,7 @@ object Fuzziness {
     * Same digits, different shape, and #680 made the shape part of the rendering contract. No test
     * moved when this was corrected, because no test had an operand whose fuzz landed in the band.
     */
-  val doublePrecisionFloor: Double = UnitRoundoff * 4 // 4.440892098500626E-16
+  val doublePrecisionFloor: Double = IEEE754.UnitRoundoff * 4 // 4.440892098500626E-16
 
   /**
     * Represents a predefined constant, oneSigma, used to define a confidence interval

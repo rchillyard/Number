@@ -15,7 +15,7 @@ import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.Notation.Asterisk
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, MinimumStatableFuzz, PureNumber, Rational, Representation, Value}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, IEEE754, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.sGamma
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
@@ -315,7 +315,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * The digits a fuzzy `Real` is entitled to show, where a `Double` cannot show them (#689).
     *
     * `FuzzyNumber.render` has a branch for a fuzz too fine to state -- at or below
-    * `MinimumStatableFuzz` -- which appends `Asterisk` to the value and leaves it there, and that
+    * `Fuzziness.MinimumStatableAbsoluteFuzz` -- which appends `Asterisk` to the value and leaves it there, and that
     * boundary is now one named constant rather than a literal in each place. The mark means "known
     * more precisely
     * than this shows", and it was telling the truth: `Real.render` reached `FuzzyNumber` through
@@ -340,9 +340,9 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     for {
       f <- fuzz
       absolute <- f.normalize(value.toDouble, relative = false)
-      if absolute.wiggle() <= MinimumStatableFuzz
+      if absolute.wiggle() <= Fuzziness.MinimumStatableAbsoluteFuzz
       exact <- value.toBigDecimal
-      if exact.precision > Real.doubleSignificantDigits
+      if exact.precision > IEEE754.SignificantDecimalDigits
       magnitude <- absolute match {
         case AbsoluteFuzz(m: Double, _) =>
           Some(m)
@@ -665,11 +665,9 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   */
 object Real {
 
-  /**
-    * The most significant digits a `Double` can be relied on to carry, and so the point beyond
-    * which rendering through one discards digits the `Rational` actually holds.
-    */
-  private[eager] val doubleSignificantDigits: Int = 17
+  // NOTE this was a local `17` until #744. It is not this class's number to choose: it is what
+  // IEEE 754 fixes as the digits needed to round-trip a binary64, so it is cited from `IEEE754`
+  // rather than restated here, where it would have been a second copy free to drift.
 
   def apply(value: Rational): Real = new Real(value, None)()
 

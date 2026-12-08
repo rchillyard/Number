@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.inner.DoublePrecisionTolerance
+import com.phasmidsoftware.number.core.inner.Fuzziness
 import com.phasmidsoftware.number.core.inner.{PureNumber, Representation, Value}
 
 /**
@@ -78,7 +78,7 @@ trait NumberLike {
       case Some(ExactNumber(x, PureNumber)) =>
         Value.asJavaNumber(x)
       // TODO This is not a good test: it needs to ensure that z is relative (#361)
-      case Some(FuzzyNumber(x, PureNumber, Some(z))) if z.wiggle() < DoublePrecisionTolerance =>
+      case Some(FuzzyNumber(x, PureNumber, Some(z))) if z.wiggle() < Fuzziness.AssumedRelativeUlp =>
         Value.asJavaNumber(x)
       case _ => None
     }
