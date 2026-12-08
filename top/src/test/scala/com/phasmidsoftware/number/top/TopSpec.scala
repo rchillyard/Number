@@ -14,7 +14,7 @@ import com.phasmidsoftware.number.algebra.eager.Eager.{e, half, minusOne, negInf
 import com.phasmidsoftware.number.core
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.inner.{Gaussian, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{Box, RelativeFuzz}
 import com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.expression.expr.{Expression, *}
 import org.scalactic.Equality
@@ -261,8 +261,15 @@ class TopSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfter {
     // NOTE (#706) narrows by a factor of 0.7488, from 6.252872723602098E-15. This is the longest
     // chain in the suite, so it is where the old Rule 1's per-step sqrt(2) accumulated most; the
     // two groupings still agree with each other, which is the point of the pair of assertions.
-    math"\e^{(-1 + \e^\e)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(4.6819304591289625E-15, Gaussian)))
-    math"\e^{(\e^\e + -1)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(4.6819304591289625E-15, Gaussian)))
+    // NOTE (#750) the shape stops moving here, and that is the change. The NOTE above records the
+    // operation's own term being "genuinely convolved, which normalises to Gaussian" -- but it was
+    // convolved because the gate it was measured against was a fixed absolute 4.44E-16, and the
+    // intermediate values in this chain are of order 1E6, where one ULP is about 2E-10. Every term
+    // in this chain is machine-precision noise relative to its own value, so Rule 1 is what they
+    // should meet; the Box now survives the chain and the magnitude is the quadrature rather than
+    // the convolution. This is the longest chain in the suite and so the clearest case of it.
+    math"\e^{(-1 + \e^\e)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(8.109341432715644E-15, Box)))
+    math"\e^{(\e^\e + -1)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(8.109341432715644E-15, Box)))
   }
 
   it should "work for Sine 0, etc." in {

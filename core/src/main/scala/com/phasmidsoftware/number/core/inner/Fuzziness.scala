@@ -10,7 +10,7 @@ import com.phasmidsoftware.number.core.inner.Fuzziness.{oneSigma, toDecimalPower
 import com.phasmidsoftware.number.core.inner.HasValue.DoubleHasValue
 import org.apache.commons.math3.special.Erf.{erf, erfInv}
 
-import scala.annotation.{nowarn, unused}
+import scala.annotation.unused
 import scala.math.Numeric.DoubleIsFractional
 import scala.util.Try
 
@@ -54,9 +54,16 @@ sealed trait Fuzziness[T] {
     *
     * @param convolute   the convolute, which must have the same shape as this.
     * @param independent true if the fuzz distributions are independent.
+    * @param value       the magnitude the COMBINED fuzz will describe, which is what Rule 1's
+    *                    floor is scaled by (#750). An implementation stated in relative terms
+    *                    ignores it, because a ratio carries no units; an absolute one cannot,
+    *                    because a half-width means nothing without the value it is a width of.
+    *                    Added here rather than taken from a constant because `Fuzziness` by
+    *                    design does not know what it is an uncertainty ABOUT, so the value has to
+    *                    come from the caller that does.
     * @return the convolution of this and the convolute.
     */
-  def *(convolute: Fuzziness[T], independent: Boolean): Fuzziness[T]
+  def *(convolute: Fuzziness[T], independent: Boolean, value: Double): Fuzziness[T]
 
   /**
     * Method to possibly change the style of this `Fuzziness[T]`.
@@ -260,9 +267,13 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
     *
     * @param convolute   the convolute, which must have the same shape as this.
     * @param independent true if the distributions are independent.
+    * @param value       unused on this side, and that is the statement rather than an oversight:
+    *                    a relative tolerance is a ratio, so its noise floor is the same four unit
+    *                    roundoffs whatever the value is (#750). `AbsoluteFuzz.*` is the override
+    *                    that needs it.
     * @return the convolution of this and the convolute.
     */
-  def *(convolute: Fuzziness[T], independent: Boolean): Fuzziness[T] = convolute match {
+  def *(convolute: Fuzziness[T], independent: Boolean, @unused value: Double): Fuzziness[T] = convolute match {
     case RelativeFuzz(t, Box) if this.shape == Box =>
       // Box ⊗ Box → Trapezoid, subject to the three-tier rules.
       Fuzziness.applyRules(RelativeTolerance(tolerance), RelativeTolerance(t), Fuzziness.relativePrecisionFloor) {
@@ -454,15 +465,19 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
     *
     * @param convolute   The `Fuzziness[T]` instance to convolve with the current instance.
     * @param independent A boolean indicating whether the two fuzzy distributions are independent.
+    * @param value       the magnitude the combined fuzz will describe. Rule 1's floor is a RATIO,
+    *                    and this is what converts it into the half-width this side compares
+    *                    against (#750): without it the gate was a fixed 4.44E-16, which is
+    *                    double-precision noise only where the value is about 1.
     * @return A new `Fuzziness[T]` instance as the result of the convolution operation.
     * @throws com.phasmidsoftware.number.core.misc.FuzzyNumberException If the operation involves incompatible styles of fuzzy distributions.
     */
-  def *(convolute: Fuzziness[T], independent: Boolean): Fuzziness[T] = convolute match {
+  def *(convolute: Fuzziness[T], independent: Boolean, value: Double): Fuzziness[T] = convolute match {
     case AbsoluteFuzz(m, Box) if this.shape == Box =>
       // Box ⊗ Box → Trapezoid, subject to the three-tier rules.
       val mA = tv.toDouble(magnitude)
       val mB = tv.toDouble(m)
-      Fuzziness.applyRules(AbsoluteMagnitude(mA), AbsoluteMagnitude(mB), Fuzziness.doublePrecisionFloor) {
+      Fuzziness.applyRules(AbsoluteMagnitude(mA), AbsoluteMagnitude(mB), Fuzziness.precisionFloorAt(value)) {
         val (a, b) = (math.min(mA, mB), math.max(mA, mB))
         AbsoluteFuzz(tv.fromDouble(a + b), Trapezoid.ofHalfWidths(a, b))
       } match {
@@ -484,7 +499,7 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
         case Gaussian =>
           tv.toDouble(m)
       }
-      Fuzziness.applyRules(AbsoluteMagnitude(sigma1), AbsoluteMagnitude(sigma2), Fuzziness.doublePrecisionFloor) {
+      Fuzziness.applyRules(AbsoluteMagnitude(sigma1), AbsoluteMagnitude(sigma2), Fuzziness.precisionFloorAt(value)) {
         AbsoluteFuzz(tv.fromDouble(Gaussian.convolutionSum(sigma1, sigma2)), Gaussian)
       } match {
         case Left(m) =>
@@ -706,13 +721,34 @@ object Fuzziness {
     * @tparam T the underlying type of the Fuzziness.
     * @return an Option of Fuzziness[T].
     */
-  // The HasValue bound stays, so that the signature doesn't change.
-  @nowarn("msg=unused implicit parameter")
   def combine[T: HasValue](t1: T, t2: T, relative: Boolean, independent: Boolean)(fuzz: (Option[Fuzziness[T]], Option[Fuzziness[T]])): Option[Fuzziness[T]] = {
+    val hv = summon[HasValue[T]]
     val f1o = doNormalize(fuzz._1, t1, relative)
     val f2o = doNormalize(fuzz._2, t2, relative)
-    composeFuzz(independent, f1o, f2o)
+    composeFuzz(independent, f1o, f2o, scaleOf(hv.toDouble(t1), hv.toDouble(t2)))
   }
+
+  /**
+    * The magnitude that Rule 1's floor is scaled by when combining fuzz for two operands: the
+    * LARGER of the two, in absolute value (#750).
+    *
+    * The larger is right because the floor asks what the RESULT can state, and the result of an
+    * addition sits on the scale of the larger operand. A fuzz below the larger operand's own ULP
+    * cannot appear in the sum whichever operand it came from, so it is noise for this purpose even
+    * if it is a coarse proportion of its own small value.
+    *
+    * NOTE this only ever decides cases where the two FUZZ magnitudes are within a factor of ten
+    * of each other, because Rule 2 is asked first and keeps the larger outright beyond that. So
+    * the pairs reaching Rule 1 are comparable in fuzz while their values may still differ wildly
+    * -- a tiny value with a coarse relative fuzz beside a huge one with a fine one -- and that is
+    * exactly the case the larger value settles correctly and the smaller would not.
+    *
+    * @param x1 the first operand's magnitude.
+    * @param x2 the second operand's magnitude.
+    * @return the magnitude to scale the floor by.
+    */
+  private def scaleOf(x1: Double, x2: Double): Double =
+    math.max(math.abs(x1), math.abs(x2))
 
   /**
     * Combines two potential fuzziness values for a given type `T` using a monadic approach.
@@ -965,54 +1001,56 @@ object Fuzziness {
   val negligibleRatio: Double = 10.0
 
   /**
-    * The floor below which a fuzz magnitude is considered pure double-precision noise.
-    * Where the smaller of two magnitudes is below this threshold they are combined IN QUADRATURE
-    * rather than by full convolution, which avoids spurious shape promotion -- that is the reason
-    * the rule exists -- while still accumulating as sqrt(n) over a chain. Until #706 the larger
-    * was scaled by sqrt(2) instead, which is the quadrature of two EQUAL magnitudes and is
-    * exponential when repeated.
+    * Rule 1's gate: four unit roundoffs, and it is a RATIO.
     *
-    * NOTE this read `AssumedRelativeUlp * 2` until #743, under a comment saying `≈ 4.4E-16`.
-    * It is not: 1.6E-16 x 2 is **3.2E-16**, so the gate stood 1.39 times tighter than the comment
-    * beside it claimed. The two were written in the SAME commit, whose message repeats the 4.4E-16,
-    * and `AssumedRelativeUlp` has been 1.6E-16 throughout -- so the expression was wrong from
-    * birth rather than left stale by a later edit. 4.440892098500626E-16 is exactly `IEEE754.UnitRoundoff`
-    * x 4, which is two whole ULPs at the top of a binade, and that is the quantity meant: a
-    * magnitude below it cannot be distinguished from the rounding of one operation.
+    * Where the smaller of two fuzz magnitudes is below this floor the pair is combined IN
+    * QUADRATURE rather than by full convolution, which avoids spurious shape promotion -- that is
+    * the reason the rule exists -- while still accumulating as sqrt(n) over a chain. Until #706
+    * the larger was scaled by sqrt(2) instead, which is the quadrature of two EQUAL magnitudes
+    * and is exponential when repeated.
     *
-    * NOTE the gap mattered, and not only to the comment. In the band between the two values Rule 1
-    * did not fire, so the pair went to the full convolution and the Box was promoted to a Gaussian
-    * -- and avoiding exactly that promotion is the reason the scaladoc above gives for the rule
-    * existing. Measured: two fuzzy numbers of 2.5, whose half-ULP fuzz is 4.0E-16 and so falls in
-    * the band, summed to `5.00000000000000000(45)` before and `5.00000000000000000[45]` after.
-    * Same digits, different shape, and #680 made the shape part of the rendering contract. No test
-    * moved when this was corrected, because no test had an operand whose fuzz landed in the band.
-    */
-  // NOTE the conversion is written out rather than hidden, because this is the one quantity in the
-  // file that genuinely crosses dimensions: `IEEE754.UnitRoundoff` is a ratio and this gate is
-  // compared against absolute magnitudes. Crossing it without naming a value is the very thing
-  // `RelativeTolerance.at` refuses, and the reason the crossing is sound here is that `applyRules`
-  // never sees the operands' values -- which is the remaining half of #744, stated below.
-  val doublePrecisionFloor: AbsoluteMagnitude =
-    AbsoluteMagnitude(IEEE754.UnitRoundoff.toDouble * 4) // 4.440892098500626E-16
-
-  /**
-    * Rule 1's gate for a pair of RELATIVE tolerances: four unit roundoffs, as a ratio.
+    * NOTE the gate read `AssumedRelativeUlp * 2` until #743, under a comment saying `≈ 4.4E-16`.
+    * It is not: 1.6E-16 x 2 is **3.2E-16**, so it stood 1.39 times tighter than the comment beside
+    * it claimed. The two were written in the SAME commit, whose message repeats the 4.4E-16, and
+    * `AssumedRelativeUlp` has been 1.6E-16 throughout -- so the expression was wrong from birth
+    * rather than left stale. 4.440892098500626E-16 is exactly `IEEE754.UnitRoundoff` x 4, two
+    * whole ULPs at the top of a binade, and that is the quantity meant: an error below it cannot
+    * be distinguished from the rounding of one operation.
     *
-    * Numerically identical to `doublePrecisionFloor` and deliberately so -- this commit changes
-    * which TYPE each of `applyRules`' four call sites is stated in and nothing about what any of
-    * them computes, so the suite must not move (#744 step 3).
+    * NOTE there is ONE floor and it is relative, which is #750 and is the whole of it. There used
+    * to be two -- this one and `doublePrecisionFloor`, the same number typed as an
+    * `AbsoluteMagnitude` -- and the absolute one was wrong for every value but 1, because four
+    * unit roundoffs of RELATIVE error is double-precision noise whatever the value, while four
+    * unit roundoffs as an ABSOLUTE half-width is noise only where the value is about 1. The
+    * absolute side now converts this floor at the value it is combining fuzz for, through
+    * `precisionFloorAt`, so the two sides apply one quantity in their own dimensions instead of
+    * sharing a number that only looked like one quantity.
     *
-    * NOTE the two floors being the same number is sound on this side and questionable on the
-    * other, and the types are what make that askable. Four unit roundoffs of RELATIVE error is
-    * double-precision noise whatever the value, because a ratio carries no units. Four unit
-    * roundoffs as an ABSOLUTE half-width is double-precision noise only near 1: at 1000 the real
-    * noise floor is about 1E-13 and the gate is five orders too tight, at 0.001 it is three orders
-    * too loose. `applyRules` never sees the operands' values and so cannot scale it, which is the
-    * half of #744 this does not fix and **#750** records.
+    * NOTE the correction is measurable in both directions. A half-ULP fuzz -- pure representation
+    * noise -- missed Rule 1 at every value from about 250 upward, so the Box was promoted on the
+    * first addition, which is precisely the promotion #743 established the rule exists to prevent.
+    * Below about 1E-11 the opposite: a genuine uncertainty of one part in ten million passed the
+    * gate as though it were noise, and quadrature then UNDERSTATED it, giving sqrt(2)x the operand
+    * fuzz where the convolution gives 2x.
     */
   val relativePrecisionFloor: RelativeTolerance =
     IEEE754.UnitRoundoff * 4 // 4.440892098500626E-16
+
+  /**
+    * Rule 1's gate as a half-width in the units of the given value, which is what carries them.
+    *
+    * This is the absolute side's reading of `relativePrecisionFloor`, and the conversion is the
+    * point rather than a formality: `RelativeTolerance.at` cannot be written without naming a
+    * value, so no caller can reach an absolute floor without saying what it is a floor FOR.
+    *
+    * At a value of 1 this is 4.44E-16, the number the single shared floor used to be. Away from 1
+    * it is not, which is #750.
+    *
+    * @param value the magnitude that the combined fuzz will describe.
+    * @return the floor, in that value's units.
+    */
+  def precisionFloorAt(value: Double): AbsoluteMagnitude =
+    relativePrecisionFloor.at(value)
 
   /**
     * Represents a predefined constant, oneSigma, used to define a confidence interval
@@ -1115,21 +1153,25 @@ object Fuzziness {
     * @param independent A boolean flag indicating if the operation assumes the two inputs are independent.
     * @param f1o         An optional first `Fuzziness[T]` instance to combine.
     * @param f2o         An optional second `Fuzziness[T]` instance to combine.
+    * @param value       the magnitude the combined fuzz will describe, carried through to Rule 1's
+    *                    floor (#750). This method is the one that used to drop it: it has always
+    *                    been handed two fuzz values and nothing else, so an absolute gate below it
+    *                    had no value to scale by and stood at a constant.
     * @tparam T The type parameter for which the `Fuzziness` and `HasValue` type classes are defined.
     * @return An optional `Fuzziness[T]` resulting from the combination of `f1o` and `f2o`, with the specific operation
     *         depending on their respective shapes.
     */
-  private def composeFuzz[T](independent: Boolean, f1o: Option[Fuzziness[T]], f2o: Option[Fuzziness[T]]) =
+  private def composeFuzz[T](independent: Boolean, f1o: Option[Fuzziness[T]], f2o: Option[Fuzziness[T]], value: Double) =
     (f1o, f2o) match {
       case (Some(f1), Some(f2)) if f1.shape == Box && f2.shape == Box =>
         // Box ⊗ Box → Trapezoid (or Box if one is negligible): handled directly by *.
-        Some(f1.*(f2, independent))
+        Some(f1.*(f2, independent, value))
       case (Some(f1), Some(f2)) if f1.shape.isInstanceOf[Trapezoid] || f2.shape.isInstanceOf[Trapezoid] =>
         // Any combination involving a Trapezoid: handled directly by *.
-        Some(f1.*(f2, independent))
+        Some(f1.*(f2, independent, value))
       case (Some(f1), Some(f2)) =>
         // All other combinations (Gaussian ⊗ Gaussian): normalise shapes to Gaussian first.
-        Some(f1.normalizeShape.*(f2.normalizeShape, independent))
+        Some(f1.normalizeShape.*(f2.normalizeShape, independent, value))
       case (Some(f1), None) =>
         Some(f1)
       case (None, Some(f2)) =>
@@ -1173,13 +1215,13 @@ object Fuzziness {
     * half-width, read from inside this method -- so the two `RelativeFuzz` call sites were
     * measuring a dimensionless RATIO against a gate stated in the UNITS OF A VALUE, and nothing
     * could notice. Each caller now brings its own floor in its own dimension: `RelativeFuzz`
-    * passes `relativePrecisionFloor`, `AbsoluteFuzz` passes `doublePrecisionFloor`. The two are
-    * numerically identical today, which is exactly why the confusion survived; the types, not the
-    * numbers, are what now keep them apart.
+    * passes `relativePrecisionFloor`, `AbsoluteFuzz` passes `precisionFloorAt(value)`.
     *
-    * NOTE this method does not and cannot scale the floor by the operands' values, because it
-    * never sees them: see #750, which is the half of the absolute-versus-relative problem the
-    * typing exposes and does not fix.
+    * NOTE this method still does not scale the floor itself, and still cannot, because it never
+    * sees the operands' values. #750 does the scaling in the callers instead: `AbsoluteFuzz.*` is
+    * told the value it is working at and converts the ONE relative floor there. So there is no
+    * longer a second constant to drift from the first -- `doublePrecisionFloor` is gone -- and the
+    * floor this method is handed is correct at every magnitude rather than only near 1.
     *
     * NOTE Rule 1 used to read `large * sqrt(2)`, which is the quadrature of two EQUAL magnitudes
     * applied to every pair whatever their ratio, and that was #706. Repeated, it multiplied a
@@ -1349,7 +1391,12 @@ object Fuzziness {
         f <- sanitize(createRoundingFuzz(op.fuzz))
         g <- doNormalize(x, relative, f)
       } yield g
-    convolveIfSignificant(operandFuzz, opFuzz)
+    // NOTE the scale here is the RESULT's own magnitude where there is one, not the operands':
+    // both fuzz values being combined describe the result, `opFuzz` having been normalized at it
+    // just above. Where the result has no `Double` -- an exact Int or Rational -- fall back to the
+    // operands, which is the same quantity to within the operation (#750).
+    val scale = Value.maybeDouble(result).map(math.abs).getOrElse(scaleOf(t1, t2))
+    convolveIfSignificant(operandFuzz, opFuzz, scale)
   }
 
   /**
@@ -1367,16 +1414,17 @@ object Fuzziness {
     * NOTE this makes the same negligibility judgement that `applyRules` Rule 2 makes, and
     * inherits its limitation: see #706 for why that judgement is wrong once it is repeated.
     *
-    * @param f1o the first fuzz, typically the operands' contribution.
-    * @param f2o the second fuzz, typically the operation's own.
+    * @param f1o   the first fuzz, typically the operands' contribution.
+    * @param f2o   the second fuzz, typically the operation's own.
+    * @param value the result's magnitude, carried through to Rule 1's floor (#750).
     * @return the convolution, or `f1o` where `f2o` cannot affect it.
     */
-  private def convolveIfSignificant(f1o: Option[Fuzziness[Double]], f2o: Option[Fuzziness[Double]]): Option[Fuzziness[Double]] =
+  private def convolveIfSignificant(f1o: Option[Fuzziness[Double]], f2o: Option[Fuzziness[Double]], value: Double): Option[Fuzziness[Double]] =
     (f1o, f2o) match {
       case (Some(f1), Some(f2)) if magnitudeOf(f2) * negligibleRatio < magnitudeOf(f1) =>
         f1o
       case _ =>
-        composeFuzz(independent = true, f1o, f2o)
+        composeFuzz(independent = true, f1o, f2o, value)
     }
 
   /**

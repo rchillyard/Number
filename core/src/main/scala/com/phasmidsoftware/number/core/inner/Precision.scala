@@ -11,7 +11,8 @@ package com.phasmidsoftware.number.core.inner
   * A `RelativeTolerance` is a dimensionless RATIO: `IEEE754.UnitRoundoff`, `IEEE754.MachineEpsilon`,
   * `Fuzziness.AssumedRelativeUlp`, and the `tolerance` of a `RelativeFuzz`. An `AbsoluteMagnitude`
   * is a half-width in the UNITS OF THE VALUE it describes: the `magnitude` of an `AbsoluteFuzz`,
-  * `Fuzziness.MinimumStatableAbsoluteFuzz`, `Fuzziness.doublePrecisionFloor`.
+  * `Fuzziness.MinimumStatableAbsoluteFuzz`, and whatever `Fuzziness.precisionFloorAt(value)`
+  * returns -- which is a function and not a constant precisely because the units are the value's.
   *
   * Neither is convertible to the other on its own. The conversion needs the value, because that is
   * what carries the units: an absolute half-width of 5E-16 is a relative 2.5E-16 at 2.0 and a

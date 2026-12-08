@@ -308,6 +308,17 @@ lazy val mimaSettings = Seq(
     // `UnitRoundoff` and `MinimumStatableFuzz` were both added after 1.12.0, so removing them
     // breaks nothing that 1.12.0 could have called.
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.package.DoublePrecisionTolerance()Double"),
+    // #750 (5): Rule 1's floor becomes relative, so `Fuzziness.*` has to be told the value it is
+    // working at. Note the contrast with #744 above: there, opaque types broke every SOURCE caller
+    // and MiMa saw nothing, because `RelativeTolerance` erases to `double`. Here the erasure is
+    // what breaks -- an extra `Double` parameter on the abstract `*`, and the loss of the constant
+    // `doublePrecisionFloor` that the new `precisionFloorAt(value)` replaces. The open 1.13.0
+    // window pays for both.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AbsoluteFuzz.*(com.phasmidsoftware.number.core.inner.Fuzziness,Boolean)com.phasmidsoftware.number.core.inner.Fuzziness"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Fuzziness.*(com.phasmidsoftware.number.core.inner.Fuzziness,Boolean)com.phasmidsoftware.number.core.inner.Fuzziness"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Fuzziness.*(com.phasmidsoftware.number.core.inner.Fuzziness,Boolean,Double)com.phasmidsoftware.number.core.inner.Fuzziness"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Fuzziness.doublePrecisionFloor()Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.*(com.phasmidsoftware.number.core.inner.Fuzziness,Boolean)com.phasmidsoftware.number.core.inner.Fuzziness"),
   )
 )
 

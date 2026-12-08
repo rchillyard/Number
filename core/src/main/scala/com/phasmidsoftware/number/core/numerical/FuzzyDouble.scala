@@ -39,9 +39,19 @@ object FuzzyDouble {
   implicit def int2FuzzyDouble(x: Int): FuzzyDouble = FuzzyDouble(x)
 
   trait FuzzyDoubleIsNumeric extends Numeric[FuzzyDouble] {
-    def plus(x: FuzzyDouble, y: FuzzyDouble): FuzzyDouble = new FuzzyDouble(x.x + y.x, Some(x.fuzz.getOrElse(Fuzziness.doublePrecision).*(y.fuzz.getOrElse(Fuzziness.doublePrecision), independent = true)))
+    // NOTE each passes the RESULT's magnitude, which is the value the combined fuzz describes and
+    // what Rule 1's floor is scaled by (#750). Both default to `doublePrecision`, a relative fuzz,
+    // so today neither reaches the side that reads it -- but a fuzz supplied by the caller may be
+    // absolute, and then it does.
+    def plus(x: FuzzyDouble, y: FuzzyDouble): FuzzyDouble = {
+      val z = x.x + y.x
+      new FuzzyDouble(z, Some(x.fuzz.getOrElse(Fuzziness.doublePrecision).*(y.fuzz.getOrElse(Fuzziness.doublePrecision), independent = true, z)))
+    }
 
-    def times(x: FuzzyDouble, y: FuzzyDouble): FuzzyDouble = new FuzzyDouble(x.x * y.x, Some(x.fuzz.getOrElse(Fuzziness.doublePrecision).*(y.fuzz.getOrElse(Fuzziness.doublePrecision), independent = true)))
+    def times(x: FuzzyDouble, y: FuzzyDouble): FuzzyDouble = {
+      val z = x.x * y.x
+      new FuzzyDouble(z, Some(x.fuzz.getOrElse(Fuzziness.doublePrecision).*(y.fuzz.getOrElse(Fuzziness.doublePrecision), independent = true, z)))
+    }
 
     def negate(x: FuzzyDouble): FuzzyDouble = FuzzyDouble(-x.x, x.fuzz)
 
