@@ -1171,53 +1171,53 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     summon[Numeric[Rational]].toDouble(Rational.infinity) shouldBe Double.PositiveInfinity
   }
 
-  behavior of "renderExact"
+  behavior of "renderLossless"
   it should "render -1/6" in {
     val mSixth = -1 :/ 6
-    mSixth.renderExact shouldBe "-0.1<6>"
+    mSixth.renderLossless shouldBe "-0.1<6>"
   }
   it should "render 1/2" in {
-    half.renderExact shouldBe "½"
+    half.renderLossless shouldBe "½"
   }
   it should "render thirds" in {
-    third.renderExact shouldBe "⅓"
-    (2 * third).renderExact shouldBe "⅔"
+    third.renderLossless shouldBe "⅓"
+    (2 * third).renderLossless shouldBe "⅔"
   }
   it should "render quarters" in {
     val quarter = 4.invert
-    quarter.renderExact shouldBe "¼"
-    (3 * quarter).renderExact shouldBe "¾"
+    quarter.renderLossless shouldBe "¼"
+    (3 * quarter).renderLossless shouldBe "¾"
   }
   it should "render fifths" in {
     val fifth = 5.invert
-    fifth.renderExact shouldBe "⅕"
-    (2 * fifth).renderExact shouldBe "⅖"
-    (3 * fifth).renderExact shouldBe "⅗"
-    (4 * fifth).renderExact shouldBe "⅘"
+    fifth.renderLossless shouldBe "⅕"
+    (2 * fifth).renderLossless shouldBe "⅖"
+    (3 * fifth).renderLossless shouldBe "⅗"
+    (4 * fifth).renderLossless shouldBe "⅘"
   }
   it should "render sixths" in {
     val sixth = 6.invert
     val r: Rational = -sixth
-    r.renderExact shouldBe "-0.1<6>"
-    sixth.renderExact shouldBe "⅙"
-    (5 * sixth).renderExact shouldBe "⅚"
+    r.renderLossless shouldBe "-0.1<6>"
+    sixth.renderLossless shouldBe "⅙"
+    (5 * sixth).renderLossless shouldBe "⅚"
   }
   it should "render eighths" in {
     val eighth = 8.invert
-    eighth.renderExact shouldBe "⅛"
-    (3 * eighth).renderExact shouldBe "⅜"
-    (5 * eighth).renderExact shouldBe "⅝"
-    (7 * eighth).renderExact shouldBe "⅞"
+    eighth.renderLossless shouldBe "⅛"
+    (3 * eighth).renderLossless shouldBe "⅜"
+    (5 * eighth).renderLossless shouldBe "⅝"
+    (7 * eighth).renderLossless shouldBe "⅞"
   }
   it should "render tenths" in {
     val tenth = 10.invert
-    tenth.renderExact shouldBe "⅒"
-    (3 * tenth).renderExact shouldBe "0.3"
-    (7 * tenth).renderExact shouldBe "0.7"
+    tenth.renderLossless shouldBe "⅒"
+    (3 * tenth).renderLossless shouldBe "0.3"
+    (7 * tenth).renderLossless shouldBe "0.7"
   }
   it should "render other" in {
-    7.invert.renderExact shouldBe "⅐"
-    9.invert.renderExact shouldBe "⅑"
+    7.invert.renderLossless shouldBe "⅐"
+    9.invert.renderLossless shouldBe "⅑"
   }
 
   behavior of "apply(String)"
@@ -1233,7 +1233,7 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
 
   behavior of "Reciprocals of Primes"
   it should "invert 37 and render as ..." in {
-    Rational(37).invert.renderExact shouldBe "0.<027>"
+    Rational(37).invert.renderLossless shouldBe "0.<027>"
   }
   // NOTE FIXED Issue #184
   it should "invert 137 and render as 0.<00729927>" in {

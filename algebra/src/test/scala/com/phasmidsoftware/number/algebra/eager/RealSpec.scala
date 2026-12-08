@@ -260,7 +260,7 @@ class RealSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "not go through a Double, so an exact Rational keeps its value" in {
-    // NOTE this is the same `renderExact` that toString uses, so the two finally agree (#689).
+    // NOTE this is the same `renderLossless` that toString uses, so the two finally agree (#689).
     Real(Rational(1, 2)).render shouldBe "½"
     Real(Rational(1, 3)).render shouldBe "⅓"
     Real(Rational(22, 7)).render shouldBe "3.<142857>"

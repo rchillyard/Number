@@ -398,7 +398,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     * the full expansion where one terminates and throws where one does not. Scala's `/`, which
     * `forceToBigDecimal` still uses, takes its `MathContext` from the LEFT operand, so the quotient
     * was rounded to the number of digits in the NUMERATOR. That is a silent and arbitrary limit:
-    * gamma's numerator has 49 digits where its expansion needs 50, so `renderExact` lost gamma's
+    * gamma's numerator has 49 digits where its expansion needs 50, so `renderLossless` lost gamma's
     * last place, while phi's 104 places survived only because its numerator happens to be longer.
     * Worse than losing a digit, it ROUNDED, so a value ending `...08` was rendered `...1` -- a
     * digit that appears nowhere in the number, from a method whose contract is exactness (#689).
@@ -602,7 +602,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *         Throws an exception if the representation cannot fit within the constraints.
     */
   def renderApproximate(maxLength: Int, maybePlaces: Option[Int] = None): String = {
-    val w = renderExact
+    val w = renderLossless
     if (w.length <= maxLength && maybePlaces.isEmpty) w.padTo(maxLength, ' ') else {
       val x = toDouble
       val places = maybePlaces getOrElse maxLength - x.toInt.toString.length - 1
@@ -635,16 +635,37 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     */
   def renderConditional(exact: Boolean): (String, Boolean) =
     if (exact)
-      renderExact -> true
+      renderLossless -> true
     else
       "" -> false // NOTE string is ignored if boolean is false
 
   /**
-    * Method to render a Rational in a manner other than as a rational number (for that, use toString).
+    * Renders this `Rational` in whichever notation represents it WITHOUT LOSS, preferring the most
+    * readable: a vulgar fraction, a whole number, a terminating decimal, a repeating-decimal form,
+    * and the `n/d` of `asString` only when none of those will do. For a `Rational` other than the
+    * non-finite ones, `Rational(result)` recovers `this`; that is the guarantee, and the reason
+    * for the name. To render as a rational number specifically, use `toString`.
     *
-    * @return an exact String representation of this Rational.
+    * NOTE this was `renderExact` until #745, and the rename is not cosmetic. Throughout this
+    * library *exact* means "carries no fuzz" -- `isExact`, `ExactNumber`, `Valuable.isExact` --
+    * and a `Rational` is ALWAYS exact in that sense, so the word could not have been describing
+    * the value; it was describing the rendering, which is a different property. The two senses met
+    * on one line in `Real.render`, which reads `if fuzz.isEmpty then value.renderLossless`, where
+    * `fuzz.isEmpty` IS the exactness test.
+    *
+    * NOTE and the old name asserted a guarantee this method did not keep. Until #689 it rounded:
+    * `toBigDecimal` inherited its `MathContext` from the numerator, so an expansion needing more
+    * significant digits than the numerator had was rounded to fit, and gamma's fiftieth place
+    * disappeared. The test beside it in `RationalSpec` carried the comment "why doesn't this end
+    * in a 2?" directly above an assertion of the value that had lost the 2. A name is not a test,
+    * and this one had been read as one for years.
+    *
+    * CONSIDER `renderConditional` above takes an `exact` flag that is always `true` and that is a
+    * third sense of the word again; #273 is open on its return type and is the place to settle it.
+    *
+    * @return a lossless String representation of this Rational.
     */
-  lazy val renderExact: String = this match {
+  lazy val renderLossless: String = this match {
     case VulgarFraction(w) =>
       w
     case `half` =>
@@ -1462,7 +1483,7 @@ object Rational {
       d <- narrow(x.d.toLong, Long.MinValue, Long.MaxValue)
     } yield (n.toLong, d.toLong)).toOption
 
-  // NOTE this corresponds to the renderExact method's output but allows
+  // NOTE this corresponds to the renderLossless method's output but allows
   // a LaTeX renderer to recognize the situation.
   val repeatingDecimals: Regex = """^-?(\d+\.\d*)<(\d+)>$""".r
 

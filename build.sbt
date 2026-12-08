@@ -158,6 +158,10 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ImpossibleContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.^(Int)com.phasmidsoftware.number.core.inner.Rational"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.exceedsPrecision(scala.Option)Boolean"),
+    // NOTE renamed to `renderLossless` by #745: *exact* means "carries no fuzz" everywhere else in
+    // this library, and a Rational is always exact in that sense, so the old name described the
+    // rendering in a word reserved for the value.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.renderExact()java.lang.String"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RestrictedContext.factorQualifies(com.phasmidsoftware.number.core.inner.Representation)Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.BaseComplex.maybeFactor()scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.BaseNumberParser.factor()scala.util.parsing.combinator.Parsers#Parser"),

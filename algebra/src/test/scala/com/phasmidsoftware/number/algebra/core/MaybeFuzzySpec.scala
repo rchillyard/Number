@@ -137,7 +137,7 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   it should "render exact InversePower with asAbsolute" in {
     val ip = squareRoot(Real(2).fuzzy.asNumber.get) // √2
     // NOTE: "Real(2)", not "Real(2.0)": `Real.toString` now renders its `Rational` value with
-    // `renderExact`, and an exact 2 is whole.
+    // `renderLossless`, and an exact 2 is whole.
     ip.toString shouldBe "InversePower(2,Real(2))"
     // NOTE was "√2.0*" until #738. The radicand is exact, and this renders it through `show`,
     // so fixing `render` alone would have left the star here -- which is why `show` is gated too.
