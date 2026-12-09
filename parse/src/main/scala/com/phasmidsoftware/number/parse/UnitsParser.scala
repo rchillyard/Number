@@ -1,6 +1,7 @@
 package com.phasmidsoftware.number.parse
 
 import com.phasmidsoftware.number.dimensions.core.*
+import com.phasmidsoftware.number.core.inner.Notation.{sCubed, sMiddleDot, sSquared, sSuperscriptMinus, sSuperscriptOne}
 
 import scala.util.parsing.combinator.RegexParsers
 
@@ -53,7 +54,7 @@ trait UnitsParser extends RegexParsers {
     */
   private def superscriptParser: Parser[Int] = {
     val unicodePowers: Parser[Int] =
-      ("⁻³" ^^^ -3) | ("⁻²" ^^^ -2) | ("⁻¹" ^^^ -1) | ("³" ^^^ 3) | ("²" ^^^ 2)
+      (s"$sSuperscriptMinus$sCubed" ^^^ -3) | (s"$sSuperscriptMinus$sSquared" ^^^ -2) | (s"$sSuperscriptMinus$sSuperscriptOne" ^^^ -1) | (sCubed ^^^ 3) | (sSquared ^^^ 2)
     val caretPower: Parser[Int] =
       "^" ~> "-?[0-9]+".r ^^ (_.toInt)
     unicodePowers | caretPower
@@ -83,7 +84,7 @@ trait UnitsParser extends RegexParsers {
     * Parses a product of units joined by "·" or "*".
     */
   private def unitProductParser: Parser[Unit[?]] =
-    (unitTermParser ~ (("·" | "*") ~> unitTermParser).*) ^^ {
+    (unitTermParser ~ ((sMiddleDot | "*") ~> unitTermParser).*) ^^ {
       case first ~ rest => rest.foldLeft(first)(_ * _)
     }
 }

@@ -62,4 +62,165 @@ object Notation {
   val sInfinity: String = "∞"
   val sMinusInfinity: String = "-∞"
   val sNaN: String = "NaN"
+
+  // ── Constants (#766) ──────────────────────────────────────────────────────
+  //
+  // NOTE these are the symbols the library writes. A parser may accept others besides -- the
+  // Greek letter π, "pi", "PI" -- and those alternatives are declared with the parser that
+  // accepts them, not here. The LaTeX spellings are in `LatexRenderer`.
+  // NOTE `Constants.sPhi` and `Constants.sGamma` are the decimal values of those constants,
+  // not their symbols: import these by name rather than with a wildcard alongside `Constants`.
+
+  /**
+    * Pi: "𝛑", MATHEMATICAL BOLD SMALL PI (U+1D6D1), not the Greek letter "π" (U+03C0).
+    */
+  val sPi: String = "𝛑"
+
+  /**
+    * The base of natural logarithms: "𝜀", MATHEMATICAL ITALIC SMALL EPSILON (U+1D700).
+    */
+  val sE: String = "𝜀"
+
+  /**
+    * The imaginary exponential, e to the i: "𝜀ⁱ".
+    */
+  val sEi: String = sE + "ⁱ"
+
+  /**
+    * The golden ratio and its conjugate: "𝛗" and "𝛙", MATHEMATICAL BOLD SMALL PHI and PSI.
+    */
+  val sPhi: String = "𝛗"
+  val sPsi: String = "𝛙"
+
+  /**
+    * The Euler-Mascheroni constant: "𝛾", MATHEMATICAL ITALIC SMALL GAMMA (U+1D6FE).
+    */
+  val sGamma: String = "𝛾"
+
+  /**
+    * One half, as a vulgar fraction: "½".
+    */
+  val sHalf: String = "½"
+
+  /**
+    * Written after a number of degrees: "°".
+    */
+  val sDegree: String = "°"
+
+  /**
+    * The empty set: "∅".
+    */
+  val sEmptySet: String = "∅"
+
+  /**
+    * The letter e, as the expression constant `E` and a complex exponential write it: "e",
+    * "2e∧i½𝛑". NOTE this is not `sE`, the italic epsilon a `NatLog` representation writes, and
+    * the two spellings of one constant are a known inconsistency, not a choice made here.
+    */
+  val sELatin: String = "e"
+
+  /**
+    * The imaginary unit: "i".
+    */
+  val sI: String = "i"
+
+  // ── Function names ────────────────────────────────────────────────────────
+  //
+  // NOTE each is also the name of LaTeX's command for the function, after a backslash.
+
+  val sSine: String = "sin"
+  val sCosine: String = "cos"
+  val sSinh: String = "sinh"
+  val sCosh: String = "cosh"
+  val sLn: String = "ln"
+  val sExp: String = "exp"
+  val sLog: String = "log"
+  val sAtan: String = "atan"
+
+  /**
+    * The reciprocal, as a function name: "rec".
+    */
+  val sReciprocal: String = "rec"
+
+  // ── Operators ─────────────────────────────────────────────────────────────
+
+  /**
+    * Raising to a power: "∧", as in "2∧10".
+    */
+  val sPower: String = "∧"
+
+  /**
+    * Roots, written before their argument: "√2", "∛2", "∜2". See also `sCubeRoot`, "³√".
+    */
+  val sSquareRoot: String = "√"
+  val sCubeRootSign: String = "∛"
+  val sFourthRootSign: String = "∜"
+
+  /**
+    * Plus or minus, before a tolerance: "1.5±0.1".
+    */
+  val sPlusMinus: String = "±"
+
+  /**
+    * Multiplication between factors, and between the units of a product: "3·√1.25", "N·m".
+    */
+  val sMiddleDot: String = "·"
+
+  /**
+    * Approximately equal to: "≈".
+    */
+  val sApprox: String = "≈"
+
+  // ── Superscripts ──────────────────────────────────────────────────────────
+
+  /**
+    * Superscript digits and signs, for powers written without the power operator: "m²", "s⁻¹".
+    * `sSuperscriptZero` is the start of the run U+2070..U+2079 that `Logarithmic.incrementUnicode`
+    * counts along to write "⁴" to "⁹". "¹", "²" and "³" are not in that run, whose slots for them
+    * are unassigned: Unicode has them in Latin-1.
+    */
+  val sSuperscriptZero: String = "⁰"
+  val sSuperscriptOne: String = "¹"
+  val sSquared: String = "²"
+  val sCubed: String = "³"
+  val sSuperscriptMinus: String = "⁻"
+  val sSuperscriptI: String = "ⁱ"
+
+  /**
+    * The cube root as a representation writes it: "³√".
+    */
+  val sCubeRoot: String = sCubed + sSquareRoot
+
+  // ── Vulgar fractions ──────────────────────────────────────────────────────
+
+  /**
+    * The fractions Unicode has a single character for, keyed by numerator and denominator.
+    */
+  val vulgarFractions: Map[(Int, Int), String] = Map(
+    (1, 4) -> "¼",
+    (1, 2) -> sHalf,
+    (3, 4) -> "¾",
+    (1, 3) -> "⅓",
+    (2, 3) -> "⅔",
+    (1, 5) -> "⅕",
+    (2, 5) -> "⅖",
+    (3, 5) -> "⅗",
+    (4, 5) -> "⅘",
+    (1, 6) -> "⅙",
+    (5, 6) -> "⅚",
+    (1, 8) -> "⅛",
+    (3, 8) -> "⅜",
+    (5, 8) -> "⅝",
+    (7, 8) -> "⅞",
+    (1, 7) -> "⅐",
+    (1, 9) -> "⅑",
+    (1, 10) -> "⅒",
+  )
+
+  // ── Units ─────────────────────────────────────────────────────────────────
+
+  /**
+    * The ohm: "Ω", GREEK CAPITAL LETTER OMEGA (U+03A9), which Unicode prefers to the OHM SIGN.
+    */
+  val sOhm: String = "Ω"
 }

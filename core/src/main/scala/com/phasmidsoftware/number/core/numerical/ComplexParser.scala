@@ -4,6 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.misc.CoreException
+import com.phasmidsoftware.number.core.inner.Notation
 import com.phasmidsoftware.number.core.numerical.Complex
 import scala.util.Try
 
@@ -23,7 +24,7 @@ class ComplexParser extends BaseNumberParser {
     case Error(m, x) => scala.util.Failure(CoreException(s"ComplexParser.parse: unable to parse '$w' because $m:$x"))
   }
 
-  private def complexNumber: Parser[Complex] = (opt(number) ~ opt(sign) ~ opt("i" ~> number)) :| "complexNumber" ^^ {
+  private def complexNumber: Parser[Complex] = (opt(number) ~ opt(sign) ~ opt(Notation.sI ~> number)) :| "complexNumber" ^^ {
     case maybeR ~ maybeSign ~ maybeI => Complex.create(maybeR, maybeSign, maybeI)
   }
 

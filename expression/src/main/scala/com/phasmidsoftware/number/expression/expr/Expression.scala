@@ -12,6 +12,7 @@ import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, Functional, Inver
 import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.LatexRenderer
 import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.core.inner.Notation.{sCosine, sExp, sLn, sPower, sSine, sSquareRoot}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.*
 import com.phasmidsoftware.number.core.numerical.Number.convertInt
@@ -750,18 +751,18 @@ object Expression {
         str match {
           case "-" => -convertMillExpressionToExpression(expression)
           case "/" => convertMillExpressionToExpression(expression).reciprocal
-          case "√" => convertMillExpressionToExpression(expression).sqrt
-          case "ln" => convertMillExpressionToExpression(expression).ln
-          case "exp" => convertMillExpressionToExpression(expression).exp
-          case "sin" => convertMillExpressionToExpression(expression).sin
-          case "cos" => convertMillExpressionToExpression(expression).cos
+          case `sSquareRoot` => convertMillExpressionToExpression(expression).sqrt
+          case `sLn` => convertMillExpressionToExpression(expression).ln
+          case `sExp` => convertMillExpressionToExpression(expression).exp
+          case `sSine` => convertMillExpressionToExpression(expression).sin
+          case `sCosine` => convertMillExpressionToExpression(expression).cos
           case _ => throw ExpressionException(s"convertMillExpressionToExpression: unknown operator: $str")
         }
       case DyadicExpression(left, right, operator) =>
         operator match {
           case "+" => convertMillExpressionToExpression(left) :+ convertMillExpressionToExpression(right)
           case "*" => convertMillExpressionToExpression(left) :* convertMillExpressionToExpression(right)
-          case "∧" => convertMillExpressionToExpression(left) ∧ convertMillExpressionToExpression(right)
+          case `sPower` => convertMillExpressionToExpression(left) ∧ convertMillExpressionToExpression(right)
         }
     }
 
@@ -1051,6 +1052,14 @@ object Expression {
         case a: Aggregate => throw ExpressionException(s"LatexRenderer[Expression] for not yet implemented for Aggregate: $a")
       }
     }
+    // NOTE a composite that is not eager -- pi plus e, say -- fell through to `render` below and
+    // was written as plain text, "(𝛑 + e)" (#766).
+    case uni: UniFunction => summon[LatexRenderer[UniFunction]].toLatex(uni)
+    case bi: BiFunction => summon[LatexRenderer[BiFunction]].toLatex(bi)
+    // NOTE these render with their Unicode names otherwise, which LaTeX would set as text (#766).
+    case Root.phi => LatexRenderer.latexPhi
+    case Root.psi => LatexRenderer.latexPsi
+    case EulerMascheroni => LatexRenderer.latexGamma
     // Add any other Expression subtypes
     case other => other.render
   }

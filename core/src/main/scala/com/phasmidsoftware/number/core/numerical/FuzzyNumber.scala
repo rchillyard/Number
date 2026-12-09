@@ -9,7 +9,7 @@ import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.withinWiggleRoom
 import com.phasmidsoftware.number.core.numerical.Number.prepareWithSpecialize
-import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
+import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis, sPlusMinus}
 
 import scala.collection.mutable
 
@@ -230,7 +230,7 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
       case (true, s) =>
         s
       case (false, s) =>
-        valueAsString + "\u00B1" + s
+        valueAsString + sPlusMinus + s
     }
     // TODO Improve this. (#335)
     //  Currently, this is a hack but other places essentially do this same thing but I'm having a hard time merging the appropriate code.
@@ -296,7 +296,7 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
           case Some(relFuzz) =>
             val tolerance = relFuzz.wiggle()
             val valueStr = FuzzyNumber.roundToSigFigs(v, FuzzyNumber.sigFigsForTolerance(tolerance))
-            val percentageForm = s"$valueStr\u00B1${relFuzz.asPercentage}"
+            val percentageForm = s"$valueStr$sPlusMinus${relFuzz.asPercentage}"
             if percentageForm.length < rendered.length then percentageForm
             else rendered
           case None =>

@@ -1,6 +1,7 @@
 package com.phasmidsoftware.number.algebra.core
 
 import com.phasmidsoftware.number.core.inner.Fuzziness
+import com.phasmidsoftware.number.core.inner.Notation.sPlusMinus
 
 /**
   * A trait representing an optional association with a `Fuzziness[Double]`.
@@ -63,5 +64,5 @@ object MaybeFuzzy:
             case Some(absFuzz) =>
               val (embedded, str) = absFuzz.getQualifiedString(m.nominalValue, forceScientific = true)
               if embedded then str
-              else s"${m.nominalValue} ± $str"
+              else s"${m.nominalValue} $sPlusMinus $str"
             case None => m.render

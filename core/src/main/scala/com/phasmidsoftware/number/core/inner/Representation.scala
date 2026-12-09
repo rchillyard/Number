@@ -6,6 +6,7 @@ package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.Operations.doComposeValueDyadic
 import com.phasmidsoftware.number.core.inner.Rational.{cubeRoots, squareRoots, toIntOption}
+import com.phasmidsoftware.number.core.inner.Notation.{sCubeRoot, sCubeRootSign, sCubed, sDegree, sE, sEi, sFourthRootSign, sI, sPi, sPower, sSquareRoot, sSquared, sSuperscriptZero}
 import com.phasmidsoftware.number.core.inner.Representation.{composeDyadic, sPercent}
 import com.phasmidsoftware.number.core.inner.Value.{fromDouble, scaleDouble, valueToString}
 import com.phasmidsoftware.number.core.misc.CoreException
@@ -376,19 +377,19 @@ sealed trait Logarithmic extends Representation {
     case Right(1) =>
       Some(base)
     case Right(2) =>
-      Some(base + "\u00B2")
+      Some(base + sSquared)
     case Right(3) =>
-      Some(base + "\u00B3")
+      Some(base + sCubed)
     case Right(x) if x > 3 & x < 10 =>
-      Some(base + Logarithmic.incrementUnicode("\u2070", 0, x))
+      Some(base + Logarithmic.incrementUnicode(sSuperscriptZero, 0, x))
     case Left(Right(r)) if r * 2 == Rational.one =>
-      Some("\u221A" + base)
+      Some(sSquareRoot + base)
     case Left(Right(r)) if r * 3 == Rational.one =>
-      Some("\u221B" + base)
+      Some(sCubeRootSign + base)
     case Left(Right(r)) if r * 4 == Rational.one =>
-      Some("\u221C" + base)
+      Some(sFourthRootSign + base)
     case Right(x) =>
-      Some(base + "∧" + x)
+      Some(base + sPower + x)
     case _ =>
       None
   }
@@ -411,7 +412,7 @@ sealed trait Logarithmic extends Representation {
     * @param v the input value to be rendered, represented as a string
     * @return a string combining the base and the input value in a specific exponential format
     */
-  def render(v: String): String = base + "∧" + v
+  def render(v: String): String = base + sPower + v
 
   /**
     * Inverts the given value by raising it to the power of -1, using a pure number representation.
@@ -592,7 +593,7 @@ sealed trait InversePower extends Representation {
     *
     * @return a string representation of the object
     */
-  override def toString: String = s"∧(${inversePower.invert})"
+  override def toString: String = s"$sPower(${inversePower.invert})"
 
   /**
     * Generates a string representation of the cube root for a given input.
@@ -781,7 +782,7 @@ sealed trait InversePower extends Representation {
       n <- toIntOption(r) if r.signum < 0
       x <- Rational.squareRoots.get(-n)
       s = if (x == 1) "" else x.toString
-    } yield s) map ("i" + _)
+    } yield s) map (sI + _)
 
   /**
     * Determines if the current representation operates additively.
@@ -1122,7 +1123,7 @@ case object Radian extends Scalar {
     *
     * @return a string representation of the mathematical constant π.
     */
-  override def toString: String = Representation.sPi
+  override def toString: String = sPi
 
   /**
     * Renders a string by appending the mathematical symbol for pi (π).
@@ -1130,7 +1131,7 @@ case object Radian extends Scalar {
     * @param x the input string to which the mathematical symbol for pi will be appended
     * @return a new string consisting of the input string followed by the symbol for pi
     */
-  def render(x: String): String = x + Representation.sPi
+  def render(x: String): String = x + sPi
 
   /**
     * Inverts the given value by raising it to the power of -1, using a pure number representation.
@@ -1196,7 +1197,7 @@ case object Degree extends Scalar {
     *
     * @return a string representation of the mathematical constant π.
     */
-  override def toString: String = Representation.sDegree
+  override def toString: String = sDegree
 
   /**
     * Renders a string by appending the mathematical symbol for pi (π).
@@ -1204,7 +1205,7 @@ case object Degree extends Scalar {
     * @param x the input string to which the mathematical symbol for pi will be appended
     * @return a new string consisting of the input string followed by the symbol for pi
     */
-  def render(x: String): String = x + Representation.sDegree
+  def render(x: String): String = x + sDegree
 
   /**
     * Inverts the given value by raising it to the power of -1, using a pure number representation.
@@ -1253,7 +1254,7 @@ case object NatLog extends Logarithmic {
     * This constant is used to indicate the base of the natural logarithm
     * and is sourced from the `Representation` object.
     */
-  val base: String = Representation.sE
+  val base: String = sE
 
   /**
     * Represents the default value for the `NatLog` representation.
@@ -1269,7 +1270,7 @@ case object NatLog extends Logarithmic {
     */
   def isExact: Boolean = false
 
-  override def toString: String = Representation.sE
+  override def toString: String = sE
 }
 
 /**
@@ -1292,7 +1293,7 @@ case object Euler extends Logarithmic {
     * This constant is used to indicate the base of the imaginary natural logarithm
     * and is sourced from the `Representation` object.
     */
-  val base: String = Representation.sEi
+  val base: String = sEi
 
   /**
     * Represents the default value for the `Euler` representation. Should not be used.
@@ -1306,7 +1307,7 @@ case object Euler extends Logarithmic {
     */
   def isExact: Boolean = true
 
-  override def toString: String = Representation.sEi
+  override def toString: String = sEi
 }
 
 /**
@@ -1401,7 +1402,7 @@ case object Log10 extends Logarithmic {
   */
 case object SquareRoot extends NthRoot(2) {
 
-  override def toString: String = "√"
+  override def toString: String = sSquareRoot
 
   /**
     * Renders the input string with a square root symbol.
@@ -1409,7 +1410,7 @@ case object SquareRoot extends NthRoot(2) {
     * @param x the input string to be rendered
     * @return a string prefixed with the square root symbol
     */
-  override def render(x: String): String = s"√$x"
+  override def render(x: String): String = s"$sSquareRoot$x"
 
   /**
     * Constructs an optional string representation of the current root object concatenated
@@ -1489,7 +1490,7 @@ case object CubeRoot extends NthRoot(3) {
     *
     * @return a string representation of the object
     */
-  override def toString: String = "³√"
+  override def toString: String = sCubeRoot
 
   /**
     * Generates a string representation of the cube root for a given input.
@@ -1497,7 +1498,7 @@ case object CubeRoot extends NthRoot(3) {
     * @param x the input string to be represented with the cube root symbol
     * @return a string in the format ³√ followed by the input
     */
-  override def render(x: String): String = s"³√$x"
+  override def render(x: String): String = s"$sCubeRoot$x"
 
   /**
     * Raises the value `x` to the power of the value `y`.
@@ -1719,33 +1720,9 @@ object Representation {
     */
   lazy val sPercent: String = Percent.toString
   
-  /**
-    * Represents the degree symbol ("°") used to denote angular measurement.
-    */
-  val sDegree = "°"
-  
-  /**
-    * Represents the Unicode character ℯ (𝜀), which is commonly used to denote Euler's number in mathematics.
-    */
-  val sE = "\uD835\uDF00"
-  
-  /**
-    * Represents the Unicode sequence for the mathematical constant ℯ
-    * combined with a modifier character.
-    *
-    * The value is a combination of:
-    * - The Unicode character for ℯ (U+1D700)
-    * - A modifier character (U+02E3)
-    */
-  val sEi = "\uD835\uDF00\u2071"
-  
-  /**
-    * Represents the symbol for π (pi) in Unicode format.
-    * This constant can be used to identify and match the mathematical symbol π
-    * within the `Representation` class operations and logic.
-    */
-  val sPi = "\uD835\uDED1"
-  
+  // NOTE sDegree, sE, sEi and sPi were declared here; they are the symbols written out, and are
+  // in `Notation` now (#766). The sPiAlt* spellings stay, because they are what `apply` accepts.
+
   /**
     * Alternate representation of the mathematical constant π as a string.
     * Used as one of the predefined constants within the `Representation` class
@@ -1770,6 +1747,13 @@ object Representation {
   val sPiAlt2 = "PI"
 
   /**
+    * The Greek letter pi, "π" (U+03C0), which is not the character the library writes: that is
+    * `Notation.sPi`, the bold "𝛑" (U+1D6D1). Core did not accept it while the expression and LaTeX
+    * parsers both did, so whether "2π" was a number depended on which parser read it (#766).
+    */
+  val sPiAlt3 = "π"
+
+  /**
     * Applies the given string to derive a corresponding `Representation` instance.
     *
     * The method matches the input string against predefined constants representing
@@ -1778,7 +1762,7 @@ object Representation {
     *
     * @param w the input string to match, which can represent a mathematical symbol or name.
     *          Supported values:
-    *           - Strings representing π (e.g., `sPi`, `sPiAlt0`, `sPiAlt1`, `sPiAlt2`)
+    *           - Strings representing π (e.g., `sPi`, `sPiAlt0`, `sPiAlt1`, `sPiAlt2`, `sPiAlt3`)
     *           - String representing ℯ (`sE`)
     *           - Any other string is treated as a pure number.
     * @return a `Representation` representing the input:
@@ -1791,7 +1775,7 @@ object Representation {
       Percent
     case `sDegree` =>
       Degree
-    case `sPi` | `sPiAlt0` | `sPiAlt1` | `sPiAlt2` =>
+    case `sPi` | `sPiAlt0` | `sPiAlt1` | `sPiAlt2` | `sPiAlt3` =>
       Radian
     case `sE` =>
       NatLog

@@ -60,6 +60,74 @@ class LaTeXParserSpec extends AnyFlatSpec with should.Matchers {
     assertParses(latex, Infinity)
   }
 
+  it should "render each named constant by its LaTeX name, and parse it back (#766)" in {
+    val renderer = summon[com.phasmidsoftware.number.algebra.util.LatexRenderer[Expression]]
+    val expected: Seq[(Expression, String)] = Seq(
+      Pi -> """\pi""",
+      E -> """\mathrm{e}""",
+      Root.phi -> """\varphi""",
+      Root.psi -> """\psi""",
+      EulerMascheroni -> """\gamma""",
+      Infinity -> """\infty"""
+    )
+    for ((constant, latex) <- expected) {
+      renderer.toLatex(constant) shouldBe latex
+      assertParses(latex, constant)
+    }
+    // NOTE one half is written as a fraction, and a fraction parses as a product, not as Half.
+    renderer.toLatex(Half) shouldBe """\tfrac{1}{2}"""
+    assertParses("""\tfrac{1}{2}""", BiFunction(One, UniFunction(Two, Reciprocal), Product))
+  }
+
+  it should "render a function or an operator as LaTeX, and parse it back (#766)" in {
+    import com.phasmidsoftware.number.algebra.util.LatexRenderer
+    val uni = summon[LatexRenderer[UniFunction]]
+    val bi = summon[LatexRenderer[BiFunction]]
+    // NOTE these were "UniFunction(...).f(...)" and "{a f b}", with the operands as plain text.
+    val roundTrips: Seq[(Expression, String)] = Seq(
+      UniFunction(Two, Ln) -> """\ln(2)""",
+      UniFunction(One, Exp) -> """\exp(1)""",
+      UniFunction(Pi, Negate) -> """-\pi""",
+      BiFunction(Pi, Two, Sum) -> """\pi + 2""",
+      BiFunction(Pi, Two, Product) -> """\pi \cdot 2""",
+      BiFunction(Pi, Two, Power) -> """\pi^{2}"""
+    )
+    for ((x, latex) <- roundTrips) {
+      (x match {
+        case u: UniFunction => uni.toLatex(u)
+        case b: BiFunction => bi.toLatex(b)
+        case other => fail(s"not a function: $other")
+      }) shouldBe latex
+      assertParses(latex, x)
+    }
+    // NOTE these parse to an equivalent expression of another shape, or not at all, so only the
+    // rendering is checked: a reciprocal is written as a fraction, and nothing parses a subscript.
+    uni.toLatex(UniFunction(One, Sine)) shouldBe """\sin(1)"""
+    uni.toLatex(UniFunction(Pi, Reciprocal)) shouldBe """\frac{1}{\pi}"""
+    bi.toLatex(BiFunction(Two, E, Log)) shouldBe """\log_{\mathrm{e}}(2)"""
+    bi.toLatex(BiFunction(Two, One, Atan)) shouldBe """\operatorname{atan}(2, 1)"""
+  }
+
+  it should "parenthesize an operand that binds less tightly than its operator (#766)" in {
+    import com.phasmidsoftware.number.algebra.util.LatexRenderer
+    val bi = summon[LatexRenderer[BiFunction]]
+    val piPlusE = BiFunction(Pi, E, Sum)
+    bi.toLatex(BiFunction(piPlusE, Two, Product)) shouldBe """(\pi + \mathrm{e}) \cdot 2"""
+    bi.toLatex(BiFunction(piPlusE, Two, Power)) shouldBe """(\pi + \mathrm{e})^{2}"""
+    bi.toLatex(BiFunction(Two, piPlusE, Sum)) shouldBe """2 + (\pi + \mathrm{e})"""
+    assertParses("""(\pi + \mathrm{e}) \cdot 2""", BiFunction(piPlusE, Two, Product))
+  }
+
+  it should "parse each named constant by the symbol the library writes (#766)" in {
+    import com.phasmidsoftware.number.core.inner.Notation
+    assertParses(Notation.sPi, Pi)
+    assertParses(Notation.sPhi, Root.phi)
+    assertParses(Notation.sPsi, Root.psi)
+    assertParses(Notation.sGamma, EulerMascheroni)
+    assertParses(Notation.sHalf, Half)
+    assertParses(Notation.sInfinity, Infinity)
+  }
+
   it should "apply pi" in {
     assertParses("""\pi""", Pi)
     assertParses("""2\pi""", BiFunction(Two, Pi, Product))

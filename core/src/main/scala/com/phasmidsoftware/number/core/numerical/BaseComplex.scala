@@ -11,6 +11,7 @@ import com.phasmidsoftware.number.core.numerical.BaseComplex.narrow
 import com.phasmidsoftware.number.core.numerical.Complex.{convertToCartesian, convertToPolar}
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
+import com.phasmidsoftware.number.core.inner.Notation.{sELatin, sPlusMinus, sPower}
 import com.phasmidsoftware.number.core.numerical.Number.{negate, two, zero, zeroR}
 
 /**
@@ -1009,23 +1010,23 @@ case class ComplexPolar(r: Number, theta: Number, n: Int = 1) extends BaseComple
       val rAsString = r.render
       theta.nominalValue match {
         case Value(0) | Value(_, Rational.zero) | Value(_, _, 0.0) =>
-          "\u00b1" + rAsString // +-
+          sPlusMinus + rAsString
         case _ =>
-          s"${rAsString}e∧${showImaginary(polar = true)}"
+          s"${rAsString}$sELatin$sPower${showImaginary(polar = true)}"
       }
     case (_, _, 3) =>
       val rAsString = r.render
       theta.nominalValue match {
         case Value(0) | Value(_, Rational.zero) | Value(_, _, 0.0) =>
-          s"{$rAsString, ±${rAsString}e∧${showImaginary(polar = true, 1, 3)}}"
+          s"{$rAsString, $sPlusMinus${rAsString}$sELatin$sPower${showImaginary(polar = true, 1, 3)}}"
         case _ =>
-          s"${rAsString}e∧${showImaginary(polar = true)}"
+          s"${rAsString}$sELatin$sPower${showImaginary(polar = true)}"
       }
     // TODO handle the case where n is greater than 2 (#255)
     case _ =>
       val rAsString = r.render
       val w = showImaginary(polar = true)
-      if (w == "0") rAsString else s"${rAsString}e∧$w"
+      if (w == "0") rAsString else s"${rAsString}$sELatin$sPower$w"
   }
 
   /**

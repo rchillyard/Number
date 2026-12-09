@@ -12,6 +12,7 @@ import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.{Rational, Representation}
+import com.phasmidsoftware.number.core.inner.Notation.sI
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.*
 import com.phasmidsoftware.number.{algebra, core}
@@ -417,13 +418,13 @@ object Complex {
     (isZero(real), isZero(imag)) match {
       case (true, true) => "0"
       case (true, false) =>
-        if (isOne(imag)) "i"
-        else if (isNegOne(imag)) "-i"
-        else s"i$imag"
+        if (isOne(imag)) sI
+        else if (isNegOne(imag)) s"-$sI"
+        else s"$sI$imag"
       case (false, true) =>
         real.render
       case (false, false) =>
-        s"$real + i${imag.render}"
+        s"$real + $sI${imag.render}"
     }
   }
 }

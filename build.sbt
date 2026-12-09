@@ -455,6 +455,12 @@ lazy val mimaSettings = Seq(
     // it was clear the parameter would be dead.
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.MAX_PRIME_FACTORS()Int"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.findRepeatingSequence(scala.math.BigInt,scala.math.BigInt,scala.collection.immutable.Seq)scala.util.Try"),
+    // #766: the symbols the library writes are declared once, in `Notation`. `Representation`
+    // declared four of them; they move, and its `sPiAlt*` spellings, which only `apply` accepts, stay.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Representation.sDegree()java.lang.String"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Representation.sE()java.lang.String"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Representation.sEi()java.lang.String"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Representation.sPi()java.lang.String"),
   )
 )
 

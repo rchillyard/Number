@@ -26,7 +26,15 @@ class ExpressionParserSpec extends AnyFlatSpec with should.Matchers {
     p.apply("pi") shouldBe Success(Expression(Seq(ExpressionToken("Pi", Number))))
     p.apply("π") shouldBe Success(Expression(Seq(ExpressionToken("Pi", Number))))
     p.apply("𝛑") shouldBe Success(Expression(Seq(ExpressionToken("Pi", Number))))
-    p.apply("""\uD835\uDED1""") shouldBe Success(Expression(Seq(ExpressionToken("Pi", Number))))
+    p.apply("\uD835\uDED1") shouldBe Success(Expression(Seq(ExpressionToken("Pi", Number))))
+  }
+  it should "not take the text of a unicode escape for pi (#766)" in {
+    // NOTE a triple-quoted string does not process a unicode escape, so this is twelve characters,
+    // a backslash, "u", "D835" and so on, not the bold pi. It used to parse as Pi because the
+    // parser had the same twelve characters as one of its alternatives.
+    val text = """\uD835\uDED1"""
+    text.length shouldBe 12
+    p.apply(text).isSuccess shouldBe false
   }
   it should "apply e" in {
     p.apply("e") shouldBe Success(Expression(Seq(ExpressionToken("Euler", Number))))

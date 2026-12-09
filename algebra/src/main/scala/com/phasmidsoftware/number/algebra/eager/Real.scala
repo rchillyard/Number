@@ -13,7 +13,7 @@ import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, sInfinity}
+import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, sInfinity, sPlusMinus}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, IEEE754, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.sGamma
@@ -379,7 +379,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * they did not when the value was a Double carrying a fuzz of 5.0E-51 (#689).
     */
   override lazy val toString: String = {
-    val tolerance = fuzz.map(f => s"±$f")
+    val tolerance = fuzz.map(f => s"$sPlusMinus$f")
     s"""Real(${value.renderLossless}${tolerance.getOrElse("")})"""
   }
 

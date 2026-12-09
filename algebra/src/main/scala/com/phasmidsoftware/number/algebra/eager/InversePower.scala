@@ -16,6 +16,7 @@ import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.inner.Rational.toIntOption
+import com.phasmidsoftware.number.core.inner.Notation.{sCubeRoot, sSquareRoot}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.ComplexCartesian
 import com.phasmidsoftware.number.core.inner.{Fuzziness, WithFuzziness}
@@ -413,8 +414,8 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
   lazy val render: String = maybeName getOrElse {
     val suffix = number.render
     n match {
-      case 2 => s"√$suffix"
-      case 3 => s"³√$suffix"
+      case 2 => s"$sSquareRoot$suffix"
+      case 3 => s"$sCubeRoot$suffix"
       case _ => s"${n}th root of $suffix"
     }
   }
@@ -619,7 +620,7 @@ object InversePower {
     * @return An instance of `InversePower` representing the square root of the input number.
     */
   def squareRoot(x: Number): InversePower =
-    new InversePower(2, x)(Option.when(x.isExact)(s"√${x.show}"))
+    new InversePower(2, x)(Option.when(x.isExact)(s"$sSquareRoot${x.show}"))
 
   /**
     * Computes the square root of a given rational number by creating an instance of `InversePower`.
@@ -640,7 +641,7 @@ object InversePower {
     * @return An instance of `InversePower` representing the cube root of the input number.
     */
   def cubeRoot(x: Number): InversePower =
-    new InversePower(3, x)(Option.when(x.isExact)(s"³√${x.show}"))
+    new InversePower(3, x)(Option.when(x.isExact)(s"$sCubeRoot${x.show}"))
 
   /**
     * Computes the cube root of a given rational number by creating an instance of `InversePower`

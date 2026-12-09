@@ -4,6 +4,8 @@
 
 package com.phasmidsoftware.number.algebra.util
 
+import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sExp, sLn, sLog, sSine, sSinh}
+
 /**
   * Typeclass for rendering values as LaTeX mathematical expressions.
   *
@@ -43,6 +45,19 @@ object LatexRenderer {
   val latexInfinity: String = "\\infty"
   val latexMinusInfinity: String = "-\\infty"
   val latexNaN: String = "\\text{NaN}"
+
+  /**
+    * The LaTeX spellings of the named constants, and of the multiplication dot. Their Unicode
+    * spellings are in `Notation`; a LaTeX parser may accept other names besides, such as
+    * `\mathrm{\pi}`, and those are declared with the parser (#766).
+    * The golden ratio is written with `\varphi`, the curly phi, by convention.
+    */
+  val latexPi: String = "\\pi"
+  val latexE: String = "\\mathrm{e}"
+  val latexPhi: String = "\\varphi"
+  val latexPsi: String = "\\psi"
+  val latexGamma: String = "\\gamma"
+  val latexCdot: String = "\\cdot"
 
   /**
     * Constructor for creating LatexRenderer instances from functions.
@@ -93,6 +108,26 @@ object LatexRenderer {
       s"\\tfrac{$numerator}{$denominator}"
     else
       s"\\frac{$numerator}{$denominator}"
+
+  /**
+    * A named function applied to its arguments, as LaTeX's operator commands write it:
+    * `operator("sin", "x")` is `\sin(x)`. For the functions this library names -- sin, cos, sinh, cosh,
+    * ln, exp and log, from `Notation` -- LaTeX's command is the name after a backslash; any other name is set
+    * upright with `\operatorname` (#766).
+    *
+    * @param name      the function's name, as the library writes it
+    * @param arguments its arguments, already rendered
+    * @return LaTeX for the application
+    */
+  def operator(name: String, arguments: String*): String = {
+    val command = if (standardOperators.contains(name)) s"\\$name" else s"\\operatorname{$name}"
+    s"$command(${arguments.mkString(", ")})"
+  }
+
+  /**
+    * The function names that are also LaTeX operator commands.
+    */
+  val standardOperators: Set[String] = Set(sSine, sCosine, sSinh, sCosh, sLn, sExp, sLog)
 
   /**
     * Helper method to create a square root.

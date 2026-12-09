@@ -5,6 +5,7 @@
 package com.phasmidsoftware.number.expression.mill
 
 import com.phasmidsoftware.number.core.numerical.*
+import com.phasmidsoftware.number.core.inner.Notation.{sCosine, sExp, sLn, sPower, sSine, sSquareRoot}
 
 /**
   * Trait to model the behavior of an item that goes into the Mill.
@@ -202,7 +203,7 @@ object Item {
     */
   def apply(s: String): Item = s.toLowerCase match {
     // ASIDE Dyadic operators
-    case "∧" => Power
+    case `sPower` => Power
     case "^" => Power
     case "+" => Add
     case "-" | "−" | "–" => Subtract
@@ -211,11 +212,11 @@ object Item {
     // ASIDE Monadic operators
     case "chs" => Chs
     case "inv" => Inv
-    case "√" | "sqrt" => Sqrt
-    case "ln" => Ln
-    case "exp" => Exponent
-    case "sin" => Sin
-    case "cos" => Cos
+    case `sSquareRoot` | "sqrt" => Sqrt
+    case `sLn` => Ln
+    case `sExp` => Exponent
+    case `sSine` => Sin
+    case `sCosine` => Cos
     // ASIDE Anadic operators
     case "<>" => Swap
     case "c" | "clr" => Clr

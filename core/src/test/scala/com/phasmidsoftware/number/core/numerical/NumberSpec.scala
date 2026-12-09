@@ -276,15 +276,19 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     xy.get shouldBe Number.create(Left(Right(bigBigInt)))
   }
   it should "work for Radian" in {
-    val xy: Try[Number] = Number.parse("1" + Representation.sPi)
+    val xy: Try[Number] = Number.parse("1" + Notation.sPi)
     xy.get shouldBe Number(Radian)
   }
   it should "work for pi" in {
     val xy: Try[Number] = Number.parse("1pi")
     xy.get shouldBe Number(Radian)
   }
+  it should "work for the Greek letter pi (#766)" in {
+    Number.parse("1π").get shouldBe Number(Radian)
+    Number.parse("2π").get shouldBe Number(2, Radian)
+  }
   it should "work for e" in {
-    val xy: Try[Number] = Number.parse("1" + Representation.sE)
+    val xy: Try[Number] = Number.parse("1" + Notation.sE)
     xy.get shouldBe Number(1, NatLog)
   }
   it should "fail with x" in {

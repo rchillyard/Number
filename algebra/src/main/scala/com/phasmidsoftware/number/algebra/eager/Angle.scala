@@ -13,6 +13,7 @@ import com.phasmidsoftware.number.algebra.eager.Angle.{angleIsCommutativeGroup, 
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.inner.{Radian, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness}
+import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sHalf, sPi}
 
 import scala.annotation.unused
 import scala.reflect.ClassTag
@@ -272,10 +273,10 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
   lazy val render: String = maybeName getOrElse {
     val value = normalize.number
     if (degrees)
-      (value * r180).render + "°" // CONSIDER switching to interpolation (#501)
+      (value * r180).render + sDegree // CONSIDER switching to interpolation (#501)
     else {
       val prefix = value.render
-      val suffix = "𝛑"
+      val suffix = sPi
       (if prefix == "1" then "" else prefix) + suffix // CONSIDER switching to interpolation (#501)
     }
   }
@@ -283,10 +284,10 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
   override lazy val show: String = maybeName getOrElse {
     val value = normalize.number
     if (degrees)
-      (value * r180).show + "°"
+      (value * r180).show + sDegree
     else if value.isExact then
       val prefix = value.show
-      (if prefix == "1" then "" else prefix) + "𝛑"
+      (if prefix == "1" then "" else prefix) + sPi
     else {
       val maybeReal = convert(Real.zero)
       maybeReal.map(_.show) getOrElse "Angle.show: logic error"
@@ -688,7 +689,7 @@ object Angle {
     * `RationalNumber.one`, which corresponds to the rational representation of π
     * in the specific context of the `Angle` implementation.
     */
-  val pi: Angle = new Angle(WholeNumber.one)(Some("𝛑"))
+  val pi: Angle = new Angle(WholeNumber.one)(Some(sPi))
 
   /**
     * Alias for the `pi` value, representing an angle equivalent to mathematical π radians.
@@ -705,16 +706,16 @@ object Angle {
     * a `RationalNumber` constructed with a value of 1/2. This corresponds
     * to π/2 radians in mathematical terms.
     */
-  val piBy2: Angle = new Angle(RationalNumber(Rational.half))(Some("½𝛑"))
+  val piBy2: Angle = new Angle(RationalNumber(Rational.half))(Some(s"$sHalf$sPi"))
   val piBy3: Angle = Angle(RationalNumber(Rational.third))
   val piBy4: Angle = Angle(RationalNumber(Rational(1, 4)))
   val piBy2Times3: Angle = Angle(RationalNumber(Rational(3, 2)))
-  val twoPi: Angle = new Angle(RationalNumber(Rational.two))(Some("2𝛑"))
+  val twoPi: Angle = new Angle(RationalNumber(Rational.two))(Some(s"2$sPi"))
   // NOTE this is a legitimate value to construct, but it is not a normal form: `negPi.normalize`
   // is `pi`, by the rule in `Modulo.normalize`. Likewise `twoPi.normalize` is `zero`. See the
   // NOTE on `normalize` above.
-  val negPi: Angle = new Angle(WholeNumber.minusOne)(Some("-𝛑"))
-  val negPiBy2: Angle = new Angle(RationalNumber(Rational.half).negate)(Some("-½𝛑"))
+  val negPi: Angle = new Angle(WholeNumber.minusOne)(Some(s"-$sPi"))
+  val negPiBy2: Angle = new Angle(RationalNumber(Rational.half).negate)(Some(s"-$sHalf$sPi"))
   // CONSIDER using NoScalar instead (#539)
   private val nan: Angle = Angle(RationalNumber(Rational.NaN))
 
