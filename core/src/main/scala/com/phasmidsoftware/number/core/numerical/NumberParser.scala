@@ -231,7 +231,7 @@ abstract class BaseNumberParser extends BaseRationalParser {
     * @return a `Parser` that produces a `Representation` instance.
     *         The result encapsulates the matched symbol or numerical value of the representation.
     */
-  def representation: Parser[Representation] = (sPercent | sDegree | sPi | sPiAlt0 | sPiAlt1 | sPiAlt2 | sE | failure("representation")) :| "representation" ^^ { w => Representation(w) }
+  def representation: Parser[Representation] = (sPercent | sDegree | sPi | sPiAlt0 | sPiAlt1 | sPiAlt2 | sPiAlt3 | sE | failure("representation")) :| "representation" ^^ { w => Representation(w) }
 
 }
 

@@ -225,7 +225,12 @@
   The diagram gains `expression.mill → core.inner` and `algebra.util → core.inner`, both
   downward. Found on the way and filed: #769, a terminating decimal reaching LaTeX as
   "6.62607015E-34"; and #770, `Constants.sPhi` and `sGamma` sharing their names with the
-  symbols. 4324 tests, 0 fail, 9 pending.
+  symbols.
+
+  **Core accepts the Greek π now** (`Representation.sPiAlt3`). `Number.parse("2π")` left the π
+  unparsed, and `Representation("π")` was `PureNumber`, while the expression and LaTeX parsers
+  both read it as pi; the test that pinned `PureNumber` now expects `Radian`. 4326 tests, 0 fail,
+  9 pending.
 
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 

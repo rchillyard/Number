@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sE, sEi, sPi}
-import com.phasmidsoftware.number.core.inner.Representation.{sPercent, sPiAlt0, sPiAlt1, sPiAlt2}
+import com.phasmidsoftware.number.core.inner.Representation.{sPercent, sPiAlt0, sPiAlt1, sPiAlt2, sPiAlt3}
 import com.phasmidsoftware.number.core.inner.Value.{fromInt, fromRational}
 import com.phasmidsoftware.number.core.numerical.{GeneralNumber, Number}
 import org.scalatest.flatspec.AnyFlatSpec
@@ -114,6 +114,11 @@ class RepresentationSpec extends AnyFlatSpec with should.Matchers {
   }
   // NOTE the point of the four sPi* constants is that they are four spellings of ONE
   // representation, so each is pinned both for its own text and for what it parses to.
+  it should "sPiAlt3" in {
+    sPiAlt3 shouldBe "π"
+    sPiAlt3 should not be Notation.sPi
+    Representation(sPiAlt3) shouldBe Radian
+  }
   it should "sPiAlt2" in {
     sPiAlt2 shouldBe "PI"
     Representation(sPiAlt2) shouldBe Radian
@@ -135,8 +140,9 @@ class RepresentationSpec extends AnyFlatSpec with should.Matchers {
     // never reports that it did not understand its argument.
     Representation("") shouldBe PureNumber
     Representation("nonsense") shouldBe PureNumber
-    // ... including the ordinary Greek letter pi, which is a different character from sPi.
-    Representation("π") shouldBe PureNumber
+    // NOTE the ordinary Greek letter pi, a different character from sPi, fell through to
+    // PureNumber here, though the expression and LaTeX parsers both accepted it (#766).
+    Representation("π") shouldBe Radian
   }
   it should "sPi" in {
     sPi shouldBe "𝛑"

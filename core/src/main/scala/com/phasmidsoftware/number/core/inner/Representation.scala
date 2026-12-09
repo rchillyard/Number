@@ -1747,6 +1747,13 @@ object Representation {
   val sPiAlt2 = "PI"
 
   /**
+    * The Greek letter pi, "π" (U+03C0), which is not the character the library writes: that is
+    * `Notation.sPi`, the bold "𝛑" (U+1D6D1). Core did not accept it while the expression and LaTeX
+    * parsers both did, so whether "2π" was a number depended on which parser read it (#766).
+    */
+  val sPiAlt3 = "π"
+
+  /**
     * Applies the given string to derive a corresponding `Representation` instance.
     *
     * The method matches the input string against predefined constants representing
@@ -1755,7 +1762,7 @@ object Representation {
     *
     * @param w the input string to match, which can represent a mathematical symbol or name.
     *          Supported values:
-    *           - Strings representing π (e.g., `sPi`, `sPiAlt0`, `sPiAlt1`, `sPiAlt2`)
+    *           - Strings representing π (e.g., `sPi`, `sPiAlt0`, `sPiAlt1`, `sPiAlt2`, `sPiAlt3`)
     *           - String representing ℯ (`sE`)
     *           - Any other string is treated as a pure number.
     * @return a `Representation` representing the input:
@@ -1768,7 +1775,7 @@ object Representation {
       Percent
     case `sDegree` =>
       Degree
-    case `sPi` | `sPiAlt0` | `sPiAlt1` | `sPiAlt2` =>
+    case `sPi` | `sPiAlt0` | `sPiAlt1` | `sPiAlt2` | `sPiAlt3` =>
       Radian
     case `sE` =>
       NatLog
