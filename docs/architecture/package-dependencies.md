@@ -47,12 +47,9 @@ flowchart TB
   misc["core.misc<br/>utilities"]
   inner["core.inner<br/>Value, Rational, fuzz"]
   numerical["core.numerical<br/>Number, Field, RealField, Complex"]
-  mill["core.mill<br/>RPN evaluation"]
   inner --> misc
   inner --> parse
   numerical --> inner
-  mill --> numerical
-  mill --> misc
 ```
 
 - **`core.parse`** sits at the bottom beside `core.misc` and depends on nothing in the project.
@@ -72,13 +69,14 @@ flowchart TB
   [#652](https://github.com/rchillyard/Number/issues/652) it names nothing in `core.numerical`,
   which is what makes `core` acyclic; `packageGraphCheck` fails if that edge returns.
 - **`core.numerical`** is the numeric tower proper: `Number`, `Field`, `RealField`, `Complex`.
-- **`core.mill`** sits above `numerical`, evaluating RPN over it. It also reaches down to
-  `core.misc` for `Stack`, which
-  [#286](https://github.com/rchillyard/Number/issues/286) extracted from `CoreMill` and
-  `expression.mill.Mill`: `push`, `pop` and `isEmpty` abstract, and `iterator` concrete,
-  since it needs nothing but `pop`. That trait is why `expression.mill` has an edge to `core.misc` too:
-  shared code belongs in the lowest module that needs it, and `core.misc` is the lowest place
-  in the lowest module. It adds no cycle, because `core.misc` depends on nothing.
+- **`core.mill` is gone** as of [#760](https://github.com/rchillyard/Number/issues/760). It held
+  an RPN evaluator that was a near-duplicate of `expression.mill`'s and that nothing in the library
+  called; `expression.mill` is the only mill now. What survives of it in `core` is
+  `core.misc.Stack`, the contract
+  [#286](https://github.com/rchillyard/Number/issues/286) extracted from the two of them —
+  `push`, `pop` and `isEmpty` abstract, `iterator` concrete, since it needs nothing but `pop` —
+  which is why `expression.mill` has an edge to `core.misc`. That edge adds no cycle, because
+  `core.misc` depends on nothing.
 
 The other modules' packages are small enough to read off the diagram. `number.cats`, `number.java`,
 `number.parse` and `number.top` depend downwards and have nothing depending on them in turn, apart
@@ -225,8 +223,12 @@ a written-down baseline, with the reason beside each entry, that has to be edite
 
 ### Why it reads bytecode and not imports
 
-An import list is not a dependency list. `core.mill.MillParser` names nothing from `core.parse` or
-`core.inner`, and depends on both: its compiled form carries forwarders returning
+An import list is not a dependency list. The case that prompted this check was
+`core.mill.MillParser` — removed with the rest of `core.mill` by
+[#760](https://github.com/rchillyard/Number/issues/760), so the measurement below is a record of
+how things stood when the check was written rather than something you can reproduce today. It
+named nothing from `core.parse` or `core.inner`, and depended on both: its compiled form carried
+forwarders returning
 `core.parse.SignificantSpaceParsers$ParserOps` and `core.inner.BaseRationalParser$RatioNumber$`,
 inherited down the parser tower. Measured together on the commit that introduced this check, the
 import graph had 62 edges where the compiled graph had 66, and five of the six differences were

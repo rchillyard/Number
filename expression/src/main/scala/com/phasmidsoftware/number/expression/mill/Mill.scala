@@ -12,12 +12,13 @@ import scala.util.Try
 /**
   * Trait to define the behavior of a "mill."
   *
-  * NOTE #286 is now complete in both halves: `Stack` is `ListMill` (the rename), and `push`, `pop`
-  * and `isEmpty` are declared once, on `core.misc.Stack`, which `core.mill.CoreMill` implements too
-  * (the extraction). What that shares is the CONTRACT, not the implementation: this file and
-  * `core.mill.CoreMill` are still near-duplicates differing almost only in their item type, and the
-  * question of what to do about THAT -- one parameterised mill, or retiring one of the two -- is
-  * #700, with #396's finding as its input.
+  * NOTE #286 is complete in both halves: `Stack` is `ListMill` (the rename), and `push`, `pop`,
+  * `isEmpty` and `iterator` are declared once, on `core.misc.Stack` (the extraction).
+  *
+  * NOTE this is the ONLY mill now. It used to have a near-duplicate, `core.mill.CoreMill`, which
+  * differed almost only in `CoreMillItem` for `Item`; #700 asked what to do about that and #760
+  * answered it, by removing the other copy. Nothing in the library had called it, and both
+  * defects #700 found -- a memoized `iterator` and a test that asserted nothing -- were in it.
   *
   */
 trait Mill extends Iterable[Item] with Stack[Item] {

@@ -187,28 +187,96 @@ lazy val mimaSettings = Seq(
     // natural logarithm; the two-argument `log(x, b)` members are log to a base and keep their name.
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.MathFunctions.log(Double)scala.util.Try"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Number.log(com.phasmidsoftware.number.core.numerical.Number)com.phasmidsoftware.number.core.numerical.Field"),
-    // number-core, `Stack` becomes `ListMill` (#286), in this module and in number-expression: it
-    // is a Mill backed by a List, and the stack-like thing is the trait it implements.
+    // number-expression, the OTHER half of #286: push, pop, isEmpty and iterator are declared
+    // once on `core.misc.Stack[A]`, which Mill implements. Adding a supertype is an addition and
+    // MiMa passes `pop` and `isEmpty` without comment, but `push` erases to `push(Object)Stack`
+    // on the new trait and to `push(Item)Mill` on the old one, so MiMa sees a new abstract method
+    // arriving by inheritance; and `iterator`, moving up to a trait that defines it concretely,
+    // takes its mixin forwarder with it. Both reach only somebody who wrote their OWN
+    // implementation of Mill against 1.12.0 and did not go through ListMill or Empty: the
+    // library's own classes get what they need from the compiler.
+    // NOTE the matching CoreMill filters are gone, along with the `core.mill` ones for the #286
+    // rename: #760 removed that package outright, so every one of its classes is a
+    // MissingClassProblem now and the finer-grained filters it needed are subsumed below.
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.expression.mill.Mill.push(java.lang.Object)com.phasmidsoftware.number.core.misc.Stack"),
+    ProblemFilters.exclude[NewMixinForwarderProblem]("com.phasmidsoftware.number.expression.mill.Mill.iterator()scala.collection.Iterator"),
+    // number-core, the whole of `core.mill`, removed by #760 (72 classes, every one a
+    // MissingClassProblem and nothing else). That they are ALL MissingClassProblem is the
+    // measurement that says the removal is self-contained: no surviving signature anywhere
+    // named a `core.mill` type, and number-expression reports nothing at all. Taken verbatim
+    // from MiMa's own output, and retired whole once previousRelease passes 1.13.0.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Add"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Add$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.BaseMillParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.BaseMillParser$AnadicTerm"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.BaseMillParser$AnadicTerm$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.BaseMillParser$MonadicTerm"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.BaseMillParser$MonadicTerm$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.BaseMillParser$Term"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Chs"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Chs$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Close"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Close$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Clr"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Clr$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.CoreMill"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.CoreMill$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.CoreMillExpression"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.CoreMillExpression$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.CoreMillItem"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.CoreMillItem$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Cos"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Cos$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Divide"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Divide$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Dyadic"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Dyadic$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Dyadic$DyadicOrdering$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.DyadicExpression"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.DyadicExpression$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Empty"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Empty$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Exponent"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Exponent$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Expr"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Expr$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Inv"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Inv$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Ln"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Ln$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.MillException"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.MillException$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.MillParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.MillParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Monadic"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.MonadicExpression"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.MonadicExpression$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Multiply"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Multiply$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Noop"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Noop$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Open"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Open$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Power"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Power$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.ShuntingYardParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.ShuntingYardParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.ShuntingYardParser$InfixToken"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.ShuntingYardParser$InfixToken$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.ShuntingYardParser$ShuntingYard"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.ShuntingYardParser$ShuntingYard$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Sin"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Sin$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Sqrt"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Sqrt$"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Stack"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Stack$"),
-    // number-core and number-expression, the OTHER half of #286: push, pop and isEmpty are now
-    // declared once on `core.misc.Stack[A]`, which CoreMill and Mill both implement. Adding a
-    // supertype is an addition and MiMa passes `pop` and `isEmpty` without comment, but `push`
-    // erases to `push(Object)Stack` on the new trait and to `push(CoreMillItem)CoreMill` on the
-    // old one, so MiMa sees a new abstract method arriving by inheritance. It reaches only
-    // somebody who wrote their OWN implementation of CoreMill or Mill against 1.12.0 and did not
-    // go through ListMill or Empty: the library's own classes get the bridge from the compiler.
-    // Taking that break is what the open window is for.
-    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.core.mill.CoreMill.push(java.lang.Object)com.phasmidsoftware.number.core.misc.Stack"),
-    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.expression.mill.Mill.push(java.lang.Object)com.phasmidsoftware.number.core.misc.Stack"),
-    // ...and three more from `iterator` moving up to Stack, where it is concrete. The mixin
-    // forwarder each mill used to carry now lives on Stack, so a class that mixed CoreMill or Mill
-    // in under 1.12.0 has to be recompiled to find it; and CoreMill loses its trait initializer
-    // along with the `lazy val` that needed one. Same audience as the two above: somebody with
-    // their own implementation, not anybody who calls ListMill or Empty.
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.mill.CoreMill.$init$(com.phasmidsoftware.number.core.mill.CoreMill)Unit"),
-    ProblemFilters.exclude[NewMixinForwarderProblem]("com.phasmidsoftware.number.core.mill.CoreMill.iterator()scala.collection.Iterator"),
-    ProblemFilters.exclude[NewMixinForwarderProblem]("com.phasmidsoftware.number.expression.mill.Mill.iterator()scala.collection.Iterator"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Subtract"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Subtract$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Swap"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Swap$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.TerminalExpression"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.TerminalExpression$"),
     // number-core, the two dead Fuzziness instances removed by #704 (4: each appears twice, once
     // on the CatsKernelInstances trait and once on the CatsKernel object that mixes it in). A
     // `Fuzziness` carries no value to be relative to, so an absolute and a relative fuzz cannot be
@@ -442,10 +510,10 @@ lazy val root = (project in file("."))
     // until this list and docs/diagrams/packages.mmd are updated to say so. That second half is
     // what keeps the record honest; docs/diagrams went stale precisely because nothing checked it.
     //
-    // The graph is read from the compiled classes, not from import clauses: core.mill names
-    // nothing from core.parse or core.inner and still depends on both, through forwarders for
-    // members inherited down the parser tower. See project/PackageGraph.scala and
-    // docs/architecture/package-dependencies.md.
+    // The graph is read from the compiled classes, not from import clauses: a package can name
+    // nothing from another and still depend on it, through forwarders for inherited members or a
+    // guard that typechecks via an implicit conversion. See project/PackageGraph.scala and
+    // docs/architecture/package-dependencies.md, which carry the measured cases.
     packageGraphKnownCycles := Seq(
       // NOTE core.inner <-> core.numerical, the knot the whole sweep was about, is UNTIED as of
       // #652 and is deliberately no longer listed here. core.misc left it in #641, asNumber left
