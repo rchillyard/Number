@@ -341,6 +341,18 @@ classDiagram
     <<trait>>
     +def maybeDouble Option~Double~
   }
+  class PlainGrammar {
+    -def atom Parser~E~
+    -def difference(a:E,b:E) E
+    -def expr Parser~E~
+    -def number Parser~E~
+    -def parse(input:String) ParseResult~E~
+    -def power Parser~E~
+    -def quotient(a:E,b:E) E
+    -def term Parser~E~
+    -def unary Parser~E~
+    -val algebra MathAlgebra~E~
+  }
   class Q {
     <<trait>>
     +def maybeZ Option~Z~
@@ -555,6 +567,7 @@ classDiagram
   Exponential <|-- NaturalExponential
   Scalar <|-- Number
   Unitary <|-- Number
+  Spellings <|-- PlainGrammar
   R <|-- Q
   Algebraic <|-- QuadraticSolution
   Scalar <|-- Radians

@@ -45,30 +45,6 @@ classDiagram
   class Anadic {
     <<trait>>
   }
-  class ArithmeticParser {
-    <<abstract>>
-    +def div Function2~T,T,T~
-    +def negate Function1~T,T~
-    +def one T
-    +def plus Function2~T,T,T~
-    +def times Function2~T,T,T~
-    +def zero T
-    -def expr Parser~Expr~
-    -def factor Parser~Factor~
-    -def lift(t:Try~T~) _
-    -def map2(t1:Try~T~,t2:Try~T~) _
-    ...(4 more)
-  }
-  class ArithmeticParserNumeric {
-    <<abstract>>
-    -def div Function2~T,T,T~
-    -def negate Function1~T,T~
-    -def one T
-    -def plus Function2~T,T,T~
-    -def times Function2~T,T,T~
-    -def zero T
-    -val num Numeric~T~
-  }
   class AtomicExpression {
     <<trait>>
     +def simplifyAtomic AutoMatcher~Expression~
@@ -200,13 +176,6 @@ classDiagram
     -def sqrt Expression
     ...(1 more)
   }
-  %% com.phasmidsoftware.number.expression.parse.Expression
-  class parse_Expression {
-    <<trait>>
-    +def +:(token:ExpressionToken) ExpressionTokens
-    +def tokens Seq~ExpressionToken~
-    -def +(expression:Expression) Expression
-  }
   class ExpressionBiFunction {
     <<abstract>>
     +def applyExact(a:Eager,b:Eager) Option~Eager~
@@ -252,28 +221,6 @@ classDiagram
     -val f Function1~Eager,Eager~
     -val name String
     -val parity Parity
-  }
-  class ExpressionParser {
-    -def e Parser~String~
-    -def expr Parser~Expr~
-    -def factor Parser~Factor~
-    -def map2(t1:Try~Expression~,t2:Try~Expression~) _
-    -def number Parser~Factor~
-    -def parentheses Parser~Parentheses~
-    -def pi Parser~String~
-    -def stringParser~..~ _
-    -def term Parser~Term~
-  }
-  class ExpressionParserException {
-    -val message String
-  }
-  class ExpressionToken {
-    -val token String
-    -val tokenType TokenType
-  }
-  class ExpressionTokens {
-    -def +:(token:ExpressionToken) ExpressionTokens
-    -val tokens Seq~ExpressionToken~
   }
   class Hyperbolic {
     <<abstract>>
@@ -379,9 +326,6 @@ classDiagram
   class Parity {
     <<abstract>>
   }
-  class ParseException {
-    -val s String
-  }
   class QuadraticEquation {
     -def *(x:Rational) Equation
     -def branched(index:Int) Expression
@@ -433,9 +377,6 @@ classDiagram
   }
   class TerminalExpression {
     -val value Number
-  }
-  class TokenType {
-    <<abstract>>
   }
   class Transcendental {
     <<trait>>
@@ -490,9 +431,6 @@ classDiagram
   class Scalable {
     <<trait>>
   }
-  class Spellings {
-    <<trait>>
-  }
   class Stack {
     <<trait>>
   }
@@ -504,7 +442,6 @@ classDiagram
   Transcendental <|-- AbstractTranscendental
   Multiple <|-- Aggregate
   Item <|-- Anadic
-  ArithmeticParser <|-- ArithmeticParserNumeric
   expr_Expression <|-- AtomicExpression
   Nameable <|-- AtomicExpression
   BaseNumberParser <|-- BaseMillParser
@@ -523,8 +460,6 @@ classDiagram
   ExpressionFunction <|-- ExpressionBiFunction
   MatchersExtras <|-- ExpressionMatchers
   ExpressionFunction <|-- ExpressionMonoFunction
-  Spellings <|-- ExpressionParser
-  parse_Expression <|-- ExpressionTokens
   ExpressionMonoFunction <|-- Hyperbolic
   Equation <|-- LinearEquation
   AbstractRoot <|-- LinearRoot

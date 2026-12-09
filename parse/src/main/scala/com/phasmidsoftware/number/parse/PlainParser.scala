@@ -1,0 +1,47 @@
+/*
+ * Copyright (c) 2026. Phasmid Software
+ */
+
+package com.phasmidsoftware.number.parse
+
+import com.phasmidsoftware.number.algebra.grammar.PlainGrammar
+import com.phasmidsoftware.number.expression.expr.{Expression, ExpressionAlgebra}
+
+import scala.util.Try
+
+/**
+  * Parses a plain-text infix expression, such as "2 * (pi + 1)^2", into an `Expression`.
+  *
+  * The grammar is `PlainGrammar`, in algebra, and `ExpressionAlgebra` supplies the constructors,
+  * the same ones `LaTeXParser` uses, so "pi / 2" here and `\frac{\pi}{2}` there build the same
+  * `Expression` (#777).
+  *
+  * NOTE this replaces expression's `expression.parse.ExpressionParser`, which built a sequence of
+  * tokens that nothing read. It is here, beside `LaTeXParser`, rather than there, because a parser
+  * that builds an `Expression` in `expression.parse` would join that package's cycle with `mill`
+  * to `expr`'s cycle with `algebraic`.
+  */
+object PlainParser extends PlainGrammar[Expression](ExpressionAlgebra) {
+
+  /**
+    * Parses all of the given string.
+    *
+    * @param s the input string to be parsed.
+    * @return a `Success` of the `Expression`, or a `Failure` of a `PlainParserException`.
+    */
+  def apply(s: String): Try[Expression] = parse(s) match {
+    case Success(x, _) =>
+      scala.util.Success(x)
+    case Failure(m, x) =>
+      scala.util.Failure(PlainParserException(s"""$m did not match "${x.source}" at offset ${x.offset}"""))
+    case Error(m, _) =>
+      scala.util.Failure(PlainParserException(m))
+  }
+}
+
+/**
+  * This exception is thrown when an error occurs while parsing plain-text input.
+  *
+  * @param message Descriptive message providing details about the exception.
+  */
+case class PlainParserException(message: String) extends RuntimeException(message)
