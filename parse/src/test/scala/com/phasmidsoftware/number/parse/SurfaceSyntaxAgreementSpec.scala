@@ -4,6 +4,8 @@
 
 package com.phasmidsoftware.number.parse
 
+import com.phasmidsoftware.number.algebra.eager.WholeNumber
+import com.phasmidsoftware.number.algebra.grammar.{LaTeXRendering, MathAlgebra, PlainRendering, Program}
 import com.phasmidsoftware.number.expression.expr.Expression
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
@@ -53,5 +55,31 @@ class SurfaceSyntaxAgreementSpec extends AnyFlatSpec with should.Matchers {
   it should "both fail, neither throw, on a numeral core cannot read (#779)" in {
     plain("1e3").isFailure shouldBe true
     latex("1e3") shouldBe None
+  }
+
+  // NOTE the round-trip law is checked for every constructor in algebra's RenderingSpec, against
+  // PrefixAlgebra. The grammars are generic, so the same string makes the same constructor calls
+  // whatever the algebra, and the law for Expression follows. These check it for Expression
+  // directly, on the programs where the two syntaxes differ most (#781).
+  private def w(k: Int) = WholeNumber(k)
+
+  private val programs: Seq[(String, Program)] = Seq(
+    "golden" -> Program([E] => (a: MathAlgebra[E]) => a.product(a.sum(a.number(w(1)), a.squareRoot(a.number(w(5)))), a.half)),
+    "Euler" -> Program([E] => (a: MathAlgebra[E]) => a.sum(a.power(a.e, a.product(a.i, a.pi)), a.number(w(1)))),
+    "negated power" -> Program([E] => (a: MathAlgebra[E]) => a.negate(a.power(a.number(w(2)), a.number(w(2))))),
+    "quotient of a product" -> Program([E] => (a: MathAlgebra[E]) => a.product(a.number(w(1)), a.reciprocal(a.product(a.number(w(2)), a.number(w(3)))))),
+    "reciprocal" -> Program([E] => (a: MathAlgebra[E]) => a.reciprocal(a.number(w(2)))),
+    "functions" -> Program([E] => (a: MathAlgebra[E]) => a.sum(a.sine(a.product(a.pi, a.half)), a.cosine(a.number(w(0))))),
+    "constants" -> Program([E] => (a: MathAlgebra[E]) => a.sum(a.sum(a.sum(a.phi, a.psi), a.gamma), a.product(a.infinity, a.i))),
+  )
+
+  it should "each parse its own rendering of a program back to the program's Expression (#781)" in {
+    for ((name, p) <- programs) {
+      val expected = p[Expression]
+      val asPlain = p(using PlainRendering).text
+      val asLaTeX = p(using LaTeXRendering).text
+      withClue(s"$name, as $asPlain: ")(plain(asPlain).toOption shouldBe Some(expected))
+      withClue(s"$name, as $asLaTeX: ")(latex(asLaTeX) shouldBe Some(expected))
+    }
   }
 }

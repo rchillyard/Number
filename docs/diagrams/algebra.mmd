@@ -345,13 +345,17 @@ classDiagram
     -def atom Parser~E~
     -def difference(a:E,b:E) E
     -def expr Parser~E~
+    -def function Parser~E~
     -def number Parser~E~
     -def parse(input:String) ParseResult~E~
     -def power Parser~E~
     -def quotient(a:E,b:E) E
     -def term Parser~E~
     -def unary Parser~E~
-    -val algebra MathAlgebra~E~
+    ...(1 more)
+  }
+  class Program {
+    <<trait>>
   }
   class Q {
     <<trait>>
@@ -411,6 +415,26 @@ classDiagram
   class Renderable {
     <<trait>>
     +def render String
+  }
+  class Rendering {
+    -val inverted Option~Rendering~
+    -val negated Option~Rendering~
+    -val precedence Int
+    -val text String
+  }
+  class RenderingAlgebra {
+    <<abstract>>
+    +def function(name:String,x:Rendering) String
+    +def quotient(a:Rendering,b:Rendering) Rendering
+    +def raise(a:Rendering,b:Rendering) Rendering
+    +def root(x:Rendering) String
+    +def times String
+    -def cosh(x:Rendering) Rendering
+    -def cosine(x:Rendering) Rendering
+    -def exp(x:Rendering) Rendering
+    -def invalid(message:String) Rendering
+    -def literal(x:Eager) Rendering
+    ...(11 more)
   }
   class RestrictedContext {
     -def repQualifies(rep:Representation) Boolean
@@ -590,6 +614,7 @@ classDiagram
   CanMultiplyAndDivide <|-- Real
   CanPower <|-- Real
   MaybeFuzzy <|-- Real
+  MathAlgebra <|-- RenderingAlgebra
   Context <|-- RestrictedContext
   Structure <|-- Scalar
   Eager <|-- Solution
