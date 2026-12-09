@@ -57,11 +57,17 @@ trait MathAlgebra[E] {
   /** Euler's number, e. */
   def e: E
 
-  /** The golden ratio, phi. */
-  def phi: E
+  /**
+    * The golden ratio, phi. By default this runs `Program.golden` in this algebra, so the formula
+    * is written once (#786). Override it only where there is a better representation of phi
+    * itself, such as a symbol or an exact root, and test the override against the program.
+    */
+  def phi: E = Program.golden(using this)
 
-  /** The conjugate of the golden ratio, psi. */
-  def psi: E
+  /**
+    * The conjugate of the golden ratio, psi. By default this runs `Program.goldenConjugate`; see `phi`.
+    */
+  def psi: E = Program.goldenConjugate(using this)
 
   /** The Euler-Mascheroni constant, gamma. */
   def gamma: E
@@ -139,9 +145,10 @@ object MathAlgebra {
   /**
     * A `MathAlgebra` for any type with a `Field`, given its elementary constants and functions (#781).
     *
-    * The field gives sum, product, negate and reciprocal, and one half; with the square root it
-    * gives phi and psi. The rest is in `elementary`, along with how to read a numeral and how to
-    * represent one that cannot be read.
+    * The field gives sum, product, negate and reciprocal, and one half. Phi and psi are
+    * `MathAlgebra`'s defaults, which run `Program.golden` and `Program.goldenConjugate` (#786). The
+    * rest is in `elementary`, along with how to read a numeral and how to represent one that
+    * cannot be read.
     *
     * NOTE the field is typelevel's `algebra.ring.Field`, which the library's eager types already
     * implement, and not spire's (#784).
@@ -160,8 +167,6 @@ object MathAlgebra {
       val pi: E = elementary.pi
       val e: E = elementary.e
       val half: E = f.reciprocal(f.fromInt(2))
-      val phi: E = f.times(f.plus(f.one, elementary.squareRoot(f.fromInt(5))), half)
-      val psi: E = f.times(f.minus(f.one, elementary.squareRoot(f.fromInt(5))), half)
       val gamma: E = elementary.gamma
       val infinity: E = elementary.infinity
       val i: E = elementary.i

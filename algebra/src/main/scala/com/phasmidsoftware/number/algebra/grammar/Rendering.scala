@@ -138,8 +138,8 @@ object PlainRendering extends RenderingAlgebra {
 
   val pi: Rendering = atom("pi")
   val e: Rendering = atom("e")
-  val phi: Rendering = atom(sPhi)
-  val psi: Rendering = atom(sPsi)
+  override val phi: Rendering = atom(sPhi)
+  override val psi: Rendering = atom(sPsi)
   val gamma: Rendering = atom(sGamma)
   val half: Rendering = atom(sHalf)
   val infinity: Rendering = atom(sInfinity)
@@ -170,8 +170,8 @@ object LaTeXRendering extends RenderingAlgebra {
 
   val pi: Rendering = atom(latexPi)
   val e: Rendering = atom(latexE)
-  val phi: Rendering = atom(latexPhi)
-  val psi: Rendering = atom(latexPsi)
+  override val phi: Rendering = atom(latexPhi)
+  override val psi: Rendering = atom(latexPsi)
   val gamma: Rendering = atom(latexGamma)
   val half: Rendering = atom(sHalf)
   val infinity: Rendering = atom(latexInfinity)
