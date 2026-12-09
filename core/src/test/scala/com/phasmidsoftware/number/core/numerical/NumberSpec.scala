@@ -4,7 +4,7 @@ import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.inner.Notation.sMinusInfinity
 import com.phasmidsoftware.number.core.inner.Rational.r
 import com.phasmidsoftware.number.core.misc.CoreExceptionWithCause
-import com.phasmidsoftware.number.core.numerical.Constants.sBoltzmann
+import com.phasmidsoftware.number.core.numerical.Constants.boltzmannDigits
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.numerical.Number.{NumberIsOrdering, inverse, negate, one, root2, zeroR}
 import org.scalatest.flatspec.AnyFlatSpec
@@ -398,7 +398,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
 
   behavior of "Number.parse" // CONSIDER Moving these into NumberParserSpec (#386)
   it should "parse boltzmann" in {
-    val zy = Number.parse(sBoltzmann)
+    val zy = Number.parse(boltzmannDigits)
     zy should matchPattern { case Success(_) => }
     zy.get.isExact shouldBe true
     zy.get.toNominalDouble shouldBe Some(1.380649E-23)

@@ -67,7 +67,7 @@ class ExpressionParserSpec extends AnyFlatSpec with should.Matchers {
   it should "puremath gamma" in {
     puremath"""𝛾""" shouldBe EulerMascheroni
     puremath"""2𝛾""" shouldBe BiFunction(Two, EulerMascheroni, Product)
-    // DERIVED Wolfram: N[EulerGamma, 50] truncated to 50 places, which is Constants.sGamma.
+    // DERIVED Wolfram: N[EulerGamma, 50] truncated to 50 places, which is Constants.gammaDigits.
     puremath"""𝛾""".materialize.render shouldBe
         "0.57721566490153286060651209008240243104215933593992*"
   }

@@ -313,6 +313,15 @@
   functions and the constants in their `Notation` spellings. 4345 tests, 0 fail, 9 pending; no
   MiMa filter.
 
+  **`Constants`' decimal strings are named for what they hold** (#770, closing it). `sPhi`,
+  `sGamma`, `sG` and `sBoltzmann` are now `phiDigits`, `gammaDigits`, `gDigits` and
+  `boltzmannDigits`. Everywhere else an s-name is a symbol the library writes, and `Notation.sPhi`
+  and `Notation.sGamma`, the bold phi and the italic gamma, had the same names as two of these.
+  A wildcard import of both objects was ambiguous, and a reader could not tell which was meant.
+  `Notation`'s NOTE asking for imports by name is now a pointer to the new names. Thirty-six lines in
+  eight files, nearly all tests; the one main-code caller outside `Constants` is `Real.𝛾`.
+  4345 tests, 0 fail, 9 pending; four MiMa filters, one per name.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.

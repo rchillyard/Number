@@ -68,8 +68,8 @@ object Notation {
   // NOTE these are the symbols the library writes. A parser may accept others besides -- the
   // Greek letter π, "pi", "PI" -- and those alternatives are declared with the parser that
   // accepts them, not here. The LaTeX spellings are in `LatexRenderer`.
-  // NOTE `Constants.sPhi` and `Constants.sGamma` are the decimal values of those constants,
-  // not their symbols: import these by name rather than with a wildcard alongside `Constants`.
+  // NOTE the decimal values of these constants are `Constants.phiDigits` and `gammaDigits`. They
+  // were `Constants.sPhi` and `sGamma` until 1.13.0, which collided with the symbols here (#770).
 
   /**
     * Pi: "𝛑", MATHEMATICAL BOLD SMALL PI (U+1D6D1), not the Greek letter "π" (U+03C0).

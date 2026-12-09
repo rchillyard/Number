@@ -1,7 +1,7 @@
 package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.{Log2, Rational}
-import com.phasmidsoftware.number.core.numerical.Constants.sGamma
+import com.phasmidsoftware.number.core.numerical.Constants.gammaDigits
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -20,8 +20,8 @@ class ConstantsSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
 
   import com.phasmidsoftware.number.core.numerical.Number.~
 
-  val sG = "6.67430(15)E-11" // m ∧ 3 kg ∧ -1 s ∧ -2
-  val sBoltzmann = "1380649.E-29" // J K ∧ -1
+  val gDigits = "6.67430(15)E-11" // m ∧ 3 kg ∧ -1 s ∧ -2
+  val boltzmannDigits = "1380649.E-29" // J K ∧ -1
   val sPlanck = "6.6260701500E-34" // J Hz ∧ -1
   val sC = "299792458" // m sec ∧ -1
   val sMu = "1836.15267343(11)" // (dimensionless)
@@ -59,13 +59,13 @@ class ConstantsSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
     val target = Constants.G
     target.isExact shouldBe false
     target should ===(Number(6.67430E-11))
-    target.render shouldBe sG
+    target.render shouldBe gDigits
   }
   it should "have gamma" in {
     val target = Constants.gamma
     target.isExact shouldBe false
     target should ===(Number(0.577215664901533))
-    target.render shouldBe (sGamma.substring(0, 17) + "9*")
+    target.render shouldBe (gammaDigits.substring(0, 17) + "9*")
   }
   it should "have avagadro" in {
     val target = Constants.avagadro
@@ -129,6 +129,6 @@ class ConstantsSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   it should "work for G" in {
     val target = Constants.G
     target.toString shouldBe "FuzzyNumber(Left(Left(Some(6.6743E-11))),,Some(AbsoluteFuzz(1.5E-15,Gaussian)))"
-    target.render shouldBe sG
+    target.render shouldBe gDigits
   }
 }
