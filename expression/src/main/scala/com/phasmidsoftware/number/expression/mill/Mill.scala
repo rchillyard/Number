@@ -46,7 +46,7 @@ trait Mill extends Iterable[Item] with Stack[Item] {
   def evaluate: Option[Expression]
 
   // NOTE `iterator`, which is what Iterable[Item] requires, is inherited from Stack: it needs
-  // nothing but pop and isEmpty, so there is no reason for each mill to carry its own.
+  // nothing but pop, so there was no reason for each mill to carry its own.
 }
 
 /**

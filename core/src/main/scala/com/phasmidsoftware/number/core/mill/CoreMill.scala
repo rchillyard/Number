@@ -46,7 +46,7 @@ trait CoreMill extends Iterable[CoreMillItem] with Stack[CoreMillItem] {
   def evaluate: Option[CoreMillExpression]
 
   // NOTE `iterator`, which is what Iterable[CoreMillItem] requires, is inherited from Stack: it
-  // needs nothing but pop and isEmpty, so there is no reason for each mill to carry its own.
+  // needs nothing but pop, so there was no reason for each mill to carry its own.
 }
 
 /**

@@ -76,7 +76,7 @@ flowchart TB
   `core.misc` for `Stack`, which
   [#286](https://github.com/rchillyard/Number/issues/286) extracted from `CoreMill` and
   `expression.mill.Mill`: `push`, `pop` and `isEmpty` abstract, and `iterator` concrete,
-  since it needs nothing but the other two. That trait is why `expression.mill` has an edge to `core.misc` too:
+  since it needs nothing but `pop`. That trait is why `expression.mill` has an edge to `core.misc` too:
   shared code belongs in the lowest module that needs it, and `core.misc` is the lowest place
   in the lowest module. It adds no cycle, because `core.misc` depends on nothing.
 

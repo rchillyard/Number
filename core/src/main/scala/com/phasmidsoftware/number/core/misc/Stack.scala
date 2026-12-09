@@ -16,7 +16,7 @@ package com.phasmidsoftware.number.core.misc
   * shared code belongs in the lowest module that needs it (the principle #396 settled on).
   *
   * `push`, `pop` and `isEmpty` are the contract; `iterator` is concrete, because it needs nothing
-  * but the other two and so had no business being written twice.
+  * but `pop` and so had no business being written twice.
   *
   * NOTE beyond `iterator` this is a contract rather than a reduction of the duplication: both
   * mills still carry their own copy of the RPN evaluator. Whether those should become one
@@ -53,10 +53,13 @@ trait Stack[A] {
   /**
     * Method to iterate over this Stack from the top down, which is also what `Iterable[A]`
     * requires of the two mills that implement this trait. It is concrete here because it needs
-    * nothing but `pop` and `isEmpty`: pop repeatedly until there is nothing left.
+    * nothing but `pop`: unfold the stack until `pop` has nothing left to give.
     *
-    * NOTE a `var` is used here, but the entire concept of an iterator pretty much requires
-    * mutability.
+    * NOTE both mills built an anonymous `Iterator` around a `var`, under a comment saying that
+    * "the entire concept of an iterator pretty much requires mutability". It does not:
+    * `Iterator.unfold` carries the state. The `.get` each copy needed went with it, and so did
+    * the obligation to keep `hasNext` and `next()` agreeing about emptiness -- here the empty
+    * case IS the `None` branch.
     *
     * NOTE it must be a `def`. `Iterable` asks for a FRESH iterator on each traversal, so a
     * `lazy val` memoizes one and hands every traversal after the first an exhausted iterator.
@@ -67,23 +70,12 @@ trait Stack[A] {
     *
     * @return an Iterator[A] which yields the elements in last-in-first-out order.
     */
-  def iterator: Iterator[A] = {
-    var stack: Stack[A] = this
-
-    new Iterator[A] {
-      /**
-        * @return true if this stack still has an element to pop.
-        */
-      def hasNext: Boolean = !stack.isEmpty
-
-      /**
-        * @return the next element, having updated the stack variable.
-        */
-      def next(): A = {
-        val (xo, s) = stack.pop
-        stack = s
-        xo.get // NOTE this call to get is protected by the hasNext method. That's the way iterators are.
-      }
+  def iterator: Iterator[A] =
+    Iterator.unfold[A, Stack[A]](this) {
+      s =>
+        s.pop match {
+          case (Some(x), t) => Some(x -> t)
+          case (None, _) => None
+        }
     }
-  }
 }
