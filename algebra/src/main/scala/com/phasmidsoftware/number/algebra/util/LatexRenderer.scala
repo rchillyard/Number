@@ -36,6 +36,15 @@ object LatexRenderer {
   def apply[A](implicit renderer: LatexRenderer[A]): LatexRenderer[A] = renderer
 
   /**
+    * The LaTeX spellings of the values a zero denominator gives. Their Unicode spellings --
+    * `sInfinity`, `sMinusInfinity` and `sNaN` -- are in `Notation`, which LaTeX would set as
+    * text rather than as mathematics (#765).
+    */
+  val latexInfinity: String = "\\infty"
+  val latexMinusInfinity: String = "-\\infty"
+  val latexNaN: String = "\\text{NaN}"
+
+  /**
     * Constructor for creating LatexRenderer instances from functions.
     *
     * @param f the function that converts A to LaTeX

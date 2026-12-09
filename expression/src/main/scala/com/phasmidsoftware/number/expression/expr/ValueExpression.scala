@@ -8,6 +8,7 @@ import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, Nat, NaturalExponential, Number, RationalNumber, Real, Scalar, WholeNumber}
 import com.phasmidsoftware.number.algebra.util.LatexRenderer
+import com.phasmidsoftware.number.core.inner.Notation.sInfinity
 import com.phasmidsoftware.number.core.inner.{Rational, Representation}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Field
@@ -298,8 +299,12 @@ object ValueExpression {
     * LatexRenderer for ValueExpression expressions.
     *
     */
-  implicit val valueExpressionLatexRenderer: LatexRenderer[ValueExpression] = LatexRenderer.instance { ve =>
-    ve.maybeName.getOrElse(summon[LatexRenderer[Eager]].toLatex(ve.value))
+  implicit val valueExpressionLatexRenderer: LatexRenderer[ValueExpression] = LatexRenderer.instance {
+    // NOTE a name is Unicode, and LaTeX's own name for infinity is \infty (#765).
+    case Infinity =>
+      LatexRenderer.latexInfinity
+    case ve =>
+      ve.maybeName.getOrElse(summon[LatexRenderer[Eager]].toLatex(ve.value))
   }
 }
 
@@ -788,7 +793,7 @@ case object I extends NamedConstant(Eager.i, "i") {
   * in calculations or expressions. It overrides certain behaviors of `ValueExpression` to handle
   * operations specific to infinity.
   */
-case object Infinity extends NamedConstant(Eager(Rational.infinity), "∞") {
+case object Infinity extends NamedConstant(Eager(Rational.infinity), sInfinity) {
 
   override val protectedName: Boolean = true
 

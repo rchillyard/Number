@@ -54,4 +54,12 @@ object Notation {
     */
   val RepeatOpen: String = "<"
   val RepeatClose: String = ">"
+
+  /**
+    * The Unicode spellings of the values a zero denominator gives: "∞" for `1/0`, "-∞" for `-1/0`
+    * and "NaN" for `0/0`. Their LaTeX spellings live with the LaTeX renderer, in `LatexRenderer`.
+    */
+  val sInfinity: String = "∞"
+  val sMinusInfinity: String = "-∞"
+  val sNaN: String = "NaN"
 }

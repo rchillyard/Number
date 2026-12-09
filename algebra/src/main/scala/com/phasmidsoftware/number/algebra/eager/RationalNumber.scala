@@ -429,6 +429,11 @@ object RationalNumber {
     */
   implicit val rationalLatexRenderer: LatexRenderer[Rational] = LatexRenderer.instance { r =>
     r.renderLossless match {
+      // NOTE renderLossless gives the Unicode infinity and a bare NaN, which LaTeX would set as text (#765).
+      case _ if r.isNaN =>
+        LatexRenderer.latexNaN
+      case _ if r.isInfinite =>
+        if (r.signum > 0) LatexRenderer.latexInfinity else LatexRenderer.latexMinusInfinity
       case Rational.repeatingDecimals(x, repeating) if repeating.nonEmpty =>
         s"$x\\overline{$repeating}"
       case Rational.repeatingDecimals(x, _) =>

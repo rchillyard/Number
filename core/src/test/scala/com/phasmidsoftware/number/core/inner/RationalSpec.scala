@@ -650,13 +650,14 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     pi.toString shouldBe "3141592653589793/1000000000000000"
   }
   it should "work for NaN" in {
-    Rational.NaN.toString shouldBe "0/0"
+    // NOTE this was "0/0", and negative infinity was "-1/0", while positive infinity was "∞" (#765).
+    Rational.NaN.toString shouldBe "NaN"
   }
   it should "work for Infinity" in {
     Rational.infinity.toString shouldBe "∞"
   }
   it should "work for negative Infinity" in {
-    Rational.infinity.negate.toString shouldBe "-1/0"
+    Rational.infinity.negate.toString shouldBe "-∞"
   }
   // NOTE this is the diagnostic for Issue #70
   it should "work for gamma" in {

@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.Rational.{NaN, bigNegOne, bigOne, bigZero, half, minus, one, rootOfBigInt, times, toInts, toTryWithRationalException}
 import com.phasmidsoftware.number.core.misc.FP.*
-import com.phasmidsoftware.number.core.inner.Notation.{RepeatClose, RepeatOpen}
+import com.phasmidsoftware.number.core.inner.Notation.{RepeatClose, RepeatOpen, sInfinity, sMinusInfinity, sNaN}
 import com.phasmidsoftware.number.core.inner.RationalParser
 
 import java.lang.Math.*
@@ -583,8 +583,10 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
   override lazy val toString: String = this match {
     case r: Rational if r == half =>
       "\u00BD"
-    case Rational(n, `bigZero`) if n > 0 =>
-      "∞"
+    case _ if isNaN =>
+      sNaN
+    case Rational(n, `bigZero`) =>
+      if (n > 0) sInfinity else sMinusInfinity
     case Rational(top, Rational.bigOne) =>
       s"$top"
     case Rational(top, bottom) =>
@@ -677,11 +679,11 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     case `half` =>
       "\u00BD"
     case _ if isNaN =>
-      "NaN"
+      sNaN
     case _ if isZero && d < 0 =>
       "-0"
     case _ if isInfinite =>
-      (if (n > 0) "" else "-") + "∞"
+      if (n > 0) sInfinity else sMinusInfinity
     case _ if isWhole =>
       toBigInt.toString
     case _ if isExactDouble =>
@@ -1550,7 +1552,7 @@ object Rational {
       if (n.signum == 0)
         Failure(RationalException(s"Rational.findRepeatingSequence: 0/0 is NaN, so it has no decimal expansion"))
       else
-        Success(if (n.signum > 0) "∞" else "-∞")
+        Success(if (n.signum > 0) sInfinity else sMinusInfinity)
     else {
       val g = n.gcd(d)
       val numerator = (n / g).abs
