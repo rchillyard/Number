@@ -313,6 +313,18 @@
   functions and the constants in their `Notation` spellings. 4345 tests, 0 fail, 9 pending; no
   MiMa filter.
 
+  **`Rational.isDecimal` answers the question its name asks** (#742, closing it). It asked whether
+  2 OR 5 divides the denominator, so it said `true` for 1/6, 1/12 and 1/15. It also said `true`
+  for infinity, whose denominator is 0, which 2 divides. It now divides out every 2 (one shift)
+  and every 5, and asks whether 1 remains. That gives the true answer without factorising, so
+  #85's objection to the original does not return. Infinity and NaN are now `false`.
+  `toBigDecimal` tests infinity first, so it still throws for infinity as before. For the rest,
+  its exact division, which #689 made the real test, can no longer be reached with a
+  non-terminating expansion. This is a change of meaning, not of signature, so MiMa sees nothing.
+  It belongs in a breaking release all the same. Four tests are new and one #689 test changed
+  its expectation. Four of those five fail against the old predicate; the fifth guards against
+  the new one refusing a true decimal. 4349 tests, 0 fail, 9 pending; no MiMa filter.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.
