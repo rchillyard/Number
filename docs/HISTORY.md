@@ -55,9 +55,52 @@
 
   **Extracting `iterator` fixed a defect that only the duplication could have produced.** `CoreMill` declared it `lazy val iterator`; `Mill`, the other copy of the same twenty lines, declared it `def iterator`. A `lazy val` memoizes, and `Iterable` asks for a FRESH iterator on every traversal, so `CoreMill` was a one-shot collection. Measured before the change: `CoreMill(a, b).toList` gave `List(b, a)` the first time and `List()` the second, and `.size` answered **0** for a two-element mill, where `Mill` answered 2 both times. One keyword apart, in two files that nothing compares. `Stack.iterator` is a `def`, with a NOTE saying why it has to be, and `StackSpec` pins repeated traversal of both mills. **The `var` went with the duplication.** Both copies wrapped an anonymous `Iterator` around one, under a comment asserting that “the entire concept of an iterator pretty much requires mutability” — which is false: `Iterator.unfold` carries the state, the `.get` each copy needed for the empty case goes too, and so does the obligation to keep `hasNext` and `next()` agreeing about emptiness, since the empty case becomes the `None` branch. A comment claiming something cannot be done is worth testing, especially one that was copied.
 
-  **What is otherwise shared is the contract, not the implementation, and that distinction is the whole of #700.** `core.mill.CoreMill` and `expression.mill.Mill` are still near-duplicates, differing almost only in `CoreMillItem` for `Item`. Measured: before this commit, 232 differing lines between files of 352 and 398; after it, 230 between files of 329 and 375. Taking 23 lines out of each file moved the differing-line count by **two**, which says more about the metric than about the duplication — the lines that are the same are precisely the ones that do not count as differing. The evaluator itself, which is the bulk of both files, is untouched. Whether the two should become one parameterised mill, or whether one of them should be retired, is the question #700 holds, with #396’s finding as its input: the duplication is real and deliberate, caused by a deprecation pointing from `core` up at `expression` that no caller can follow. Worth recording for whoever answers it: **nothing in the library calls `core.mill`.** Outside its own package and its own tests the only references are two worksheets, `MillWorksheet.sc` and `MillParserWorksheet.sc`.
+  **What is otherwise shared is the contract, not the implementation, and that distinction is the whole of #700.** `core.mill.CoreMill` and `expression.mill.Mill` are still near-duplicates, differing almost only in `CoreMillItem` for `Item`. Measured: before this commit, 232 differing lines between files of 352 and 398; after it, 230 between files of 329 and 375. Taking 23 lines out of each file moved the differing-line count by **two**, which says more about the metric than about the duplication — the lines that are the same are precisely the ones that do not count as differing. The evaluator itself, which is the bulk of both files, is untouched. Whether the two should become one parameterised mill, or whether one of them should be retired, was the question #700 held open — **answered by #760 below, which removes `core.mill`** — with #396’s finding as its input: the duplication is real and deliberate, caused by a deprecation pointing from `core` up at `expression` that no caller can follow. Worth recording for whoever answers it: **nothing in the library calls `core.mill`.** Outside its own package and its own tests the only references are two worksheets, `MillWorksheet.sc` and `MillParserWorksheet.sc`.
 
-  **Reading the two mills for that extraction found a test that had been asserting nothing, in both copies.** `MillParserSpec`’s “parse: 73 24 <> -” wrapped its two assertions in `for (m <- result) yield { ... }` over a `Try`, so a failing `shouldBe` threw inside the comprehension, was caught by the `Try`, and became a `Failure` that nothing ever looked at. The test passed by not running. Both assertions were in fact false: the expected operator was `Add` where the parser produces `Subtract`, and in the `expression` copy the import was `core.mill.{Add, Swap}`, so an `expression` test was comparing `expression.mill` items against `core.mill` case objects — different classes in different modules, never equal whatever the operator. The copy that made the second mill brought the broken test along and then added a second fault to it, which is the duplication’s cost showing up in the tests rather than in the code. Both are now written straight, against each module’s own items. The new `StackSpec` is deliberately placed in `expression`, the only module that can see both mills, so that every case exercises the extracted contract twice, once through each implementation, and fails if either stops implementing it.
+  **Reading the two mills for that extraction found a test that had been asserting nothing, in both copies.** `MillParserSpec`’s “parse: 73 24 <> -” wrapped its two assertions in `for (m <- result) yield { ... }` over a `Try`, so a failing `shouldBe` threw inside the comprehension, was caught by the `Try`, and became a `Failure` that nothing ever looked at. The test passed by not running. Both assertions were in fact false: the expected operator was `Add` where the parser produces `Subtract`, and in the `expression` copy the import was `core.mill.{Add, Swap}`, so an `expression` test was comparing `expression.mill` items against `core.mill` case objects — different classes in different modules, never equal whatever the operator. The copy that made the second mill brought the broken test along and then added a second fault to it, which is the duplication’s cost showing up in the tests rather than in the code. Both are now written straight, against each module’s own items. The new `StackSpec` is placed in `expression`, the only module that can see both mills, so that every case exercises the extracted contract twice, once through each implementation. (#760 then removed the other mill, so by the time 1.13.0 ships each case runs once; the spec still goes through a `Stack` reference, so it fails if `Mill` stops implementing the trait.)
+
+  **`core.mill` is removed, and that is #700's third bullet answered** (#760). The package held a
+  complete RPN mill -- `CoreMill`, `CoreMillExpression`, `CoreMillItem`, `MillParser` and
+  `ShuntingYardParser`, **1032 lines**, with **447** more of specs beside it -- that was a
+  near-duplicate of `expression.mill`'s, differing almost only in `CoreMillItem` for `Item`.
+  **Nothing in the library called it.** Outside its own package and its own tests, the only
+  references anywhere in the repository were two worksheets.
+
+  **MiMa's output is the measurement that says the removal is self-contained**: 72 problems,
+  every one of them a `MissingClassProblem` in `core.mill`, and `number-expression` reports none
+  at all. Not one surviving signature in any module named a `core.mill` type, so the 72 filters
+  are a list of what went and nothing besides -- which is a stronger statement than the grep that
+  first suggested the package was unused, because it is made against the compiled 1.12.0 artifact
+  rather than against import clauses.
+
+  **The two worksheets are re-pointed rather than dropped**, which is the library's own
+  convention: `MillWorksheet.sc` now uses `expression.mill.{Expression, Mill}` and
+  `MillParserWorksheet.sc` uses `expression.parse.MillParser`. That is also the check. The
+  `worksheets` module compiles every `.sc` file in the repository (#684), so the claim that the
+  two mills were interchangeable for this purpose is verified rather than asserted, and the
+  translation turned out to be mechanical: `Mill.parse` for `CoreMill.parse`, `Option[Expression]`
+  for `Option[CoreMillExpression]`, and `.value` untouched, because both traits declare
+  `def value: Number` on the same line of their respective files.
+
+  **Both of the defects #700 found were in the copy that has gone**, which is the argument for
+  removing this one rather than the other: `CoreMill` memoized `iterator` in a `lazy val`, so a
+  second traversal of a mill saw nothing, and its `MillParserSpec` asserted nothing at all. A copy
+  that nothing calls is a copy that nothing checks, and it had drifted accordingly.
+
+  **`core.misc.Stack` stays, now with one implementation.** It was extracted to stop two mills
+  diverging and there are no longer two, but it is the honest statement of what a mill is
+  underneath, and the obligation runs the other way now: anything that would be a second mill has
+  a contract to implement rather than a file to copy. `StackSpec` loses its `CoreMill` half and
+  still goes through a `Stack` reference rather than a `Mill` one.
+
+  **`core.mill` leaves the package graph**: 21 packages become **20** and 66 edges become **62**,
+  those four being `mill` to `inner`, `numerical`, `parse` and `misc`; the three known cycles are
+  untouched. 4292 tests (4358 - 66, the whole of the three deleted specs), 0 fail, 9 pending.
+  One casualty worth noting: `project/PackageGraph.scala` and the architecture doc both used
+  `core.mill.MillParser` as THE worked example of why the graph is read from bytecode rather than
+  from imports -- it named nothing from `core.parse` or `core.inner` and depended on both. That
+  example is now marked as a record of how things stood when the check was written, and #652's
+  implicit-conversion case carries the point instead.
 
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 

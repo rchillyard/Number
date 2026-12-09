@@ -65,20 +65,6 @@ classDiagram
     -def isIPi(p:Field) Boolean
     ...(20 more)
   }
-  class BaseMillParser {
-    <<abstract>>
-    -def anadicOperator Parser~String~
-    -def anadicTerm Parser~AnadicTerm~
-    -def dyadicOperator Parser~String~
-    -def dyadicTerm Parser~Term~
-    -def mill Parser~CoreMill~
-    -def monadicOperator Parser~String~
-    -def monadicTerm Parser~MonadicTerm~
-    -def neutralOperator1 Parser~String~
-    -def neutralOperator2 Parser~String~
-    -def parseMill(w:String) Try~CoreMill~
-    ...(1 more)
-  }
   class BaseNumberParser {
     <<abstract>>
     -def calculateFuzz(exponent:Int,decimalPlaces:Int) Option~Fuzziness~Doubl
@@ -262,29 +248,6 @@ classDiagram
     -val e Throwable
     -val str String
   }
-  class CoreMill {
-    <<trait>>
-    +def evaluate Option~CoreMillExpression~
-    +def pop Tuple2~Option~CoreMillItem~,CoreMill~
-    +def push(x:CoreMillItem) CoreMill
-  }
-  class CoreMillExpression {
-    <<trait>>
-    +def value Number
-    -def *(that:CoreMillExpression) CoreMillExpression
-    -def +(that:CoreMillExpression) CoreMillExpression
-    -def ∧(that:CoreMillExpression) CoreMillExpression
-    -val cos CoreMillExpression
-    -val exp CoreMillExpression
-    -val ln CoreMillExpression
-    -val negate CoreMillExpression
-    -val reciprocal CoreMillExpression
-    -val sin CoreMillExpression
-    ...(1 more)
-  }
-  class CoreMillItem {
-    <<trait>>
-  }
   class DiFunc {
     <<trait>>
     +def arity Int
@@ -308,16 +271,6 @@ classDiagram
     <<trait>>
     +def fromDouble(x:Double) A
     +def toDouble(a:A) Double
-  }
-  class Dyadic {
-    -val leftAssociativity Boolean
-    -val precedence Int
-  }
-  class DyadicExpression {
-    -val left CoreMillExpression
-    -val operator String
-    -val right CoreMillExpression
-    -val value Number
   }
   class DyadicOperation {
     <<trait>>
@@ -354,11 +307,6 @@ classDiagram
   }
   class ExpDifferentiable {
     -val ev FuzzyIsFractional
-  }
-  class Expr {
-    -def *(multiplicand:Expr) CoreMillExpression
-    -def +(addend:Expr) CoreMillExpression
-    -val x CoreMillExpression
   }
   class ExpressionParser {
     <<abstract>>
@@ -631,19 +579,6 @@ classDiagram
     -val f Function1~Rational,Rational~
     -val x Rational
   }
-  class ListMill {
-    -def calculateDyadic(f:Dyadic,x1:CoreMillExpression,x2:CoreMillExpression
-    -def calculateMonadic(f:Monadic,x:CoreMillExpression) CoreMillExpression
-    -def evaluate1(x:CoreMillItem) Tuple2~Option~CoreMillExpression~,CoreMill
-    -def evaluate2(f:Dyadic,x:CoreMillExpression) Tuple2~Option~CoreMillExpre
-    -def evaluateDyadic(f:Dyadic) Tuple2~Option~CoreMillExpression~,CoreMill~
-    -def evaluateMonadic(f:Monadic) Tuple2~Option~CoreMillExpression~,CoreMil
-    -def evaluateSwap Tuple2~Option~CoreMillExpression~,CoreMill~
-    -def push(x:CoreMillItem) CoreMill
-    -val evaluate Option~CoreMillExpression~
-    -val evaluateInternal Tuple2~Option~CoreMillExpression~,CoreMill~
-    ...(3 more)
-  }
   class LogLevel {
     <<trait>>
   }
@@ -664,9 +599,6 @@ classDiagram
   class MathFunctionsException {
     -val s String
   }
-  class MillException {
-    -val s String
-  }
   class Modulo {
     <<trait>>
     +def compare(x:X,y:X) Int
@@ -674,14 +606,6 @@ classDiagram
     +def mod(x:X,m:X) X
     +def plus(x:X,y:X) X
     +def zero X
-  }
-  class Monadic {
-    <<trait>>
-  }
-  class MonadicExpression {
-    -val expression CoreMillExpression
-    -val str String
-    -val value Number
   }
   class MonadicOperation {
     <<trait>>
@@ -1090,9 +1014,6 @@ classDiagram
     -val startFunction SeriesFunction
     -val terms LazyList~Number~
   }
-  class TerminalExpression {
-    -val value Number
-  }
   class Times {
     -val y Double
   }
@@ -1135,7 +1056,6 @@ classDiagram
   LazyFunction <|-- AndThen
   InversePower <|-- AnyRoot
   Complex <|-- BaseComplex
-  BaseNumberParser <|-- BaseMillParser
   BaseRationalParser <|-- BaseNumberParser
   RNG <|-- BaseRNG
   SignificantSpaceParsers <|-- BaseRationalParser
@@ -1149,17 +1069,13 @@ classDiagram
   DiFunc <|-- ComposedDifferentiable
   Evaluatable <|-- ConFrac
   Takeable <|-- ConFrac
-  Stack <|-- CoreMill
   DiFunc <|-- DiFuncBase
   DiFuncBase <|-- DifferentiableFunction
-  CoreMillItem <|-- Dyadic
-  CoreMillExpression <|-- DyadicExpression
   Operation <|-- DyadicOperation
   FuzzyBase <|-- Exact
   GeneralNumber <|-- ExactNumber
   Known <|-- Exp
   KnownDifferentiableFunction <|-- ExpDifferentiable
-  CoreMillItem <|-- Expr
   ExpressionParser <|-- ExpressionParserNumeric
   Numerical <|-- Field
   Approximatable <|-- Field
@@ -1184,10 +1100,7 @@ classDiagram
   Valuable <|-- LazyNumber
   PowerSeries <|-- LazyPowerSeries
   LazyNumber <|-- LazyRational
-  CoreMill <|-- ListMill
   Representation <|-- Logarithmic
-  CoreMillItem <|-- Monadic
-  CoreMillExpression <|-- MonadicExpression
   Operation <|-- MonadicOperation
   MonadicOperation <|-- MonadicOperationAtan
   MonadicOperation <|-- MonadicOperationFunc
@@ -1211,7 +1124,6 @@ classDiagram
   Representation <|-- Scalar
   Known <|-- Sum
   PowerSeries <|-- TaylorSeries
-  CoreMillExpression <|-- TerminalExpression
   DiFuncBase <|-- Times
   Shape <|-- Trapezoid
   ValuableNumber <|-- VulgarFractionNumber

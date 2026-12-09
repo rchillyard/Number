@@ -9,12 +9,15 @@ import scala.collection.mutable
   * ones that are written down.
   *
   * WHY THIS READS BYTECODE AND NOT IMPORTS. An import list is not a dependency
-  * list. `core.mill.MillParser` names nothing from `core.parse` or `core.inner`,
-  * yet its compiled form carries forwarders returning
-  * `core.parse.SignificantSpaceParsers$ParserOps` and
+  * list. The case that prompted this check was `core.mill.MillParser`, which named
+  * nothing from `core.parse` or `core.inner`, yet whose compiled form carried
+  * forwarders returning `core.parse.SignificantSpaceParsers$ParserOps` and
   * `core.inner.BaseRationalParser$RatioNumber$`, inherited down the parser tower.
-  * Measured on 2026-12-03, the import graph has 62 edges and the compiled graph
-  * 66; five of the six differences are inherited members of exactly that kind.
+  * Measured on 2026-12-03, the import graph had 62 edges and the compiled graph
+  * 66; five of the six differences were inherited members of exactly that kind.
+  * (`core.mill` was removed by #760, so that example is now a record rather than
+  * something to re-run. See docs/architecture/package-dependencies.md, which keeps
+  * the #652 case too -- a guard that typechecked through an implicit conversion.)
   * (The components are the same either way, but only because the missing edges
   * happen not to close a cycle, which is not something to rely on.)
   *

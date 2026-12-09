@@ -2,7 +2,7 @@
   * This is an example worksheet for MillParser.
   */
 
-import com.phasmidsoftware.number.core.mill.MillParser
+import com.phasmidsoftware.number.expression.parse.MillParser
 
 val p = MillParser
 p.parseMill("12  34  +  56  +  78  -  90  +  12  -  ")
