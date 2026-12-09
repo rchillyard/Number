@@ -212,6 +212,19 @@ classDiagram
     -def getRoot(r:Rational,lookups:Map~Int,Map~Int,Int~~) Option~Int~
     ...(22 more)
   }
+  class LaTeXGrammar {
+    -def atom Parser~E~
+    -def difference(a:E,b:E) E
+    -def digits Parser~String~
+    -def expr Parser~E~
+    -def frac Parser~E~
+    -def function Parser~E~
+    -def implicitMul Parser~E~
+    -def mathSymbol Parser~E~
+    -def number Parser~E~
+    -def parse(input:String) ParseResult~E~
+    ...(13 more)
+  }
   class LatexRenderer {
     <<trait>>
     +def toLatex(value:A) String
@@ -235,6 +248,32 @@ classDiagram
     -def branches Int
     -def coefficient Int
     ...(13 more)
+  }
+  class MathAlgebra {
+    <<trait>>
+    +def cosh(x:E) E
+    +def cosine(x:E) E
+    +def e E
+    +def exp(x:E) E
+    +def gamma E
+    +def half E
+    +def i E
+    +def infinity E
+    +def invalid(message:String) E
+    +def literal(x:Eager) E
+    +def ln(x:E) E
+    +def negate(x:E) E
+    +def number(x:Eager) E
+    +def phi E
+    +def pi E
+    +def power(a:E,b:E) E
+    +def product(a:E,b:E) E
+    +def psi E
+    +def reciprocal(x:E) E
+    +def sine(x:E) E
+    +def sinh(x:E) E
+    +def squareRoot(x:E) E
+    +def sum(a:E,b:E) E
   }
   class MaybeFuzzy {
     <<trait>>
@@ -462,6 +501,9 @@ classDiagram
   class CoreContext {
     <<trait>>
   }
+  class Spellings {
+    <<trait>>
+  }
   class WithFuzziness {
     <<trait>>
   }
@@ -503,6 +545,7 @@ classDiagram
   Transformed <|-- InversePower
   Scalable <|-- InversePower
   CanPower <|-- InversePower
+  Spellings <|-- LaTeXGrammar
   Valuable <|-- Lazy
   Algebraic <|-- LinearSolution
   Renderable <|-- MaybeFuzzy

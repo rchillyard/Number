@@ -246,6 +246,20 @@
   LaTeX-only alternatives stay with `LaTeXParser`. The diagram gains `parse → core.parse` and
   `top → core.parse`, both downward. 4331 tests, 0 fail, 9 pending.
 
+  **The LaTeX grammar no longer knows what it builds** (#774, closing it; step 2 of #768). It
+  is `algebra.grammar.LaTeXGrammar[E]`, beside the LaTeX names in `LatexRenderer`, and every
+  action calls a `MathAlgebra[E]`: numerals, the eight constants, sum, product, power, negate,
+  reciprocal, the square root and six functions. The syntax stays in the grammar: a difference
+  is a sum with a negation, a quotient or `\frac` a product with a reciprocal, `\tan` a sine
+  times the reciprocal of a cosine. Decisions about `Expression` go into its instance,
+  `expression.expr.ExpressionAlgebra`: which numerals become Zero or One, the square root as
+  `Power` with ½, and trigTransform. `LaTeXParser` is now that grammar with that instance, and
+  its API is unchanged. The two `LaTeXParserException` throws for an unknown function or
+  operator were unreachable and are gone, since each alternative now maps to its own action. A
+  second instance, in `LaTeXGrammarSpec`, writes each parse as a prefix expression, which tests
+  the grammar's structure with no `Expression` involved. The diagram trades `parse → algebra.eager` and
+  `parse → algebra.util` for `parse → algebra.grammar`. 4342 tests, 0 fail, 9 pending.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.
