@@ -80,6 +80,14 @@ class PlainGrammarSpec extends AnyFlatSpec with should.Matchers {
     parse("1.0e3 * 2").map(_.startsWith("(* ")) shouldBe Some(true)
   }
 
+  it should "not read a numeral with whitespace inside it" in {
+    parse(" 1.5 ") shouldBe parse("1.5")
+    parse("1 . 5") shouldBe None
+    parse("1.0 e3") shouldBe None
+    parse("1.0e3") shouldBe parse("1.0E+3")
+    parse("1.0e-3") should not be parse("1.0e3")
+  }
+
   it should "fail, not throw, on a numeral core cannot read" in {
     // NOTE core's NumberParser wants a decimal point before the exponent of an exact number.
     parse("1e3") shouldBe None
