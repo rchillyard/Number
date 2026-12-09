@@ -276,6 +276,16 @@
   which nothing used. That is 47 MiMa filters, all in `number-expression`. 4325 tests, 0 fail, 10 pending: the
   count falls with `ArithmeticParserSpec`, and the new pending test is #776's.
 
+  **`MathAlgebra` is used as the typeclass it is shaped as** (#780, closing it). The grammars
+  take it as a `using` parameter, and `Expression`'s companion declares
+  `given MathAlgebra[Expression] = ExpressionAlgebra`, so `LaTeXParser` and `PlainParser` are
+  just `LaTeXGrammar[Expression]` and `PlainGrammar[Expression]`. An `Expression` has one
+  canonical algebra. A `String` has one for each surface syntax, so it has no `given`, and its
+  instances, such as the tests' `PrefixAlgebra`, are passed explicitly. `ExpressionAlgebraSpec`
+  interprets a program written once against `MathAlgebra`, the golden ratio, as an `Expression`.
+  What the typeclass form is for (renderers to each syntax, an instance from a field, and the
+  round-trip law) is #781. 4329 tests, 0 fail, 10 pending; no MiMa filter.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.

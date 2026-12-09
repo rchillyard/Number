@@ -9,6 +9,7 @@ import com.phasmidsoftware.matchers.{LogLevel, MatchLogger}
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, Functional, InversePower, RationalNumber, WholeNumber}
+import com.phasmidsoftware.number.algebra.grammar.MathAlgebra
 import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.LatexRenderer
 import com.phasmidsoftware.number.core.inner.Rational
@@ -316,6 +317,12 @@ object Expression {
   lazy val matchLogLevel: LogLevel = ExpressionConfig.matchLogLevel
   implicit val logger: MatchLogger = MatchLogger(matchLogLevel, classOf[Expression])
   implicit val em: ExpressionMatchers = new ExpressionMatchers {}
+
+  /**
+    * The canonical `MathAlgebra` for `Expression`, found in implicit scope by any grammar that
+    * builds one (#780).
+    */
+  given MathAlgebra[Expression] = ExpressionAlgebra
 
   //  trait LoggableExpression extends Loggable[Expression] {
   //    def toLog(t: Expression): String = t.render

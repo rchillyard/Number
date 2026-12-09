@@ -15,6 +15,11 @@ import com.phasmidsoftware.number.algebra.eager.Eager
   * the reciprocal of a cosine. Everything that is a decision about the result type belongs to
   * the instance.
   *
+  * It is used as a typeclass (#780). A type with one canonical instance, as `Expression` has,
+  * declares it as a `given` in its companion, where implicit scope finds it. A type with several,
+  * as `String` has (one rendering for each surface syntax), declares none, and each is passed
+  * explicitly with `using`.
+  *
   * @tparam E the type of the result.
   */
 trait MathAlgebra[E] {

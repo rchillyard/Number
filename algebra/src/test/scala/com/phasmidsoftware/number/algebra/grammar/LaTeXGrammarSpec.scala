@@ -17,7 +17,7 @@ import org.scalatest.matchers.should
   */
 class LaTeXGrammarSpec extends AnyFlatSpec with should.Matchers {
 
-  object PrefixGrammar extends LaTeXGrammar[String](PrefixAlgebra)
+  object PrefixGrammar extends LaTeXGrammar[String](using PrefixAlgebra)
 
   private def parse(w: String): Option[String] = PrefixGrammar.parse(w) match {
     case PrefixGrammar.Success(x, _) => Some(x)

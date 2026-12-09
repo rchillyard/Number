@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.parse
 
 import com.phasmidsoftware.number.algebra.grammar.PlainGrammar
-import com.phasmidsoftware.number.expression.expr.{Expression, ExpressionAlgebra}
+import com.phasmidsoftware.number.expression.expr.Expression
 
 import scala.util.Try
 
@@ -21,7 +21,7 @@ import scala.util.Try
   * that builds an `Expression` in `expression.parse` would join that package's cycle with `mill`
   * to `expr`'s cycle with `algebraic`.
   */
-object PlainParser extends PlainGrammar[Expression](ExpressionAlgebra) {
+object PlainParser extends PlainGrammar[Expression] {
 
   /**
     * Parses all of the given string.
