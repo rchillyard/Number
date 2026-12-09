@@ -137,7 +137,11 @@
   `docs/architectureAndPlanning/RepeatingDecimalLimitations.md` described the old design and is
   rewritten. Two of its examples had been wrong all along: it gave 1/137 as `0.00<72992700>`,
   where `RationalSpec` asserts `0.<00729927>` (137 is coprime to 10, so there is no pre-period),
-  and the period of 1/541 as 20, where it is 540. 4304 tests (4292 + 12), 0 fail, 9 pending.
+  and the period of 1/541 as 20, where it is 540. Seven more cases take their expected period from
+  `Prime.reciprocalPeriods` (OEIS A002371), a source independent of the division, after checking all
+  67 of its entries against Wolfram. They also explain #387: the table stops at 331, the 67th prime,
+  so `Prime(541).reciprocalPeriod` is `None` because 541 has no entry, though the scaladoc speaks
+  of the first hundred primes. 4311 tests (4292 + 19), 0 fail, 9 pending.
 
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 

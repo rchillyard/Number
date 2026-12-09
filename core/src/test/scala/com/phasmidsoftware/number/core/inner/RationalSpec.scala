@@ -1289,6 +1289,19 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     Rational(137).invert.findRepeatingSequence shouldBe Success("0.<00729927>")
   }
 
+  // The expected periods come from Prime.reciprocalPeriods (OEIS A002371), which is independent of
+  // the long division under test; all 67 of its entries agree with Wolfram MultiplicativeOrder[10, p].
+  // Chosen to vary: 31 has period (p-1)/2, 41 and 101 short ones (5 and 4), 239 has 7, 313 the
+  // full p-1 = 312, 317 a prime period (79), and 331 is the table's last entry (110).
+  for (p <- Seq(31, 41, 101, 239, 313, 317, 331))
+    it should s"agree with the table of reciprocal periods for 1/$p" in {
+      val expected = Prime(p).reciprocalPeriod
+      expected should not be empty
+      val w = Rational(p).invert.findRepeatingSequence.get
+      Some(period(w)) shouldBe expected
+      Rational.parse(w) shouldBe Success(Rational(1, p))
+    }
+
   behavior of "edge cases"
   it should "handle -2.46863775799797E-309" in {
     Rational("-2.46863775799797E-309") shouldBe a[Rational]
