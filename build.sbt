@@ -12,17 +12,17 @@ ThisBuild / version := "1.13.0"
 
 val scalaVersionNumber = "3.9.0" // the current LTS
 val catsVersion = "2.13.0"
-val scalaTestVersion = "3.2.19"
-val scalaParserCombinatorsVersion = "2.4.0"
-val nScalaTimeVersion = "2.32.0"
+val scalaTestVersion = "3.2.20"
+val scalaCheckVersion = "1.20.0"
+val scalaParserCombinatorsVersion = "2.5.0"
 val apacheCommonsVersion = "3.6.1"
-val matchersVersion = "1.1.0"
+val matchersVersion = "1.1.1"
 val flogVersion = "1.1.0"
-val logbackClassicVersion = "1.5.32"
-val configVersion = "1.4.6"
-val jupiterVersion = "6.0.3"
+val logbackClassicVersion = "1.6.8"
+val configVersion = "1.4.10"
+val jupiterVersion = "6.1.3"
 // Must match the sbt-jupiter-interface plugin in project/plugins.sbt.
-val jupiterInterfaceVersion = "0.19.0"
+val jupiterInterfaceVersion = "0.20.0"
 
 // The last version published to Maven Central, which MiMa checks each publishable module against.
 // Move it on after each release.
@@ -618,7 +618,10 @@ lazy val core = (project in file("core"))
       "com.phasmidsoftware" %% "matchers" % matchersVersion,
       "org.apache.commons" % "commons-math3" % apacheCommonsVersion,
       "org.scala-lang.modules" %% "scala-parser-combinators" % scalaParserCombinatorsVersion,
-      "org.typelevel" %% "spire" % "0.18.0",
+      // NOTE algebra is declared, not inherited. Until 1.13.0 it arrived only through spire 0.18.0, at
+      // 2.8.0, while nothing imported spire itself; algebra.ring is used by core's cats package, by
+      // algebra.eager and by MathAlgebra.fromField (#784).
+      "org.typelevel" %% "algebra" % catsVersion,
       "org.typelevel" %% "cats-kernel" % catsVersion,
       "org.typelevel" %% "cats-core" % catsVersion,
       "org.typelevel" %% "discipline-scalatest" % "2.3.0" % "test",
@@ -629,7 +632,7 @@ lazy val core = (project in file("core"))
       "org.junit.jupiter" % "junit-jupiter-api" % jupiterVersion % Test,
       "org.junit.jupiter" % "junit-jupiter-engine" % jupiterVersion % Test,
       "com.github.sbt.junit" % "jupiter-interface" % jupiterInterfaceVersion % Test,
-      "org.scalacheck" %% "scalacheck" % "1.19.0" % "test", // This is used for testing Rational
+      "org.scalacheck" %% "scalacheck" % scalaCheckVersion % "test", // This is used for testing Rational
       "org.typelevel" %% "cats-laws" % catsVersion % "test",
       "org.typelevel" %% "algebra-laws" % catsVersion % "test",
       "org.scalatest" %% "scalatest" % scalaTestVersion % "test",
@@ -651,7 +654,7 @@ lazy val algebra = (project in file("algebra"))
     // the repository was in `core`, and why a commutativity failure in `Angle` (#512) went
     // unnoticed: it was a gap in the build, not an oversight in the tests.
     libraryDependencies ++= Seq(
-      "org.scalacheck" %% "scalacheck" % "1.19.0" % "test",
+      "org.scalacheck" %% "scalacheck" % scalaCheckVersion % "test",
       "org.typelevel" %% "discipline-scalatest" % "2.3.0" % "test",
       "org.typelevel" %% "algebra-laws" % catsVersion % "test"
     )

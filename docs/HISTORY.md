@@ -313,6 +313,27 @@
   functions and the constants in their `Notation` spellings. 4345 tests, 0 fail, 9 pending; no
   MiMa filter.
 
+  **The dependencies are current, and `algebra` is declared rather than inherited** (#784,
+  closing it). Nothing in the library imported spire. It was on core's dependency list for one
+  thing it supplied transitively, typelevel's `algebra`, at 2.8.0, while cats was at 2.13.0. `algebra.ring` is used by
+  core's cats package, by `algebra.eager` and by `MathAlgebra.fromField`. `algebra` is now
+  declared at `catsVersion`, which moves it to 2.13.0, and spire is gone, from the build and from
+  the published POM. **That is the break a user could feel**: anyone who used spire only because
+  Number brought it now has to declare it. Updated:
+  - scalatest 3.2.20, scalacheck 1.20.0, scala-parser-combinators 2.5.0 and Matchers 1.1.1;
+  - logback-classic 1.6.8 (test scope only), config 1.4.10, JUnit Jupiter 6.1.3 and
+    jupiter-interface 0.20.0, the library and the plugin together;
+  - sbt 1.12.15, sbt-pgp 2.4.0 and sbt-scoverage 2.4.5;
+  - the unused `nScalaTimeVersion` is removed.
+
+  Left alone on purpose:
+  - Scala stays on the 3.9.0 LTS, although 3.10.1 is out.
+  - tasty-query stays at 1.9.0, which has to match the Scala version (#645).
+  - sbt 2 is a migration, not an update.
+  - `docs/build-strict.sbt` is a stale experiment, at version 1.3.6 on Scala 2.13 and 3.7.3.
+
+  4345 tests, 0 fail, 9 pending; no MiMa filter, and nothing else moved.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.
