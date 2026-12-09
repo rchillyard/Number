@@ -1220,6 +1220,22 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   }
 
   behavior of "renderLossless"
+  // #764: when no repeating form can be given (a period over MAX_REPEATING_DIGITS) the last resort
+  // is n/d, whatever the size of the denominator. Until #764 a denominator over 100,000 gave 41
+  // digits and an ellipsis, which does not parse. Periods DERIVED: Wolfram MultiplicativeOrder[10, d]
+  // is 49995 for 99991, 50001 for 100003, 510 for 102001 and 999982 for 999983.
+  it should "render n/d when the period is too long, whatever the denominator (#764)" in {
+    Rational(1, 99991).renderLossless shouldBe "1/99991"
+    Rational(1, 100003).renderLossless shouldBe "1/100003"
+    Rational(1, 999983).renderLossless shouldBe "1/999983"
+    Rational(-3, 999983).renderLossless shouldBe "-3/999983"
+  }
+  it should "recover the value from what it renders (#764)" in {
+    for (d <- Seq(99991, 100003, 102001, 999983)) {
+      val r = Rational(1, d)
+      Rational.parse(r.renderLossless) shouldBe Success(r)
+    }
+  }
   it should "render -1/6" in {
     val mSixth = -1 :/ 6
     mSixth.renderLossless shouldBe "-0.1<6>"

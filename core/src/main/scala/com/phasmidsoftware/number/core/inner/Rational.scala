@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.Rational.{NaN, bigNegOne, bigOne, bigZero, half, minus, one, rootOfBigInt, times, toInts, toTryWithRationalException}
 import com.phasmidsoftware.number.core.misc.FP.*
-import com.phasmidsoftware.number.core.inner.Notation.{Ellipsis, RepeatClose, RepeatOpen}
+import com.phasmidsoftware.number.core.inner.Notation.{RepeatClose, RepeatOpen}
 import com.phasmidsoftware.number.core.inner.RationalParser
 
 import java.lang.Math.*
@@ -642,9 +642,15 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
   /**
     * Renders this `Rational` in whichever notation represents it WITHOUT LOSS, preferring the most
     * readable: a vulgar fraction, a whole number, a terminating decimal, a repeating-decimal form,
-    * and the `n/d` of `asString` only when none of those will do. For a `Rational` other than the
+    * and `n/d` only when none of those will do. For a `Rational` other than the
     * non-finite ones, `Rational(result)` recovers `this`; that is the guarantee, and the reason
     * for the name. To render as a rational number specifically, use `toString`.
+    *
+    * NOTE until #764 the last resort was a private `asString`, which gave `n/d` only for a
+    * denominator up to an "arbitrary limit of one hundred thousand" and otherwise
+    * `forceToBigDecimal.toString` with an ellipsis: 1/100003 and 1/999983 came out as 41 digits and
+    * `...`, which `Rational.parse` cannot read. The limit had nothing to do with whether the result
+    * was lossless, and the truncated form is the one thing this method must never return.
     *
     * NOTE this was `renderExact` until #745, and the rename is not cosmetic. Throughout this
     * library *exact* means "carries no fuzz" -- `isExact`, `ExactNumber`, `Valuable.isExact` --
@@ -689,7 +695,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
             case Some(x) =>
               x.toString
             case None =>
-              asString
+              toRationalString
           }
       }
   }
@@ -727,24 +733,6 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     */
   lazy val findRepeatingSequence: Try[String] =
     Rational.findRepeatingSequence(n, d)
-
-  /**
-    * Converts the current value to its string representation.
-    *
-    * The method provides a string representation depending on the value of `d`.
-    * If `d` is less than or equal to 100,000, it uses a rational string representation.
-    * For larger values, it converts the value to a BigDecimal and appends an ellipsis to indicate that the value cannot be exactly represented.
-    *
-    * @return A string representation of the value, either as a rational string or a BigDecimal string with an ellipsis.
-    */
-  private lazy val asString: String = d match {
-    case x if x <= 100_000L => // NOTE arbitrary limit of one hundred thousand.
-      toRationalString
-    case _ =>
-      // NOTE this case represents a Rational that cannot easily be rendered in decimal form.
-      // It is not fuzzy.
-      forceToBigDecimal.toString + Ellipsis
-  }
 }
 
 /**

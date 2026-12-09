@@ -147,7 +147,21 @@
   `MultiplicativeOrder[10, p]`, and a test now requires an entry for every one of the hundred;
   541's is 540, and 547, the 101st prime, is still `None` as the scaladoc says it should be. The
   table stays a lookup rather than becoming a computation, because a `Prime` can be any size and
-  the order of 10 is found by up to `p` multiplications. 4314 tests (4292 + 22), 0 fail, 9 pending.
+  the order of 10 is found by up to `p` multiplications.
+
+  **And measuring #733 found a lossless rendering that lost digits** (#764, closing it). When no
+  repeating form can be given and the value does not terminate, `renderLossless` fell back to a
+  private `asString`, which gave `n/d` only up to an "arbitrary limit of one hundred thousand" on
+  the denominator and otherwise 41 digits and an ellipsis. So `1/99991` rendered as `1/99991` and
+  `1/100003` as `0.000009999700008999730008099757007289781...`, which `Rational.parse` rejects --
+  the method's one guarantee, broken on the far side of a threshold that had nothing to do with it.
+  The last resort is now `n/d` whatever the denominator, `asString` is gone, and a test parses the
+  rendering back for 1/99991, 1/100003, 1/102001 and 1/999983. #733 made the case rarer -- before
+  it, any denominator over 100,000 whose period the search missed came out truncated -- but it did
+  not cause it. One test had been asserting the defect: `ValueSpec`'s "valueToString 2" pinned
+  1/524287 (2¹⁹ − 1, period 74898) as the 41 digits and ellipsis, which `Render.renderValue` passed
+  on flagged as an EXACT rendering. It now expects `1/524287`. 4316 tests (4292 + 24), 0 fail,
+  9 pending.
 
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
