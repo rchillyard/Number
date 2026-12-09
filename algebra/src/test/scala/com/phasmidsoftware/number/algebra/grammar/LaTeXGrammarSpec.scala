@@ -4,45 +4,18 @@
 
 package com.phasmidsoftware.number.algebra.grammar
 
-import com.phasmidsoftware.number.algebra.eager.Eager
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
 /**
   * Tests of the grammar alone, with no `Expression` involved (#774).
   *
-  * The instance writes each parse as a fully parenthesised prefix expression, so what a test
-  * sees is the structure the grammar found and nothing else: no constant is recognized and no
-  * trig argument rewritten, since those are decisions of the `Expression` instance.
+  * The instance, `PrefixAlgebra`, writes each parse as a fully parenthesised prefix expression,
+  * so what a test sees is the structure the grammar found and nothing else: no constant is
+  * recognized and no trig argument rewritten, since those are decisions of the `Expression` instance.
   * Each expected value is derived by hand from the grammar's precedence rules.
   */
 class LaTeXGrammarSpec extends AnyFlatSpec with should.Matchers {
-
-  object PrefixAlgebra extends MathAlgebra[String] {
-    def number(x: Eager): String = x.render
-    def literal(x: Eager): String = s"[${x.render}]"
-    def invalid(message: String): String = s"!$message"
-    val pi: String = "pi"
-    val e: String = "e"
-    val phi: String = "phi"
-    val psi: String = "psi"
-    val gamma: String = "gamma"
-    val half: String = "half"
-    val infinity: String = "infinity"
-    val i: String = "i"
-    def sum(a: String, b: String): String = s"(+ $a $b)"
-    def product(a: String, b: String): String = s"(* $a $b)"
-    def power(a: String, b: String): String = s"(^ $a $b)"
-    def negate(x: String): String = s"(- $x)"
-    def reciprocal(x: String): String = s"(/ $x)"
-    def squareRoot(x: String): String = s"(sqrt $x)"
-    def sine(x: String): String = s"(sin $x)"
-    def cosine(x: String): String = s"(cos $x)"
-    def ln(x: String): String = s"(ln $x)"
-    def exp(x: String): String = s"(exp $x)"
-    def sinh(x: String): String = s"(sinh $x)"
-    def cosh(x: String): String = s"(cosh $x)"
-  }
 
   object PrefixGrammar extends LaTeXGrammar[String](PrefixAlgebra)
 

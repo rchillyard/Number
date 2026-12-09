@@ -260,6 +260,22 @@
   the grammar's structure with no `Expression` involved. The diagram trades `parse → algebra.eager` and
   `parse → algebra.util` for `parse → algebra.grammar`. 4342 tests, 0 fail, 9 pending.
 
+  **Plain text is the infix grammar's second surface syntax** (#777, closing it).
+  `expression.parse.ExpressionParser` turned out not to build an `Expression` at all. It built a
+  sequence of tokens, typed by an `Expression` trait of its own, and nothing read them. It is
+  replaced by `parse.PlainParser`, which is `algebra.grammar.PlainGrammar[E]` with
+  `ExpressionAlgebra`: + and −, × and ÷, a right-associative power, parentheses, and Lexicon's
+  numerals, pi and e. It builds through the same constructors as `LaTeXParser`, beside which it
+  now sits, so "pi / 2" and `\frac{\pi}{2}` build the same `Expression`. It is not in
+  `expression.parse` because a parser there that builds an `Expression` would merge that
+  package's cycle with `mill` into `expr`'s cycle with `algebraic`. `SurfaceSyntaxAgreementSpec` checks that pair by pair. A leading minus binds
+  looser than a power here, so -2^2 is -(2^2). LaTeX does not yet (#776), and that disagreement
+  is recorded as pending. A numeral core cannot read, such as "1e3", is a parse failure, not an
+  exception. The token types go, and so does `ArithmeticParser`: a copy of
+  `core.parse.ExpressionParser[T]` with its three numeric objects, which #396 left behind and
+  which nothing used. That is 47 MiMa filters, all in `number-expression`. 4325 tests, 0 fail, 10 pending: the
+  count falls with `ArithmeticParserSpec`, and the new pending test is #776's.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.
