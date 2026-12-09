@@ -19,10 +19,13 @@ import scala.util.parsing.combinator.RegexParsers
   * only core and the LaTeX names beside it in algebra. The parse module's `LaTeXParser` is this
   * grammar with the `Expression` instance.
   *
+  * The algebra is a `using` parameter (#780): `Expression`'s is found in implicit scope, and a
+  * non-canonical one, such as a rendering to `String`, is passed explicitly.
+  *
   * @param algebra the constructors for the result.
   * @tparam E the type of the result.
   */
-class LaTeXGrammar[E](algebra: MathAlgebra[E]) extends RegexParsers with Spellings {
+class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with Spellings {
 
   // Whitespace is handled explicitly via the `ws` parser (matching the
   // original FastParse NoWhitespace behaviour).

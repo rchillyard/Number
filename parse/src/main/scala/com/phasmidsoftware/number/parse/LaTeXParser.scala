@@ -5,16 +5,16 @@
 package com.phasmidsoftware.number.parse
 
 import com.phasmidsoftware.number.algebra.grammar.LaTeXGrammar
-import com.phasmidsoftware.number.expression.expr.{Expression, ExpressionAlgebra}
+import com.phasmidsoftware.number.expression.expr.Expression
 
 /**
   * Object responsible for parsing LaTeX-style mathematical expressions
   * into an internal representation (`MathExpr`).
   *
   * The grammar is `LaTeXGrammar`, in algebra, which knows nothing of `Expression`;
-  * `ExpressionAlgebra` supplies the constructors (#774).
+  * `ExpressionAlgebra` supplies the constructors (#774), found in `Expression`'s implicit scope (#780).
   */
-object LaTeXParser extends LaTeXGrammar[Expression](ExpressionAlgebra) {
+object LaTeXParser extends LaTeXGrammar[Expression] {
 
   type MathExpr = Expression
 }

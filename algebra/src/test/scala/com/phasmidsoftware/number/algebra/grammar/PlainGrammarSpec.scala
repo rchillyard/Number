@@ -16,7 +16,7 @@ import org.scalatest.matchers.should
   */
 class PlainGrammarSpec extends AnyFlatSpec with should.Matchers {
 
-  object PrefixGrammar extends PlainGrammar[String](PrefixAlgebra)
+  object PrefixGrammar extends PlainGrammar[String](using PrefixAlgebra)
 
   private def parse(w: String): Option[String] = PrefixGrammar.parse(w) match {
     case PrefixGrammar.Success(x, _) => Some(x)

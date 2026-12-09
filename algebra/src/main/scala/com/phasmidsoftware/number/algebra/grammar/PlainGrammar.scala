@@ -26,10 +26,12 @@ import scala.util.parsing.combinator.RegexParsers
   * - a leading minus, so that -2^2 is -(2^2);
   * - power, right to left, so that 2^3^2 is 2^(3^2), and whose exponent may itself be negated, as in 2^-1.
   *
+  * The algebra is a `using` parameter, as for `LaTeXGrammar` (#780).
+  *
   * @param algebra the constructors for the result.
   * @tparam E the type of the result.
   */
-class PlainGrammar[E](algebra: MathAlgebra[E]) extends RegexParsers with Spellings {
+class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with Spellings {
 
   /**
     * Parses a plain-text expression, all of which must be consumed.
