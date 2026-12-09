@@ -1290,10 +1290,11 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   }
 
   // The expected periods come from Prime.reciprocalPeriods (OEIS A002371), which is independent of
-  // the long division under test; all 67 of its entries agree with Wolfram MultiplicativeOrder[10, p].
+  // the long division under test; all 100 of its entries agree with Wolfram MultiplicativeOrder[10, p].
   // Chosen to vary: 31 has period (p-1)/2, 41 and 101 short ones (5 and 4), 239 has 7, 313 the
-  // full p-1 = 312, 317 a prime period (79), and 331 is the table's last entry (110).
-  for (p <- Seq(31, 41, 101, 239, 313, 317, 331))
+  // full p-1 = 312, 317 a prime period (79), 331 was the table's last entry before #387 (110),
+  // 449 has a short period for its size (32), and 541 is the last entry now (540).
+  for (p <- Seq(31, 41, 101, 239, 313, 317, 331, 449, 541))
     it should s"agree with the table of reciprocal periods for 1/$p" in {
       val expected = Prime(p).reciprocalPeriod
       expected should not be empty

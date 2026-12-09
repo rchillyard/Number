@@ -214,7 +214,7 @@ case class Prime(n: BigInt) {
   /**
     * Method to get the reciprocal period for decimal expansion for this Prime.
     * NOTE as of now, this is a simple lookup.
-    * If None is returned, then either this is not actually prime or it is not in the first hundred primes or in the list of reciprocal primes.
+    * If None is returned, then either this is not actually prime or it is not in the first hundred primes.
     */
   lazy val reciprocalPeriod: Option[Int] =
     for (i <- FP.optional[Int](t => t >= 0)(hundredPrimes.toList.indexOf(this)); h <- reciprocalPeriods.drop(i).headOption) yield h
@@ -602,12 +602,17 @@ object Prime {
     * The values for 2 and 5 (factors of 10) are 0.
     * In general, for a prime p, the period is p-1 or a factor of p-1.
     *
-    * The source of this list is [[https://oeis.org/A002371]].
+    * The source of this list is [[https://oeis.org/A002371]]. It has one entry for each of `hundredPrimes`.
+    *
+    * NOTE until #387 it had only 67 entries, stopping at 331, so `reciprocalPeriod` was `None` for
+    * the last 33 of the hundred primes, 541 among them, and `PrimeSpec` asserted that `None`. The
+    * missing entries were DERIVED, and all 100 checked, as Wolfram `MultiplicativeOrder[10, p]`.
     *
     * @return the length of the sequence for each successive prime reciprocal.
     */
   private val reciprocalPeriods: Seq[Int] =
-    Seq(0, 1, 0, 6, 2, 6, 16, 18, 22, 28, 15, 3, 5, 21, 46, 13, 58, 60, 33, 35, 8, 13, 41, 44, 96, 4, 34, 53, 108, 112, 42, 130, 8, 46, 148, 75, 78, 81, 166, 43, 178, 180, 95, 192, 98, 99, 30, 222, 113, 228, 232, 7, 30, 50, 256, 262, 268, 5, 69, 28, 141, 146, 153, 155, 312, 79, 110)
+    Seq(0, 1, 0, 6, 2, 6, 16, 18, 22, 28, 15, 3, 5, 21, 46, 13, 58, 60, 33, 35, 8, 13, 41, 44, 96, 4, 34, 53, 108, 112, 42, 130, 8, 46, 148, 75, 78, 81, 166, 43, 178, 180, 95, 192, 98, 99, 30, 222, 113, 228, 232, 7, 30, 50, 256, 262, 268, 5, 69, 28, 141, 146, 153, 155, 312, 79, 110,
+      336, 173, 116, 32, 179, 366, 186, 378, 382, 388, 99, 200, 204, 418, 140, 215, 432, 219, 221, 32, 152, 460, 154, 233, 239, 486, 490, 498, 502, 508, 52, 261, 540)
 
   /**
     * If necessary, we do a lookup in the first 10,000 Carmichael numbers.

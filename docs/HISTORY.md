@@ -137,11 +137,17 @@
   `docs/architectureAndPlanning/RepeatingDecimalLimitations.md` described the old design and is
   rewritten. Two of its examples had been wrong all along: it gave 1/137 as `0.00<72992700>`,
   where `RationalSpec` asserts `0.<00729927>` (137 is coprime to 10, so there is no pre-period),
-  and the period of 1/541 as 20, where it is 540. Seven more cases take their expected period from
-  `Prime.reciprocalPeriods` (OEIS A002371), a source independent of the division, after checking all
-  67 of its entries against Wolfram. They also explain #387: the table stops at 331, the 67th prime,
-  so `Prime(541).reciprocalPeriod` is `None` because 541 has no entry, though the scaladoc speaks
-  of the first hundred primes. 4311 tests (4292 + 19), 0 fail, 9 pending.
+  and the period of 1/541 as 20, where it is 540. Nine more cases take their expected period from
+  `Prime.reciprocalPeriods` (OEIS A002371), a source independent of the division.
+
+  **Checking that table against Wolfram closed #387 as well.** All 67 entries were right, but 67
+  was the trouble: the table is indexed by `hundredPrimes` and stopped at 331, the 67th prime, so
+  `Prime(541).reciprocalPeriod` was `None` simply because 541 had no entry, and `PrimeSpec`
+  asserted the `None` under a CONSIDER. The 33 missing entries are added, DERIVED as
+  `MultiplicativeOrder[10, p]`, and a test now requires an entry for every one of the hundred;
+  541's is 540, and 547, the 101st prime, is still `None` as the scaladoc says it should be. The
+  table stays a lookup rather than becoming a computation, because a `Prime` can be any size and
+  the order of 10 is found by up to `p` multiplications. 4314 tests (4292 + 22), 0 fail, 9 pending.
 
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
