@@ -226,6 +226,35 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     target.renderConditional(true) shouldBe("1.118033988749895", true)
     target.toString shouldBe "223606797749979/200000000000000"
   }
+  // #742: it asked whether 2 OR 5 divides the denominator, not whether they are its only factors.
+  it should "be false where the denominator has a factor other than 2 and 5 (#742)" in {
+    Rational(1, 6).isDecimal shouldBe false
+    Rational(1, 12).isDecimal shouldBe false
+    Rational(1, 15).isDecimal shouldBe false
+    Rational(7, 30).isDecimal shouldBe false
+    Rational(1, 3).isDecimal shouldBe false
+  }
+  it should "be true where the denominator's only factors are 2 and 5 (#742)" in {
+    Rational(7).isDecimal shouldBe true
+    Rational(1, 8).isDecimal shouldBe true
+    Rational(3, 40).isDecimal shouldBe true
+    Rational(1, 3125).isDecimal shouldBe true
+    Rational(-3, 40).isDecimal shouldBe true
+    Rational(1, 3125).toBigDecimal shouldBe Some(BigDecimal("0.00032"))
+  }
+  it should "answer for a very large denominator without factorising it (#742)" in {
+    val decimal = BigInt(2).pow(400) * BigInt(5).pow(300)
+    Rational(Rational.bigOne, decimal).isDecimal shouldBe true
+    Rational(Rational.bigOne, decimal * 3).isDecimal shouldBe false
+    // A large prime denominator: 2^127 - 1 is a Mersenne prime.
+    Rational(Rational.bigOne, BigInt(2).pow(127) - 1).isDecimal shouldBe false
+  }
+  it should "be false for infinity and NaN, while toBigDecimal still throws for infinity (#742)" in {
+    Rational.infinity.isDecimal shouldBe false
+    Rational.NaN.isDecimal shouldBe false
+    a[RationalException] should be thrownBy Rational.infinity.toBigDecimal
+    Rational.NaN.toBigDecimal shouldBe None
+  }
 
   behavior of "toBigInt"
   it should "work for Long.MaxValue" in {
@@ -728,10 +757,9 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   }
 
   it should "give None from toBigDecimal where the expansion does not terminate (#689)" in {
-    // NOTE isDecimal says true for a sixth, because 2 divides 6 -- that it asks the wrong question
-    // is #742. The exact division is what actually decides now, and it refuses, so the wrong
-    // answer no longer escapes. The old code returned a rounded 34-digit value here.
-    Rational(1, 6).isDecimal shouldBe true
+    // NOTE isDecimal said true for a sixth, because 2 divides 6, and the exact division refused it
+    // instead. Since #742 isDecimal refuses it first. The old code returned a rounded 34-digit value.
+    Rational(1, 6).isDecimal shouldBe false
     Rational(1, 6).toBigDecimal shouldBe None
     Rational(1, 3).toBigDecimal shouldBe None
     Rational(1, 8).toBigDecimal shouldBe Some(BigDecimal("0.125"))

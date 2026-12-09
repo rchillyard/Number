@@ -334,6 +334,18 @@
 
   4345 tests, 0 fail, 9 pending; no MiMa filter, and nothing else moved.
 
+  **`Rational.isDecimal` answers the question its name asks** (#742, closing it). It asked whether
+  2 OR 5 divides the denominator, so it said `true` for 1/6, 1/12 and 1/15. It also said `true`
+  for infinity, whose denominator is 0, which 2 divides. It now divides out every 2 (one shift)
+  and every 5, and asks whether 1 remains. That gives the true answer without factorising, so
+  #85's objection to the original does not return. Infinity and NaN are now `false`.
+  `toBigDecimal` tests infinity first, so it still throws for infinity as before. For the rest,
+  its exact division, which #689 made the real test, can no longer be reached with a
+  non-terminating expansion. This is a change of meaning, not of signature, so MiMa sees nothing.
+  It belongs in a breaking release all the same. Four tests are new and one #689 test changed
+  its expectation. Four of those five fail against the old predicate; the fifth guards against
+  the new one refusing a true decimal. 4349 tests, 0 fail, 9 pending; no MiMa filter.
+
   **`Constants`' decimal strings are named for what they hold** (#770, closing it). `sPhi`,
   `sGamma`, `sG` and `sBoltzmann` are now `phiDigits`, `gammaDigits`, `gDigits` and
   `boltzmannDigits`. Everywhere else an s-name is a symbol the library writes, and `Notation.sPhi`
