@@ -45,8 +45,13 @@ class LaTeXGrammar[E](algebra: MathAlgebra[E]) extends RegexParsers with Spellin
 
   private def digits: Parser[String] = "[0-9]+".r
 
+  // NOTE combinators rather than one regex, which Codacy's ReDoS detector flags (PR #775).
+  // There is no whitespace between the parts, since this grammar does not skip it.
   private def scientificExponent: Parser[Int] =
-    "[eE][+\\-]?[0-9]+".r ^^ (s => s.substring(1).toInt)
+    (("e" | "E") ~> ("+" | "-").? ~ digits) ^^ {
+      case Some("-") ~ ds => -ds.toInt
+      case _ ~ ds => ds.toInt
+    }
 
   private def unitSuffix: Parser[String] = s"[%$sDegree]".r
 
