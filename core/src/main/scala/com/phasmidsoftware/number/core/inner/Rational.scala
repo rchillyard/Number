@@ -728,8 +728,9 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     * `Notation.RepeatOpen` and `Notation.RepeatClose`: for example, `0.08<3>` for a twelfth.
     * See `Rational.findRepeatingSequence` for the construction and its one limit.
     *
-    * @return a `Success` of the expansion, or a `Failure` if the expansion terminates, if the
-    *         period is longer than `Rational.MAX_REPEATING_DIGITS` or if this `Rational` is not finite.
+    * @return a `Success` of the expansion, or of `∞` or `-∞` for an infinite `Rational`; or a
+    *         `Failure` if this is NaN, if the expansion terminates, or if the period is longer than
+    *         `Rational.MAX_REPEATING_DIGITS`.
     */
   lazy val findRepeatingSequence: Try[String] =
     Rational.findRepeatingSequence(n, d)
@@ -1533,14 +1534,23 @@ object Rational {
     * outside `Int`. It took a third argument, the denominator's prime factors, which this
     * construction does not need.
     *
+    * A zero denominator is not an error, because `Rational`'s domain includes it: `n/0` is
+    * infinity and gives `∞` or `-∞`, as `renderLossless` does; `0/0` is NaN, and NaN has no
+    * decimal expansion, so it is a `Failure` decided before any division begins. Until #765 all
+    * three were a `Failure` reading "zero denominator".
+    *
     * @param n the numerator.
-    * @param d the denominator, which must not be zero. The fraction need not be in lowest terms.
-    * @return a `Success` of the expansion; or a `Failure` if `d` is zero, if the expansion
-    *         terminates, or if the period is longer than `MAX_REPEATING_DIGITS`.
+    * @param d the denominator. The fraction need not be in lowest terms.
+    * @return a `Success` of the expansion, or of `∞` or `-∞` if `d` is zero and `n` is not; or a
+    *         `Failure` if `n/d` is NaN, if the expansion terminates, or if the period is longer than
+    *         `MAX_REPEATING_DIGITS`.
     */
   def findRepeatingSequence(n: BigInt, d: BigInt): Try[String] =
     if (d.signum == 0)
-      Failure(RationalException(s"Rational.findRepeatingSequence: zero denominator: $n/$d"))
+      if (n.signum == 0)
+        Failure(RationalException(s"Rational.findRepeatingSequence: 0/0 is NaN, so it has no decimal expansion"))
+      else
+        Success(if (n.signum > 0) "∞" else "-∞")
     else {
       val g = n.gcd(d)
       val numerator = (n / g).abs
