@@ -215,15 +215,15 @@ classDiagram
   class LaTeXGrammar {
     -def atom Parser~E~
     -def difference(a:E,b:E) E
-    -def digits Parser~String~
     -def expr Parser~E~
     -def frac Parser~E~
     -def function Parser~E~
     -def implicitMul Parser~E~
     -def mathSymbol Parser~E~
     -def number Parser~E~
+    -def numeral Parser~String~
     -def parse(input:String) ParseResult~E~
-    ...(13 more)
+    ...(12 more)
   }
   class LatexRenderer {
     <<trait>>

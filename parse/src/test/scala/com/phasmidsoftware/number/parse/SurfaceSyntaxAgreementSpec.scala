@@ -45,10 +45,13 @@ class SurfaceSyntaxAgreementSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "agree on a leading minus before a power (#776)" in {
-    // NOTE the plain-text parser gives the right answer, -(2^2); LaTeX gives (-2)^2. This goes
-    // green of its own accord when #776 is fixed.
-    pendingUntilFixed {
-      (plain("-2^2").toOption shouldBe latex("-2^2")): Unit
-    }: Unit
+    // NOTE this was pendingUntilFixed: LaTeX made -2^2 (-2)^2, where plain text makes it -(2^2).
+    plain("-2^2").toOption shouldBe latex("-2^2")
+    plain("-2^2").toOption.isDefined shouldBe true
+  }
+
+  it should "both fail, neither throw, on a numeral core cannot read (#779)" in {
+    plain("1e3").isFailure shouldBe true
+    latex("1e3") shouldBe None
   }
 }

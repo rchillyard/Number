@@ -10,6 +10,7 @@ import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sDegree, 
 import com.phasmidsoftware.number.core.inner.{Lexicon, Rational}
 import com.phasmidsoftware.number.core.parse.Spellings
 
+import scala.util.Try
 import scala.util.parsing.combinator.RegexParsers
 
 /**
@@ -46,43 +47,34 @@ class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
 
   // ── Primitives ────────────────────────────────────────────────────────────
 
-  private def digits: Parser[String] = "[0-9]+".r
-
-  // NOTE combinators rather than one regex, which Codacy's ReDoS detector flags (PR #775).
-  // There is no whitespace between the parts, since this grammar does not skip it.
-  private def scientificExponent: Parser[Int] =
-    (("e" | "E") ~> ("+" | "-").? ~ digits) ^^ {
-      case Some("-") ~ ds => -ds.toInt
-      case _ ~ ds => ds.toInt
+  // NOTE the unsigned numeral is `Numeral`'s, shared with `PlainGrammar` (#779). This grammar does
+  // not skip whitespace, so there is none to skip before it.
+  private def numeral: Parser[String] = Parser { in =>
+    Numeral.numeral(in) match {
+      case Numeral.Success(w, next) => Success(w, next)
+      case _ => Failure("expected a numeral", in)
     }
+  }
 
   private def unitSuffix: Parser[String] = s"[%$sDegree]".r
 
   // ── Number ────────────────────────────────────────────────────────────────
 
+  // NOTE a numeral that core cannot read, such as "1e3" (core wants "1.0e3"), used to throw out of
+  // `parse`, because `Eager.apply` throws (#779). Without a suffix it now fails to parse, as in
+  // `PlainGrammar`; with one it is `invalid`, as an unreadable percentage already was.
   def number: Parser[E] =
-    ("-".? ~ digits ~ ("." ~> digits).? ~ scientificExponent.? ~ unitSuffix.?) ^^ {
-      case sign ~ intPart ~ fracPart ~ expPart ~ unitPart =>
-        val signStr = sign.getOrElse("")
-        val fracStr = fracPart.map(f => s".$f").getOrElse("")
-        val unitStr = unitPart.getOrElse("")
-        val baseNumStr = s"$signStr$intPart$fracStr"
-        val numStr = expPart match {
-          case Some(exp) => s"${baseNumStr}e$exp"
-          case None => baseNumStr
-        }
-        unitStr match {
-          case "%" =>
-            Rational.parse(numStr).toOption match {
-              case Some(r) => algebra.literal(RationalNumber.percentage(r))
-              case None => algebra.invalid(s"unable to parse LaTeX: $numStr$unitStr")
-            }
-          case `sDegree` =>
-            Eager(numStr) match {
-              case n: Number => algebra.literal(Angle.degrees(n))
-              case _ => algebra.invalid(s"unable to parse LaTeX: $numStr$unitStr")
-            }
-          case _ => algebra.number(Eager(numStr))
+    ("-".? ~ numeral ~ unitSuffix.?) >> {
+      case sign ~ w ~ unitPart =>
+        val numStr = sign.getOrElse("") + w
+        def invalid = algebra.invalid(s"unable to parse LaTeX: $numStr${unitPart.getOrElse("")}")
+        unitPart match {
+          case Some("%") =>
+            success(Rational.parse(numStr).toOption.fold(invalid)(r => algebra.literal(RationalNumber.percentage(r))))
+          case Some(`sDegree`) =>
+            success(Try(Eager(numStr)).toOption.collect { case n: Number => algebra.literal(Angle.degrees(n)) }.getOrElse(invalid))
+          case _ =>
+            Try(Eager(numStr)).fold(_ => failure(s"not a number core can read: $numStr"), x => success(algebra.number(x)))
         }
     }
 
@@ -129,7 +121,7 @@ class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
   // ── Power ─────────────────────────────────────────────────────────────────
 
   private def power: Parser[E] =
-    (unary ~ (ws ~> anyOf(Lexicon.power) ~> ws ~> powerExponent).?) ^^ {
+    (atom ~ (ws ~> anyOf(Lexicon.power) ~> ws ~> powerExponent).?) ^^ {
       case base ~ Some(exp) => algebra.power(base, exp)
       case base ~ None => base
     }
@@ -139,8 +131,10 @@ class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
 
   // ── Unary ─────────────────────────────────────────────────────────────────
 
+  // NOTE a leading minus binds looser than a power, so -2^2 is -(2^2), as in PlainGrammar (#776).
+  // It used to negate the atom and then raise that to the power, making -2^2 = (-2)^2 = 4.
   private def unary: Parser[E] =
-    ("-" ~> atom ^^ algebra.negate) | atom
+    ("-" ~> unary ^^ algebra.negate) | power
 
   // ── Functions ─────────────────────────────────────────────────────────────
 
@@ -177,7 +171,7 @@ class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
   // ── Implicit multiplication ───────────────────────────────────────────────
 
   private def implicitMul: Parser[E] =
-    (power ~ (symbolicAtom ~ (ws ~> anyOf(Lexicon.power) ~> ws ~> powerExponent).?).*) ^^ {
+    (unary ~ (symbolicAtom ~ (ws ~> anyOf(Lexicon.power) ~> ws ~> powerExponent).?).*) ^^ {
       case first ~ rest =>
         if (rest.isEmpty) first
         else (first +: rest.map {
