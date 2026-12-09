@@ -1,0 +1,214 @@
+/*
+ * Copyright (c) 2026. Phasmid Software
+ */
+
+package com.phasmidsoftware.number.algebra.grammar
+
+import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, Number, RationalNumber}
+import com.phasmidsoftware.number.algebra.util.LatexRenderer.{latexCdot, latexE, latexGamma, latexInfinity, latexPhi, latexPi, latexPsi}
+import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sDegree, sExp, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPsi, sReciprocal, sSine, sSinh, sSquareRoot}
+import com.phasmidsoftware.number.core.inner.{Lexicon, Rational}
+import com.phasmidsoftware.number.core.parse.Spellings
+
+import scala.util.parsing.combinator.RegexParsers
+
+/**
+  * The grammar of LaTeX-style mathematical expressions, generic over what a parse builds (#774).
+  *
+  * Each action calls `algebra` rather than constructing a result itself, so the grammar needs
+  * only core and the LaTeX names beside it in algebra. The parse module's `LaTeXParser` is this
+  * grammar with the `Expression` instance.
+  *
+  * @param algebra the constructors for the result.
+  * @tparam E the type of the result.
+  */
+class LaTeXGrammar[E](algebra: MathAlgebra[E]) extends RegexParsers with Spellings {
+
+  // Whitespace is handled explicitly via the `ws` parser (matching the
+  // original FastParse NoWhitespace behaviour).
+  override val skipWhitespace: Boolean = false
+
+  /**
+    * Parses a mathematical expression from the provided input string.
+    *
+    * @param input the string containing the mathematical expression to be parsed
+    * @return a `ParseResult[E]`; callers should match on `Success` / `NoSuccess`
+    */
+  def parse(input: String): ParseResult[E] =
+    parseAll(expr, input)
+
+  // ── Whitespace ────────────────────────────────────────────────────────────
+
+  private def ws: Parser[Unit] = "[ \t\n]*".r ^^^ ()
+
+  // ── Primitives ────────────────────────────────────────────────────────────
+
+  private def digits: Parser[String] = "[0-9]+".r
+
+  private def scientificExponent: Parser[Int] =
+    "[eE][+\\-]?[0-9]+".r ^^ (s => s.substring(1).toInt)
+
+  private def unitSuffix: Parser[String] = s"[%$sDegree]".r
+
+  // ── Number ────────────────────────────────────────────────────────────────
+
+  def number: Parser[E] =
+    ("-".? ~ digits ~ ("." ~> digits).? ~ scientificExponent.? ~ unitSuffix.?) ^^ {
+      case sign ~ intPart ~ fracPart ~ expPart ~ unitPart =>
+        val signStr = sign.getOrElse("")
+        val fracStr = fracPart.map(f => s".$f").getOrElse("")
+        val unitStr = unitPart.getOrElse("")
+        val baseNumStr = s"$signStr$intPart$fracStr"
+        val numStr = expPart match {
+          case Some(exp) => s"${baseNumStr}e$exp"
+          case None => baseNumStr
+        }
+        unitStr match {
+          case "%" =>
+            Rational.parse(numStr).toOption match {
+              case Some(r) => algebra.literal(RationalNumber.percentage(r))
+              case None => algebra.invalid(s"unable to parse LaTeX: $numStr$unitStr")
+            }
+          case `sDegree` =>
+            Eager(numStr) match {
+              case n: Number => algebra.literal(Angle.degrees(n))
+              case _ => algebra.invalid(s"unable to parse LaTeX: $numStr$unitStr")
+            }
+          case _ => algebra.number(Eager(numStr))
+        }
+    }
+
+  // ── Math symbols ──────────────────────────────────────────────────────────
+
+  // NOTE each constant is accepted in the spellings the library writes -- its LaTeX name from
+  // LatexRenderer and its Unicode symbol from Notation -- and in the alternatives declared here,
+  // which are accepted but never written: "\e", "\phi" and the \mathrm forms here (#766), and the
+  // spellings every parser shares, such as the Greek letter "π", from Lexicon (#772).
+  private def mathSymbol: Parser[E] =
+    (latexPi ^^^ algebra.pi) |
+      ("""\mathrm{\pi}""" ^^^ algebra.pi) |
+      (anyOf(Lexicon.piSymbols) ^^^ algebra.pi) |
+      ("""\e""" ^^^ algebra.e) |
+      (latexE ^^^ algebra.e) |
+      (latexPhi ^^^ algebra.phi) |
+      ("""\phi""" ^^^ algebra.phi) |
+      ("""\mathrm{\phi}""" ^^^ algebra.phi) |
+      (sPhi ^^^ algebra.phi) |
+      (latexPsi ^^^ algebra.psi) |
+      ("""\mathrm{\psi}""" ^^^ algebra.psi) |
+      (sPsi ^^^ algebra.psi) |
+      (latexGamma ^^^ algebra.gamma) |
+      (sGamma ^^^ algebra.gamma) |
+      (sHalf ^^^ algebra.half) |
+      (latexInfinity ^^^ algebra.infinity) |
+      (sInfinity ^^^ algebra.infinity) |
+      (sI ^^^ algebra.i) // imaginary unit — must be last to avoid prefix conflicts
+
+  // ── Fraction ──────────────────────────────────────────────────────────────
+
+  def frac: Parser[E] =
+    (("""\frac""" | """\tfrac""") ~> ws ~> ("{" ~> ws ~> expr <~ ws <~ "}") ~
+      (ws ~> "{" ~> ws ~> expr <~ ws <~ "}")) ^^ {
+      case num ~ den => quotient(num, den)
+    }
+
+  // ── Square root ───────────────────────────────────────────────────────────
+
+  def sqrt: Parser[E] =
+    (("""\sqrt""" ~> ws ~> "{" ~> ws ~> expr <~ ws <~ "}") |
+      (sSquareRoot ~> ws ~> atom)) ^^ algebra.squareRoot
+
+  // ── Power ─────────────────────────────────────────────────────────────────
+
+  private def power: Parser[E] =
+    (unary ~ (ws ~> anyOf(Lexicon.power) ~> ws ~> powerExponent).?) ^^ {
+      case base ~ Some(exp) => algebra.power(base, exp)
+      case base ~ None => base
+    }
+
+  private def powerExponent: Parser[E] =
+    ("{" ~> ws ~> expr <~ ws <~ "}") | atom
+
+  // ── Unary ─────────────────────────────────────────────────────────────────
+
+  private def unary: Parser[E] =
+    ("-" ~> atom ^^ algebra.negate) | atom
+
+  // ── Functions ─────────────────────────────────────────────────────────────
+
+  // NOTE the order matters: "sinh" and "cosh" must be tried before "sin" and "cos".
+  private def function: Parser[E] = {
+    val fnName: Parser[E => E] =
+      (sSinh ^^^ algebra.sinh) |
+        (sCosh ^^^ algebra.cosh) |
+        (sSine ^^^ algebra.sine) |
+        (sCosine ^^^ algebra.cosine) |
+        ("tan" ^^^ tangent) |
+        (sLn ^^^ algebra.ln) |
+        (sExp ^^^ algebra.exp) |
+        (sReciprocal ^^^ algebra.reciprocal) |
+        ("neg" ^^^ algebra.negate)
+    val fnArg: Parser[E] =
+      ("{" ~> ws ~> expr <~ ws <~ "}") | atom
+    ("\\" ~> fnName ~ (ws ~> fnArg)) ^^ {
+      case f ~ x => f(x)
+    }
+  }
+
+  // ── Atoms ─────────────────────────────────────────────────────────────────
+
+  private def atom: Parser[E] = number | symbolicAtom
+
+  private def symbolicAtom: Parser[E] =
+    function |
+      mathSymbol |
+      frac |
+      sqrt |
+      ("(" ~> ws ~> expr <~ ws <~ ")")
+
+  // ── Implicit multiplication ───────────────────────────────────────────────
+
+  private def implicitMul: Parser[E] =
+    (power ~ (symbolicAtom ~ (ws ~> anyOf(Lexicon.power) ~> ws ~> powerExponent).?).*) ^^ {
+      case first ~ rest =>
+        if (rest.isEmpty) first
+        else (first +: rest.map {
+          case base ~ Some(exp) => algebra.power(base, exp)
+          case base ~ None => base
+        }).reduce(algebra.product)
+    }
+
+  // ── Term (explicit * and /) ───────────────────────────────────────────────
+
+  private def term: Parser[E] = {
+    val operator: Parser[(E, E) => E] =
+      ("*" ^^^ algebra.product) | (latexCdot ^^^ algebra.product) | ("/" ^^^ quotient)
+    (implicitMul ~ rep((ws ~> operator) ~ (ws ~> implicitMul))) ^^ {
+      case first ~ rest =>
+        rest.foldLeft(first) {
+          case (left, op ~ right) => op(left, right)
+        }
+    }
+  }
+
+  // ── Expression (+ and -) ─────────────────────────────────────────────────
+
+  def expr: Parser[E] = {
+    val operator: Parser[(E, E) => E] =
+      ("+" ^^^ algebra.sum) | ("-" ^^^ difference)
+    (term ~ rep((ws ~> operator) ~ (ws ~> term))) ^^ {
+      case first ~ rest =>
+        rest.foldLeft(first) {
+          case (left, op ~ right) => op(left, right)
+        }
+    }
+  }
+
+  // ── The syntax that is not a constructor of its own ───────────────────────
+
+  private def difference(a: E, b: E): E = algebra.sum(a, algebra.negate(b))
+
+  private def quotient(a: E, b: E): E = algebra.product(a, algebra.reciprocal(b))
+
+  private def tangent(x: E): E = algebra.product(algebra.sine(x), algebra.reciprocal(algebra.cosine(x)))
+}
