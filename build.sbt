@@ -191,6 +191,24 @@ lazy val mimaSettings = Seq(
     // is a Mill backed by a List, and the stack-like thing is the trait it implements.
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Stack"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.mill.Stack$"),
+    // number-core and number-expression, the OTHER half of #286: push, pop and isEmpty are now
+    // declared once on `core.misc.Stack[A]`, which CoreMill and Mill both implement. Adding a
+    // supertype is an addition and MiMa passes `pop` and `isEmpty` without comment, but `push`
+    // erases to `push(Object)Stack` on the new trait and to `push(CoreMillItem)CoreMill` on the
+    // old one, so MiMa sees a new abstract method arriving by inheritance. It reaches only
+    // somebody who wrote their OWN implementation of CoreMill or Mill against 1.12.0 and did not
+    // go through ListMill or Empty: the library's own classes get the bridge from the compiler.
+    // Taking that break is what the open window is for.
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.core.mill.CoreMill.push(java.lang.Object)com.phasmidsoftware.number.core.misc.Stack"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.expression.mill.Mill.push(java.lang.Object)com.phasmidsoftware.number.core.misc.Stack"),
+    // ...and three more from `iterator` moving up to Stack, where it is concrete. The mixin
+    // forwarder each mill used to carry now lives on Stack, so a class that mixed CoreMill or Mill
+    // in under 1.12.0 has to be recompiled to find it; and CoreMill loses its trait initializer
+    // along with the `lazy val` that needed one. Same audience as the two above: somebody with
+    // their own implementation, not anybody who calls ListMill or Empty.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.mill.CoreMill.$init$(com.phasmidsoftware.number.core.mill.CoreMill)Unit"),
+    ProblemFilters.exclude[NewMixinForwarderProblem]("com.phasmidsoftware.number.core.mill.CoreMill.iterator()scala.collection.Iterator"),
+    ProblemFilters.exclude[NewMixinForwarderProblem]("com.phasmidsoftware.number.expression.mill.Mill.iterator()scala.collection.Iterator"),
     // number-core, the two dead Fuzziness instances removed by #704 (4: each appears twice, once
     // on the CatsKernelInstances trait and once on the CatsKernel object that mixes it in). A
     // `Fuzziness` carries no value to be relative to, so an absolute and a relative fuzz cannot be

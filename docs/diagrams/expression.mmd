@@ -341,7 +341,6 @@ classDiagram
     +def evaluate Option~Expression~
     +def pop Tuple2~Option~Item~,Mill~
     +def push(x:Item) Mill
-    -def iterator Iterator~Item~
   }
   class MillException {
     -val s String
@@ -491,6 +490,9 @@ classDiagram
   class Scalable {
     <<trait>>
   }
+  class Stack {
+    <<trait>>
+  }
   class Zeroable {
     <<trait>>
   }
@@ -524,6 +526,7 @@ classDiagram
   AbstractRoot <|-- LinearRoot
   Mill <|-- ListMill
   ValueExpression <|-- Literal
+  Stack <|-- Mill
   Item <|-- Monadic
   mill_Expression <|-- MonadicExpression
   CompositeExpression <|-- Multiple

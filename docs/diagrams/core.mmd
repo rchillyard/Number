@@ -267,7 +267,6 @@ classDiagram
     +def evaluate Option~CoreMillExpression~
     +def pop Tuple2~Option~CoreMillItem~,CoreMill~
     +def push(x:CoreMillItem) CoreMill
-    -val iterator Iterator~CoreMillItem~
   }
   class CoreMillExpression {
     <<trait>>
@@ -1067,6 +1066,13 @@ classDiagram
     -def stringParser~..~ _
     ...(3 more)
   }
+  class Stack {
+    <<trait>>
+    +def isEmpty Boolean
+    +def pop Tuple2~Option~A~,Stack~A~~
+    +def push(x:A) Stack~A~
+    -def iterator Iterator~A~
+  }
   class Sum {
     -val y X
   }
@@ -1143,6 +1149,7 @@ classDiagram
   DiFunc <|-- ComposedDifferentiable
   Evaluatable <|-- ConFrac
   Takeable <|-- ConFrac
+  Stack <|-- CoreMill
   DiFunc <|-- DiFuncBase
   DiFuncBase <|-- DifferentiableFunction
   CoreMillItem <|-- Dyadic
