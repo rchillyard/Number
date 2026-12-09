@@ -5,6 +5,7 @@
 package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.expression.parse.TokenType.{DyadicOperator, MonadicOperator, Number}
+import com.phasmidsoftware.number.core.inner.Notation.{sE, sPi}
 
 import scala.util.Try
 import scala.util.parsing.combinator.*
@@ -272,24 +273,24 @@ class ExpressionParser extends JavaTokenParsers with (String => Try[Expression])
     * "pi" (π) and "e" (Euler's number), into a `Factor`. If no valid number or constant is
     * provided, parsing will fail.
     *
-    * CONSIDER why do we need to repeat so many of the strings taken care of by the methods pi and e? (#476)
     *
     * @return a `Parser[Factor]` that converts the input into a `Factor` instance representing
     *         either the numeric value or a mathematical constant.
     */
   def number: Parser[Factor] =
     (floatingPointNumber | pi | e | failure("number")) ^^ {
-      case "pi" | """𝛑""" | """\uD835\uDED1""" =>
+      case "pi" =>
         FloatingPoint("Pi")
-      case "Euler" | "e" =>
+      case "Euler" =>
         FloatingPoint("Euler")
       case x =>
         FloatingPoint(x)
     }
 
-  def pi: Parser[String] = "pi" | """𝛑""" | """\uD835\uDED1""" | "π" ^^ { _ => "pi" }
+  // NOTE the Greek letter "π" is an alternative this parser accepts; the library writes sPi (#766).
+  def pi: Parser[String] = ("pi" | sPi | "π") ^^ (_ => "pi")
 
-  def e: Parser[String] = "e" | "\uD835\uDF00" ^^ (_ => "Euler")
+  def e: Parser[String] = ("e" | sE) ^^ (_ => "Euler")
 
   //  factor ::= "Pi" | "pi" | "PI" | 𝛑 | 𝜀 | √ | ³√
 

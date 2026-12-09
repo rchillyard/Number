@@ -9,12 +9,13 @@ import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager.RationalNumber.rationalLatexRenderer
-import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
+import com.phasmidsoftware.number.algebra.util.LatexRenderer.{LatexRendererOps, latexCdot, latexPhi, latexPsi}
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core
 import com.phasmidsoftware.number.core.inner.Operations.doComposeValueDyadic
 import com.phasmidsoftware.number.core.inner.Value.fromRational
+import com.phasmidsoftware.number.core.inner.Notation.{sMiddleDot, sPhi, sPsi}
 import com.phasmidsoftware.number.core.inner.{Composite, DyadicOperationPlus, PureNumber, Rational, Representation}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.ExactNumber
@@ -681,7 +682,7 @@ object QuadraticSolution {
   def renderTerm(offset: Structure, coefficient: Int): String = {
     val sign = if (coefficient < 0) "-" else "+"
     val magnitude = math.abs(coefficient)
-    val factor = if (magnitude == 1) "" else s"${magnitude}·"
+    val factor = if (magnitude == 1) "" else s"$magnitude$sMiddleDot"
     s"$sign $factor${offset.render}"
   }
 
@@ -693,14 +694,14 @@ object QuadraticSolution {
     * - The root type specified as `SquareRoot`.
     * - The root index specified as `0`, which identifies this as one of the possible roots.
     */
-  val phi: QuadraticSolution = new QuadraticSolution(RationalNumber.half, InversePower(2, RationalNumber(5, 4)), 1)(Some("𝛗"))
+  val phi: QuadraticSolution = new QuadraticSolution(RationalNumber.half, InversePower(2, RationalNumber(5, 4)), 1)(Some(sPhi))
   /**
     * Represents a specific quadratic solution characterized by its parameters.
     *
     * @see QuadraticSolution
     * @see Value.fromRational
     */
-  val psi: QuadraticSolution = new QuadraticSolution(RationalNumber.half, InversePower(2, RationalNumber(5, 4)), -1)(Some("𝛙"))
+  val psi: QuadraticSolution = new QuadraticSolution(RationalNumber.half, InversePower(2, RationalNumber(5, 4)), -1)(Some(sPsi))
 
   /**
     * Calculates the square root of a given rational number as a monotone function.
@@ -740,10 +741,10 @@ object QuadraticSolution {
     */
   implicit val quadraticSolutionLatexRenderer: LatexRenderer[QuadraticSolution] = LatexRenderer.instance {
     case QuadraticSolution.phi =>
-      "\\varphi"  // or "\\phi" depending on style preference
+      latexPhi
 
     case QuadraticSolution.psi =>
-      "\\psi"
+      latexPsi
 
     case QuadraticSolution(base, offset, _, false) if offset.isZero =>
       base.toLatex
@@ -754,7 +755,7 @@ object QuadraticSolution {
       } else if (coefficient == -1) {
         s"-${offset.toLatex}"
       } else {
-        s"${Rational(coefficient).toLatex} \\cdot ${offset.toLatex}"
+        s"${Rational(coefficient).toLatex} $latexCdot ${offset.toLatex}"
       }
 
     case QuadraticSolution(base, offset, coefficient, false) =>

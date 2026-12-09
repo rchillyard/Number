@@ -11,6 +11,7 @@ import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager.Exponential.ExponentialIsCommutativeMonoid
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
+import com.phasmidsoftware.number.algebra.util.LatexRenderer.latexE
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representation}
@@ -519,7 +520,7 @@ object Exponential {
 
   // In Exponential companion object
   implicit val latexRenderer: LatexRenderer[Exponential] = LatexRenderer.instance {
-    case log: NaturalExponential => s"\\mathrm{e}${log.renderNumber}"
+    case log: NaturalExponential => s"$latexE${log.renderNumber}"
     case log => s"${log.base.render}${log.renderNumber}"
   }
 

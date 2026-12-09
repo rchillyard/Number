@@ -5,6 +5,7 @@
 package com.phasmidsoftware.number.expression.mill
 
 import com.phasmidsoftware.number.core.numerical.{Field, Number, RealField}
+import com.phasmidsoftware.number.core.inner.Notation.{sPower, sSquareRoot}
 
 /**
   * Trait representing a mathematical expression, which can be combined or transformed
@@ -36,7 +37,7 @@ trait Expression {
     * @param that the `Expression` to combine with this `Expression`.
     * @return a new `Expression` representing the conjunction of this `Expression` and the given `Expression`.
     */
-  def ∧(that: Expression): Expression = DyadicExpression(this, that, "∧")
+  def ∧(that: Expression): Expression = DyadicExpression(this, that, sPower)
 
   /**
     * Negates the current expression, effectively multiplying it by -1.
@@ -57,7 +58,7 @@ trait Expression {
     *
     * @return An `Expression` representing the square root operation on the current expression.
     */
-  def sqrt: Expression = MonadicExpression(this, "√")
+  def sqrt: Expression = MonadicExpression(this, sSquareRoot)
 
   /**
     * Computes the natural logarithm (ln) of the current mathematical expression.
@@ -107,7 +108,7 @@ case class DyadicExpression(left: Expression, right: Expression, operator: Strin
   def value: Number = operator match {
     case "+" => left.value.doAdd(right.value)
     case "*" => left.value.doMultiply(right.value)
-    case "∧" => left.value.doPower(right.value)
+    case `sPower` => left.value.doPower(right.value)
     case _ => throw new IllegalArgumentException(s"unknown operator $operator")
   }
 }
@@ -126,7 +127,7 @@ case class MonadicExpression(expression: Expression, str: String) extends Expres
     val f: Number => Field = str match {
       case "-" => x => -x
       case "/" => x => x.invert
-      case "√" => x => RealField(x.sqrt)
+      case `sSquareRoot` => x => RealField(x.sqrt)
       case "ln" => x => x.ln
       case "exp" => x => RealField(x.exp)
       case "sin" => x => RealField(x.sin)

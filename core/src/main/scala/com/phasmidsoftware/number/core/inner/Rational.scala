@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.Rational.{NaN, bigNegOne, bigOne, bigZero, half, minus, one, rootOfBigInt, times, toInts, toTryWithRationalException}
 import com.phasmidsoftware.number.core.misc.FP.*
-import com.phasmidsoftware.number.core.inner.Notation.{RepeatClose, RepeatOpen, sInfinity, sMinusInfinity, sNaN}
+import com.phasmidsoftware.number.core.inner.Notation.{RepeatClose, RepeatOpen, sHalf, sInfinity, sMinusInfinity, sNaN, vulgarFractions}
 import com.phasmidsoftware.number.core.inner.RationalParser
 
 import java.lang.Math.*
@@ -582,7 +582,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     */
   override lazy val toString: String = this match {
     case r: Rational if r == half =>
-      "\u00BD"
+      sHalf
     case _ if isNaN =>
       sNaN
     case Rational(n, `bigZero`) =>
@@ -677,7 +677,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     case VulgarFraction(w) =>
       w
     case `half` =>
-      "\u00BD"
+      sHalf
     case _ if isNaN =>
       sNaN
     case _ if isZero && d < 0 =>
@@ -1958,26 +1958,8 @@ case class RationalException(s: String) extends Exception(s)
   * - Extracts a Unicode vulgar fraction character from a `Rational` number when possible.
   */
 object VulgarFraction {
-  val mapping: Map[(Int, Int), String] = Map(
-    (1, 4) -> "\u00BC",
-    (1, 2) -> "\u00BD",
-    (3, 4) -> "\u00BE",
-    (1, 3) -> "\u2153",
-    (2, 3) -> "\u2154",
-    (1, 5) -> "\u2155",
-    (2, 5) -> "\u2156",
-    (3, 5) -> "\u2157",
-    (4, 5) -> "\u2158",
-    (1, 6) -> "\u2159",
-    (5, 6) -> "\u215A",
-    (1, 8) -> "\u215B",
-    (3, 8) -> "\u215C",
-    (5, 8) -> "\u215D",
-    (7, 8) -> "\u215E",
-    (1, 7) -> "\u2150",
-    (1, 9) -> "\u2151",
-    (1, 10) -> "\u2152",
-  )
+  // NOTE the table is Notation.vulgarFractions, with the other symbols the library writes (#766).
+  val mapping: Map[(Int, Int), String] = vulgarFractions
 
   val reverseMapping: Map[String, (Int, Int)] = mapping.map(_.swap)
 

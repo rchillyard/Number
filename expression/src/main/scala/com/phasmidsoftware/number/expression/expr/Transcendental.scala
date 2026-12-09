@@ -7,6 +7,7 @@ package com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.algebra.core.Context
 import com.phasmidsoftware.number.algebra.eager.{Eager, Real}
 import com.phasmidsoftware.number.core.inner.Representation
+import com.phasmidsoftware.number.core.inner.Notation.{sApprox, sGamma}
 import com.phasmidsoftware.number.expression.expr.Expression.em
 import com.phasmidsoftware.number.expression.expr.UniFunction
 
@@ -160,7 +161,7 @@ sealed abstract class AbstractTranscendental(val name: String, val expression: E
     */
   override def toString: String =
     Try(approximation(force = true).map(_.render)).toOption.flatten
-      .map(approximation => s"$name ≈ $approximation")
+      .map(approximation => s"$name $sApprox $approximation")
       .getOrElse(name)
 
   /**
@@ -254,4 +255,4 @@ case object LgE extends AbstractTranscendental("log2e", Two.ln.reciprocal.simpli
   *
   * The Euler-Mascheroni constant is a transcendental entity commonly used in number theory and analysis.
   */
-case object EulerMascheroni extends AbstractTranscendental("𝛾", Literal(Real.𝛾))
+case object EulerMascheroni extends AbstractTranscendental(sGamma, Literal(Real.𝛾))

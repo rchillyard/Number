@@ -5,8 +5,9 @@
 package com.phasmidsoftware.number.parse
 
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, Number, RationalNumber}
-import com.phasmidsoftware.number.algebra.util.LatexRenderer
-import com.phasmidsoftware.number.core.inner.{Notation, Rational}
+import com.phasmidsoftware.number.algebra.util.LatexRenderer.{latexE, latexGamma, latexInfinity, latexPhi, latexPi, latexPsi}
+import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sGamma, sHalf, sInfinity, sPhi, sPi, sPower, sPsi, sSquareRoot}
+import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.expression.expr.*
 
 import scala.util.parsing.combinator.RegexParsers
@@ -43,7 +44,7 @@ object LaTeXParser extends RegexParsers {
   private def scientificExponent: Parser[Int] =
     "[eE][+\\-]?[0-9]+".r ^^ (s => s.substring(1).toInt)
 
-  private def unitSuffix: Parser[String] = "[%°]".r
+  private def unitSuffix: Parser[String] = s"[%$sDegree]".r
 
   // ── Number ────────────────────────────────────────────────────────────────
 
@@ -64,7 +65,7 @@ object LaTeXParser extends RegexParsers {
               case Some(r) => Literal(RationalNumber.percentage(r))
               case None => Noop(s"unable to parse LaTeX: $numStr$unitStr")
             }
-          case "°" =>
+          case `sDegree` =>
             Eager(numStr) match {
               case n: Number => Literal(Angle.degrees(n))
               case _ => Noop(s"unable to parse LaTeX: $numStr$unitStr")
@@ -75,35 +76,40 @@ object LaTeXParser extends RegexParsers {
 
   // ── Math symbols ──────────────────────────────────────────────────────────
 
+  // NOTE each constant is accepted in the spellings the library writes -- its LaTeX name from
+  // LatexRenderer and its Unicode symbol from Notation -- and in the alternatives declared here,
+  // which are accepted but never written: the Greek letter "π", "\e", "\phi" and the \mathrm forms (#766).
   private def mathSymbol: Parser[MathExpr] =
-    ("""\pi""" ^^^ Pi) |
+    (latexPi ^^^ Pi) |
       ("""\mathrm{\pi}""" ^^^ Pi) |
-      ("\uD835\uDED1" ^^^ Pi) |
+      (sPi ^^^ Pi) |
       ("π" ^^^ Pi) |
       ("""\e""" ^^^ E) |
-      ("""\mathrm{e}""" ^^^ E) |
+      (latexE ^^^ E) |
+      (latexPhi ^^^ Root.phi) |
       ("""\phi""" ^^^ Root.phi) |
       ("""\mathrm{\phi}""" ^^^ Root.phi) |
-      ("𝛗" ^^^ Root.phi) |
-      ("""\psi""" ^^^ Root.psi) |
+      (sPhi ^^^ Root.phi) |
+      (latexPsi ^^^ Root.psi) |
       ("""\mathrm{\psi}""" ^^^ Root.psi) |
-      ("𝛙" ^^^ Root.psi) |
+      (sPsi ^^^ Root.psi) |
       // NOTE this was `Literal(Eager(Constants.gamma))`, the core constant, which is Double-backed
       // under #682 and so knows gamma to sixteen places where `Real.\uD835\uDEFE` knows it to fifty. Every
       // other constant on this list is already the symbolic one -- Pi, E, Root.phi, Root.psi --
       // and `EulerMascheroni` is gamma's, wrapping `Literal(Real.\uD835\uDEFE)`. That the one production
       // caller of the two gamma constants had reached for the less precise one, untested, is what
       // #689's item 2 was about: nothing said which to reach for (#689).
-      ("\uD835\uDEFE" ^^^ EulerMascheroni) |
-      ("½" ^^^ Half) |
-      (LatexRenderer.latexInfinity ^^^ Infinity) |
-      (Notation.sInfinity ^^^ Infinity) |
+      (latexGamma ^^^ EulerMascheroni) |
+      (sGamma ^^^ EulerMascheroni) |
+      (sHalf ^^^ Half) |
+      (latexInfinity ^^^ Infinity) |
+      (sInfinity ^^^ Infinity) |
       ("i" ^^^ I) // imaginary unit — must be last to avoid prefix conflicts
 
   // ── Fraction ──────────────────────────────────────────────────────────────
 
   def frac: Parser[MathExpr] =
-    ("""\frac""" ~> ws ~> ("{" ~> ws ~> expr <~ ws <~ "}") ~
+    (("""\frac""" | """\tfrac""") ~> ws ~> ("{" ~> ws ~> expr <~ ws <~ "}") ~
       (ws ~> "{" ~> ws ~> expr <~ ws <~ "}")) ^^ {
       case num ~ den => BiFunction(num, UniFunction(den, Reciprocal), Product)
     }
@@ -112,14 +118,14 @@ object LaTeXParser extends RegexParsers {
 
   def sqrt: Parser[MathExpr] =
     (("""\sqrt""" ~> ws ~> "{" ~> ws ~> expr <~ ws <~ "}") |
-      ("√" ~> ws ~> atom)) ^^ { arg =>
+      (sSquareRoot ~> ws ~> atom)) ^^ { arg =>
       BiFunction(arg, Literal(Rational.half), Power)
     }
 
   // ── Power ─────────────────────────────────────────────────────────────────
 
   private def power: Parser[MathExpr] =
-    (unary ~ (ws ~> ("^" | "∧") ~> ws ~> powerExponent).?) ^^ {
+    (unary ~ (ws ~> ("^" | sPower) ~> ws ~> powerExponent).?) ^^ {
       case base ~ Some(exp) =>
         BiFunction(base, exp, Power)
       case base ~ None =>
@@ -176,7 +182,7 @@ object LaTeXParser extends RegexParsers {
   // ── Implicit multiplication ───────────────────────────────────────────────
 
   private def implicitMul: Parser[MathExpr] =
-    (power ~ (symbolicAtom ~ (ws ~> ("^" | "∧") ~> ws ~> powerExponent).?).*) ^^ {
+    (power ~ (symbolicAtom ~ (ws ~> ("^" | sPower) ~> ws ~> powerExponent).?).*) ^^ {
       case first ~ rest =>
         if (rest.isEmpty) first
         else (first +: rest.map {

@@ -220,6 +220,7 @@ abstract class BaseNumberParser extends BaseRationalParser {
     Some(Fuzziness.halfLastPlace(decimalPlaces, exponent))
 
   import Representation.*
+  import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sE, sPi}
 
   /**
     * Parses a representation from the input. A representation can represent specific mathematical constants,

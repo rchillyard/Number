@@ -60,6 +60,35 @@ class LaTeXParserSpec extends AnyFlatSpec with should.Matchers {
     assertParses(latex, Infinity)
   }
 
+  it should "render each named constant by its LaTeX name, and parse it back (#766)" in {
+    val renderer = summon[com.phasmidsoftware.number.algebra.util.LatexRenderer[Expression]]
+    val expected: Seq[(Expression, String)] = Seq(
+      Pi -> """\pi""",
+      E -> """\mathrm{e}""",
+      Root.phi -> """\varphi""",
+      Root.psi -> """\psi""",
+      EulerMascheroni -> """\gamma""",
+      Infinity -> """\infty"""
+    )
+    for ((constant, latex) <- expected) {
+      renderer.toLatex(constant) shouldBe latex
+      assertParses(latex, constant)
+    }
+    // NOTE one half is written as a fraction, and a fraction parses as a product, not as Half.
+    renderer.toLatex(Half) shouldBe """\tfrac{1}{2}"""
+    assertParses("""\tfrac{1}{2}""", BiFunction(One, UniFunction(Two, Reciprocal), Product))
+  }
+
+  it should "parse each named constant by the symbol the library writes (#766)" in {
+    import com.phasmidsoftware.number.core.inner.Notation
+    assertParses(Notation.sPi, Pi)
+    assertParses(Notation.sPhi, Root.phi)
+    assertParses(Notation.sPsi, Root.psi)
+    assertParses(Notation.sGamma, EulerMascheroni)
+    assertParses(Notation.sHalf, Half)
+    assertParses(Notation.sInfinity, Infinity)
+  }
+
   it should "apply pi" in {
     assertParses("""\pi""", Pi)
     assertParses("""2\pi""", BiFunction(Two, Pi, Product))

@@ -887,7 +887,7 @@ case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multipl
   * Extends `ExpressionBiFunction` where the specific function is implemented
   * using the `power` method from the `Valuable` class.
   */
-case object Power extends ExpressionBiFunction("∧", lift2((x, y) => x.power(y)), isExact = false, None, Some(Eager.one)) {
+case object Power extends ExpressionBiFunction(Notation.sPower, lift2((x, y) => x.power(y)), isExact = false, None, Some(Eager.one)) {
 
   /**
     * Determines the left-hand evaluation context for a given input context.

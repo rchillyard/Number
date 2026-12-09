@@ -4,7 +4,8 @@
 
 package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.inner.Representation.{sDegree, sE, sEi, sPercent, sPi, sPiAlt0, sPiAlt1, sPiAlt2}
+import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sE, sEi, sPi}
+import com.phasmidsoftware.number.core.inner.Representation.{sPercent, sPiAlt0, sPiAlt1, sPiAlt2}
 import com.phasmidsoftware.number.core.inner.Value.{fromInt, fromRational}
 import com.phasmidsoftware.number.core.numerical.{GeneralNumber, Number}
 import org.scalatest.flatspec.AnyFlatSpec

@@ -9,6 +9,7 @@ import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.algebra.eager.RationalNumber.convRationalRationalNumber
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.{Rational, SquareRoot, Value}
+import com.phasmidsoftware.number.core.inner.Notation.sPower
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ExactNumber, Field}
 import com.phasmidsoftware.number.expression.expr.{Expression, ExpressionException, Literal}
@@ -188,7 +189,7 @@ case class QuadraticEquation(p: Rational, q: Rational) extends Equation {
   lazy val discriminant: Rational =
     p * p - 4 * q
 
-  lazy val render: String = s"x∧2 ${QuadraticEquation.termSign(p)}x ${QuadraticEquation.termSign(q)} = 0"
+  lazy val render: String = s"x${sPower}2 ${QuadraticEquation.termSign(p)}x ${QuadraticEquation.termSign(q)} = 0"
 
   /**
     * Determines if the given object can be considered equal to this instance.

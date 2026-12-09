@@ -2,6 +2,7 @@ package com.phasmidsoftware.number.dimensions.core
 
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.core.inner.Notation.{sCubed, sMiddleDot, sOhm, sSquared, sSuperscriptMinus, sSuperscriptOne}
 
 /**
   * Trait representing a unit of measurement.
@@ -150,7 +151,7 @@ case class ProductUnit[D <: Dimension](
     * @return a string representing the composite symbol of the product unit.
     */
   override def compositeSymbol: String =
-    s"${left.compositeSymbol}·${right.compositeSymbol}"
+    s"${left.compositeSymbol}$sMiddleDot${right.compositeSymbol}"
 
   /**
     * Renames the symbol representing this unit of measurement.
@@ -348,7 +349,7 @@ case class ScaledUnit[D <: Dimension](
   override lazy val compositeSymbol: String =
     if (scale != Rational.one) {
       val scaleStr = if (scale.d == 1) scale.n.toString else s"(${scale.n}/${scale.d})"
-      s"${scaleStr}·${base.compositeSymbol}"
+      s"$scaleStr$sMiddleDot${base.compositeSymbol}"
     }
     else
       base.compositeSymbol
@@ -365,11 +366,11 @@ private def powerSymbol[D <: Dimension](base: Unit[D], power: Rational) = {
     case _ =>
       base.symbol
   }
-  if power == Rational(2) then s"$baseSymbol²"
-  else if power == Rational(3) then s"$baseSymbol³"
-  else if power == Rational(-1) then s"$baseSymbol⁻¹"
-  else if power == Rational(-2) then s"$baseSymbol⁻²"
-  else if power == Rational(-3) then s"$baseSymbol⁻³"
+  if power == Rational(2) then s"$baseSymbol$sSquared"
+  else if power == Rational(3) then s"$baseSymbol$sCubed"
+  else if power == Rational(-1) then s"$baseSymbol$sSuperscriptMinus$sSuperscriptOne"
+  else if power == Rational(-2) then s"$baseSymbol$sSuperscriptMinus$sSquared"
+  else if power == Rational(-3) then s"$baseSymbol$sSuperscriptMinus$sCubed"
   else s"$baseSymbol^$power"
 }
 
@@ -384,7 +385,7 @@ extension [D1 <: Dimension](u1: Unit[D1])
     * Example: Kilogram * Meter gives a unit with dimension [M¹L¹]
     */
   def *[D2 <: Dimension](u2: Unit[D2]): Unit[MulDim[D1, D2]] =
-    ProductUnit[MulDim[D1, D2]](u1, u2, s"${u1.symbol}·${u2.symbol}")
+    ProductUnit[MulDim[D1, D2]](u1, u2, s"${u1.symbol}$sMiddleDot${u2.symbol}")
 
   /**
     * Divide two units to create a composite unit.
@@ -780,7 +781,7 @@ case object Farad extends SIUnit[Capacitance] {
   * @see [[DimensionWitness.resistance]]
   */
 case object Ohm extends SIUnit[Resistance] {
-  lazy val symbol: String = "Ω"
+  lazy val symbol: String = sOhm
 
   lazy val dimensionWitness: DimensionWitness = DimensionWitness.resistance
 }

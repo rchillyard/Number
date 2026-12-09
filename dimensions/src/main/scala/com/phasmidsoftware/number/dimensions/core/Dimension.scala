@@ -3,6 +3,7 @@ package com.phasmidsoftware.number.dimensions.core
 import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber
 
 import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.core.inner.Notation.{sCubed, sMiddleDot, sSquared}
 
 /**
   * Trait representing physical dimensions using SI base units.
@@ -305,8 +306,8 @@ case class BaseDimWitness(
 
     val (positive, negative) = baseUnits.partition(_._2 > Rational.zero)
 
-    val posStr = positive.map { case (sym, exp) => formatUnit(sym, exp) }.mkString("·")
-    val negStr = negative.map { case (sym, exp) => formatUnit(sym, -exp) }.mkString("·")
+    val posStr = positive.map { case (sym, exp) => formatUnit(sym, exp) }.mkString(sMiddleDot)
+    val negStr = negative.map { case (sym, exp) => formatUnit(sym, -exp) }.mkString(sMiddleDot)
 
     (posStr, negStr) match {
       case (pos, "") => pos
@@ -318,8 +319,8 @@ case class BaseDimWitness(
   private def formatUnit(sym: String, exp: Rational): String = {
     exp match {
       case r if r == Rational.one => sym
-      case r if r == Rational(2) => s"$sym²"
-      case r if r == Rational(3) => s"$sym³"
+      case r if r == Rational(2) => s"$sym$sSquared"
+      case r if r == Rational(3) => s"$sym$sCubed"
       case r if r.d == 1 => s"$sym^${r.n}"
       case r => s"$sym^(${r.n}/${r.d})"
     }

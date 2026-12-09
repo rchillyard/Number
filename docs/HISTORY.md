@@ -185,6 +185,30 @@
   `latexMinusInfinity` and `latexNaN`: Unicode in `core`, LaTeX with the LaTeX renderer. This
   is the start of #766, which asks the same of every mathematical symbol.
 
+  **Every symbol the library writes is declared once, in `Notation`** (#766, closing it). About
+  a hundred string literals across all six modules -- the constants 𝛑, 𝜀, 𝜀ⁱ, 𝛗, 𝛙, 𝛾, ½, °
+  and ∅; the operators √, ∛, ∜, ³√, ∧, ±, · and ≈; the superscripts; the vulgar-fraction table;
+  and the ohm -- now refer to it. The bold and italic mathematical letters stay as they were, so
+  nothing renders differently. The split follows the one made for infinity: `Notation` holds what
+  the library *writes*, `LatexRenderer` holds the LaTeX for it (`\pi`, `\mathrm{e}`, `\varphi`,
+  `\psi`, `\gamma`, `\cdot`), and what a parser merely *accepts* -- the Greek π, "pi", "PI",
+  "Radian", U+2212, the en dash, × and ÷ -- stays with the parser that accepts it.
+  `Representation` had its own `sPi`, `sE`, `sEi` and `sDegree`; they move (four MiMa filters),
+  and its `sPiAlt*` spellings stay with `apply`. Ideally the parsers' alternatives would all live
+  in `parse`, but core's and expression's parsers sit below it; #768 is about that.
+
+  Three things changed on the way. **The named constants' LaTeX was their Unicode names**: `Pi`
+  gave 𝛑, `E` gave e, `Half` gave ½, `Root.phi` gave 𝛗 and `EulerMascheroni` gave 𝛾. They now
+  give `\pi`, `\mathrm{e}`, `\tfrac{1}{2}`, `\varphi`, `\psi` and `\gamma`, and `LaTeXParser`
+  reads each back -- it now accepts `\varphi`, `\gamma` and `\tfrac`, which the renderers already
+  wrote. **`ExpressionParser.pi` mapped only its last alternative**: in
+  `"pi" | "𝛑" | ... | "π" ^^ { _ => "pi" }` the `^^` binds more tightly than `|`, and `number`
+  repeated the strings to cover for it (the CONSIDER of #476); `e` had the same shape. **A
+  triple-quoted unicode escape matched nothing it meant**: Scala does not process `\u` in a
+  triple-quoted string, so `"""\uD835\uDED1"""` was twelve characters, not 𝛑, and the test that
+  parsed those twelve characters as Pi had pinned the defect; it now asserts that they do not.
+  The diagram gains `expression.mill → core.inner`, downward. 4322 tests, 0 fail, 9 pending.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.

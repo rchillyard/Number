@@ -45,6 +45,19 @@ object LatexRenderer {
   val latexNaN: String = "\\text{NaN}"
 
   /**
+    * The LaTeX spellings of the named constants, and of the multiplication dot. Their Unicode
+    * spellings are in `Notation`; a LaTeX parser may accept other names besides, such as
+    * `\mathrm{\pi}`, and those are declared with the parser (#766).
+    * The golden ratio is written with `\varphi`, the curly phi, by convention.
+    */
+  val latexPi: String = "\\pi"
+  val latexE: String = "\\mathrm{e}"
+  val latexPhi: String = "\\varphi"
+  val latexPsi: String = "\\psi"
+  val latexGamma: String = "\\gamma"
+  val latexCdot: String = "\\cdot"
+
+  /**
     * Constructor for creating LatexRenderer instances from functions.
     *
     * @param f the function that converts A to LaTeX

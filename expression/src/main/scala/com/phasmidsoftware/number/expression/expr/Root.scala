@@ -11,6 +11,7 @@ import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representation}
+import com.phasmidsoftware.number.core.inner.Notation.{sPhi, sPsi, sSquareRoot}
 import com.phasmidsoftware.number.expression.algebraic.QuadraticEquation.squareRootEquation
 import com.phasmidsoftware.number.expression.algebraic.{Equation, LinearEquation, QuadraticEquation}
 import com.phasmidsoftware.number.expression.expr.Expression.{em, matchSimpler}
@@ -549,9 +550,9 @@ case class QuadraticRoot(equ: Equation, branch: Int, maybeName: Option[String] =
     */
   override def toString: String = (equ, branch) match {
     case (QuadraticEquation.goldenRatioEquation, 0) =>
-      "\uD835\uDED7"
+      sPhi
     case (QuadraticEquation.goldenRatioEquation, 1) =>
-      "\uD835\uDED9"
+      sPsi
     case _ =>
       s"QuadraticRoot($equ, $branch)"
   }
@@ -709,14 +710,14 @@ object Root {
     * This value is modeled using a `QuadraticRoot` instance, which takes the predefined golden ratio quadratic equation
     * (`Quadratic.goldenRatioEquation`) and specifies the branch `0`, representing the positive root.
     */
-  val phi = QuadraticRoot(QuadraticEquation.goldenRatioEquation, 0, Some("𝛗"))
+  val phi = QuadraticRoot(QuadraticEquation.goldenRatioEquation, 0, Some(sPhi))
   /**
     * Represents the conjugate root of the golden ratio equation (`x² + x - 1 = 0`),
     * commonly referred to as ψ (psi). This value is the second root of the quadratic equation,
     * distinct from the golden ratio (φ, phi). It is calculated using the `QuadraticRoot` constructor,
     * with the golden ratio equation as its basis and branch index set to 1.
     */
-  val psi = QuadraticRoot(QuadraticEquation.goldenRatioEquation, 1, Some("𝛙"))
+  val psi = QuadraticRoot(QuadraticEquation.goldenRatioEquation, 1, Some(sPsi))
   /**
     * Represents the constant root `1` of a quadratic equation.
     * This value is a particular solution of the quadratic equation `-2x + 1 = 0` on branch `0`.
@@ -736,15 +737,15 @@ object Root {
     * This root is a well-known mathematical constant (the square root of 2), widely used in
     * geometry, algebra, and various other mathematical applications.
     */
-  val rootTwo = QuadraticRoot(QuadraticEquation.rootTwoEquation, 0, Some("√2"))
+  val rootTwo = QuadraticRoot(QuadraticEquation.rootTwoEquation, 0, Some(s"${sSquareRoot}2"))
   /**
     * Represents the negative root of the quadratic equation `x² - 2 = 0`.
     * This equation defines the square root of 2, with the two roots being `±√2`.
     * The `branch` parameter set to 1 in this instance corresponds to the negative root (i.e., `-√2`).
     */
-  val negRootTwo = QuadraticRoot(QuadraticEquation.rootTwoEquation, 1, Some("-√2"))
+  val negRootTwo = QuadraticRoot(QuadraticEquation.rootTwoEquation, 1, Some(s"-${sSquareRoot}2"))
 
-  val rootThree = QuadraticRoot(QuadraticEquation.rootThreeEquation, 0, Some("√3"))
+  val rootThree = QuadraticRoot(QuadraticEquation.rootThreeEquation, 0, Some(s"${sSquareRoot}3"))
 
   /**
     * Represents the value one-half as a linear root, constructed from a linear equation
@@ -763,7 +764,7 @@ object Root {
     *               0 gives the positive root, 1 gives the negative root.
     * @return a `QuadraticRoot` instance representing the square root computation and branch selection.
     */
-  def squareRoot(r: Rational, branch: Int = 0): Root = QuadraticRoot(squareRootEquation(r), branch, Some(s"√$r"))
+  def squareRoot(r: Rational, branch: Int = 0): Root = QuadraticRoot(squareRootEquation(r), branch, Some(s"$sSquareRoot$r"))
 
   /**
     * Computes the square root of a given integer and returns the corresponding `Root`.

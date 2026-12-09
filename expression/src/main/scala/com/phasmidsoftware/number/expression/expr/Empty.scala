@@ -5,6 +5,7 @@
 package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra.eager.WholeNumber
+import com.phasmidsoftware.number.core.inner.Notation.sEmptySet
 
 /**
   * Represents an object with no functionality or state.
@@ -57,5 +58,5 @@ object ∅ {
 
   def -(operand: Int): Expression = UniFunction(Literal(WholeNumber(operand)), Negate)
 
-  override def toString: String = "∅"
+  override def toString: String = sEmptySet
 }

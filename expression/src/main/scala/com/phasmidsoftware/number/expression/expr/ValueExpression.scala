@@ -8,7 +8,7 @@ import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, Nat, NaturalExponential, Number, RationalNumber, Real, Scalar, WholeNumber}
 import com.phasmidsoftware.number.algebra.util.LatexRenderer
-import com.phasmidsoftware.number.core.inner.Notation.sInfinity
+import com.phasmidsoftware.number.core.inner.Notation.{sHalf, sInfinity, sPi}
 import com.phasmidsoftware.number.core.inner.{Rational, Representation}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Field
@@ -300,9 +300,15 @@ object ValueExpression {
     *
     */
   implicit val valueExpressionLatexRenderer: LatexRenderer[ValueExpression] = LatexRenderer.instance {
-    // NOTE a name is Unicode, and LaTeX's own name for infinity is \infty (#765).
+    // NOTE a name is Unicode, and LaTeX has its own names for these constants (#765, #766).
     case Infinity =>
       LatexRenderer.latexInfinity
+    case Pi =>
+      LatexRenderer.latexPi
+    case E =>
+      LatexRenderer.latexE
+    case Half =>
+      LatexRenderer.frac("1", "2")
     case ve =>
       ve.maybeName.getOrElse(summon[LatexRenderer[Eager]].toLatex(ve.value))
   }
@@ -421,7 +427,7 @@ object Literal {
     case Rational.zero => apply(0)
     case Rational.one => apply(1)
     case Rational.two => apply(2)
-    case Rational.half => apply(RationalNumber.half, Some("\u00BD"))
+    case Rational.half => apply(RationalNumber.half, Some(sHalf))
     case Rational.negOne => apply(-1)
     case r => apply(RationalNumber(r).normalize)
   }
@@ -581,7 +587,7 @@ case object Zero extends ScalarConstant(WholeNumber.zero, "0") {
   * - A context definition for the constant.
   * - A string representation of the constant.
   */
-case object Half extends ScalarConstant(RationalNumber.half, "\u00BD") {
+case object Half extends ScalarConstant(RationalNumber.half, sHalf) {
   /**
     * Applies the given `ExpressionMonoFunction` to the current context of the `ValueExpression`
     * and attempts to produce an atomic result.
@@ -689,7 +695,7 @@ case object Two extends ScalarConstant(WholeNumber.two, "2") {
 /**
   * Pi represents the mathematical constant π (pi) exactly.
   */
-case object Pi extends ScalarConstant(Angle.pi, "𝛑") {
+case object Pi extends ScalarConstant(Angle.pi, sPi) {
 
   override val protectedName: Boolean = true
 
