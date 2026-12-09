@@ -286,6 +286,20 @@
   What the typeclass form is for (renderers to each syntax, an instance from a field, and the
   round-trip law) is #781. 4329 tests, 0 fail, 10 pending; no MiMa filter.
 
+  **A leading minus binds looser than a power in LaTeX too, and an unreadable numeral fails
+  rather than throws** (#776 and #779, closing both). LaTeX read -3^2 as (-3)^2 = 9. Its
+  negation took an atom, and the power then took the negation. It is now -(3^2) = -9, the
+  usual convention and what plain text already did, so the two surface syntaxes agree.
+  SurfaceSyntaxAgreementSpec's pending test passes and is now an ordinary one. Three tests had
+  pinned the old reading, one in `LaTeXParserSpec` and two (`puremath` and `lazymath`) in
+  `ExpressionParserSpec`. They now carry the correct values, each with a NOTE. Separately,
+  `LaTeXParser.parse("1e3")` threw `CoreExceptionWithCause` out of `parse`, because core wants
+  "1.0e3" and `Eager.apply` throws. QuantityParser's fallback to NumberParser on `NoSuccess` was
+  never reached. Such a numeral now fails to parse, as in `PlainGrammar`. With a % or degree
+  suffix it is `invalid`, as an unreadable percentage already was. The two grammars now read the
+  unsigned numeral with one lexer, `Numeral`, and LaTeX's copies of the digit and exponent rules
+  are gone. 4333 tests, 0 fail, 9 pending.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.

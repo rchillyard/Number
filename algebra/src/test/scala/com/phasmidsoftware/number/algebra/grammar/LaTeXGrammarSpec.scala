@@ -100,6 +100,26 @@ class LaTeXGrammarSpec extends AnyFlatSpec with should.Matchers {
     parse("1.5e-3") should not be parse("1.5e3")
   }
 
+  it should "bind a leading minus looser than a power (#776)" in {
+    parse("-2") shouldBe Some("(- 2)")
+    parse("-2^2") shouldBe Some("(- (^ 2 2))")
+    parse("-2^{3}") shouldBe Some("(- (^ 2 3))")
+    parse("""-\pi^2""") shouldBe Some("(- (^ pi 2))")
+    parse("""-2\pi""") shouldBe Some("(* (- 2) pi)")
+    parse("1 - 2^2") shouldBe Some("(+ 1 (- (^ 2 2)))")
+    parse("(-2)^2") shouldBe Some("(^ (- 2) 2)")
+  }
+
+  it should "fail, not throw, on a numeral core cannot read (#779)" in {
+    // NOTE core's NumberParser wants a decimal point before the exponent of an exact number.
+    parse("1e3") shouldBe None
+    parse("2E-5") shouldBe None
+    parse("1.0e3").isDefined shouldBe true
+    // With a degree suffix, an unreadable numeral is invalid rather than a failure, as an
+    // unreadable percentage already was.
+    parse("1e3°").map(_.startsWith("!")) shouldBe Some(true)
+  }
+
   it should "reject what is not LaTeX" in {
     parse("""\foo{1}""") shouldBe None
     parse("1 +") shouldBe None
