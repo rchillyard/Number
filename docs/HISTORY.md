@@ -232,6 +232,20 @@
   both read it as pi; the test that pinned `PureNumber` now expects `Radian`. 4326 tests, 0 fail,
   9 pending.
 
+  **The spellings the parsers accept are declared once, in `Lexicon`** (#772, closing it; step 1
+  of #768). Where `Notation` holds what the library writes, `core.inner.Lexicon` holds what a
+  parser reads: pi as 𝛑, π, "pi" or "PI"; e as 𝜀 or "e"; minus as "-", U+2212 or the en dash;
+  times, divide, power, the square root, and the product of units. Each set begins with
+  `Notation`'s spelling. `core.parse.Spellings.anyOf` turns a set into a parser, trying the
+  longest spelling first; it is in `core.parse` and the sets in `core.inner`, because `core.inner`
+  already depends on `core.parse`. `Representation`, `NumberParser`, the expression parser, the
+  mill's `Item` and `MillParser`, `LaTeXParser` and `UnitsParser` all draw on it now, where each
+  had written its own list. The lists had drifted: the expression parser did not take "PI", which
+  core did, and now does. `Representation.sPiAlt0` and `sPiAlt2` go into `Lexicon.pi` (two MiMa
+  filters); "Radian", the name of the unit, stays as `sPiAlt1`, in `radianSpellings`. The
+  LaTeX-only alternatives stay with `LaTeXParser`. The diagram gains `parse → core.parse` and
+  `top → core.parse`, both downward. 4331 tests, 0 fail, 9 pending.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.

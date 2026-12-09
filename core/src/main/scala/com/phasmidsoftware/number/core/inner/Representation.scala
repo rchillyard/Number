@@ -1721,37 +1721,18 @@ object Representation {
   lazy val sPercent: String = Percent.toString
   
   // NOTE sDegree, sE, sEi and sPi were declared here; they are the symbols written out, and are
-  // in `Notation` now (#766). The sPiAlt* spellings stay, because they are what `apply` accepts.
+  // in `Notation` now (#766). sPiAlt0 ("pi"), sPiAlt2 ("PI") and sPiAlt3 ("π") were here too:
+  // they are spellings of pi that every parser accepts, and are in `Lexicon.pi` now (#772).
 
   /**
-    * Alternate representation of the mathematical constant π as a string.
-    * Used as one of the predefined constants within the `Representation` class
-    * for identifying and handling π-related symbols.
-    */
-  val sPiAlt0 = "pi"
-  
-  /**
-    * Represents an alternative designation for the mathematical constant π (pi) in radians.
-    *
-    * This string serves as a predefined constant within the `Representation` class,
-    * used for matching and identifying inputs associated with the radian unit
-    * when applying the `Representation` class's methods.
+    * "Radian", a spelling of pi that only this representation accepts, as the name of its unit.
     */
   val sPiAlt1 = "Radian"
-  
-  /**
-    * Represents an alternative string representation for the mathematical constant π (Pi).
-    * This value is one of several predefined symbols within the `Representation` class
-    * that correspond to π-related constants.
-    */
-  val sPiAlt2 = "PI"
 
   /**
-    * The Greek letter pi, "π" (U+03C0), which is not the character the library writes: that is
-    * `Notation.sPi`, the bold "𝛑" (U+1D6D1). Core did not accept it while the expression and LaTeX
-    * parsers both did, so whether "2π" was a number depended on which parser read it (#766).
+    * Every spelling `apply` takes for `Radian`: `Lexicon.pi`, and "Radian".
     */
-  val sPiAlt3 = "π"
+  val radianSpellings: Seq[String] = Lexicon.pi :+ sPiAlt1
 
   /**
     * Applies the given string to derive a corresponding `Representation` instance.
@@ -1762,7 +1743,7 @@ object Representation {
     *
     * @param w the input string to match, which can represent a mathematical symbol or name.
     *          Supported values:
-    *           - Strings representing π (e.g., `sPi`, `sPiAlt0`, `sPiAlt1`, `sPiAlt2`, `sPiAlt3`)
+    *           - Strings representing π (`radianSpellings`)
     *           - String representing ℯ (`sE`)
     *           - Any other string is treated as a pure number.
     * @return a `Representation` representing the input:
@@ -1775,7 +1756,7 @@ object Representation {
       Percent
     case `sDegree` =>
       Degree
-    case `sPi` | `sPiAlt0` | `sPiAlt1` | `sPiAlt2` | `sPiAlt3` =>
+    case w if radianSpellings.contains(w) =>
       Radian
     case `sE` =>
       NatLog

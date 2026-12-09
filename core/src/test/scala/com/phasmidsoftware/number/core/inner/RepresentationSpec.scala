@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sE, sEi, sPi}
-import com.phasmidsoftware.number.core.inner.Representation.{sPercent, sPiAlt0, sPiAlt1, sPiAlt2, sPiAlt3}
+import com.phasmidsoftware.number.core.inner.Representation.{radianSpellings, sPercent, sPiAlt1}
 import com.phasmidsoftware.number.core.inner.Value.{fromInt, fromRational}
 import com.phasmidsoftware.number.core.numerical.{GeneralNumber, Number}
 import org.scalatest.flatspec.AnyFlatSpec
@@ -112,24 +112,17 @@ class RepresentationSpec extends AnyFlatSpec with should.Matchers {
     val q: Option[Number] = z map GeneralNumber.protoNumberFunction(p)
     q map (_.render) shouldBe Some("108∧(1/6)")
   }
-  // NOTE the point of the four sPi* constants is that they are four spellings of ONE
-  // representation, so each is pinned both for its own text and for what it parses to.
-  it should "sPiAlt3" in {
-    sPiAlt3 shouldBe "π"
-    sPiAlt3 should not be Notation.sPi
-    Representation(sPiAlt3) shouldBe Radian
-  }
-  it should "sPiAlt2" in {
-    sPiAlt2 shouldBe "PI"
-    Representation(sPiAlt2) shouldBe Radian
+  // NOTE the point of these is that they are several spellings of ONE representation, so each is
+  // pinned both for its own text and for what it parses to. sPiAlt0, sPiAlt2 and sPiAlt3 were
+  // pinned here one by one; they are Lexicon.pi now, which every parser shares (#772).
+  it should "radianSpellings" in {
+    radianSpellings shouldBe Seq(sPi, "π", "pi", "PI", "Radian")
+    "π" should not be sPi
+    for (w <- radianSpellings) Representation(w) shouldBe Radian
   }
   it should "sPiAlt1" in {
     sPiAlt1 shouldBe "Radian"
     Representation(sPiAlt1) shouldBe Radian
-  }
-  it should "sPiAlt0" in {
-    sPiAlt0 shouldBe "pi"
-    Representation(sPiAlt0) shouldBe Radian
   }
   it should "apply" in {
     Representation(sPercent) shouldBe Percent

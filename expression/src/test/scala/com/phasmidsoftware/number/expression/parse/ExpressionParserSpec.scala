@@ -24,6 +24,8 @@ class ExpressionParserSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "apply pi" in {
     p.apply("pi") shouldBe Success(Expression(Seq(ExpressionToken("Pi", Number))))
+    // NOTE this parser did not take "PI", which core's did; both now read Lexicon.pi (#772).
+    p.apply("PI") shouldBe Success(Expression(Seq(ExpressionToken("Pi", Number))))
     p.apply("π") shouldBe Success(Expression(Seq(ExpressionToken("Pi", Number))))
     p.apply("𝛑") shouldBe Success(Expression(Seq(ExpressionToken("Pi", Number))))
     p.apply("\uD835\uDED1") shouldBe Success(Expression(Seq(ExpressionToken("Pi", Number))))

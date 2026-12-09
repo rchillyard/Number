@@ -490,6 +490,9 @@ classDiagram
   class Scalable {
     <<trait>>
   }
+  class Spellings {
+    <<trait>>
+  }
   class Stack {
     <<trait>>
   }
@@ -520,6 +523,7 @@ classDiagram
   ExpressionFunction <|-- ExpressionBiFunction
   MatchersExtras <|-- ExpressionMatchers
   ExpressionFunction <|-- ExpressionMonoFunction
+  Spellings <|-- ExpressionParser
   parse_Expression <|-- ExpressionTokens
   ExpressionMonoFunction <|-- Hyperbolic
   Equation <|-- LinearEquation

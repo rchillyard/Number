@@ -1,7 +1,9 @@
 package com.phasmidsoftware.number.parse
 
 import com.phasmidsoftware.number.dimensions.core.*
-import com.phasmidsoftware.number.core.inner.Notation.{sCubed, sMiddleDot, sSquared, sSuperscriptMinus, sSuperscriptOne}
+import com.phasmidsoftware.number.core.inner.Notation.{sCubed, sSquared, sSuperscriptMinus, sSuperscriptOne}
+import com.phasmidsoftware.number.core.inner.Lexicon
+import com.phasmidsoftware.number.core.parse.Spellings
 
 import scala.util.parsing.combinator.RegexParsers
 
@@ -10,7 +12,7 @@ import scala.util.parsing.combinator.RegexParsers
   * `Unit` representations. This supports basic SI units, common derivations,
   * unit powers, products, and divisions.
   */
-trait UnitsParser extends RegexParsers {
+trait UnitsParser extends RegexParsers with Spellings {
   // Disable automatic whitespace skipping — units have no spaces.
   override val skipWhitespace: Boolean = false
 
@@ -84,7 +86,7 @@ trait UnitsParser extends RegexParsers {
     * Parses a product of units joined by "·" or "*".
     */
   private def unitProductParser: Parser[Unit[?]] =
-    (unitTermParser ~ ((sMiddleDot | "*") ~> unitTermParser).*) ^^ {
+    (unitTermParser ~ (anyOf(Lexicon.unitProduct) ~> unitTermParser).*) ^^ {
       case first ~ rest => rest.foldLeft(first)(_ * _)
     }
 }

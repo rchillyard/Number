@@ -5,7 +5,8 @@
 package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.expression.parse.TokenType.{DyadicOperator, MonadicOperator, Number}
-import com.phasmidsoftware.number.core.inner.Notation.{sE, sELatin, sPi}
+import com.phasmidsoftware.number.core.inner.Lexicon
+import com.phasmidsoftware.number.core.parse.Spellings
 
 import scala.util.Try
 import scala.util.parsing.combinator.*
@@ -34,7 +35,7 @@ import scala.util.parsing.combinator.*
   * - `scala.Function1`
   * - `java.lang.Object`
   */
-class ExpressionParser extends JavaTokenParsers with (String => Try[Expression]) {
+class ExpressionParser extends JavaTokenParsers with Spellings with (String => Try[Expression]) {
   self =>
 
   /**
@@ -287,10 +288,10 @@ class ExpressionParser extends JavaTokenParsers with (String => Try[Expression])
         FloatingPoint(x)
     }
 
-  // NOTE the Greek letter "π" is an alternative this parser accepts; the library writes sPi (#766).
-  def pi: Parser[String] = ("pi" | sPi | "π") ^^ (_ => "pi")
+  // NOTE the spellings are Lexicon's, which the other parsers share; this one did not take "PI" (#772).
+  def pi: Parser[String] = anyOf(Lexicon.pi) ^^ (_ => "pi")
 
-  def e: Parser[String] = (sELatin | sE) ^^ (_ => "Euler")
+  def e: Parser[String] = anyOf(Lexicon.e) ^^ (_ => "Euler")
 
   //  factor ::= "Pi" | "pi" | "PI" | 𝛑 | 𝜀 | √ | ³√
 
