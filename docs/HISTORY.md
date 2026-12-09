@@ -313,6 +313,18 @@
   functions and the constants in their `Notation` spellings. 4345 tests, 0 fail, 9 pending; no
   MiMa filter.
 
+  **The golden ratio's formula is written once, in `Program`** (#786, closing it). `Program.golden`,
+  (1 + √5) · ½, and `Program.goldenConjugate`, (1 − √5) · ½, are now in main code. `MathAlgebra.phi`
+  and `psi` have defaults that run them, so `fromField`'s own two copies of the formula are gone.
+  So are the tests' copy in `Programs` and a third, private copy in `ExpressionAlgebraSpec`. An
+  instance overrides the default only where it has a better representation: the renderers write
+  the symbol, and `ExpressionAlgebra` keeps the exact roots `Root.phi` and `Root.psi`. That override
+  is a second definition, so it is now tested against the programs, by value. Measuring it answered
+  the issue's open question, and the answer is no: as an `Expression`, the program neither
+  simplifies to `Root.phi` nor materializes to its exact `QuadraticSolution`. It materializes to a
+  fuzzy `Real`, which is #789. The exact agreement is pending on #789, holding the correct value.
+  4347 tests, 0 fail, 10 pending; no MiMa filter.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.

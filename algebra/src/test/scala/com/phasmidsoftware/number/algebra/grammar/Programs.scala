@@ -17,10 +17,12 @@ object Programs {
 
   private def w(k: Int) = WholeNumber(k)
 
-  val golden: Program = Program([E] => (a: MathAlgebra[E]) => a.product(a.sum(a.number(w(1)), a.squareRoot(a.number(w(5)))), a.half))
+  // NOTE this was written here until #786, which put it in main as Program.golden.
+  val golden: Program = Program.golden
 
   val all: Seq[(String, Program)] = Seq(
     "golden" -> golden,
+    "golden conjugate" -> Program.goldenConjugate,
     "difference" -> Program([E] => (a: MathAlgebra[E]) => a.sum(a.number(w(1)), a.negate(a.number(w(2))))),
     "left sum" -> Program([E] => (a: MathAlgebra[E]) => a.sum(a.sum(a.number(w(1)), a.number(w(2))), a.number(w(3)))),
     "right sum" -> Program([E] => (a: MathAlgebra[E]) => a.sum(a.number(w(1)), a.sum(a.number(w(2)), a.number(w(3))))),

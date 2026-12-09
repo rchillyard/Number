@@ -25,7 +25,10 @@ class DoubleAlgebraSpec extends AnyFlatSpec with should.Matchers {
 
   it should "agree with its own phi and psi" in {
     val a = summon[MathAlgebra[Double]]
-    a.phi shouldBe Programs.golden[Double] +- 1E-15
+    // NOTE since #786 these are MathAlgebra's defaults, which run the programs, so the first two
+    // hold by construction; the identities below are what test them.
+    a.phi shouldBe Programs.golden[Double]
+    a.psi shouldBe Program.goldenConjugate[Double]
     // NOTE DERIVED: phi + psi = 1 and phi * psi = -1.
     (a.phi + a.psi) shouldBe 1.0 +- 1E-15
     (a.phi * a.psi) shouldBe -1.0 +- 1E-15
