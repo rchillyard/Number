@@ -119,6 +119,14 @@ class LaTeXGrammarSpec extends AnyFlatSpec with should.Matchers {
     parse("30°").map(_.startsWith("[")) shouldBe Some(true)
   }
 
+  it should "read an exponent in each of its spellings" in {
+    parse("1.5e3").isDefined shouldBe true
+    parse("1.5E3") shouldBe parse("1.5e3")
+    parse("1.5e+3") shouldBe parse("1.5e3")
+    parse("1.5e-3").isDefined shouldBe true
+    parse("1.5e-3") should not be parse("1.5e3")
+  }
+
   it should "reject what is not LaTeX" in {
     parse("""\foo{1}""") shouldBe None
     parse("1 +") shouldBe None
