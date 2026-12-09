@@ -60,7 +60,10 @@ class ValueSpec extends AnyFlatSpec with should.Matchers {
     valueToString(fromRational(Rational("22/7")), skipOne = false) shouldBe "3.<142857>"
   }
   it should "valueToString 2" in {
-    valueToString(fromRational(Rational("1/524287")), skipOne = false) shouldBe "0.000001907352270798245998851773932979456..."
+    // DERIVED: 524287 = 2^19 - 1 is prime and MultiplicativeOrder[10, 524287] is 74898, so no repeating
+    // form within MAX_REPEATING_DIGITS. Until #764 this asserted "0.000001907352270798245998851773932979456...",
+    // a truncation that renderValue nonetheless flagged as exact and that Rational.parse cannot read.
+    valueToString(fromRational(Rational("1/524287")), skipOne = false) shouldBe "1/524287"
   }
   it should "valueToString 3" in {
     valueToString(fromInt(1), skipOne = true) shouldBe ""

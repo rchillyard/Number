@@ -355,8 +355,17 @@ class PrimeSpec extends AnyFlatSpec with should.Matchers {
     Prime(29).reciprocalPeriod shouldBe Some(28)
     Prime(31).reciprocalPeriod shouldBe Some(15)
     Prime(37).reciprocalPeriod shouldBe Some(3)
-    Prime(541).reciprocalPeriod shouldBe None // CONSIDER we should get the correct number for this (#387)
+    // DERIVED: Wolfram MultiplicativeOrder[10, p]. Until #387 the table stopped at 331, so these were None.
+    Prime(337).reciprocalPeriod shouldBe Some(336)
+    Prime(449).reciprocalPeriod shouldBe Some(32)
+    Prime(541).reciprocalPeriod shouldBe Some(540)
+    // 547 is the 101st prime: past the table, so still None.
+    Prime(547).reciprocalPeriod shouldBe None
     Prime(1).reciprocalPeriod shouldBe None
+  }
+  it should "have a reciprocal period for every one of the hundred primes" in {
+    Primes.hundredPrimes.size shouldBe 100
+    Primes.hundredPrimes.filter(_.reciprocalPeriod.isEmpty) shouldBe empty
   }
   it should "PrimeFactor" in {
     val f = PrimePower(Prime(7), 2)

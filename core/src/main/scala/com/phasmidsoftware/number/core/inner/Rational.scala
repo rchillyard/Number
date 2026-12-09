@@ -4,9 +4,9 @@
 
 package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.inner.Rational.{MAX_PRIME_FACTORS, NaN, bigNegOne, bigOne, bigZero, half, minus, one, rootOfBigInt, times, toInts, toTryWithRationalException}
+import com.phasmidsoftware.number.core.inner.Rational.{NaN, bigNegOne, bigOne, bigZero, half, minus, one, rootOfBigInt, times, toInts, toTryWithRationalException}
 import com.phasmidsoftware.number.core.misc.FP.*
-import com.phasmidsoftware.number.core.inner.Notation.{Ellipsis, RepeatClose, RepeatOpen}
+import com.phasmidsoftware.number.core.inner.Notation.{RepeatClose, RepeatOpen}
 import com.phasmidsoftware.number.core.inner.RationalParser
 
 import java.lang.Math.*
@@ -642,9 +642,15 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
   /**
     * Renders this `Rational` in whichever notation represents it WITHOUT LOSS, preferring the most
     * readable: a vulgar fraction, a whole number, a terminating decimal, a repeating-decimal form,
-    * and the `n/d` of `asString` only when none of those will do. For a `Rational` other than the
+    * and `n/d` only when none of those will do. For a `Rational` other than the
     * non-finite ones, `Rational(result)` recovers `this`; that is the guarantee, and the reason
     * for the name. To render as a rational number specifically, use `toString`.
+    *
+    * NOTE until #764 the last resort was a private `asString`, which gave `n/d` only for a
+    * denominator up to an "arbitrary limit of one hundred thousand" and otherwise
+    * `forceToBigDecimal.toString` with an ellipsis: 1/100003 and 1/999983 came out as 41 digits and
+    * `...`, which `Rational.parse` cannot read. The limit had nothing to do with whether the result
+    * was lossless, and the truncated form is the one thing this method must never return.
     *
     * NOTE this was `renderExact` until #745, and the rename is not cosmetic. Throughout this
     * library *exact* means "carries no fuzz" -- `isExact`, `ExactNumber`, `Valuable.isExact` --
@@ -689,7 +695,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
             case Some(x) =>
               x.toString
             case None =>
-              asString
+              toRationalString
           }
       }
   }
@@ -718,43 +724,15 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     this * Rational(that)
 
   /**
-    * Finds and returns the repeating sequence in the decimal representation of a fraction.
-    * The method uses the numerator, denominator, and the prime factorization of the denominator
-    * to compute the repeating sequence.
+    * The decimal expansion of this `Rational`, with any repeating part between
+    * `Notation.RepeatOpen` and `Notation.RepeatClose`: for example, `0.08<3>` for a twelfth.
+    * See `Rational.findRepeatingSequence` for the construction and its one limit.
     *
-    * @return a Try containing the repeating sequence as a String if successful, or a Failure if an error occurs
+    * @return a `Success` of the expansion, or a `Failure` if the expansion terminates, if the
+    *         period is longer than `Rational.MAX_REPEATING_DIGITS` or if this `Rational` is not finite.
     */
   lazy val findRepeatingSequence: Try[String] =
-    Rational.findRepeatingSequence(n, d, denominatorPrimeFactors(MAX_PRIME_FACTORS))
-
-  /**
-    * Computes the prime factors of the denominator of a given value `d`.
-    *
-    * This method uses the `Prime.primeFactors` utility to determine the
-    * prime factors of the denominator.
-    *
-    * @return A sequence of prime factors of the denominator.
-    */
-  private def denominatorPrimeFactors(max: Int) =
-    Prime.primeFactors(d, Some(max * 3)).take(max)
-
-  /**
-    * Converts the current value to its string representation.
-    *
-    * The method provides a string representation depending on the value of `d`.
-    * If `d` is less than or equal to 100,000, it uses a rational string representation.
-    * For larger values, it converts the value to a BigDecimal and appends an ellipsis to indicate that the value cannot be exactly represented.
-    *
-    * @return A string representation of the value, either as a rational string or a BigDecimal string with an ellipsis.
-    */
-  private lazy val asString: String = d match {
-    case x if x <= 100_000L => // NOTE arbitrary limit of one hundred thousand.
-      toRationalString
-    case _ =>
-      // NOTE this case represents a Rational that cannot easily be rendered in decimal form.
-      // It is not fuzzy.
-      forceToBigDecimal.toString + Ellipsis
-  }
+    Rational.findRepeatingSequence(n, d)
 }
 
 /**
@@ -1318,8 +1296,6 @@ object Rational {
     */
   implicit object RationalFractional extends RationalIsFractional
 
-  val MAX_PRIME_FACTORS = 7
-
   /**
     * Method to yield a Rational exponent (in the sense of the a literal Double: for example 1.0Ex).
     *
@@ -1518,152 +1494,91 @@ object Rational {
   val unicodeForm: Regex = """^([⁰-₉½-⅞])$""".r
 
   /**
-    * Generate the String representation of n/d where d is a Prime number (at least, very probably).
+    * The longest period, in digits, that `findRepeatingSequence` will construct.
+    *
+    * A period can be as long as `d - 1` digits (`1/999983` has one of 999982), so some bound is
+    * needed. A period longer than this is reported as such; it is not a failure to find one.
+    * The value is that of `BigNumber.MAXDECIMALDIGITS`, the number of digits the old, searching
+    * implementation rendered before looking for a repeat, so nothing that rendered before #733
+    * is refused now.
+    */
+  val MAX_REPEATING_DIGITS: Int = 1000
+
+  /**
+    * The decimal expansion of `n/d`, with any repeating part between `Notation.RepeatOpen` and
+    * `Notation.RepeatClose`: `0.<3>` for a third, `0.08<3>` for a twelfth, `0.<0001>` for
+    * `1/9999`.
+    *
+    * A terminating expansion, such as `0.0125` for `1/80`, has no repeating sequence, and that is
+    * a `Failure`. It is not constructed here because `renderLossless`, the caller, renders it by
+    * way of `BigDecimal`, which gives `6.62607015E-34` where the plain expansion would give
+    * thirty-three zeros first.
+    *
+    * The expansion is constructed by long division, recording the remainder at each step. A
+    * remainder that has occurred before marks the cycle: the digits produced since its first
+    * occurrence are the period, and those before it the pre-period. There are only `d` possible
+    * remainders, so the division ends for every rational, either at a zero remainder or at a
+    * recurrence. No factorisation is needed and nothing is searched for.
+    *
+    * The pre-period of `n/d` in lowest terms is exactly `max(v₂(d), v₅(d))` digits long, where
+    * `vₚ(d)` is the multiplicity of `p` in `d`, so the cycle begins there. It is used only to bound
+    * the division: `MAX_REPEATING_DIGITS` digits after it, without a recurrence, prove the period
+    * is longer than that.
+    *
+    * NOTE until #733 this method found the period by searching. It factorised the denominator,
+    * derived candidate period lengths from a table of the first hundred primes' reciprocal periods,
+    * rendered 1000 digits of the quotient and looked for a pattern of each candidate length. It
+    * failed for `1/49` and `1/121` (prime powers were not candidates), for `1/9999` (a period of
+    * four digits), for `1/257` (a `not yet implemented`) and for any numerator or denominator
+    * outside `Int`. It took a third argument, the denominator's prime factors, which this
+    * construction does not need.
     *
     * @param n the numerator.
-    * @param d the (prime) denominator.
-    * @return a String of repeated digits.
+    * @param d the denominator, which must not be zero. The fraction need not be in lowest terms.
+    * @return a `Success` of the expansion; or a `Failure` if `d` is zero, if the expansion
+    *         terminates, or if the period is longer than `MAX_REPEATING_DIGITS`.
     */
-  def findRepeatingSequence(n: BigInt, d: BigInt, primeFactors: Seq[Prime]): Try[String] = {
-    def findRepeatingPattern(bigNumber: String, h: Int): Option[Int] = {
-      val range = Range(0, bigNumber.length / 2) // This is somewhat arbitrary
-      range.foldLeft[Option[Int]](None) { (b, x) => b.orElse(testSequence(bigNumber, h, x)) }
-    }
+  def findRepeatingSequence(n: BigInt, d: BigInt): Try[String] =
+    if (d.signum == 0)
+      Failure(RationalException(s"Rational.findRepeatingSequence: zero denominator: $n/$d"))
+    else {
+      val g = n.gcd(d)
+      val numerator = (n / g).abs
+      val denominator = (d / g).abs
+      val prefix = (if (n.signum * d.signum < 0) "-" else "") + (numerator / denominator)
+      val limit = math.max(multiplicity(denominator, 2), multiplicity(denominator, 5)) + MAX_REPEATING_DIGITS
 
-    def createRecurrenceString(ps: Seq[Int]) = {
-      val bigNumber = BigNumber.value(n).divide(BigNumber.value(d)).toString
-      val l = bigNumber.length
-
+      // r is the remainder before the digit at index i; seen maps each earlier remainder to its index.
       @tailrec
-      def inner(candidates: List[Int]): Try[String] = candidates match {
-        case Nil =>
-          Failure[String](RationalException(s"Rational.findRepeatingSequence: no sequence"))
-        case h :: t =>
-          findRepeatingPattern(bigNumber, h) match {
-            case Some(z) if z + h < l =>
-              Success(bigNumber.substring(0, z) + RepeatOpen + bigNumber.substring(z, z + h) + RepeatClose)
-            case Some(z) =>
-              Failure[String](RationalException(s"Rational.findRepeatingSequence: logic error: pattern exhausts bigNumber: ${z + h} > $l"))
-            case None =>
-              inner(t)
-          }
-      }
-
-      inner(ps.sorted.toList)
-    }
-
-    (n.isValidInt, d.isValidInt) match {
-      case (true, true) =>
-        getPeriods(d, primeFactors, MAX_PRIME_FACTORS) match {
-          case Success(ps) =>
-            createRecurrenceString(ps)
-          case Failure(x) =>
-            Failure(x)
+      def divide(r: BigInt, i: Int, digits: List[Char], seen: Map[BigInt, Int]): Try[String] = {
+        lazy val fraction = digits.reverse.mkString
+        if (r == 0)
+          Failure(RationalException(s"Rational.findRepeatingSequence: $numerator/$denominator terminates, so it has no repeating sequence"))
+        else seen.get(r) match {
+          case Some(j) =>
+            Success(s"$prefix.${fraction.take(j)}$RepeatOpen${fraction.drop(j)}$RepeatClose")
+          case None if i >= limit =>
+            Failure(RationalException(s"Rational.findRepeatingSequence: the period of $numerator/$denominator is longer than $MAX_REPEATING_DIGITS digits"))
+          case None =>
+            val (q, s) = (r * 10) /% denominator
+            divide(s, i + 1, ('0' + q.toInt).toChar :: digits, seen + (r -> i))
         }
-      case _ =>
-        Failure[String](RationalException(s"Rational.numerator and denominator are not both of type Int"))
+      }
+
+      divide(numerator % denominator, 0, Nil, Map.empty)
     }
-  }
 
   /**
-    * Calculates the potential periods of a repeating fractional part for a given denominator
-    * based on its prime factors, given constraints, and a maximum threshold for calculations.
+    * The multiplicity of `p` in `x`: the greatest `k` such that `p` to the power `k` divides `x`.
     *
-    * @param d            The denominator of the fraction represented as a BigInt.
-    * @param primeFactors A sequence of prime factors associated with the denominator.
-    * @param max          The maximum threshold value used in the calculations, such as limits for prime factorization.
-    * @return A Try containing a sequence of possible repeating period lengths as integers if successful,
-    *         or a Failure containing an exception if the computation fails.
+    * @param x a positive number.
+    * @param p a prime.
+    * @param k the multiplicity found so far.
+    * @return the multiplicity of `p` in `x`.
     */
-  private def getPeriods(d: BigInt, primeFactors: Seq[Prime], max: Int): Try[Seq[Int]] = {
-
-    def getCandidatePatternLengths(h: Int, t: List[Int]) = {
-      val z: BigInt = t.foldLeft(BigInt(h))((b, y) => b * y)
-      val pos = Prime.primeFactors(z, Some(max * max)).map(_.toIntOption)
-      sequence(pos) match {
-        case Some(Nil) if z == BigInt(1) =>
-          Success(Seq(1))
-        case Some(h :: t) =>
-          expandProducts(1 :: h :: t) match {
-            case Success(products) =>
-              Success(products.sorted.distinct)
-            case x =>
-              x
-          }
-        case _ =>
-          Failure(RationalException(s"Rational.getPeriods.getCandidatePatternLengths: logic error: $pos"))
-      }
-    }
-
-    def getCandidates(xs: Seq[Int]) = xs filterNot (x => x == 0) match {
-      case Nil =>
-        Success(Nil) // the only factors in the denominator are 2 or 5
-      case h :: t =>
-        getCandidatePatternLengths(h, t)
-    }
-
-    sequence(primeFactors map (_.reciprocalPeriod)) match {
-      case None if d < BigNumber.MAXDECIMALDIGITS => // NOTE The reason for this is that we only generate 1000 characters for the rendering
-        getCandidates(Seq(d.toInt - 1))
-      case None =>
-        Failure(RationalException(s"Rational.getPeriods: no suitable candidates for repeating sequence length"))
-      case Some(Nil) if d < BigNumber.MAXDECIMALDIGITS =>
-        // primeFactors were found but all had period 0 (factors of 2 or 5 only),
-        // OR primeFactors were not found due to search limit being too small.
-        // Fall back to d-1 as the candidate period (correct for prime d).
-        getCandidates(Seq(d.toInt - 1))
-      case Some(xs) =>
-        getCandidates(xs)
-    }
-  }
-
-  /**
-    * Expands a list of integers by computing additional products such as squares, cubes,
-    * quads, quints, and sexts based on the size of the list, appending these computed values
-    * to the original list. For larger sizes, it throws a custom exception indicating
-    * the unsupported operation.
-    *
-    * @param bs A list of integers to be expanded with computed products.
-    */
-  private def expandProducts(bs: List[Int]) = {
-    def squares(bs: List[Int]) =
-      for (b1 <- bs; b2 <- bs) yield b1 * b2
-
-    def cubes(bs: List[Int]) =
-      for (b1 <- bs; b2 <- bs; b3 <- bs) yield b1 * b2 * b3
-
-    def quads(bs: List[Int]) =
-      for (b1 <- bs; b2 <- bs; b3 <- bs; b4 <- bs) yield b1 * b2 * b3 * b4
-
-    def quints(bs: List[Int]) =
-      for (b1 <- bs; b2 <- bs; b3 <- bs; b4 <- bs; b5 <- bs) yield b1 * b2 * b3 * b4 * b5
-
-    def sexts(bs: List[Int]) =
-      for (b1 <- bs; b2 <- bs; b3 <- bs; b4 <- bs; b5 <- bs; b6 <- bs) yield b1 * b2 * b3 * b4 * b5 * b6
-
-    Try {
-      bs.size match {
-        case 0 =>
-          Nil
-        case 1 =>
-          bs
-        case 2 =>
-          bs :+ bs.product
-        case 3 =>
-          bs ++ squares(bs) :+ bs.product
-        case 4 =>
-          bs ++ squares(bs) ++ cubes(bs) :+ bs.product
-        case 5 =>
-          bs ++ squares(bs) ++ cubes(bs) ++ quads(bs) :+ bs.product
-        case 6 =>
-          bs ++ squares(bs) ++ cubes(bs) ++ quads(bs) ++ quints(bs) :+ bs.product
-        case 7 =>
-          bs ++ squares(bs) ++ cubes(bs) ++ quads(bs) ++ quints(bs) ++ sexts(bs) :+ bs.product
-        case _ =>
-          throw RationalException(s"Rational.getPeriods: not yet implemented for: $bs")
-      }
-    }
-  }
+  @tailrec
+  private def multiplicity(x: BigInt, p: Int, k: Int = 0): Int =
+    if (x % p == 0) multiplicity(x / p, p, k + 1) else k
 
   /**
     * Converts a given Rational number to its Double representation.
@@ -1674,16 +1589,6 @@ object Rational {
   private def toDouble(x: Rational): Double =
     if (x eq negZero) -0.0
     else Try((BigDecimal(x.n) / BigDecimal(x.d)).toDouble).getOrElse(toDoubleViaString(x.n) / toDoubleViaString(x.d))
-
-  private def testSequence(w: String, n: Int, i: Int): Option[Int] =
-    w.substring(i).grouped(n).toSeq match {
-      case Nil =>
-        Some(i)
-      case h :: t if t.forall(x => h `startsWith` x) =>
-        Some(i)
-      case _ =>
-        None
-    }
 
   /**
     * Calculates the square root of a given number as a `Rational` approximation

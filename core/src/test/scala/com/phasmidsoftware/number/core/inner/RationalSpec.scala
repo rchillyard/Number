@@ -774,34 +774,82 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
 
   behavior of "findRepeatingSequence"
   it should "fail for 4/5" in {
-    findRepeatingSequence(4, 5, Seq(Prime(5))) should matchPattern { case Failure(_) => }
+    findRepeatingSequence(4, 5) shouldBe Failure(RationalException("Rational.findRepeatingSequence: 4/5 terminates, so it has no repeating sequence"))
+  }
+  it should "fail for every terminating expansion" in {
+    findRepeatingSequence(1, 80) should matchPattern { case Failure(RationalException(_)) => }
+    findRepeatingSequence(6, 3) should matchPattern { case Failure(RationalException(_)) => }
+    findRepeatingSequence(0, 7) should matchPattern { case Failure(RationalException(_)) => }
   }
   it should "work when denominator is prime" in {
     val r = Rational(17).invert
-    val sequence = findRepeatingSequence(r.n, r.d, Seq(Prime(17)))
+    val sequence = findRepeatingSequence(r.n, r.d)
     sequence shouldBe Success("0.<0588235294117647>")
   }
   it should "work when numerator and denominator are prime 1" in {
     val r = Rational(2, 17)
-    val sequence = findRepeatingSequence(r.n, r.d, Seq(Prime(17)))
+    val sequence = findRepeatingSequence(r.n, r.d)
     sequence shouldBe Success("0.<1176470588235294>")
   }
   it should "work when numerator and denominator are prime 2" in {
     val r = Rational(23, 17)
-    val sequence = findRepeatingSequence(r.n, r.d, Seq(Prime(17)))
+    val sequence = findRepeatingSequence(r.n, r.d)
     sequence shouldBe Success("1.<3529411764705882>")
   }
   it should "work when denominator is composite 1" in {
     val r = Rational(1, 85) // 5 * 17
-    val sequence = findRepeatingSequence(r.n, r.d, Seq(Prime(5), Prime(17)))
+    val sequence = findRepeatingSequence(r.n, r.d)
     sequence shouldBe Success("0.0<1176470588235294>")
   }
   it should "work when denominator is composite 2" in {
-    val sequence = findRepeatingSequence(1, 119, Seq(Prime(7), Prime(17))) // 7 * 17
+    val sequence = findRepeatingSequence(1, 119) // 7 * 17
     sequence shouldBe Success("0.<008403361344537815126050420168067226890756302521>")
   }
-  it should "fail when denominator has too many prime factors" in {
-    findRepeatingSequence(1, 257, Seq(Prime(257))) should matchPattern { case Failure(RationalException("Rational.getPeriods: not yet implemented for: List(1, 2, 2, 2, 2, 2, 2, 2, 2)")) => }
+  it should "put the pre-period before the brackets" in {
+    findRepeatingSequence(1, 6) shouldBe Success("0.1<6>")
+    findRepeatingSequence(1, 12) shouldBe Success("0.08<3>")
+    findRepeatingSequence(1, 14) shouldBe Success("0.0<714285>")
+    findRepeatingSequence(7, 1500) shouldBe Success("0.004<6>") // 1500 = 2² · 3 · 5³: pre-period 3; DERIVED RealDigits[7/1500]
+  }
+  it should "reduce a fraction that is not in lowest terms" in {
+    findRepeatingSequence(2, 12) shouldBe Success("0.1<6>")
+  }
+  it should "carry the sign" in {
+    findRepeatingSequence(-1, 3) shouldBe Success("-0.<3>")
+    findRepeatingSequence(22, -7) shouldBe Success("-3.<142857>")
+    findRepeatingSequence(-1, -3) shouldBe Success("0.<3>")
+  }
+  it should "fail for a zero denominator" in {
+    findRepeatingSequence(1, 0) should matchPattern { case Failure(RationalException(_)) => }
+  }
+
+  // Periods DERIVED as the multiplicative order of 10 modulo the denominator (Wolfram
+  // MultiplicativeOrder[10, d]); each of these failed until #733.
+  private def period(w: String): Int = w.substring(w.indexOf('<') + 1, w.indexOf('>')).length
+  private val derivedPeriods: Seq[(Int, Int)] = Seq(9999 -> 4, 121 -> 22, 49 -> 42, 257 -> 256)
+  for ((d, p) <- derivedPeriods)
+    it should s"find the period of 1/$d, which is $p digits" in {
+      val w = findRepeatingSequence(1, d).get
+      w should startWith("0.<")
+      period(w) shouldBe p
+      Rational.parse(w) shouldBe Success(Rational(1, d))
+    }
+  it should "give 1/9999 as 0.<0001>" in {
+    findRepeatingSequence(1, 9999) shouldBe Success("0.<0001>")
+  }
+  it should "find a period as long as the cap" in {
+    // DERIVED: MultiplicativeOrder[10, 24001] is 1000, exactly the cap; 1/1999 has 999 and 1/2003 has 1001.
+    period(findRepeatingSequence(1, 24001).get) shouldBe 1000
+    period(findRepeatingSequence(1, 1999).get) shouldBe 999
+  }
+  it should "report a period longer than the cap as such" in {
+    // DERIVED: MultiplicativeOrder[10, 2003] is 1001 and MultiplicativeOrder[10, 999983] is 999982.
+    findRepeatingSequence(1, 2003) shouldBe Failure(RationalException("Rational.findRepeatingSequence: the period of 1/2003 is longer than 1000 digits"))
+    findRepeatingSequence(1, 999983) shouldBe Failure(RationalException("Rational.findRepeatingSequence: the period of 1/999983 is longer than 1000 digits"))
+  }
+  it should "work for a denominator outside Int" in {
+    // 10⁻²⁰ · 1/3 has a pre-period of 20 digits.
+    findRepeatingSequence(1, BigInt(3) * BigInt(10).pow(20)) shouldBe Success("0.00000000000000000000<3>")
   }
 
   behavior of "renderApproximate"
@@ -1172,6 +1220,22 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   }
 
   behavior of "renderLossless"
+  // #764: when no repeating form can be given (a period over MAX_REPEATING_DIGITS) the last resort
+  // is n/d, whatever the size of the denominator. Until #764 a denominator over 100,000 gave 41
+  // digits and an ellipsis, which does not parse. Periods DERIVED: Wolfram MultiplicativeOrder[10, d]
+  // is 49995 for 99991, 50001 for 100003, 510 for 102001 and 999982 for 999983.
+  it should "render n/d when the period is too long, whatever the denominator (#764)" in {
+    Rational(1, 99991).renderLossless shouldBe "1/99991"
+    Rational(1, 100003).renderLossless shouldBe "1/100003"
+    Rational(1, 999983).renderLossless shouldBe "1/999983"
+    Rational(-3, 999983).renderLossless shouldBe "-3/999983"
+  }
+  it should "recover the value from what it renders (#764)" in {
+    for (d <- Seq(99991, 100003, 102001, 999983)) {
+      val r = Rational(1, d)
+      Rational.parse(r.renderLossless) shouldBe Success(r)
+    }
+  }
   it should "render -1/6" in {
     val mSixth = -1 :/ 6
     mSixth.renderLossless shouldBe "-0.1<6>"
@@ -1240,6 +1304,20 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     Rational(137).invert.render shouldBe "0.<00729927>"
     Rational(137).invert.findRepeatingSequence shouldBe Success("0.<00729927>")
   }
+
+  // The expected periods come from Prime.reciprocalPeriods (OEIS A002371), which is independent of
+  // the long division under test; all 100 of its entries agree with Wolfram MultiplicativeOrder[10, p].
+  // Chosen to vary: 31 has period (p-1)/2, 41 and 101 short ones (5 and 4), 239 has 7, 313 the
+  // full p-1 = 312, 317 a prime period (79), 331 was the table's last entry before #387 (110),
+  // 449 has a short period for its size (32), and 541 is the last entry now (540).
+  for (p <- Seq(31, 41, 101, 239, 313, 317, 331, 449, 541))
+    it should s"agree with the table of reciprocal periods for 1/$p" in {
+      val expected = Prime(p).reciprocalPeriod
+      expected should not be empty
+      val w = Rational(p).invert.findRepeatingSequence.get
+      Some(period(w)) shouldBe expected
+      Rational.parse(w) shouldBe Success(Rational(1, p))
+    }
 
   behavior of "edge cases"
   it should "handle -2.46863775799797E-309" in {

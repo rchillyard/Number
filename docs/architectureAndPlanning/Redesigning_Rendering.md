@@ -623,7 +623,7 @@ Consequently:
 
 ### Remaining Ignores (9)
 
-- `findRepeatingSequence` fails for large-period rationals (e.g. 1/137) — pre-existing limitation
+- ~~`findRepeatingSequence` fails for large-period rationals (e.g. 1/137) — pre-existing limitation~~ — 1/137 was fixed by #184, and #733 replaced the search with long division; no ignored test refers to it as of #733
 
 ---
 

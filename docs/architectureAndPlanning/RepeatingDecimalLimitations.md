@@ -1,115 +1,111 @@
-# Repeating Decimal Rendering: Limitations and Known Issues
+# Repeating Decimal Rendering
 
 ## Overview
 
-The Number library can render rational numbers as repeating decimals using the `<>` notation
-(e.g. `0.00<72992700>` for 1/137). This is handled by `Rational.findRepeatingSequence` and
-its supporting methods in `Rational.scala` and `Prime.scala`.
+The Number library renders a rational number whose decimal expansion does not terminate as a
+repeating decimal, with the period between `Notation.RepeatOpen` and `Notation.RepeatClose`:
+`0.<3>` for 1/3, `0.08<3>` for 1/12, `0.<00729927>` for 1/137. This is
+`Rational.findRepeatingSequence`, and `Rational.renderLossless` is its caller.
 
 ---
 
 ## How It Works
 
-For a rational number `n/d`, the decimal expansion eventually repeats with a period that
-divides `φ(d)` (Euler's totient). For a prime denominator `p`, the period divides `p - 1`
-(by Fermat's Little Theorem). The algorithm:
+Long division, recording the remainder at each step (#733).
 
-1. **`denominatorPrimeFactors`** — finds the prime factors of `d`
-2. **`getPeriods`** — determines candidate period lengths from the prime factors' reciprocal periods
-3. **`createRecurrenceString`** — generates enough decimal digits and searches for the repeating pattern
-4. **`findRepeatingPattern`** — tests candidate period lengths against the digit string
+For `n/d` in lowest terms, each step multiplies the remainder by ten, divides by `d` to give
+the next digit, and keeps the new remainder. A remainder of zero means the expansion
+terminates. A remainder that has occurred before means the digits since its first occurrence
+will now repeat for ever: they are the period, and the digits before it are the pre-period.
+There are only `d` possible remainders, so one of the two must happen, for every rational.
+
+```
+1/9999:   remainders 1, 10, 100, 1000, 1 -> repeat at index 0, period 4 -> 0.<0001>
+1/6:      pre-period 1 (one factor of 2), then remainder 4 recurs   -> 0.1<6>
+```
+
+No factorisation is needed and nothing is searched for. Numerator and denominator are `BigInt`s
+of any size.
+
+The pre-period of `n/d` is exactly `max(v₂(d), v₅(d))` digits, where `vₚ(d)` is the multiplicity
+of `p` in `d`; the period is the multiplicative order of 10 modulo the part of `d` coprime to 10.
+The construction does not use either fact to find the answer. It uses the first to bound the work
+(see below).
 
 ---
 
-## Known Limitations
+## Limits
 
-### 1. BigNumber Length Limit (~1000 digits)
+### The period cap: `Rational.MAX_REPEATING_DIGITS` (1000)
 
-`createRecurrenceString` uses `BigNumber.value(n).divide(BigNumber.value(d))` to generate
-the decimal expansion. This generates approximately 1000 characters. Since at least two
-repetitions are needed to detect the pattern, the maximum detectable period length is
-approximately **500 digits**.
+A period can be as long as `d - 1` digits: 1/999983 has one of 999982. The division stops after
+the pre-period plus `MAX_REPEATING_DIGITS` digits, and a period it has not closed by then is
+reported as what it is:
 
-This means primes `p` where the period of `1/p` exceeds ~500 will fail with:
 ```
-Failure(RationalException("Rational.findRepeatingSequence: no sequence"))
+Failure(RationalException("Rational.findRepeatingSequence: the period of 1/999983 is longer than 1000 digits"))
 ```
 
-Practically, this limits reliable detection to primes where `p - 1 < ~500`, i.e. roughly **`p < 500`**
-(though many larger primes have short periods and will work fine).
+The bound is exact: 1/24001, whose period is exactly 1000, is constructed; 1/2003, whose period
+is 1001, is refused. `renderLossless` then falls back to `toBigDecimal` and, failing that, to `n/d`.
 
-### 2. `denominatorPrimeFactors` Search Limit
+1000 is the number of digits the old implementation rendered before searching them, so nothing
+that rendered before #733 is refused now.
 
-`denominatorPrimeFactors` calls `Prime.primeFactors(d, Some(MAX_PRIME_FACTORS * 3))` with
-a search limit of `21`. This means prime factors larger than `21` are not found directly.
+### A terminating expansion is a `Failure`
 
-**Fix applied (Issue #184)**: When `primeFactors` returns empty but `d < MAXDECIMALDIGITS`,
-the algorithm now falls back to `d - 1` as the candidate period. This correctly handles
-prime denominators like `137` where the denominator itself is prime and larger than the
-search limit.
-
-### 3. `reciprocalPeriods` Lookup Table
-
-`Prime.reciprocalPeriods` contains the known period lengths for the first 100 primes.
-This is used as a fast lookup to determine candidate periods. If a prime is not in
-`hundredPrimes` (i.e. it's larger than 541), `reciprocalPeriod` returns `None`, and the
-algorithm falls back to `d - 1` via the fix described above.
-
-### 4. `expandProducts` Size Limit
-
-When `d - 1` has many distinct prime factors, `expandProducts` generates all products of
-those factors to form period candidates. This is implemented for up to 7 distinct prime
-factors. If `d - 1` has more than 7 distinct prime factors, an exception is thrown:
-```
-RationalException("Rational.getPeriods: not yet implemented for: ...")
-```
-
-In practice, numbers with 8+ distinct prime factors are extremely large (the product of
-the first 8 primes is 9,699,690), so this limit is unlikely to be encountered for
-reasonable denominators.
-
----
-
-## Summary Table
-
-| Denominator type              | Status  | Notes                                              |
-|-------------------------------|---------|----------------------------------------------------|
-| Factors of 2 and/or 5 only    | ✅ Works | Terminates, no repeating part                      |
-| Small prime (≤ 541, in table) | ✅ Works | Uses `reciprocalPeriods` lookup                    |
-| Prime 137 (period 8)          | ✅ Fixed | Issue #184 — uses `d-1` fallback                   |
-| Prime with period < 500       | ✅ Works | `d-1` fallback + `BigNumber` length sufficient     |
-| Prime with period > 500       | ❌ Fails | `BigNumber` length limit (~1000 chars)             |
-| 1/137 specifically            | ✅ Fixed | Renders as `"0.00<72992700>"` (period 8)           |
-| 1/541 (last in table)         | ✅ Works | Period 20, well within limits                      |
+`findRepeatingSequence(4, 5)` is a `Failure`: 0.8 has no repeating sequence. `renderLossless`
+renders terminating decimals through `BigDecimal`, which gives `6.62607015E-34` for Planck's
+constant where the plain expansion would begin with thirty-three zeros.
 
 ---
 
 ## Examples
 
-```scala
-Rational(3).invert.renderLossless    // "0.<3>"        — period 1
-Rational(7).invert.renderLossless    // "0.<142857>"   — period 6
-Rational(37).invert.renderLossless   // "0.<027>"      — period 3
-Rational(137).invert.renderLossless  // "0.00<72992700>" — period 8 (fixed in Issue #184)
-Rational(541).invert.renderLossless  // period 20, works
-```
+All periods DERIVED as Wolfram `MultiplicativeOrder[10, d]`.
+
+| Rational   | Period | `findRepeatingSequence`                                   |
+|------------|-------:|-----------------------------------------------------------|
+| 1/3        |      1 | `0.<3>`                                                   |
+| 1/12       |      1 | `0.08<3>`                                                 |
+| 1/7        |      6 | `0.<142857>`                                              |
+| 22/7       |      6 | `3.<142857>`                                              |
+| 1/37       |      3 | `0.<027>`                                                 |
+| 1/137      |      8 | `0.<00729927>`                                            |
+| 1/9999     |      4 | `0.<0001>`                                                |
+| 1/121      |     22 | `0.<0082644628099173553719>`                              |
+| 1/49       |     42 | `0.<020408163265306122448979591836734693877551>`          |
+| 1/257      |    256 | `0.<00389105058365758754863813229571984435797665369...>`  |
+| 1/541      |    540 | `0.<00184842883548983364140480591497227356746765249...>`  |
+| 1/24001    |   1000 | constructed: exactly the cap                              |
+| 1/2003     |   1001 | `Failure`: longer than 1000 digits                        |
+| 1/999983   | 999982 | `Failure`: longer than 1000 digits                        |
+| 4/5        |      — | `Failure`: terminates                                     |
 
 ---
 
-## Potential Future Improvements
+## History
 
-1. **Increase `BigNumber` precision** — allowing longer periods to be detected
-2. **Compute period directly** — instead of searching, compute the multiplicative order
-   of 10 modulo `d` directly: the smallest `k` such that `10^k ≡ 1 (mod d)`. This would
-   be exact and not limited by string length.
-3. **Extend `reciprocalPeriods`** — add more primes beyond the first 100
-4. **Increase `denominatorPrimeFactors` search limit** — or remove it entirely for
-   small denominators
+Until #733 the period was found by searching. `findRepeatingSequence` took the denominator's
+prime factors as a third argument (bounded by `MAX_PRIME_FACTORS`), derived candidate period
+lengths from `Prime.reciprocalPeriods` -- a table for the first hundred primes -- by way of
+`getPeriods` and `expandProducts`, rendered about 1000 digits of the quotient through
+`BigNumber`, and looked for a pattern of each candidate length within half of them. It inherited
+a limit from every step of that route, and failed for:
 
-The most impactful improvement would be (2) — computing the period directly via
-modular arithmetic, which is both exact and efficient for any size denominator.
+- 1/49 and 1/121, because prime powers were never candidates;
+- 1/9999, whose period is four digits;
+- 1/257, which reached a `not yet implemented` in `expandProducts`;
+- any numerator or denominator outside `Int`;
+- any period over about 500 digits.
+
+Issue #184 (1/137) had been fixed within that design by falling back to `d - 1` as a candidate.
+
+This document described that design until #733, and two of its examples were wrong: it gave
+1/137 as `0.00<72992700>`, where `RationalSpec` asserts, and the mathematics requires,
+`0.<00729927>` -- 137 is coprime to 10, so there is no pre-period -- and it gave the period of
+1/541 as 20, where it is 540.
 
 ---
 
-*Document created: February 2026*  
-*Related: Issue #184 — `findRepeatingSequence` fails for 1/137*
+*Document created: February 2026; rewritten for #733, December 2026*
