@@ -5,6 +5,7 @@
 package com.phasmidsoftware.number.algebra.grammar
 
 import com.phasmidsoftware.number.algebra.eager.Eager
+import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sExp, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPsi, sReciprocal, sSine, sSinh}
 import com.phasmidsoftware.number.core.inner.Lexicon
 import com.phasmidsoftware.number.core.parse.Spellings
 
@@ -17,7 +18,10 @@ import scala.util.parsing.combinator.RegexParsers
   *
   * It is the infix grammar's second surface syntax, beside `LaTeXGrammar`, and it calls the
   * same `MathAlgebra`, so an input written either way builds the same result.
-  * Every operator and constant is spelled as `Lexicon` spells it.
+  * Every operator and constant is spelled as `Lexicon` spells it, and a constant or function that
+  * `Lexicon` has no entry for as `Notation` writes it: 𝛗, 𝛙, 𝛾, ½, ∞ and i, and sin(x), cos(x),
+  * sinh(x), cosh(x), ln(x), exp(x), rec(x) and √(x) or sqrt(x) (#781). So each constructor of
+  * `MathAlgebra` has a spelling here, which is what makes the round-trip law total.
   *
   * The precedence, loosest first:
   *
@@ -67,12 +71,34 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
       case base ~ None => base
     }
 
+  // NOTE a function comes first, so that "exp(1)" is not read as the constant e; i comes last.
   def atom: Parser[E] =
-    number |
+    function |
+      number |
       (anyOf(Lexicon.pi) ^^^ algebra.pi) |
+      (sPhi ^^^ algebra.phi) |
+      (sPsi ^^^ algebra.psi) |
+      (sGamma ^^^ algebra.gamma) |
+      (sHalf ^^^ algebra.half) |
+      (sInfinity ^^^ algebra.infinity) |
       (anyOf(Lexicon.e) ^^^ algebra.e) |
+      (sI ^^^ algebra.i) |
       ("(" ~> expr <~ ")") |
-      failure("expected a number, a constant or a parenthesized expression")
+      failure("expected a number, a constant, a function or a parenthesized expression")
+
+  // NOTE the order matters: "sinh" and "cosh" must be tried before "sin" and "cos".
+  def function: Parser[E] = {
+    val name: Parser[E => E] =
+      (sSinh ^^^ algebra.sinh) |
+        (sCosh ^^^ algebra.cosh) |
+        (sSine ^^^ algebra.sine) |
+        (sCosine ^^^ algebra.cosine) |
+        (sLn ^^^ algebra.ln) |
+        (sExp ^^^ algebra.exp) |
+        (sReciprocal ^^^ algebra.reciprocal) |
+        (anyOf(Lexicon.squareRoot) ^^^ algebra.squareRoot)
+    (name ~ ("(" ~> expr <~ ")")) ^^ { case f ~ x => f(x) }
+  }
 
   // NOTE unsigned: a sign is a leading minus, so that -2^2 is read as -(2^2).
   // A numeral that core cannot read, such as "1e3" (core wants "1.0e3"), fails to parse here,

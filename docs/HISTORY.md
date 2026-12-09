@@ -300,6 +300,19 @@
   unsigned numeral with one lexer, `Numeral`, and LaTeX's copies of the digit and exponent rules
   are gone. 4333 tests, 0 fail, 9 pending.
 
+  **A program written once against `MathAlgebra` is rendered, evaluated and parsed back** (#781,
+  closing it). A `Program` is a value polymorphic in the algebra, `[E] => MathAlgebra[E] => E`.
+  `PlainRendering` and `LaTeXRendering` interpret it as text in each surface syntax, inserting only
+  the parentheses the precedence needs: a difference and a quotient are recovered from a sum with a
+  negated operand and a product with a reciprocal one. `MathAlgebra.fromField` builds an eager
+  instance from a typelevel `algebra.ring.Field` plus the elementary functions, and
+  `MathAlgebra.double` is that instance over `Double`, with NaN for i. The round-trip law, that
+  parsing the rendering of a program gives the program, is checked for both syntaxes against the
+  tests' `PrefixAlgebra`, and, since the grammars are generic, `SurfaceSyntaxAgreementSpec` checks a
+  subset of the programs as `Expression`s. For the law to be total, `PlainGrammar` now reads the
+  functions and the constants in their `Notation` spellings. 4345 tests, 0 fail, 9 pending; no
+  MiMa filter.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.

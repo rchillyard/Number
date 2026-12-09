@@ -4,6 +4,7 @@
 
 package com.phasmidsoftware.number.algebra.grammar
 
+import algebra.ring.Field
 import com.phasmidsoftware.number.algebra.eager.Eager
 
 /**
@@ -109,4 +110,88 @@ trait MathAlgebra[E] {
 
   /** The hyperbolic cosine of x. */
   def cosh(x: E): E
+}
+
+object MathAlgebra {
+
+  /**
+    * What a field does not give a `MathAlgebra`: the constants and the elementary functions (#781).
+    *
+    * @param pi         the constant pi.
+    * @param e          Euler's number.
+    * @param gamma      the Euler-Mascheroni constant.
+    * @param infinity   infinity.
+    * @param i          the imaginary unit.
+    * @param squareRoot the square root.
+    * @param power      a raised to the power b.
+    * @param sine       the sine.
+    * @param cosine     the cosine.
+    * @param ln         the natural logarithm.
+    * @param exp        e raised to the power x.
+    * @param sinh       the hyperbolic sine.
+    * @param cosh       the hyperbolic cosine.
+    * @tparam E the type of the result.
+    */
+  case class Elementary[E](pi: E, e: E, gamma: E, infinity: E, i: E,
+                           squareRoot: E => E, power: (E, E) => E,
+                           sine: E => E, cosine: E => E, ln: E => E, exp: E => E, sinh: E => E, cosh: E => E)
+
+  /**
+    * A `MathAlgebra` for any type with a `Field`, given its elementary constants and functions (#781).
+    *
+    * The field gives sum, product, negate and reciprocal, and one half; with the square root it
+    * gives phi and psi. The rest is in `elementary`, along with how to read a numeral and how to
+    * represent one that cannot be read.
+    *
+    * NOTE the field is typelevel's `algebra.ring.Field`, which the library's eager types already
+    * implement, and not spire's (#784).
+    *
+    * @param fromEager  how to read a numeral.
+    * @param fail       how to represent a numeral that cannot be read.
+    * @param elementary the constants and functions a field does not give.
+    * @tparam E the type of the result.
+    * @return a `MathAlgebra[E]`.
+    */
+  def fromField[E](fromEager: Eager => E, fail: String => E, elementary: Elementary[E])(using f: Field[E]): MathAlgebra[E] =
+    new MathAlgebra[E] {
+      def number(x: Eager): E = fromEager(x)
+      def literal(x: Eager): E = fromEager(x)
+      def invalid(message: String): E = fail(message)
+      val pi: E = elementary.pi
+      val e: E = elementary.e
+      val half: E = f.reciprocal(f.fromInt(2))
+      val phi: E = f.times(f.plus(f.one, elementary.squareRoot(f.fromInt(5))), half)
+      val psi: E = f.times(f.minus(f.one, elementary.squareRoot(f.fromInt(5))), half)
+      val gamma: E = elementary.gamma
+      val infinity: E = elementary.infinity
+      val i: E = elementary.i
+      def sum(a: E, b: E): E = f.plus(a, b)
+      def product(a: E, b: E): E = f.times(a, b)
+      def power(a: E, b: E): E = elementary.power(a, b)
+      def negate(x: E): E = f.negate(x)
+      def reciprocal(x: E): E = f.reciprocal(x)
+      def squareRoot(x: E): E = elementary.squareRoot(x)
+      def sine(x: E): E = elementary.sine(x)
+      def cosine(x: E): E = elementary.cosine(x)
+      def ln(x: E): E = elementary.ln(x)
+      def exp(x: E): E = elementary.exp(x)
+      def sinh(x: E): E = elementary.sinh(x)
+      def cosh(x: E): E = elementary.cosh(x)
+    }
+
+  /**
+    * The eager `MathAlgebra` over `Double`, built by `fromField` from typelevel's `Field[Double]`
+    * and `java.lang.Math` (#781).
+    *
+    * NOTE it is not a `given`. It is partial: `Double` has no imaginary unit, so `i` is NaN, as is
+    * an invalid numeral, and a numeral is read through `Eager.maybeDouble`.
+    */
+  val double: MathAlgebra[Double] = {
+    given Field[Double] = new algebra.instances.DoubleAlgebra
+    // NOTE the Euler-Mascheroni constant to the precision of a Double.
+    val eulerGamma = 0.5772156649015329
+    fromField[Double](_.maybeDouble.getOrElse(Double.NaN), _ => Double.NaN,
+      Elementary(math.Pi, math.E, eulerGamma, Double.PositiveInfinity, Double.NaN,
+        math.sqrt, math.pow, math.sin, math.cos, math.log, math.exp, math.sinh, math.cosh))
+  }
 }
