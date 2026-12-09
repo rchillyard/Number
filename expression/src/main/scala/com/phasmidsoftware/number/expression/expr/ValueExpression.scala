@@ -8,7 +8,7 @@ import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, Nat, NaturalExponential, Number, RationalNumber, Real, Scalar, WholeNumber}
 import com.phasmidsoftware.number.algebra.util.LatexRenderer
-import com.phasmidsoftware.number.core.inner.Notation.{sHalf, sInfinity, sPi}
+import com.phasmidsoftware.number.core.inner.Notation.{sELatin, sHalf, sI, sInfinity, sPi}
 import com.phasmidsoftware.number.core.inner.{Rational, Representation}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Field
@@ -722,7 +722,7 @@ case object Pi extends ScalarConstant(Angle.pi, sPi) {
   * The constant e.
   * Yes, this is an exact number.
   */
-case object E extends NamedConstant(NaturalExponential.e, "e") {
+case object E extends NamedConstant(NaturalExponential.e, sELatin) {
 
   override val protectedName: Boolean = true
 
@@ -747,7 +747,7 @@ case object E extends NamedConstant(NaturalExponential.e, "e") {
   * The constant i (viz., the square root of 2)
   * Yes, this is an exact number.
   */
-case object I extends NamedConstant(Eager.i, "i") {
+case object I extends NamedConstant(Eager.i, sI) {
 
   override val protectedName: Boolean = true
 

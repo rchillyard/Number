@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.Operations.doComposeValueDyadic
 import com.phasmidsoftware.number.core.inner.Rational.{cubeRoots, squareRoots, toIntOption}
-import com.phasmidsoftware.number.core.inner.Notation.{sCubeRoot, sCubeRootSign, sCubed, sDegree, sE, sEi, sFourthRootSign, sPi, sPower, sSquareRoot, sSquared, sSuperscriptZero}
+import com.phasmidsoftware.number.core.inner.Notation.{sCubeRoot, sCubeRootSign, sCubed, sDegree, sE, sEi, sFourthRootSign, sI, sPi, sPower, sSquareRoot, sSquared, sSuperscriptZero}
 import com.phasmidsoftware.number.core.inner.Representation.{composeDyadic, sPercent}
 import com.phasmidsoftware.number.core.inner.Value.{fromDouble, scaleDouble, valueToString}
 import com.phasmidsoftware.number.core.misc.CoreException
@@ -782,7 +782,7 @@ sealed trait InversePower extends Representation {
       n <- toIntOption(r) if r.signum < 0
       x <- Rational.squareRoots.get(-n)
       s = if (x == 1) "" else x.toString
-    } yield s) map ("i" + _)
+    } yield s) map (sI + _)
 
   /**
     * Determines if the current representation operates additively.

@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
-import com.phasmidsoftware.number.core.inner.Notation.{sPi, sPower}
+import com.phasmidsoftware.number.core.inner.Notation.{sELatin, sI, sPi, sPower}
 
 import java.util.Objects
 
@@ -286,7 +286,7 @@ case class ExactNumber(override val nominalValue: Value, override val rep: Repre
       val sb = new StringBuilder()
       rep match {
         case Euler =>
-          sb.append(s"e${sPower}i${Value.valueToString(nominalValue, skipOne = true)}$sPi")
+          sb.append(s"$sELatin$sPower$sI${Value.valueToString(nominalValue, skipOne = true)}$sPi")
         case Logarithmic(_) =>
           sb.append(rep.render(nominalValue))
         case Scalar(_) =>

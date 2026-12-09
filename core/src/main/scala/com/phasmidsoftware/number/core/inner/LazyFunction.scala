@@ -90,12 +90,12 @@ case class Product[X: Numeric](y: X) extends Known[X](s"times $y") {
 }
 
 case class ExpDifferentiable[X]()(ev: FuzzyIsFractional) extends KnownDifferentiableFunction[X](
-  s"exp",
+  Notation.sExp,
   Exp[X]()(using summon[FuzzyIsFractional].asInstanceOf[Numeric[X]]),
   x => MathFunctions.exp(summon[FuzzyIsFractional].asInstanceOf[Numeric[X]].toDouble(x)).get // NOTE we allow get in this context
 )
 
-case class Exp[X]()(implicit ev: Numeric[X]) extends Known[X]("exp") {
+case class Exp[X]()(implicit ev: Numeric[X]) extends Known[X](Notation.sExp) {
   def apply(x: X): X = x match {
     case Exact(y) =>
       Exact(MathFunctions.exp(y).get).asInstanceOf[X] // NOTE we allow get in this context

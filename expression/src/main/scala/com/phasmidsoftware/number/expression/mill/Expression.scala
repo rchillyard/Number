@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.expression.mill
 
 import com.phasmidsoftware.number.core.numerical.{Field, Number, RealField}
-import com.phasmidsoftware.number.core.inner.Notation.{sPower, sSquareRoot}
+import com.phasmidsoftware.number.core.inner.Notation.{sCosine, sExp, sLn, sPower, sSine, sSquareRoot}
 
 /**
   * Trait representing a mathematical expression, which can be combined or transformed
@@ -65,7 +65,7 @@ trait Expression {
     *
     * @return a new Expression representing the natural logarithm of this Expression.
     */
-  def ln: Expression = MonadicExpression(this, "ln")
+  def ln: Expression = MonadicExpression(this, sLn)
 
   /**
     * Calculates the exponential of the current expression (e∧x), where x is the value
@@ -74,14 +74,14 @@ trait Expression {
     *
     * @return a new Expression representing the exponential of the current expression.
     */
-  def exp: Expression = MonadicExpression(this, "exp")
+  def exp: Expression = MonadicExpression(this, sExp)
 
   /**
     * Computes the sine of the current mathematical expression.
     *
     * @return A new Expression representing the sine of the current expression.
     */
-  def sin: Expression = MonadicExpression(this, "sin")
+  def sin: Expression = MonadicExpression(this, sSine)
 
   /**
     * Computes the cosine of the current expression.
@@ -91,7 +91,7 @@ trait Expression {
     *
     * @return a new Expression representing the cosine of the current expression.
     */
-  def cos: Expression = MonadicExpression(this, "cos")
+  def cos: Expression = MonadicExpression(this, sCosine)
 }
 
 /**
@@ -128,10 +128,10 @@ case class MonadicExpression(expression: Expression, str: String) extends Expres
       case "-" => x => -x
       case "/" => x => x.invert
       case `sSquareRoot` => x => RealField(x.sqrt)
-      case "ln" => x => x.ln
-      case "exp" => x => RealField(x.exp)
-      case "sin" => x => RealField(x.sin)
-      case "cos" => x => RealField(x.cos)
+      case `sLn` => x => x.ln
+      case `sExp` => x => RealField(x.exp)
+      case `sSine` => x => RealField(x.sin)
+      case `sCosine` => x => RealField(x.cos)
       case _ => throw new IllegalArgumentException(s"unknown operator $str")
     }
     f(expression.value).asNumber.get // TODO this should not be a problem but we should make it more elegant (#396)

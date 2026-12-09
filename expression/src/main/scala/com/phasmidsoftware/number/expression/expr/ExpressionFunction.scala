@@ -405,7 +405,7 @@ object Commutes {
   * - This operation is not commutative.
   * - May yield inexact results if the inputs are not exact.
   */
-case object Atan extends ExpressionBiFunction("atan", ExpressionFunction.lift2(RealField.atan), false, None, None) {
+case object Atan extends ExpressionBiFunction(Notation.sAtan, ExpressionFunction.lift2(RealField.atan), false, None, None) {
   /**
     * Identifies and retrieves a restricted evaluation context suitable for left-hand operations.
     *
@@ -477,7 +477,7 @@ case object Atan extends ExpressionBiFunction("atan", ExpressionFunction.lift2(R
   * This class supports restricted evaluation contexts and provides mechanisms
   * for exact computation or fallback to default behavior when exact evaluation is not possible.
   */
-case object Log extends ExpressionBiFunction("log", lift2(RealField.log), false, None, None) {
+case object Log extends ExpressionBiFunction(Notation.sLog, lift2(RealField.log), false, None, None) {
   /**
     * Identifies and retrieves a restricted evaluation context suitable for left-hand operations.
     *
@@ -539,7 +539,7 @@ case object Log extends ExpressionBiFunction("log", lift2(RealField.log), false,
   * This object provides functionality to compute the natural logarithm (ln) of a given Number.
   * The underlying implementation utilizes the `log` method of the Number type.
   */
-case object Ln extends ExpressionMonoFunction("ln", lift1(x => x.ln), Parity.Neither) {
+case object Ln extends ExpressionMonoFunction(Notation.sLn, lift1(x => x.ln), Parity.Neither) {
   /**
     * Regardless of the value of `context`, the required `Context` for the parameter is `PureNumber`.
     *
@@ -579,7 +579,7 @@ case object Ln extends ExpressionMonoFunction("ln", lift1(x => x.ln), Parity.Nei
   * This case object extends ExpressionMonoFunction and applies the exp operation on a given number.
   * It defines the exponential operation for transformation or evaluation within expressions.
   */
-case object Exp extends ExpressionMonoFunction("exp", lift1(x => x.exp), Parity.Neither) {
+case object Exp extends ExpressionMonoFunction(Notation.sExp, lift1(x => x.exp), Parity.Neither) {
   /**
     * Ignores the provided `context` and returns `AnyScalar`.
     *
@@ -661,7 +661,7 @@ case object Negate extends ExpressionMonoFunction("-", lift1(x => -x), Parity.Od
   *
   * The operation is performed lazily and adheres to the behavior defined in its parent class.
   */
-case object Reciprocal extends ExpressionMonoFunction("rec", lift1(x => x.invert), Parity.Odd) {
+case object Reciprocal extends ExpressionMonoFunction(Notation.sReciprocal, lift1(x => x.invert), Parity.Odd) {
   /**
     * Attempts to compute the reciprocal (exact inverse) of the given `Valuable`.
     * For specific cases of `RealField` representations, such as `ExactNumber` with pure, logarithmic, or root representations,
@@ -954,7 +954,7 @@ case object Power extends ExpressionBiFunction(Notation.sPower, lift2((x, y) => 
   *
   * @param sine a boolean indicating whether the sine function should be used (`true` for sine, `false` for cosine).
   */
-abstract class SineCos(sine: Boolean, parity: Parity) extends ExpressionMonoFunction(if sine then "sin" else "cos", lift1(SineCos.evaluate(sine)), parity) {
+abstract class SineCos(sine: Boolean, parity: Parity) extends ExpressionMonoFunction(if sine then Notation.sSine else Notation.sCosine, lift1(SineCos.evaluate(sine)), parity) {
   /**
     * Regardless of the value of `context`, the required `Context` for the parameter is `Radian`.
     *
@@ -1040,7 +1040,7 @@ case object Cosine extends SineCos(false, Parity.Even)
   * @param parity The parity of the function, which can be odd, even, or neither.
   *               For example, `sinh` has odd parity, while `cosh` has even parity.
   */
-abstract class Hyperbolic(sinh: Boolean, parity: Parity) extends ExpressionMonoFunction(if sinh then "sinh" else "cosh", Hyperbolic.evaluate(sinh), parity) {
+abstract class Hyperbolic(sinh: Boolean, parity: Parity) extends ExpressionMonoFunction(if sinh then Notation.sSinh else Notation.sCosh, Hyperbolic.evaluate(sinh), parity) {
   /**
     * Regardless of the value of `context`, the required `Context` for the parameter is `Radian`.
     *

@@ -381,10 +381,20 @@ object UniFunction {
   import com.phasmidsoftware.number.algebra.util.LatexRenderer
 
   /**
-    * LatexRenderer for UniFunction expressions.
+    * LatexRenderer for UniFunction expressions: `-x`, `\tfrac{1}{x}`, or the function applied to
+    * its operand, such as `\sin(x)`. The operand is rendered as LaTeX.
     *
+    * NOTE this was `s"$uni.f(${uni.x.render})"`, which interpolates the whole `UniFunction`
+    * followed by the text ".f(", and renders the operand as plain text (#766).
     */
   implicit val uniFunctionLatexRenderer: LatexRenderer[UniFunction] = LatexRenderer.instance { uni =>
-    s"$uni.f(${uni.x.render})"
+    uni.f match {
+      case Negate =>
+        s"-${BiFunction.latexOperand(uni.x, BiFunction.atomicPrecedence)}"
+      case Reciprocal =>
+        LatexRenderer.frac("1", summon[LatexRenderer[Expression]].toLatex(uni.x))
+      case f =>
+        LatexRenderer.operator(f.name, summon[LatexRenderer[Expression]].toLatex(uni.x))
+    }
   }
 }

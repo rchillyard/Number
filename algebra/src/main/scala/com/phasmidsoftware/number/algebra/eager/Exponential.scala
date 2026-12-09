@@ -15,6 +15,7 @@ import com.phasmidsoftware.number.algebra.util.LatexRenderer.latexE
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representation}
+import com.phasmidsoftware.number.core.inner.Notation.sELatin
 import com.phasmidsoftware.number.core.inner.{Fuzziness, WithFuzziness}
 import org.slf4j.{Logger, LoggerFactory}
 
@@ -369,7 +370,7 @@ case class NaturalExponential(exponent: Number)(val maybeName: Option[String] = 
     */
   lazy val render: String = maybeName getOrElse {
     val numberStr = exponent.render
-    "e" + (if (numberStr == "1") "" else s"^$numberStr")
+    sELatin + (if (numberStr == "1") "" else s"^$numberStr")
   }
 
   /**
@@ -602,5 +603,5 @@ object NaturalExponential {
     * The value corresponds to the natural logarithm of one in terms of base `e`,
     * often used as a mathematical constant in logarithmic and exponential calculations.
     */
-  val e: Exponential = NaturalExponential(WholeNumber.one)(Some("e"))
+  val e: Exponential = NaturalExponential(WholeNumber.one)(Some(sELatin))
 }

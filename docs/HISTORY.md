@@ -207,7 +207,25 @@
   triple-quoted unicode escape matched nothing it meant**: Scala does not process `\u` in a
   triple-quoted string, so `"""\uD835\uDED1"""` was twelve characters, not 𝛑, and the test that
   parsed those twelve characters as Pi had pinned the defect; it now asserts that they do not.
-  The diagram gains `expression.mill → core.inner`, downward. 4322 tests, 0 fail, 9 pending.
+  **The ASCII names are in `Notation` too**: the letters e and i as the library writes them
+  (`sELatin` and `sI`), and the function names sin, cos, sinh, cosh, ln, exp, log, atan and rec,
+  which the expression functions, the mill, `LazyFunction` and the LaTeX parser all spelled out.
+  `sELatin` sits beside `sE`, the italic epsilon a `NatLog` representation writes: one constant
+  with two spellings, recorded in `Notation` rather than resolved here.
+
+  **The LaTeX of a function or an operator was not LaTeX.** `UniFunction`'s renderer was
+  `s"$uni.f(${uni.x.render})"`, which interpolates the whole `UniFunction` followed by the text
+  ".f(", and `BiFunction`'s wrote the function's name -- "*", "∧", "log" -- between operands
+  grouped in braces, which LaTeX does not show. They now write `-x`, `\frac{1}{x}`, `\sin(x)`,
+  `a + b`, `a \cdot b`, `a^{b}` and `\log_{b}(a)`, parenthesizing an operand that binds less
+  tightly than its operator, and `LaTeXParser` reads `\cdot`. Behind that, `Expression`'s renderer
+  sent any composite that is not eager, such as pi plus e, to `render`, so it came out as "(𝛑 +
+  e)"; it now goes to the function's renderer. No test pinned any of this output.
+
+  The diagram gains `expression.mill → core.inner` and `algebra.util → core.inner`, both
+  downward. Found on the way and filed: #769, a terminating decimal reaching LaTeX as
+  "6.62607015E-34"; and #770, `Constants.sPhi` and `sGamma` sharing their names with the
+  symbols. 4324 tests, 0 fail, 9 pending.
 
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 

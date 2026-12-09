@@ -112,6 +112,36 @@ object Notation {
     */
   val sEmptySet: String = "∅"
 
+  /**
+    * The letter e, as the expression constant `E` and a complex exponential write it: "e",
+    * "2e∧i½𝛑". NOTE this is not `sE`, the italic epsilon a `NatLog` representation writes, and
+    * the two spellings of one constant are a known inconsistency, not a choice made here.
+    */
+  val sELatin: String = "e"
+
+  /**
+    * The imaginary unit: "i".
+    */
+  val sI: String = "i"
+
+  // ── Function names ────────────────────────────────────────────────────────
+  //
+  // NOTE each is also the name of LaTeX's command for the function, after a backslash.
+
+  val sSine: String = "sin"
+  val sCosine: String = "cos"
+  val sSinh: String = "sinh"
+  val sCosh: String = "cosh"
+  val sLn: String = "ln"
+  val sExp: String = "exp"
+  val sLog: String = "log"
+  val sAtan: String = "atan"
+
+  /**
+    * The reciprocal, as a function name: "rec".
+    */
+  val sReciprocal: String = "rec"
+
   // ── Operators ─────────────────────────────────────────────────────────────
 
   /**

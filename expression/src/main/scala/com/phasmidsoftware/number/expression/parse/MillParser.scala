@@ -2,7 +2,7 @@ package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.core.numerical.*
 import com.phasmidsoftware.number.core.numerical.BaseNumberParser
-import com.phasmidsoftware.number.core.inner.Notation.{sPower, sSquareRoot}
+import com.phasmidsoftware.number.core.inner.Notation.{sCosine, sExp, sLn, sPower, sSine, sSquareRoot}
 import com.phasmidsoftware.number.expression.mill.{Expr, Item, Mill, TerminalExpression}
 
 import scala.util.Try
@@ -137,7 +137,7 @@ abstract class BaseMillParser extends BaseNumberParser {
     ("+" | "*" | "×" | "^" | sPower | "-" | "−" | "–" | "/" | "÷") :| "dyadicOperator"
 
   def monadicOperator: Parser[String] =
-    s"(?i)chs|inv|$sSquareRoot|ln|exp|sin|cos".r :| "monadicOperator"
+    s"(?i)chs|inv|$sSquareRoot|$sLn|$sExp|$sSine|$sCosine".r :| "monadicOperator"
 
   def anadicOperator: Parser[String] =
     """rcl""".r :| "anadicOperator"

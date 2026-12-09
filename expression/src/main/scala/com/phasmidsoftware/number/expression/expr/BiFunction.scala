@@ -733,12 +733,56 @@ object BiFunction {
   import com.phasmidsoftware.number.algebra.util.LatexRenderer
 
   /**
-    * LatexRenderer for BiFunction expressions.
+    * LatexRenderer for BiFunction expressions: `a + b`, `a \cdot b`, `a^{b}`, `\log_{b}(a)`, or the
+    * function applied to both operands. An operand is parenthesized where it binds less tightly
+    * than its operator, so `(a + b) \cdot c` keeps its grouping.
     *
+    * NOTE this was `s"{$a ${bi.f} $b}"`, which wrote the function's name -- "*", "∧", "log" -- as
+    * text between the operands, and grouped with braces, which LaTeX does not show (#766).
     */
   implicit val biFunctionLatexRenderer: LatexRenderer[BiFunction] = LatexRenderer.instance { bi =>
-    val latexRenderer = summon[LatexRenderer[Expression]]
-    s"{${latexRenderer.toLatex(bi.a)} ${bi.f} ${latexRenderer.toLatex(bi.b)}}"
+    val toLatex = summon[LatexRenderer[Expression]].toLatex
+    bi.f match {
+      case Sum =>
+        s"${latexOperand(bi.a, sumPrecedence)} + ${latexOperand(bi.b, productPrecedence)}"
+      case Product =>
+        s"${latexOperand(bi.a, productPrecedence)} ${LatexRenderer.latexCdot} ${latexOperand(bi.b, powerPrecedence)}"
+      case Power =>
+        s"${latexOperand(bi.a, atomicPrecedence)}^{${toLatex(bi.b)}}"
+      case Log =>
+        s"\\log_{${toLatex(bi.b)}}(${toLatex(bi.a)})"
+      case f =>
+        LatexRenderer.operator(f.name, toLatex(bi.a), toLatex(bi.b))
+    }
+  }
+
+  /**
+    * How tightly an expression binds, for deciding where its LaTeX needs parentheses: a sum least,
+    * then a product or a negation, then a power, and anything else -- a value, a constant, a
+    * function applied in parentheses -- most of all.
+    */
+  private[expr] val sumPrecedence: Int = 1
+  private[expr] val productPrecedence: Int = 2
+  private[expr] val powerPrecedence: Int = 3
+  private[expr] val atomicPrecedence: Int = 4
+
+  private def precedence(x: Expression): Int = x match {
+    case BiFunction(_, _, Sum) => sumPrecedence
+    case BiFunction(_, _, Product) | UniFunction(_, Negate) => productPrecedence
+    case BiFunction(_, _, Power) => powerPrecedence
+    case _ => atomicPrecedence
+  }
+
+  /**
+    * The LaTeX of an operand, in parentheses if it binds less tightly than `minimum`.
+    *
+    * @param x       the operand
+    * @param minimum the least precedence that needs no parentheses
+    * @return the operand's LaTeX
+    */
+  private[expr] def latexOperand(x: Expression, minimum: Int): String = {
+    val latex = summon[LatexRenderer[Expression]].toLatex(x)
+    if (precedence(x) < minimum || latex.startsWith("-") && minimum > sumPrecedence) s"($latex)" else latex
   }
 }
 

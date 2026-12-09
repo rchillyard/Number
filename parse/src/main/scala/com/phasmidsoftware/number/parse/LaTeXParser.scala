@@ -5,8 +5,8 @@
 package com.phasmidsoftware.number.parse
 
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, Number, RationalNumber}
-import com.phasmidsoftware.number.algebra.util.LatexRenderer.{latexE, latexGamma, latexInfinity, latexPhi, latexPi, latexPsi}
-import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sGamma, sHalf, sInfinity, sPhi, sPi, sPower, sPsi, sSquareRoot}
+import com.phasmidsoftware.number.algebra.util.LatexRenderer.{latexCdot, latexE, latexGamma, latexInfinity, latexPhi, latexPi, latexPsi}
+import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sDegree, sExp, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPi, sPower, sPsi, sReciprocal, sSine, sSinh, sSquareRoot}
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.expression.expr.*
 
@@ -104,7 +104,7 @@ object LaTeXParser extends RegexParsers {
       (sHalf ^^^ Half) |
       (latexInfinity ^^^ Infinity) |
       (sInfinity ^^^ Infinity) |
-      ("i" ^^^ I) // imaginary unit — must be last to avoid prefix conflicts
+      (sI ^^^ I) // imaginary unit — must be last to avoid prefix conflicts
 
   // ── Fraction ──────────────────────────────────────────────────────────────
 
@@ -143,26 +143,26 @@ object LaTeXParser extends RegexParsers {
   // ── Functions ─────────────────────────────────────────────────────────────
 
   private val tupleToFunctionExpression: ((String ~ MathExpr)) => MathExpr = {
-    case "sin" ~ arg => UniFunction(trigTransform(arg), Sine)
-    case "cos" ~ arg => UniFunction(trigTransform(arg), Cosine)
+    case `sSine` ~ arg => UniFunction(trigTransform(arg), Sine)
+    case `sCosine` ~ arg => UniFunction(trigTransform(arg), Cosine)
     case "tan" ~ arg =>
       BiFunction(
         UniFunction(trigTransform(arg), Sine),
         UniFunction(UniFunction(trigTransform(arg), Cosine), Reciprocal),
         Product
       )
-    case "ln" ~ arg => UniFunction(arg, Ln)
-    case "exp" ~ arg => UniFunction(arg, Exp)
-    case "rec" ~ arg => UniFunction(arg, Reciprocal)
+    case `sLn` ~ arg => UniFunction(arg, Ln)
+    case `sExp` ~ arg => UniFunction(arg, Exp)
+    case `sReciprocal` ~ arg => UniFunction(arg, Reciprocal)
     case "neg" ~ arg => UniFunction(arg, Negate)
-    case "sinh" ~ arg => UniFunction(arg, Sinh)
-    case "cosh" ~ arg => UniFunction(arg, Cosh)
+    case `sSinh` ~ arg => UniFunction(arg, Sinh)
+    case `sCosh` ~ arg => UniFunction(arg, Cosh)
     case x ~ _ => throw LaTeXParserException(s"unknown function: $x")
   }
 
   private def function: Parser[MathExpr] = {
     val fnName: Parser[String] =
-      "sinh" | "cosh" | "sin" | "cos" | "tan" | "ln" | "exp" | "rec" | "neg"
+      sSinh | sCosh | sSine | sCosine | "tan" | sLn | sExp | sReciprocal | "neg"
     val fnArg: Parser[MathExpr] =
       ("{" ~> ws ~> expr <~ ws <~ "}") | atom
     ("\\" ~> fnName ~ (ws ~> fnArg)) ^^ tupleToFunctionExpression
@@ -194,10 +194,11 @@ object LaTeXParser extends RegexParsers {
   // ── Term (explicit * and /) ───────────────────────────────────────────────
 
   private def term: Parser[MathExpr] =
-    (implicitMul ~ rep((ws ~> ("*" | "/")) ~ (ws ~> implicitMul))) ^^ {
+    (implicitMul ~ rep((ws ~> ("*" | latexCdot | "/")) ~ (ws ~> implicitMul))) ^^ {
       case first ~ rest =>
         rest.foldLeft(first) {
           case (left, "*" ~ right) => BiFunction(left, right, Product)
+          case (left, `latexCdot` ~ right) => BiFunction(left, right, Product)
           case (left, "/" ~ right) => BiFunction(left, UniFunction(right, Reciprocal), Product)
           case (x, op ~ z) => throw LaTeXParserException(s"unexpected operator: $x $op $z")
         }
