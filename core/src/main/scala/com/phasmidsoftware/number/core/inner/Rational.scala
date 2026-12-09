@@ -507,19 +507,16 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     Rational.compare(this, other)
 
   /**
-    * Renders the current object into its string representation.
-    * The method conditionally determines the output based on the
-    * result of an internal conditional computation.
+    * Renders this `Rational` for the user: the same as `renderLossless`.
     * TODO improve this doc! For example, how can we ensure that the output will be decimal, not a ratio? (#272)
     *
-    * @return A string representation of the object. If a certain
-    *         condition evaluates to true, a specific value is
-    *         returned; otherwise, the object's `toString` is used.
+    * NOTE until 1.13.0 this went through `renderConditional(true)` and fell back to `toString` when
+    * the flag it returned was false. The flag was never false, so the fallback could not run (#273).
+    *
+    * @return a lossless String representation of this Rational.
     */
-  lazy val render: String = {
-    val x -> y = renderConditional(true)
-    if (y) x else toString
-  }
+  lazy val render: String =
+    renderLossless
 
   /**
     * Represents the fractional string format of the object as "numerator/denominator".
@@ -628,20 +625,6 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
   }
 
   /**
-    * Renders a conditional output based on the provided boolean flag.
-    * CONSIDER: why not return an Option[String] ? (#273)
-    * NOTE the parameter exact is `always` true.
-    *
-    * @param exact A boolean flag indicating whether to render the exact output or a default value.
-    * @return A tuple containing the rendered string and a boolean indicating the success of rendering.
-    */
-  def renderConditional(exact: Boolean): (String, Boolean) =
-    if (exact)
-      renderLossless -> true
-    else
-      "" -> false // NOTE string is ignored if boolean is false
-
-  /**
     * Renders this `Rational` in whichever notation represents it WITHOUT LOSS, preferring the most
     * readable: a vulgar fraction, a whole number, a terminating decimal, a repeating-decimal form,
     * and `n/d` only when none of those will do. For a `Rational` other than the
@@ -668,8 +651,9 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     * in a 2?" directly above an assertion of the value that had lost the 2. A name is not a test,
     * and this one had been read as one for years.
     *
-    * CONSIDER `renderConditional` above takes an `exact` flag that is always `true` and that is a
-    * third sense of the word again; #273 is open on its return type and is the place to settle it.
+    * NOTE `renderConditional(exact: Boolean): (String, Boolean)` stood beside this until 1.13.0.
+    * Its flag was a third sense of the word and was always `true`, so it always returned
+    * `(renderLossless, true)`, and it was deleted rather than retyped (#273).
     *
     * @return a lossless String representation of this Rational.
     */

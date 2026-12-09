@@ -223,7 +223,7 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   it should "be true for 223606797749979/200000000000000" in {
     val target = r"223606797749979/200000000000000"
     target.isDecimal shouldBe true
-    target.renderConditional(true) shouldBe("1.118033988749895", true)
+    target.renderLossless shouldBe "1.118033988749895"
     target.toString shouldBe "223606797749979/200000000000000"
   }
 

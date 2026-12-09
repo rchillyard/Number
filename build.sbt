@@ -515,6 +515,9 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.RationalArithmeticParser$"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.TokenType"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.TokenType$"),
+    // #273 (1): `Rational.renderConditional(exact)` was only ever called with `true`, so it always
+    // returned `(renderLossless, true)`; it is deleted rather than retyped to `Option[String]`.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.renderConditional(Boolean)scala.Tuple2"),
   )
 )
 

@@ -44,7 +44,10 @@ trait NumberLike {
     *
     * NOTE: to force this as a Number, use convertToNumber in the companion Object.
     *
-    * CONSIDER redefining this as Option[Field] or Option[RealField]. (#360)
+    * NOTE this stays `Option[Number]`, which #360 asked to widen to `Option[Field]` or
+    * `Option[RealField]`. It was declined in 1.13.0 after measuring: every caller in main code
+    * goes on to use a method only `Number` has (`isRational`, `toBigInt`, `fuzz`, `atan`...), so
+    * a wider type would only be unwrapped again at every call site.
     *
     * NOTE: this declaration was once described here as what ties `core.inner` to
     * `core.numerical`, because `Rational` extended `NumberLike` and so had to see `Number`.
