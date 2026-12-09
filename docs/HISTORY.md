@@ -102,6 +102,43 @@
   example is now marked as a record of how things stood when the check was written, and #652's
   implicit-conversion case carries the point instead.
 
+  **A repeating decimal is constructed now, not searched for** (#733, closing it).
+  `Rational.findRepeatingSequence` factorised the denominator, derived candidate period lengths
+  from a table of the first hundred primes' reciprocal periods, rendered about 1000 digits of the
+  quotient and looked for a pattern of each candidate length. It inherited a limit from every step
+  of that, and measured on the previous commit it failed for 1/49 and 1/121 (prime powers were
+  never candidates), 1/9999 (a period of four digits, `0.<0001>`), 1/257 (`getPeriods: not yet
+  implemented for: List(1, 2, 2, 2, 2, 2, 2, 2, 2)`) and anything outside `Int`. It is now long
+  division, recording each remainder: the first remainder to recur marks the cycle, so the
+  division ends for every rational, with no factorisation and no search.
+
+  **One limit remains, and it is stated rather than stumbled on.** A period can be `d - 1` digits
+  long, so `Rational.MAX_REPEATING_DIGITS` is 1000 -- the number of digits the old search had to
+  work with, so nothing that rendered before is refused now -- and a longer period is reported as
+  "the period of 1/999983 is longer than 1000 digits". The bound is exact, and tested at both
+  sides of it: 1/24001 has a period of exactly 1000 and is constructed; 1/2003 has 1001 and is
+  refused. Every expected period is DERIVED in the spec as Wolfram's `MultiplicativeOrder[10, d]`.
+
+  **The third parameter goes, and the issue said to keep it.** It was the denominator's prime
+  factors, which long division never reads, and an unread public parameter is a lie in the API;
+  `MAX_PRIME_FACTORS`, which only bounded that factorisation, goes with it. Two MiMa filters,
+  verbatim. The private `getPeriods`, `expandProducts` and `testSequence` go too: 115 lines of
+  code out of `Rational.scala` for 28 in, not counting scaladoc.
+
+  **A terminating expansion is still a `Failure`, which the issue would have changed.** The issue
+  wanted `Try` kept only for the cap, and the first version of this change returned `0.8` for 4/5.
+  The suite said no: `renderLossless` renders terminating decimals through `BigDecimal`, which
+  gives Planck's constant as `6.62607015E-34`, and the plain expansion gave it with thirty-three
+  zeros in front. Three tests in three modules caught it. **One test changed for the right
+  reason**: the speed of light in furlongs per fortnight, `2518256647200000/1397`, has a period of
+  42 (1397 = 11 · 127) that the search never found, so it rendered as `\frac{...}{1397}`; it is
+  now `1802617499785.\overline{254115962777380100214745884037222619899785}`, every digit DERIVED.
+
+  `docs/architectureAndPlanning/RepeatingDecimalLimitations.md` described the old design and is
+  rewritten. Two of its examples had been wrong all along: it gave 1/137 as `0.00<72992700>`,
+  where `RationalSpec` asserts `0.<00729927>` (137 is coprime to 10, so there is no pre-period),
+  and the period of 1/541 as 20, where it is 540. 4304 tests (4292 + 12), 0 fail, 9 pending.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.

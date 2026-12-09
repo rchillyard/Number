@@ -448,6 +448,13 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernelInstances.realShow()cats.Show"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernelInstances.fieldShow()cats.Show"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.cats.CatsKernelInstances.complexShow()cats.Show"),
+    // #733 (2): `Rational.findRepeatingSequence` constructs the repeating decimal by long division
+    // instead of searching for it, and long division needs no factorisation, so the third
+    // parameter -- the denominator's prime factors -- goes, and with it `MAX_PRIME_FACTORS`, which
+    // only bounded that factorisation. The issue said to keep the signature; it was written before
+    // it was clear the parameter would be dead.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.MAX_PRIME_FACTORS()Int"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.findRepeatingSequence(scala.math.BigInt,scala.math.BigInt,scala.collection.immutable.Seq)scala.util.Try"),
   )
 )
 
