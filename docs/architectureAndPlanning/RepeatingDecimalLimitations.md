@@ -52,6 +52,13 @@ is 1001, is refused. `renderLossless` then falls back to `toBigDecimal` and, fai
 1000 is the number of digits the old implementation rendered before searching them, so nothing
 that rendered before #733 is refused now.
 
+### Infinity and NaN
+
+`Rational`'s domain includes a zero denominator, and it is not an error (#765):
+`findRepeatingSequence(1, 0)` is `Success("∞")`, `findRepeatingSequence(-1, 0)` is
+`Success("-∞")`, and `findRepeatingSequence(0, 0)` is a `Failure` naming NaN, decided without
+starting the division.
+
 ### A terminating expansion is a `Failure`
 
 `findRepeatingSequence(4, 5)` is a `Failure`: 0.8 has no repeating sequence. `renderLossless`

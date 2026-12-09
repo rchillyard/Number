@@ -51,6 +51,15 @@ class LaTeXParserSpec extends AnyFlatSpec with should.Matchers {
     assertParses("3^2+4*5", BiFunction(BiFunction(Literal(WholeNumber(3), Some("3")), Literal(WholeNumber(2), Some("2")), Power), BiFunction(Literal(WholeNumber(4), Some("4")), Literal(WholeNumber(5), Some("5")), Product), Sum))
   }
 
+  it should "parse infinity, and parse back what it renders as (#765)" in {
+    assertParses("""\infty""", Infinity)
+    assertParses("∞", Infinity)
+    assertParses("""-\infty""", UniFunction(Infinity, Negate))
+    val latex = summon[com.phasmidsoftware.number.algebra.util.LatexRenderer[Expression]].toLatex(Infinity)
+    latex shouldBe """\infty"""
+    assertParses(latex, Infinity)
+  }
+
   it should "apply pi" in {
     assertParses("""\pi""", Pi)
     assertParses("""2\pi""", BiFunction(Two, Pi, Product))

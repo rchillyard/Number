@@ -33,6 +33,14 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
     Rational(22, 7).toLatex shouldBe "3.\\overline{142857}"
   }
 
+  it should "render infinity as \\infty and NaN as text (#765)" in {
+    Rational.infinity.toLatex shouldBe "\\infty"
+    Rational.negInfinity.toLatex shouldBe "-\\infty"
+    Rational(-7, 0).toLatex shouldBe "-\\infty"
+    Rational.NaN.toLatex shouldBe "\\text{NaN}"
+    RationalNumber(Rational.infinity).toLatex shouldBe "\\infty"
+  }
+
   it should "render negative fractions" in {
     Rational(-1, 2).toLatex shouldBe "-0.5"
     Rational(1, -2).toLatex shouldBe "-0.5" // Rational normalizes sign to numerator

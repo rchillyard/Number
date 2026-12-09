@@ -5,7 +5,8 @@
 package com.phasmidsoftware.number.parse
 
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, Number, RationalNumber}
-import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.algebra.util.LatexRenderer
+import com.phasmidsoftware.number.core.inner.{Notation, Rational}
 import com.phasmidsoftware.number.expression.expr.*
 
 import scala.util.parsing.combinator.RegexParsers
@@ -95,7 +96,8 @@ object LaTeXParser extends RegexParsers {
       // #689's item 2 was about: nothing said which to reach for (#689).
       ("\uD835\uDEFE" ^^^ EulerMascheroni) |
       ("½" ^^^ Half) |
-      ("∞" ^^^ Infinity) |
+      (LatexRenderer.latexInfinity ^^^ Infinity) |
+      (Notation.sInfinity ^^^ Infinity) |
       ("i" ^^^ I) // imaginary unit — must be last to avoid prefix conflicts
 
   // ── Fraction ──────────────────────────────────────────────────────────────

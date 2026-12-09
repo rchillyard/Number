@@ -13,7 +13,7 @@ import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core.inner.Notation.Asterisk
+import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, sInfinity}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, IEEE754, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.sGamma
@@ -1018,10 +1018,10 @@ object Real {
     * Represents a mathematical concept of positive infinity as a `Real` value.
     *
     * The symbol `∞` is predefined as a `Real` instance, initialized to `Double.PositiveInfinity`
-    * with no associated fuzziness. It serves to denote a value that is unbounded in the positive 
+    * with no associated fuzziness. It serves to denote a value that is unbounded in the positive
     * direction within the context of real numbers.
     */
-  val infinity: Real = new Real(Rational.infinity, None)(Some("∞"))
+  val infinity: Real = new Real(Rational.infinity, None)(Some(sInfinity))
 
   /**
     * Represents the mathematical concept of infinity within the `Real` class.

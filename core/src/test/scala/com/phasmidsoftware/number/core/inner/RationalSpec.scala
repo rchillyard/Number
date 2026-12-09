@@ -650,13 +650,14 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     pi.toString shouldBe "3141592653589793/1000000000000000"
   }
   it should "work for NaN" in {
-    Rational.NaN.toString shouldBe "0/0"
+    // NOTE this was "0/0", and negative infinity was "-1/0", while positive infinity was "∞" (#765).
+    Rational.NaN.toString shouldBe "NaN"
   }
   it should "work for Infinity" in {
     Rational.infinity.toString shouldBe "∞"
   }
   it should "work for negative Infinity" in {
-    Rational.infinity.negate.toString shouldBe "-1/0"
+    Rational.infinity.negate.toString shouldBe "-∞"
   }
   // NOTE this is the diagnostic for Issue #70
   it should "work for gamma" in {
@@ -819,8 +820,18 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     findRepeatingSequence(22, -7) shouldBe Success("-3.<142857>")
     findRepeatingSequence(-1, -3) shouldBe Success("0.<3>")
   }
-  it should "fail for a zero denominator" in {
-    findRepeatingSequence(1, 0) should matchPattern { case Failure(RationalException(_)) => }
+  // NOTE until #765 this was "fail for a zero denominator", which held for all three cases below.
+  it should "render an infinity as such (#765)" in {
+    findRepeatingSequence(1, 0) shouldBe Success("∞")
+    findRepeatingSequence(-1, 0) shouldBe Success("-∞")
+    findRepeatingSequence(7, 0) shouldBe Success("∞")
+    Rational.infinity.findRepeatingSequence shouldBe Success("∞")
+    Rational.infinity.negate.findRepeatingSequence shouldBe Success("-∞")
+  }
+  it should "not look for a repeating sequence in NaN (#765)" in {
+    val nan = Failure(RationalException("Rational.findRepeatingSequence: 0/0 is NaN, so it has no decimal expansion"))
+    findRepeatingSequence(0, 0) shouldBe nan
+    Rational.NaN.findRepeatingSequence shouldBe nan
   }
 
   // Periods DERIVED as the multiplicative order of 10 modulo the denominator (Wolfram

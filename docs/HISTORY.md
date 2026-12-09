@@ -163,6 +163,28 @@
   on flagged as an EXACT rendering. It now expects `1/524287`. 4316 tests (4292 + 24), 0 fail,
   9 pending.
 
+  **`findRepeatingSequence` no longer calls a value of `Rational` an error** (#765, closing it).
+  A zero denominator gave `Failure("zero denominator")`, but `Rational`'s domain includes it, and
+  every renderer already said so: `1/0` renders as `∞`, `-1/0` as `-∞` and `0/0` as `NaN`. Now
+  `n/0` gives `∞` or `-∞`, the strings `renderLossless` uses, and `0/0` is a `Failure` that names
+  NaN and is decided before any division starts. Nothing rendered differently, because
+  `renderLossless` deals with both before it calls the method; the method is public, though, and
+  on its own it was wrong. The test "fail for a zero denominator" had pinned the old answer for
+  `1/0` and is replaced by one for each case. Measured on the way: `1/2003` in LaTeX is
+  `\frac{1}{2003}`. 4317 tests, 0 fail, 9 pending.
+
+  The probe found two more places where infinity and NaN were spelt inconsistently, and both are
+  fixed here. **`toString` gave `∞` for `1/0` but `-1/0` and `0/0` for the other two**; it now
+  gives `∞`, `-∞` and `NaN`, the same as `renderLossless`, and the two tests that had pinned
+  `-1/0` and `0/0` now expect those. **LaTeX passed the Unicode `∞` and a bare `NaN` straight
+  through**, which MathJax tolerates and `pdflatex` does not: a `Rational` now renders as
+  `\infty`, `-\infty` or `\text{NaN}`, the named constant `Infinity` as `\infty`, and
+  `LaTeXParser` reads `\infty` back as `Infinity`, so the rendering round-trips. The Unicode
+  spellings `∞`, `-∞` and `NaN` are now `Notation.sInfinity`, `sMinusInfinity` and `sNaN`
+  wherever the code wrote them out, and the LaTeX spellings are `LatexRenderer.latexInfinity`,
+  `latexMinusInfinity` and `latexNaN`: Unicode in `core`, LaTeX with the LaTeX renderer. This
+  is the start of #766, which asks the same of every mathematical symbol.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.
