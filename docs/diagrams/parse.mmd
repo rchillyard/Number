@@ -36,7 +36,12 @@ classDiagram
   class UnitsParserException {
     -val msg String
   }
+  %% cross-module parents
+  class Spellings {
+    <<trait>>
+  }
 
   ParseError <|-- DimensionError
   ParseError <|-- SyntaxError
   ParseError <|-- UnitError
+  Spellings <|-- UnitsParser

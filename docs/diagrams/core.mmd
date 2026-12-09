@@ -990,6 +990,10 @@ classDiagram
     -def stringParser~..~ _
     ...(3 more)
   }
+  class Spellings {
+    <<trait>>
+    -def anyOf(spellings:Seq~String~) Parser~String~
+  }
   class Stack {
     <<trait>>
     +def isEmpty Boolean
@@ -1057,6 +1061,7 @@ classDiagram
   InversePower <|-- AnyRoot
   Complex <|-- BaseComplex
   BaseRationalParser <|-- BaseNumberParser
+  Spellings <|-- BaseNumberParser
   RNG <|-- BaseRNG
   SignificantSpaceParsers <|-- BaseRationalParser
   FuzzyBase <|-- Bounded

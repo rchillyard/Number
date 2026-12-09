@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.{BaseRationalParser, ValuableNumber}
-import com.phasmidsoftware.number.core.parse.SignificantSpaceParserException
+import com.phasmidsoftware.number.core.parse.{SignificantSpaceParserException, Spellings}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, WithFuzziness}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representation}
 import com.phasmidsoftware.number.core.numerical.*
@@ -23,7 +23,7 @@ import scala.util.Try
   * be followed by anyone it applied to (issue #396). The duplicate has been deleted and this is now
   * the one implementation.
   */
-abstract class BaseNumberParser extends BaseRationalParser {
+abstract class BaseNumberParser extends BaseRationalParser with Spellings {
 
   /**
     * Parse the string w as a Number.
@@ -220,7 +220,7 @@ abstract class BaseNumberParser extends BaseRationalParser {
     Some(Fuzziness.halfLastPlace(decimalPlaces, exponent))
 
   import Representation.*
-  import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sE, sPi}
+  import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sE}
 
   /**
     * Parses a representation from the input. A representation can represent specific mathematical constants,
@@ -231,7 +231,7 @@ abstract class BaseNumberParser extends BaseRationalParser {
     * @return a `Parser` that produces a `Representation` instance.
     *         The result encapsulates the matched symbol or numerical value of the representation.
     */
-  def representation: Parser[Representation] = (sPercent | sDegree | sPi | sPiAlt0 | sPiAlt1 | sPiAlt2 | sPiAlt3 | sE | failure("representation")) :| "representation" ^^ { w => Representation(w) }
+  def representation: Parser[Representation] = (sPercent | sDegree | anyOf(radianSpellings) | sE | failure("representation")) :| "representation" ^^ { w => Representation(w) }
 
 }
 

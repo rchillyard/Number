@@ -6,8 +6,9 @@ package com.phasmidsoftware.number.parse
 
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, Number, RationalNumber}
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.{latexCdot, latexE, latexGamma, latexInfinity, latexPhi, latexPi, latexPsi}
-import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sDegree, sExp, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPi, sPower, sPsi, sReciprocal, sSine, sSinh, sSquareRoot}
-import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sDegree, sExp, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPsi, sReciprocal, sSine, sSinh, sSquareRoot}
+import com.phasmidsoftware.number.core.inner.{Lexicon, Rational}
+import com.phasmidsoftware.number.core.parse.Spellings
 import com.phasmidsoftware.number.expression.expr.*
 
 import scala.util.parsing.combinator.RegexParsers
@@ -16,7 +17,7 @@ import scala.util.parsing.combinator.RegexParsers
   * Object responsible for parsing LaTeX-style mathematical expressions
   * into an internal representation (`MathExpr`).
   */
-object LaTeXParser extends RegexParsers {
+object LaTeXParser extends RegexParsers with Spellings {
 
   type MathExpr = com.phasmidsoftware.number.expression.expr.Expression
 
@@ -78,12 +79,12 @@ object LaTeXParser extends RegexParsers {
 
   // NOTE each constant is accepted in the spellings the library writes -- its LaTeX name from
   // LatexRenderer and its Unicode symbol from Notation -- and in the alternatives declared here,
-  // which are accepted but never written: the Greek letter "π", "\e", "\phi" and the \mathrm forms (#766).
+  // which are accepted but never written: "\e", "\phi" and the \mathrm forms here (#766), and the
+  // spellings every parser shares, such as the Greek letter "π", from Lexicon (#772).
   private def mathSymbol: Parser[MathExpr] =
     (latexPi ^^^ Pi) |
       ("""\mathrm{\pi}""" ^^^ Pi) |
-      (sPi ^^^ Pi) |
-      ("π" ^^^ Pi) |
+      (anyOf(Lexicon.piSymbols) ^^^ Pi) |
       ("""\e""" ^^^ E) |
       (latexE ^^^ E) |
       (latexPhi ^^^ Root.phi) |
@@ -125,7 +126,7 @@ object LaTeXParser extends RegexParsers {
   // ── Power ─────────────────────────────────────────────────────────────────
 
   private def power: Parser[MathExpr] =
-    (unary ~ (ws ~> ("^" | sPower) ~> ws ~> powerExponent).?) ^^ {
+    (unary ~ (ws ~> anyOf(Lexicon.power) ~> ws ~> powerExponent).?) ^^ {
       case base ~ Some(exp) =>
         BiFunction(base, exp, Power)
       case base ~ None =>
@@ -182,7 +183,7 @@ object LaTeXParser extends RegexParsers {
   // ── Implicit multiplication ───────────────────────────────────────────────
 
   private def implicitMul: Parser[MathExpr] =
-    (power ~ (symbolicAtom ~ (ws ~> ("^" | sPower) ~> ws ~> powerExponent).?).*) ^^ {
+    (power ~ (symbolicAtom ~ (ws ~> anyOf(Lexicon.power) ~> ws ~> powerExponent).?).*) ^^ {
       case first ~ rest =>
         if (rest.isEmpty) first
         else (first +: rest.map {

@@ -461,6 +461,10 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Representation.sE()java.lang.String"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Representation.sEi()java.lang.String"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Representation.sPi()java.lang.String"),
+    // #772: "pi" and "PI" are spellings of pi every parser accepts, so they are in Lexicon.pi now,
+    // with the Greek letter; only "Radian", the name of the unit, stays with Representation.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Representation.sPiAlt0()java.lang.String"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Representation.sPiAlt2()java.lang.String"),
   )
 )
 
