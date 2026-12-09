@@ -315,12 +315,20 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     * Originally, the code here was as follows:
     * denominatorPrimeFactors.map(_.toBigInt).sorted.distinct.filterNot(x => x == bigTwo).forall(x => x == bigFive)
     *
-    * @return true if the prime factors only include 2 and/or 5.
+    * NOTE the replacement for that asked whether 2 OR 5 divides the denominator, which is cheap
+    * but answers a different question: it said `true` for 1/6, 1/12 and 1/15, and for infinity,
+    * since 2 divides 0 (#742). This divides out every factor of 2 (one shift) and of 5 (at most
+    * log5(d) divisions) and asks whether 1 remains. That is the true answer, and there is no
+    * factorisation in it, so it is not what #85 objected to.
+    *
+    * @return true if the denominator is non-zero and its prime factors include only 2 and/or 5.
     */
   lazy val isDecimal: Boolean =
-    isWhole || {
-      import com.phasmidsoftware.number.core.inner.Divides.IntDivides
-      (2 |> d) || (5 |> d)
+    d.signum != 0 && {
+      @tailrec def withoutFives(x: BigInt): BigInt = if (x % 5 == 0) withoutFives(x / 5) else x
+
+      val m = d.abs
+      withoutFives(m >> m.lowestSetBit) == bigOne
     }
 
   /**
@@ -403,20 +411,20 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     * Worse than losing a digit, it ROUNDED, so a value ending `...08` was rendered `...1` -- a
     * digit that appears nowhere in the number, from a method whose contract is exactness (#689).
     *
-    * NOTE `isDecimal` is only a cheap pre-filter: it asks whether 2 or 5 divides the denominator,
-    * not whether they are its ONLY prime factors, so it says `true` for 1/6. The exact division is
-    * now the real test -- it throws for 1/6 and we return `None`, as the contract above says we
-    * should and as we did not before: 1/6 used to come back as a rounded 34-digit decimal. That
-    * leaves `isDecimal` itself still wrong as a public predicate, which is #742.
+    * NOTE `isDecimal` used to ask only whether 2 or 5 divides the denominator, so it said `true`
+    * for 1/6, and this division was what refused it: 1/6 had come back as a rounded 34-digit
+    * decimal before #689. `isDecimal` is now the true test (#742), so the division can no longer
+    * throw, and the `Try` is a guard rather than the deciding test. Infinity is tested FIRST
+    * because `isDecimal` is now false for it, and it must still throw here, as it always has.
     *
     * @return an `Option[BigDecimal]`, where `Some(BigDecimal)` represents the exact conversion,
     *         or `None` if the `Rational` cannot be exactly represented.
     */
   lazy val toBigDecimal: Option[BigDecimal] =
-    if (!isDecimal)
-      None
-    else if (isInfinite)
+    if (isInfinite)
       throw RationalException(s"cannot convert infinity to BigDecimal: $this")
+    else if (!isDecimal)
+      None
     else
       Try(BigDecimal(new java.math.BigDecimal(n.bigInteger).divide(new java.math.BigDecimal(d.bigInteger)))).toOption
 
