@@ -52,6 +52,7 @@ flowchart TB
   inner --> parse
   numerical --> inner
   mill --> numerical
+  mill --> misc
 ```
 
 - **`core.parse`** sits at the bottom beside `core.misc` and depends on nothing in the project.
@@ -71,7 +72,13 @@ flowchart TB
   [#652](https://github.com/rchillyard/Number/issues/652) it names nothing in `core.numerical`,
   which is what makes `core` acyclic; `packageGraphCheck` fails if that edge returns.
 - **`core.numerical`** is the numeric tower proper: `Number`, `Field`, `RealField`, `Complex`.
-- **`core.mill`** sits above `numerical`, evaluating RPN over it.
+- **`core.mill`** sits above `numerical`, evaluating RPN over it. It also reaches down to
+  `core.misc` for `Stack`, which
+  [#286](https://github.com/rchillyard/Number/issues/286) extracted from `CoreMill` and
+  `expression.mill.Mill`: `push`, `pop` and `isEmpty` abstract, and `iterator` concrete,
+  since it needs nothing but `pop`. That trait is why `expression.mill` has an edge to `core.misc` too:
+  shared code belongs in the lowest module that needs it, and `core.misc` is the lowest place
+  in the lowest module. It adds no cycle, because `core.misc` depends on nothing.
 
 The other modules' packages are small enough to read off the diagram. `number.cats`, `number.java`,
 `number.parse` and `number.top` depend downwards and have nothing depending on them in turn, apart

@@ -1,7 +1,7 @@
 package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.core.inner.PureNumber
-import com.phasmidsoftware.number.core.mill.{Add, Swap}
+import com.phasmidsoftware.number.expression.mill.{Subtract, Swap}
 import com.phasmidsoftware.number.core.numerical.ExactNumber
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
@@ -87,11 +87,10 @@ class MillParserSpec extends AnyFlatSpec with should.Matchers {
   it should "parse: 73 24 <> -" in {
     val result = p.parseMill("73 24 <> -")
     result should matchPattern { case Success(_) => }
-    for (m <- result) yield {
-      val (xo, n) = m.pop
-      val (yo, _) = n.pop
-      xo.get shouldBe Add
-      yo.get shouldBe Swap
-    }
+    val m = result.get
+    val (xo, n) = m.pop
+    val (yo, _) = n.pop
+    xo.get shouldBe Subtract
+    yo.get shouldBe Swap
   }
 }

@@ -5,20 +5,22 @@
 package com.phasmidsoftware.number.core.mill
 
 import com.phasmidsoftware.number.core.mill.{MillParser, ShuntingYardParser}
+import com.phasmidsoftware.number.core.misc.Stack
 
 import scala.util.Try
 
 /**
   * Trait to define the behavior of a "mill."
   *
-  * NOTE the rename half of #286 is done: `Stack` is `ListMill`, since it is a `CoreMill` backed by a
-  * `List` and the stack-like thing is the trait it implements, not the implementation. The other
-  * half -- extracting push, pop and isEmpty as a shared `Stack[A]` -- is left, because it is not a
-  * rename: this file and `expression.mill.Mill` are near-duplicates differing almost only in their
-  * item type, so the extraction is the decision about THAT, which #396 investigated and recorded.
+  * NOTE #286 is now complete in both halves: `Stack` is `ListMill` (the rename), and `push`, `pop`
+  * and `isEmpty` are declared once, on `core.misc.Stack`, which `expression.mill.Mill` implements
+  * too (the extraction). What that shares is the CONTRACT, not the implementation: this file and
+  * `expression.mill.Mill` are still near-duplicates differing almost only in their item type, and
+  * the question of what to do about THAT -- one parameterised mill, or retiring one of the two --
+  * is #700, with #396's finding as its input.
   *
   */
-trait CoreMill extends Iterable[CoreMillItem] {
+trait CoreMill extends Iterable[CoreMillItem] with Stack[CoreMillItem] {
   self =>
 
   /**
@@ -43,31 +45,8 @@ trait CoreMill extends Iterable[CoreMillItem] {
     */
   def evaluate: Option[CoreMillExpression]
 
-  /**
-    * Method required by Iterable[Item].
-    *
-    * @return an Iterator[Item].
-    */
-  lazy val iterator: Iterator[CoreMillItem] = {
-    // NOTE using a var here, but the entire concept of an iterator pretty much requires mutability.
-    var mill = this
-
-    new Iterator[CoreMillItem] {
-      /**
-        * @return the value of mill.nonEmpty
-        */
-      def hasNext: Boolean = mill.nonEmpty
-
-      /**
-        * @return the next item and update the mill variable.
-        */
-      def next(): CoreMillItem = {
-        val (xo, m) = mill.pop
-        mill = m
-        xo.get // NOTE this call to get is protected by the hasNext method. That's the way iterators are.
-      }
-    }
-  }
+  // NOTE `iterator`, which is what Iterable[CoreMillItem] requires, is inherited from Stack: it
+  // needs nothing but pop, so there was no reason for each mill to carry its own.
 }
 
 /**
