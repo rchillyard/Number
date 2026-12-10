@@ -64,7 +64,7 @@ case class ComposedDifferentiable[X: Numeric](g1: DiFunc[X], g2: DiFunc[X]) exte
   // This is the so-called "Chain Rule" of differentiation
   def df_dx(i: Int): X => Double = { x => g1.df_dx(i)(g2.f(x)) * g2.df_dx(i)(x) }
 
-  // TODO check the order here (#304)
+  // NOTE g1 after g2, as toString and df_dx (the chain rule) have it (#304).
   lazy val f: X => X = g1.f.compose(g2.f)
 
   def apply(x: X): X = //g1.f(g2.f(x))
