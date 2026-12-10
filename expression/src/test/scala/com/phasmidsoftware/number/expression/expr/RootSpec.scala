@@ -207,6 +207,51 @@ class RootSpec extends AnyFlatSpec with Matchers {
     branch1.equation shouldBe equation
   }
 
+  it should "keep its name only on its own branch (#466)" in {
+    val root = Root.squareRoot(Rational(3))
+    root.branched(0) shouldBe theSameInstanceAs(root)
+    root.branched(1).maybeName shouldBe None
+    Root.phi.branched(1) shouldBe Root.psi
+  }
+
+  behavior of "QuadraticRoot.negate"
+
+  it should "be the other root of the reflected equation, not a Literal (#465)" in {
+    // NOTE derived by hand: -√3 is the negative root of x² - 3; -φ is the negative root of x² + x - 1.
+    Root.squareRoot(Rational(3)).negate shouldBe Root.squareRoot(Rational(3), 1)
+    Root.phi.negate shouldBe QuadraticRoot(QuadraticEquation(Rational(1), Rational(-1)), 1)
+    Root.phi.negate.materialize shouldBe Root.phi.solution.negate
+  }
+
+  behavior of "ExpressionAlgebra with a quadratic root and a rational (#789)"
+
+  it should "add a rational by shifting the equation" in {
+    // NOTE derived by hand: √5 + 1 is the positive root of (x - 1)² - 5 = x² - 2x - 4; φ + 1 = φ² is the positive root of x² - 3x + 1.
+    ExpressionAlgebra.sum(Root.squareRoot(Rational(5)), One) shouldBe QuadraticRoot(QuadraticEquation(Rational(-2), Rational(-4)), 0)
+    ExpressionAlgebra.sum(One, Root.phi) shouldBe QuadraticRoot(QuadraticEquation(Rational(-3), Rational(1)), 0)
+  }
+
+  it should "multiply by a rational by scaling the equation" in {
+    // NOTE derived by hand: 2√3 = √12; -1 · √3 is the other root of x² - 3; (1 + √5) · ½ = φ.
+    ExpressionAlgebra.product(Two, Root.squareRoot(Rational(3))) shouldBe Root.squareRoot(Rational(12))
+    ExpressionAlgebra.product(MinusOne, Root.squareRoot(Rational(3))) shouldBe Root.squareRoot(Rational(3), 1)
+    ExpressionAlgebra.product(ExpressionAlgebra.sum(One, ExpressionAlgebra.squareRoot(Literal(WholeNumber(5)))), Half) shouldBe Root.phi
+  }
+
+  it should "negate a folded root as a root, and leave a bare square root a tree" in {
+    // NOTE derived by hand: -(1 + √5) is the negative root of x² + 2x - 4.
+    val sqrt5 = ExpressionAlgebra.squareRoot(Literal(WholeNumber(5)))
+    ExpressionAlgebra.negate(ExpressionAlgebra.sum(One, sqrt5)) shouldBe QuadraticRoot(QuadraticEquation(Rational(2), Rational(-4)), 1)
+    ExpressionAlgebra.negate(sqrt5) shouldBe UniFunction(sqrt5, Negate)
+  }
+
+  it should "multiply two roots with the same surd" in {
+    // NOTE derived by hand: (√3 + 1)(√3 - 1) = 2; (1 + √5)/2 · (1 - √5)/2 = -1.
+    val sqrt3 = ExpressionAlgebra.squareRoot(Literal(WholeNumber(3)))
+    ExpressionAlgebra.product(ExpressionAlgebra.sum(sqrt3, One), ExpressionAlgebra.sum(sqrt3, MinusOne)) shouldBe Two
+    ExpressionAlgebra.product(Root.phi, Root.psi) shouldBe MinusOne
+  }
+
   behavior of "QuadraticRoot.isExact"
 
   it should "always be exact" in {
