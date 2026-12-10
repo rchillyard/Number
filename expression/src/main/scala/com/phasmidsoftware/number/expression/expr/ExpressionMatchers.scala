@@ -409,7 +409,7 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends MatchersExt
     // CONSIDER writing instead `MatchCheck(CompositeExpression(f, list))` But be careful! (#461)
     then
       MatchCheck(Aggregate(f, list))(a)
-    // CONSIDER the following: (#462)
+    // CONSIDER the following: (#461)
     //      Match(Aggregate(f, list)) `map` (_.simplify)
     else
       Miss(s"matchOrMiss: $a", a)
