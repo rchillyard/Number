@@ -1391,7 +1391,7 @@ object Number {
       else if (x.rep == Euler && y.rep == Euler)
         compare(x.make(Radian), y.make(Radian))
       else {
-        // CONSIDER invoking the compare method in GeneralNumber. (#350)
+        // NOTE GeneralNumber has no compare, and ExactNumber.compare comes back here (#350).
         GeneralNumber.plus(x, Number.negate(y)).signum
       }
     }
