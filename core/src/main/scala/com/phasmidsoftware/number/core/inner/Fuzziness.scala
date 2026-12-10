@@ -1485,7 +1485,6 @@ trait Shape {
 
 /**
   * Uniform probability density over a specific range, otherwise zero.
-  * CONSIDER making this a case class with a member corresponding to the `l` value of wiggle. (#257)
   */
 case object Box extends Shape {
   /**
@@ -1704,7 +1703,6 @@ object Trapezoid {
 
 /**
   * A "normal" probability distribution function.
-  * CONSIDER making this a case class with a member corresponding to the `l` value of wiggle. (#257)
   */
 case object Gaussian extends Shape {
   /**
