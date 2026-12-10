@@ -1364,7 +1364,6 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
   it should "work with value on Real" in {
     val em = ems
     import em.MatcherOps
-    // CONSIDER this appears to be a debugging logger--that doesn't seem right. (#485)
     implicit val logger: MatchLogger = em.matchLogger
     val f = em.value :| "value"
     f(Literal(FuzzyNumber(Right(1), PureNumber, None))).successful shouldBe true
