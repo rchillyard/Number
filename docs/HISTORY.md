@@ -1,7 +1,19 @@
 # Migration and Version History
 
 ## Versions
-* Version 1.13.0 (precision): **an algebra `Real` holds its value as a `Rational`** (#689). `algebra.eager.Real` was `case class Real(value: Double, fuzz: Option[Fuzziness[Double]])`; `value` is now a `Rational`. That is the one change, and everything below follows from it.
+* Version 1.13.0 (precision, fuzz, grammars): a breaking release. It also carries 1.12.1, which was never published on its own. **In brief**, with the detail in the paragraphs below:
+  - **Precision.** An algebra `Real` holds its value as a `Rational`, so γ keeps all fifty of its places and renders them (#689). An exact `Real` renders exactly (#738), and a repeating decimal is constructed by long division rather than searched for (#733).
+  - **Fuzz.** A fuzzy number is never an `Int` or a `Rational` (#679, #682). The propagation rules were corrected: a fuzz finer than its `Double` (#666), the two routes to a product (#680), scaling (#710), the correlation term (#714), Rule 1's growth and its gate (#706, #743, #750). Equality now compares what a fuzz says rather than how it was written (#704), and a comparison across types keeps both uncertainties (#479).
+  - **Grammars.** Plain text, LaTeX and the RPN mill all build through one typeclass, `MathAlgebra`, so one parse gives an `Expression`, a `Double` or rendered text (#774, #777, #780, #768). The mill and its parsers moved from `expression` to `algebra.grammar.mill`, and the last package cycle outside `algebra` and `expression.expr` is gone.
+  - **Correctness.** `ln` of a negative terminates and materializes (#739, #740); `N`, `Z` and `Q` judge a value, not its nominal value (#694); dyadic arithmetic no longer depends on the order of its operands (#675); an `Expression`'s `equals` and `hashCode` agree (#724).
+  - **What breaks.**
+    - Removed: the fourteen deprecated members, `core.mill` (#760), `expression.mill` and `expression.parse` (#768), `Rational.renderConditional` (#273) and `QuadraticEquation.phiApprox` (#728).
+    - Renamed: `core.numerical.Real` is `RealField` (#746), `renderExact` is `renderLossless` (#745) and `MonadicOperationLog` is `MonadicOperationLn` (#268).
+    - Retyped: tolerances are now the opaque types `RelativeTolerance` and `AbsoluteMagnitude` (#744). That breaks source while staying binary compatible.
+
+    MiMa's 353 filters, all inline in `build.sbt`, list every binary change against 1.12.0.
+
+  **An algebra `Real` holds its value as a `Rational`** (#689). `algebra.eager.Real` was `case class Real(value: Double, fuzz: Option[Fuzziness[Double]])`; `value` is now a `Rational`. That is the one change, and everything below follows from it.
 
   **This is the representation 1.12.1 removed from `core`, and it is right here for the reason it was wrong there.** #682's invariant is that a `core.numerical` number carrying fuzz carries a `Double`, because in `core` the *shape* of a `Value` is the claim of exactness — `GeneralNumber.isRational` and `isInteger` test the shape and nothing else — so a fuzzy `Rational` asserts a precision nobody measured. `Real` keeps exactness in a separate field: `isExact` is `fuzz.isEmpty`, and the value's shape makes no claim at all. A `Rational`-valued fuzzy `Real` is therefore not a contradiction but a measurement held to as many places as were measured. The same representation is right in one place and wrong in the other, and the two now say so in each other's NOTEs.
 
