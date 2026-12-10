@@ -16,7 +16,7 @@ import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, sInfinity, sPlusMinus}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, IEEE754, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.Constants.sGamma
+import com.phasmidsoftware.number.core.numerical.Constants.gammaDigits
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import com.phasmidsoftware.number.core.inner.Fuzziness
 import com.phasmidsoftware.number.core.numerical.NumberParser
@@ -329,8 +329,8 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     *
     * The place to stop is the one the fuzz states: `Fuzziness.decimalPlaces` inverts
     * `halfLastPlace`, so `AbsoluteFuzz(5.0E-51)` asks for fifty places, capped at however many
-    * the expansion actually has. For gamma those are both fifty, so `Real(sGamma).render` is
-    * `sGamma` again -- the constant round-trips, which it could not before.
+    * the expansion actually has. For gamma those are both fifty, so `Real(gammaDigits).render` is
+    * `gammaDigits` again -- the constant round-trips, which it could not before.
     *
     * @return `Some(s)` where this is a fuzzy `Real` holding more precision than a `Double`, else
     *         `None`, meaning "nothing was lost; render it the usual way".
@@ -1040,7 +1040,7 @@ object Real {
     * the natural logarithm. It is widely used in various branches of mathematics
     * including number theory, analysis, and special functions.
     *
-    * NOTE **this is the gamma to reach for**: it holds all fifty places of `sGamma`, as a
+    * NOTE **this is the gamma to reach for**: it holds all fifty places of `gammaDigits`, as a
     * `Rational`, and `render` now states all fifty. `core.numerical.Constants.gamma` is the same
     * constant held as a `Double` -- correct there, because `core` carries fuzz on a `Double` by
     * #682's invariant, but sixteen places rather than fifty. The two differ by about 1E-17, which
@@ -1054,7 +1054,7 @@ object Real {
     * the shape IS the claim. #689's item 3 asked whether the shape wants an "approximation" tag,
     * and falls away by that issue's own terms now that item 1 was answered by a renderer.
     */
-  val 𝛾: Real = Real(sGamma)
+  val 𝛾: Real = Real(gammaDigits)
 
   // NOTE `showFuzzyNumber` was here until #755 -- named for a type this class stopped being --
   // and nothing in any module named it. The rule is declared once, in `Renderable`'s companion.

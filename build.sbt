@@ -515,6 +515,13 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.RationalArithmeticParser$"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.TokenType"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.TokenType$"),
+    // #770 (4): Constants' decimal strings are named for what they hold, phiDigits and the rest,
+    // because an s-name everywhere else is a symbol the library writes, and two of them collided
+    // with Notation.sPhi and Notation.sGamma.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Constants.sPhi()java.lang.String"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Constants.sGamma()java.lang.String"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Constants.sG()java.lang.String"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Constants.sBoltzmann()java.lang.String"),
   )
 )
 

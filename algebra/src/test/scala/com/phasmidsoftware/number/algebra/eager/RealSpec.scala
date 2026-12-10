@@ -11,7 +11,7 @@ import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real, Wh
 import cats.kernel.Eq
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, PureNumber, Rational, RelativeFuzz}
 import scala.util.Success
-import com.phasmidsoftware.number.core.numerical.Constants.sGamma
+import com.phasmidsoftware.number.core.numerical.Constants.gammaDigits
 import com.phasmidsoftware.number.core.numerical.Number as CoreNumber
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -291,8 +291,8 @@ class RealSpec extends AnyFlatSpec with Matchers {
     // and now renders back as the same string. Before this it rendered as 16 places, so the
     // stated fuzz of 5E-51 and the digits shown disagreed by 34 orders of magnitude -- which is
     // the complaint #689 was filed about, surviving in the rendering after the value was fixed.
-    Real(sGamma).render shouldBe sGamma
-    Real(sGamma).show shouldBe sGamma
+    Real(gammaDigits).render shouldBe gammaDigits
+    Real(gammaDigits).show shouldBe gammaDigits
   }
 
   it should "take its number of places from the fuzz" in {

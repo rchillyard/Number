@@ -2,7 +2,7 @@ package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.inner.Rational.r
-import com.phasmidsoftware.number.core.numerical.Constants.{sGamma, sPhi}
+import com.phasmidsoftware.number.core.numerical.Constants.{gammaDigits, phiDigits}
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.inner.Fuzziness.showPercentage
 import com.phasmidsoftware.number.core.numerical.Number.{negate, twoPi}
@@ -73,7 +73,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     xy.get shouldBe Number.create(Right(1), AbsoluteFuzz(0.05, Gaussian))
   }
   it should "parse gamma" in {
-    val zy = Number.parse(sGamma)
+    val zy = Number.parse(gammaDigits)
     zy should matchPattern { case Success(_) => }
     val z = zy.get
     z.isExact shouldBe false
@@ -93,7 +93,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // It left gamma stating a fuzz its value cannot support: AbsoluteFuzz(5.0E-51) on a Double
     // whose own ULP is 1.1E-16. That part is fixed, and generically rather than by restating the
     // constant: #666's floor forbids ANY Double-backed fuzz finer than half an ULP, which is
-    // option 3 of the four #689 lists. The same goes for sPhi on the next test, whose 104 places
+    // option 3 of the four #689 lists. The same goes for phiDigits on the next test, whose 104 places
     // gave AbsoluteFuzz(5.0E-105) -- a trailing `*` is not what makes these fuzzy, the decimal
     // places are.
     //
@@ -102,7 +102,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // it and is not meant to.
   }
   it should "parse phi" in {
-    val zy = Number.parse(sPhi)
+    val zy = Number.parse(phiDigits)
     zy should matchPattern { case Success(_) => }
     val z = zy.get
     z.isExact shouldBe false
