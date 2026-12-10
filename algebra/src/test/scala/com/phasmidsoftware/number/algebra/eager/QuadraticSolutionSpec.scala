@@ -247,6 +247,17 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
     phi.add(psi).toOption.flatMap(x => x.toMonotone) shouldBe Some(WholeNumber.one)
   }
 
+  behavior of "QuadraticSolution.add(Number)"
+
+  it should "add an exact number to the base" in {
+    // NOTE derived by hand: phi + 1 = 3/2 + sqrt(5/4).
+    phi.add(WholeNumber.one).map(_.asInstanceOf[QuadraticSolution].base) shouldBe Success(RationalNumber(Rational(3, 2)))
+  }
+
+  it should "decline an inexact number, rather than throw or build a fuzzy base (#805)" in {
+    phi.add(Real.𝛾).isFailure shouldBe true
+  }
+
   behavior of "QuadraticSolution.multiply(Solution)"
 
   it should "multiply phi by psi" in {
