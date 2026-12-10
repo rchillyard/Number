@@ -946,7 +946,6 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     val x: Expression = Expression(7) * 2 * -3
     //val p = em.matchBiFunction & em.biFunctionAggregator
     //val result = p(x)
-    // CONSIDER why is this behavior different than that for 7 :+ 2 - 3? (#483)
     val result = x match {
       case b: BiFunction => em.matchBiFunctionAsAggregate(b)
       case _ => em.Miss("not a BiFunction chain", x)
