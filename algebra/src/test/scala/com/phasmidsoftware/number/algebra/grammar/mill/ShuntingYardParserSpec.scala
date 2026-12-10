@@ -1,22 +1,24 @@
-package com.phasmidsoftware.number.expression.parse
+package com.phasmidsoftware.number.algebra.grammar.mill
 
+import com.phasmidsoftware.number.algebra.grammar.mill.ShuntingYardParser.{InfixToken, ShuntingYard, shuntingYard}
+import com.phasmidsoftware.number.algebra.grammar.{MathAlgebra, PlainRendering}
 import com.phasmidsoftware.number.core.numerical.Number
-import com.phasmidsoftware.number.expression.mill.{Add, DyadicExpression, Expr, Expression, Item, ListMill, Mill, Multiply, Sin, Subtract, TerminalExpression}
-import com.phasmidsoftware.number.expression.parse.ShuntingYardParser.{InfixToken, ShuntingYard, shuntingYard}
-import org.scalactic.Equality
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
 import scala.util.{Success, Try}
 
+/**
+  * NOTE the mill evaluates through a `MathAlgebra` (#768), so values are read here through
+  * `MathAlgebra.double` and structure through `PlainRendering`. This spec absorbed expression's
+  * `mill/ExpressionSpec`, whose tests were the same as these but for its "operator" cases.
+  */
 class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
 
-  implicit object NumberEquality extends Equality[Number] {
-    def areEqual(a: Number, b: Any): Boolean = b match {
-      case n: Number => a.compare(n) == 0
-      case _ => false
-    }
-  }
+  private given MathAlgebra[Double] = MathAlgebra.double
+
+  private def value(w: String): Option[Double] =
+    for (s <- p.parseInfix(w).toOption; e <- s.evaluate[Double]) yield e
 
   private val p = ShuntingYardParser
 
@@ -36,10 +38,9 @@ class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
   it should "parseInfix 1" in {
     val sy = p.parseInfix("1")
     sy should matchPattern { case Success(_) => }
-    val xo: Option[Expression] = for (s <- sy.toOption; e <- s.evaluate) yield e
+    val xo: Option[Double] = for (s <- sy.toOption; e <- s.evaluate[Double]) yield e
     xo should matchPattern { case Some(_) => }
-    val expected = Number.one
-    xo.get.value shouldBe expected
+    xo.get shouldBe 1.0
   }
   // NOTE this is the commented-out test "parse 1" from `expression/.../expr/ExpressionSpec`,
   // brought here in #677, where the parser it exercises actually lives. It was written as a
@@ -49,8 +50,7 @@ class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
   // meant. What it adds over that one is the parentheses and the surrounding spaces.
   it should "parseInfix 1 with parentheses and spaces" in {
     for (w <- Seq("(1)", " (1)", " (1 )", "( 1 ) ", "( 1 )")) {
-      val xo: Option[Expression] = for (s <- p.parseInfix(w).toOption; e <- s.evaluate) yield e
-      xo.map(_.value) shouldBe Some(Number.one)
+      value(w) shouldBe Some(1.0)
     }
   }
   it should "parseInfix a fuzzy nested sum" in {
@@ -60,92 +60,86 @@ class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
   it should "parseInfix 1 + 2" in {
     val sy = p.parseInfix("1 + 2")
     sy should matchPattern { case Success(_) => }
-    val xo: Option[Expression] = for (s <- sy.toOption; e <- s.evaluate) yield e
+    val xo: Option[Double] = for (s <- sy.toOption; e <- s.evaluate[Double]) yield e
     xo should matchPattern { case Some(_) => }
-    xo.get.value shouldBe Number(3)
+    xo.get shouldBe 3.0
   }
 
-  import scala.language.implicitConversions
-
-  it should "parseInfix ( 1 + 2 ) * 3" in {
+    it should "parseInfix ( 1 + 2 ) * 3" in {
     val sy = p.parseInfix("( 1 + 2 ) * 3")
     sy should matchPattern { case Success(_) => }
-    val xo: Option[Expression] = for (s <- sy.toOption; e <- s.evaluate) yield e
+    val xo: Option[Double] = for (s <- sy.toOption; e <- s.evaluate[Double]) yield e
     xo should matchPattern { case Some(_) => }
-    xo.get shouldBe DyadicExpression(DyadicExpression(1, 2, "+"), 3, "*")
+    xo.get shouldBe 9.0
+    // NOTE this checked the structure of the mill's own tree, DyadicExpression(DyadicExpression(1, 2, "+"), 3, "*");
+    // the rendering says the same thing (#768).
+    sy.toOption.flatMap(_.evaluate(using PlainRendering)).map(_.text) shouldBe Some("(1 + 2) * 3")
   }
 
   // From https://www.hpmuseum.org/rpn.htm
   it should "parseInfix ( ( ( 4 + 5 ) * ( 2 + 3 ) + 6 ) / ( 8 + 7 ) ) ∧ 9" in {
     val sy = p.parseInfix("( ( ( 4 + 5 ) * ( 2 + 3 ) + 6 ) / ( 8 + 7 ) ) ∧ 9")
     sy should matchPattern { case Success(_) => }
-    val xo: Option[Expression] = for (s <- sy.toOption; e <- s.evaluate) yield e
+    val xo: Option[Double] = for (s <- sy.toOption; e <- s.evaluate[Double]) yield e
     xo should matchPattern { case Some(_) => }
-    xo.get.value shouldBe Number("60716.992766464000")
+    // NOTE DERIVED: ((9 * 5 + 6) / 15)^9 = 3.4^9 = 60716.992766464.
+    xo.get shouldBe 60716.992766464 +- 1E-8
   }
   it should "parseInfix ( ( ( ( 4 + ( 4 × ( 2 / ( 1 − 5 ) ) ) ) ∧ 2 ) ∧ 3 )" in {
     val sy = p.parseInfix("( ( ( ( 4 + ( 4 × ( 2 / ( 1 − 5 ) ) ) ) ∧ 2 ) ∧ 3 )")
     sy should matchPattern { case Success(_) => }
-    val xo: Option[Expression] = for (s <- sy.toOption; e <- s.evaluate) yield e
+    val xo: Option[Double] = for (s <- sy.toOption; e <- s.evaluate[Double]) yield e
     xo should matchPattern { case Some(_) => }
-    xo.get.value shouldBe Number(64)
+    xo.get shouldBe 64.0 +- 1E-12
   }
   it should "parseInfix 3 + 4 × 2 / ( 1 − 5 ) ∧ 2 ∧ 3" in {
     val sy = p.parseInfix("3 + 4 × 2 / ( 1 - 5 ) ∧ 2 ∧ 3")
     sy should matchPattern { case Success(_) => }
     // 3 4 2 × 1 5 − 2 3 ∧ ∧ ÷ +
-    val xo: Option[Expression] = for (s <- sy.toOption; e <- s.evaluate) yield e
+    val xo: Option[Double] = for (s <- sy.toOption; e <- s.evaluate[Double]) yield e
     xo should matchPattern { case Some(_) => }
-    xo.get.value shouldEqual Number(3.0001220703125)
+    xo.get shouldBe 3.0001220703125 +- 1E-12
   }
   it should "parseInfix ( 1 + ( ( 2 + 3 ) * ( 4 * 5 ) ) )" in {
     val sy = p.parseInfix("( 1 + ( ( 2 + 3 ) * ( 4 * 5 ) ) )")
     sy should matchPattern { case Success(_) => }
-    val xo: Option[Expression] = for (s <- sy.toOption; e <- s.evaluate) yield e
+    val xo: Option[Double] = for (s <- sy.toOption; e <- s.evaluate[Double]) yield e
     xo should matchPattern { case Some(_) => }
-    xo.get.value shouldBe Number(101)
+    xo.get shouldBe 101.0
   }
   it should "parse Infix and evaluate:  9" in {
     val value: Try[Mill] = p.parseInfix("3 ∧ 2")
     value should matchPattern { case Success(_) => }
-    value.toOption flatMap (_.evaluate) map (_.value) shouldBe Some(Number(9))
+    value.toOption flatMap (_.evaluate[Double]) shouldBe Some(9.0)
   }
   it should "parse Infix and evaluate:  0.5" in {
     val value: Try[Mill] = p.parseInfix("2 ∧ (1 chs)")
     value should matchPattern { case Success(_) => }
-    value.toOption flatMap (_.evaluate) map (_.value) shouldBe Some(Number.half)
+    value.toOption flatMap (_.evaluate[Double]) shouldBe Some(0.5)
   }
   it should "parse Infix and evaluate: sqrt(3)" in {
     val value: Option[Mill] = p.parseInfix("3 ∧ ( 2 ∧ (1 chs) )").toOption
     value.isDefined shouldBe true
-    val z: Option[Expression] = value.flatMap(_.evaluate)
-    val q = z map (_.value)
-    q shouldBe Some(Number.root3)
+    value.flatMap(_.evaluate[Double]).get shouldBe math.sqrt(3) +- 1E-12
   }
   it should "parse Infix and evaluate: sin(𝛑)" in {
     val value: Option[Mill] = p.parseInfix("sin(𝛑)").toOption
     value.isDefined shouldBe true
-    val stack: List[Item] = List(Sin, Expr(TerminalExpression(Number.pi)))
+    val stack: List[Item] = List(Sin, Operand(Number.pi))
     value.get shouldBe ListMill(stack)
-    val z: Option[Expression] = value.flatMap(_.evaluate)
-    val q = z map (_.value)
-    q shouldBe Some(Number.zero)
+    value.flatMap(_.evaluate[Double]).get shouldBe 0.0 +- 1E-12
   }
   it should "parse Infix and evaluate: sin(𝛑/2)" in {
     val value: Option[Mill] = p.parseInfix("sin(𝛑/2)").toOption
     value.isDefined shouldBe true
-    val z: Option[Expression] = value.flatMap(_.evaluate)
-    val q = z map (_.value)
-    q shouldBe Some(Number.one)
+    value.flatMap(_.evaluate[Double]).get shouldBe 1.0 +- 1E-12
   }
   it should "parse Infix and evaluate: sin(𝛑) - 1" in {
     val value: Option[Mill] = p.parseInfix("sin(𝛑) - 1").toOption
     value.isDefined shouldBe true
-    val stack: List[Item] = List(Subtract, Expr(Number.one), Sin, Expr(Number.pi))
+    val stack: List[Item] = List(Subtract, Operand(Number.one), Sin, Operand(Number.pi))
     value.get shouldBe ListMill(stack)
-    val z: Option[Expression] = value.flatMap(_.evaluate)
-    val q = z map (_.value)
-    q shouldBe Some(Number.negOne)
+    value.flatMap(_.evaluate[Double]).get shouldBe -1.0 +- 1E-12
   }
   it should "shuntingYard" in {
     p.parseInfix("( 1 + 3 ) + ( 2 * 3 )") should matchPattern { case Success(_) => }
@@ -168,6 +162,17 @@ class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
     p.stringParser(p.operator, "cos") shouldBe Success("cos")
     p.stringParser(p.operator, "COS") shouldBe Success("COS")
     p.stringParser(p.operator, "+-").isFailure shouldBe true
+    // NOTE these were the "operator" cases of expression's mill/ExpressionSpec (#768).
+    p.stringParser(p.operator, "+") shouldBe Success("+")
+    p.stringParser(p.operator, "×") shouldBe Success("×")
+    p.stringParser(p.operator, "∧") shouldBe Success("∧")
+    p.stringParser(p.operator, "sin") shouldBe Success("sin")
+    p.stringParser(p.operator, "<>") shouldBe Success("<>")
+    // NOTE the parentheses are operators here too, which is what the shunting-yard algorithm
+    // needs: they go on the operator stack like everything else.
+    p.stringParser(p.operator, "(") shouldBe Success("(")
+    p.stringParser(p.operator, ")") shouldBe Success(")")
+    p.stringParser(p.operator, "1").isFailure shouldBe true
   }
   // NOTE this test was really just to understand instance-method eta expansion a little better.
   it should "essentially do nothing" in {

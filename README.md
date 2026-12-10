@@ -537,14 +537,17 @@ Additionally, each of the comparison methods involved has a signature which incl
 The _compare(Number)_ method of _FuzzyNumber_ (arbitrarily) sets the _p_ value to be 0.5.
 
 ### Mill
-The _Mill_ trait allows expressions to be evaluated using RPN (Reverse Polish Notation).
+The _Mill_ trait (in `algebra.grammar.mill`) allows expressions to be evaluated using RPN (Reverse Polish Notation).
+It evaluates through a _MathAlgebra_, so the same mill can build whatever the algebra builds.
 For example:
 
 ```scala
-val eo: Option[Expression] = Mill.parseMill("42 37 + 2 *").toOption.flatMap(_.evaluate)
+val eo: Option[Expression] = Mill.parse("42 37 + 2 *").toOption.flatMap(_.evaluate[Expression])
 ```
 
-yields the optional _Expression_ with a materialized value of 158.
+yields the optional _Expression_ with a materialized value of 158,
+while `evaluate(using MathAlgebra.double)` yields `Some(158.0)`
+and `evaluate(using PlainRendering)` renders it as "(42 + 37) * 2".
 See the code for other methods for defining _Mill_ operations.
 
 The _Mill\.parse_ method in turn invokes methods of _MillParser_.

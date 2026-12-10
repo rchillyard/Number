@@ -2,7 +2,7 @@
  * Copyright (c) 2023. Phasmid Software
  */
 
-package com.phasmidsoftware.number.expression.mill
+package com.phasmidsoftware.number.algebra.grammar.mill
 
 import com.phasmidsoftware.number.core.numerical.*
 import com.phasmidsoftware.number.core.inner.Lexicon
@@ -140,41 +140,17 @@ case object Close extends Item
 
 
 /**
-  * Expr (expression) operator (subtype of Item).
-  * In old-fashioned terminology, x is the augend for the + operator,
-  * and the multiplier for the * operator.
+  * An operand: a number pushed on to the Mill.
+  *
+  * NOTE this was `Expr`, which held a `mill.Expression`, a small tree of the mill's own that
+  * `Expression.parse` then had to convert into a real `Expression`. The mill now evaluates
+  * through a `MathAlgebra`, so an operand is just the number that was read, and what it becomes
+  * is the algebra's business (#768).
+  *
+  * @param x the number.
   */
-case class Expr(x: Expression) extends Item {
-  /**
-    * Sum method.
-    *
-    * @param addend the expression to be added to x.
-    * @return x + addend.
-    */
-  def +(addend: Expr): Expression = x.+(addend.x)
-
-  /**
-    * Product method.
-    *
-    * @param multiplicand the expression to be multiplied by x.
-    * @return x * multiplicand
-    */
-  def *(multiplicand: Expr): Expression = x.*(multiplicand.x)
-
+case class Operand(x: Number) extends Item {
   override def toString: String = x.toString
-}
-
-/**
-  * Companion object to Expr.
-  */
-object Expr {
-  /**
-    * Apply method to take a Number and return an Expr based on the Number.
-    *
-    * @param x a Number.
-    * @return Expr(Literal(x)).
-    */
-  def apply(x: Number): Expr = Expr(TerminalExpression(x))
 }
 
 /**
@@ -224,7 +200,7 @@ object Item {
     // ASIDE Parentheses
     case "(" => Open
     case ")" => Close
-    // ASIDE Expressions
-    case x => Expr(Number(x))
+    // ASIDE Operands
+    case x => Operand(Number(x))
   }
 }

@@ -42,28 +42,11 @@ classDiagram
     -val identitiesMatcher AutoMatcher~Expression~
     ...(6 more)
   }
-  class Anadic {
-    <<trait>>
-  }
   class AtomicExpression {
     <<trait>>
     +def simplifyAtomic AutoMatcher~Expression~
     -val depth Int
     -val isAtomic Boolean
-  }
-  class BaseMillParser {
-    <<abstract>>
-    -def anadicOperator Parser~String~
-    -def anadicTerm Parser~AnadicTerm~
-    -def dyadicOperator Parser~String~
-    -def dyadicTerm Parser~Term~
-    -def mill Parser~Mill~
-    -def monadicOperator Parser~String~
-    -def monadicTerm Parser~MonadicTerm~
-    -def neutralOperator1 Parser~String~
-    -def neutralOperator2 Parser~String~
-    -def parseMill(w:String) Try~Mill~
-    ...(1 more)
   }
   class BiFunction {
     -def leaveOperandsAsIs Boolean
@@ -110,16 +93,6 @@ classDiagram
     -val isZero Boolean
     ...(4 more)
   }
-  class Dyadic {
-    -val leftAssociativity Boolean
-    -val precedence Int
-  }
-  class DyadicExpression {
-    -def value Number
-    -val left Expression
-    -val operator String
-    -val right Expression
-  }
   class Equation {
     <<trait>>
     +def evaluate(s:Solution) Eager
@@ -141,13 +114,7 @@ classDiagram
     -val renderAsExpression String
     ...(3 more)
   }
-  class Expr {
-    -def *(multiplicand:Expr) Expression
-    -def +(addend:Expr) Expression
-    -val x Expression
-  }
-  %% com.phasmidsoftware.number.expression.expr.Expression
-  class expr_Expression {
+  class Expression {
     <<trait>>
     +def depth Int
     +def evaluate(context:Context) Option~Eager~
@@ -160,21 +127,6 @@ classDiagram
     -val approximationComplex Option~Eager~
     -val asCoreNumber Option~Number~
     ...(7 more)
-  }
-  %% com.phasmidsoftware.number.expression.mill.Expression
-  class mill_Expression {
-    <<trait>>
-    +def value Number
-    -def *(that:Expression) Expression
-    -def +(that:Expression) Expression
-    -def cos Expression
-    -def exp Expression
-    -def ln Expression
-    -def negate Expression
-    -def reciprocal Expression
-    -def sin Expression
-    -def sqrt Expression
-    ...(1 more)
   }
   class ExpressionBiFunction {
     <<abstract>>
@@ -229,9 +181,6 @@ classDiagram
     -val parity Parity
     -val sinh Boolean
   }
-  class Item {
-    <<trait>>
-  }
   class LinearEquation {
     -def *(factor:Rational) Equation
     -def branched(index:Int) Expression
@@ -254,19 +203,6 @@ classDiagram
     -val equ Equation
     -val maybeName Option~String~
   }
-  class ListMill {
-    -def calculateDyadic(f:Dyadic,x1:Expression,x2:Expression) Expression
-    -def calculateMonadic(f:Monadic,x:Expression) Expression
-    -def evaluate Option~Expression~
-    -def evaluate1(x:Item) Tuple2~Option~Expression~,Mill~
-    -def evaluate2(f:Dyadic,x:Expression) Tuple2~Option~Expression~,Mill~
-    -def evaluateDyadic(f:Dyadic) Tuple2~Option~Expression~,Mill~
-    -def evaluateInternal Tuple2~Option~Expression~,Mill~
-    -def evaluateMonadic(f:Monadic) Tuple2~Option~Expression~,Mill~
-    -def evaluateSwap Tuple2~Option~Expression~,Mill~
-    -def isEmpty Boolean
-    ...(3 more)
-  }
   class Literal {
     -def doMonoFunction(f:ExpressionMonoFunction) Option~Eager~
     -def monadicFunction(f:ExpressionMonoFunction) Option~ValueExpression~
@@ -282,23 +218,6 @@ classDiagram
     <<trait>>
     +def eqv(x:A,y:A) Boolean
     -def ≡(x:A,y:A) Boolean
-  }
-  class Mill {
-    <<trait>>
-    +def evaluate Option~Expression~
-    +def pop Tuple2~Option~Item~,Mill~
-    +def push(x:Item) Mill
-  }
-  class MillException {
-    -val s String
-  }
-  class Monadic {
-    <<trait>>
-  }
-  class MonadicExpression {
-    -def value Number
-    -val expression Expression
-    -val str String
   }
   class Multiple {
     <<trait>>
@@ -375,9 +294,6 @@ classDiagram
     -val parity Parity
     -val sine Boolean
   }
-  class TerminalExpression {
-    -val value Number
-  }
   class Transcendental {
     <<trait>>
     +def function(f:ExpressionMonoFunction) Transcendental
@@ -413,9 +329,6 @@ classDiagram
   class Approximate {
     <<trait>>
   }
-  class BaseNumberParser {
-    <<abstract>>
-  }
   class Branched {
     <<trait>>
   }
@@ -431,9 +344,6 @@ classDiagram
   class Scalable {
     <<trait>>
   }
-  class Stack {
-    <<trait>>
-  }
   class Zeroable {
     <<trait>>
   }
@@ -441,33 +351,24 @@ classDiagram
   Root <|-- AbstractRoot
   Transcendental <|-- AbstractTranscendental
   Multiple <|-- Aggregate
-  Item <|-- Anadic
-  expr_Expression <|-- AtomicExpression
+  Expression <|-- AtomicExpression
   Nameable <|-- AtomicExpression
-  BaseNumberParser <|-- BaseMillParser
   BinaryFunction <|-- BiFunction
   Multiple <|-- BinaryFunction
-  expr_Expression <|-- CompositeExpression
-  Item <|-- Dyadic
-  mill_Expression <|-- DyadicExpression
+  Expression <|-- CompositeExpression
   Branched <|-- Equation
   Scalable <|-- Equation
   Renderable <|-- Equation
   CompositeExpression <|-- Euler
-  Item <|-- Expr
-  Lazy <|-- expr_Expression
-  Approximate <|-- expr_Expression
+  Lazy <|-- Expression
+  Approximate <|-- Expression
   ExpressionFunction <|-- ExpressionBiFunction
   MatchersExtras <|-- ExpressionMatchers
   ExpressionFunction <|-- ExpressionMonoFunction
   ExpressionMonoFunction <|-- Hyperbolic
   Equation <|-- LinearEquation
   AbstractRoot <|-- LinearRoot
-  Mill <|-- ListMill
   ValueExpression <|-- Literal
-  Stack <|-- Mill
-  Item <|-- Monadic
-  mill_Expression <|-- MonadicExpression
   CompositeExpression <|-- Multiple
   ValueExpression <|-- NamedConstant
   AtomicExpression <|-- Noop
@@ -478,7 +379,6 @@ classDiagram
   Zeroable <|-- Root
   NamedConstant <|-- ScalarConstant
   ExpressionMonoFunction <|-- SineCos
-  mill_Expression <|-- TerminalExpression
   AtomicExpression <|-- Transcendental
   CompositeExpression <|-- UniFunction
   AtomicExpression <|-- ValueExpression

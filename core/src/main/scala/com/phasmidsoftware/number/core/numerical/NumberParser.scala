@@ -199,7 +199,7 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     case _ => None
   }
 
-  // NOTE: protected rather than private because `expression.parse.ShuntingYardParser` calls it (#396).
+  // NOTE: protected rather than private because `algebra.grammar.mill.ShuntingYardParser` calls it (#396, #768).
   protected def optionalNumber(ro: Option[ValuableNumber], fo: Option[Representation]): Option[Number] =
     if (ro.isDefined || fo.isDefined)
       for (

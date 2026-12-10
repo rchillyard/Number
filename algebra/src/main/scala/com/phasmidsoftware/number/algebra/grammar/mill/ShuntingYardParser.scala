@@ -1,8 +1,7 @@
-package com.phasmidsoftware.number.expression.parse
+package com.phasmidsoftware.number.algebra.grammar.mill
 
 import com.phasmidsoftware.number.core.numerical.*
 import com.phasmidsoftware.number.core.inner.ValuableNumber
-import com.phasmidsoftware.number.expression.mill.*
 
 import scala.annotation.tailrec
 import scala.util.Try
@@ -80,7 +79,7 @@ object ShuntingYardParser extends BaseMillParser {
     }
 
     private def :+(number: Number) =
-      ShuntingYard(values :+ Expr(TerminalExpression(number)), operators)
+      ShuntingYard(values :+ Operand(number), operators)
 
     @tailrec
     private def :+(operator: String): ShuntingYard =

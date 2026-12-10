@@ -1,7 +1,6 @@
-package com.phasmidsoftware.number.expression.parse
+package com.phasmidsoftware.number.algebra.grammar.mill
 
 import com.phasmidsoftware.number.core.inner.PureNumber
-import com.phasmidsoftware.number.expression.mill.{Subtract, Swap}
 import com.phasmidsoftware.number.core.numerical.ExactNumber
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should

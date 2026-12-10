@@ -19,7 +19,8 @@ import scala.util.Try
   * NOTE this replaces expression's `expression.parse.ExpressionParser`, which built a sequence of
   * tokens that nothing read. It is here, beside `LaTeXParser`, rather than there, because a parser
   * that builds an `Expression` in `expression.parse` would join that package's cycle with `mill`
-  * to `expr`'s cycle with `algebraic`.
+  * to `expr`'s cycle with `algebraic`. (Neither `expression.parse` nor `expression.mill` exists
+  * now: the mill and its parsers moved down to `algebra.grammar.mill` in #768.)
   */
 object PlainParser extends PlainGrammar[Expression] {
 

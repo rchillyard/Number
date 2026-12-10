@@ -1,10 +1,9 @@
-package com.phasmidsoftware.number.expression.parse
+package com.phasmidsoftware.number.algebra.grammar.mill
 
 import com.phasmidsoftware.number.core.numerical.*
 import com.phasmidsoftware.number.core.numerical.BaseNumberParser
 import com.phasmidsoftware.number.core.inner.Lexicon
 import com.phasmidsoftware.number.core.inner.Notation.{sCosine, sExp, sLn, sSine, sSquareRoot}
-import com.phasmidsoftware.number.expression.mill.{Expr, Item, Mill, TerminalExpression}
 
 import scala.util.Try
 
@@ -49,7 +48,7 @@ abstract class BaseMillParser extends BaseNumberParser {
           case Left(w) =>
             Seq(Item(w))
           case Right(n) =>
-            Seq(Expr(TerminalExpression(n)))
+            Seq(Operand(n))
         }
       case MonadicTerm(x, os, p) =>
         x.toItems ++ os.map(Item(_)) :+ Item(p)
