@@ -77,8 +77,6 @@ trait Polynomial[X] extends (X => X) {
   /**
     * Computes the nth derivative of the polynomial.
     *
-    * TODO fix me (#364)
-    *
     * @param n the number of times to compute the derivative, where n must be a non-negative integer
     * @return a new polynomial representing the nth derivative of the current polynomial
     */

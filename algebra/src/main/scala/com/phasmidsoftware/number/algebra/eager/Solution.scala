@@ -69,8 +69,8 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
   /**
     * Method to determine what `Representation`, if there is such, this `NumberLike` object is based on.
     *
-    * TODO it's more complicated than this! (#508)
-    * CONSIDER having a Complex sub-type of Representation. (#508)
+    * TODO it's more complicated than this! (#232)
+    * CONSIDER having a Complex sub-type of Representation. (#232)
     *
     * @return an optional `Representation`.
     */

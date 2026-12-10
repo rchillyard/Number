@@ -257,7 +257,7 @@ object IsEuler {
     case UniFunction(IsEuler(eu), Negate) =>
       Some(Euler(eu.r, UniFunction(eu.θ, Negate)))
     case e@Euler(_, _) =>
-      Some(e) // CONSIDER eliminating this as it doesn't appear to be necessary. (#428)
+      Some(e)
     case _ =>
       None
   }

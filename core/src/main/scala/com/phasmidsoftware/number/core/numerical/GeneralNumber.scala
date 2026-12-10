@@ -116,8 +116,6 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
     * Method to determine if this Number is positive.
     * Use case: does the String representation not start with a "-"?
     *
-    * CONSIDER evaluating toString instead. (#233)
-    *
     * @return true if this Number is greater than or equal to 0.
     */
   lazy val isPositive: Boolean =

@@ -113,8 +113,8 @@ sealed trait Representation {
     */
   def render(v: String): String
 
-  // CONSIDER adding the following methods for exact arithmetic, (#278)
-  // or possibly with an additional member in the result defining any additional fuzz.
+  // NOTE each of the following methods returns a ProtoNumber, whose third member is any fuzz the
+  // operation adds (#278).
 
   /**
     * Computes the negation of the given value `x` within the context of this representation.

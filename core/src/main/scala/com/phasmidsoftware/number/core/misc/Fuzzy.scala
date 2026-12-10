@@ -226,7 +226,7 @@ case class Gaussian(mu: Double, sigma: Double) extends FuzzyBase(mu, sigma, new 
 
   def newFuzzy(x: Double, delta: Double): Fuzzy = Gaussian(x, delta)
 
-  // TODO implement me (#299)
+  // NOTE fuzzyGaussian drops the fraction and the exponent (#802).
   def parseString(str: String): Option[Fuzzy] = {
     val tryFuzzy = parser.parseAll(parser.fuzzyGaussian, str) match {
       case parser.Success(x: Fuzzy, _) => Success(x)
