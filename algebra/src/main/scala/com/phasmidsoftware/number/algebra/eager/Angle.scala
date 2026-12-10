@@ -807,9 +807,6 @@ trait Radians extends Scalar with Functional {
   // Angle.isExact reads the nominal value without ever consulting scaleFactor. This is used only
   // by asDouble and the two Double => Double functions below, and converting a Radian value to a
   // PureNumber is approximate by nature, so an exact scaleFactor would have nowhere to go (#615).
-  //
-  // CONSIDER giving Scalar.scaleFactor an exact type anyway, which becomes easier if asDouble is
-  // eliminated in favour of nominalValue (#533, #540)
   val scaleFactor: Double = math.Pi
 
   /**
