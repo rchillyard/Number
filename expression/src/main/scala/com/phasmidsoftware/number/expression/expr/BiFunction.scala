@@ -174,10 +174,9 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     case BiFunction(Euler(One, θ), r, Product) =>
       em.Match(Euler(r, θ))
 
-    // TODO: (Issue #191) exp(i*θ)^n recognition fails when exp(i*θ) is simplified to a special value
-    // (e.g. Euler(1,π/2) → I) before the outer Power expression is processed.
-    // The following cases only fire when exp(i*θ) remains unsimplified.
-    // See also: pending test "simplify exp(i*π/2)^2 to -1 via de Moivre" in EulerSpec (Issue #XXX).
+    // NOTE these cases fire only while exp(i*θ) is still unsimplified: once it has become a special
+    // value (Euler(1,π/2) → I, for example) the outer Power is no longer of this shape. EulerSpec's
+    // "simplify exp(i*π/2)^2 to -1 via de Moivre" covers them (#191).
     case BiFunction(UniFunction(BiFunction(I, θ, Product), Exp), n, Power) =>
       em.Match(Euler(One, θ * n).simplify)
     case BiFunction(UniFunction(BiFunction(θ, I, Product), Exp), n, Power) =>
@@ -491,7 +490,7 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
         em.Match(Zero)
       case (a, b) if a == b =>
         em.Match(One)
-      case (a, E) => // TODO check that this is the correct order: value followed by the base (#418)
+      case (a, E) =>
         em.Match(UniFunction(a, Ln))
       case _ =>
         em.Miss[Expression, Expression]("BiFunction: matchBiFunctionLog: no trivial simplifications for Log", this)

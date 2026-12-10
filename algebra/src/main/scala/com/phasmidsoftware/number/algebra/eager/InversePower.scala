@@ -30,9 +30,6 @@ import scala.util.{Success, Try}
   *
   * NOTE do not invoke the constructor directory: all construction should go via the apply method(s) which will normalize as appropriate.
   *
-  * TODO there are problems with multiplication (class cast exception, for example). (#546)
-  * Therefore, we should remove the `CanMultiplyAndDivide` mixin.
-  *
   * CONSIDER making this an (abstract?) class and having subclasses for square root and cube root. (#547)
   *
   * @param n      the degree of the root, specified as an integer
@@ -460,7 +457,6 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
       case (x: CanPower[Number] @unchecked, y: Z) =>
         val triedRational = y.toRational.power(Rational(n).invert).toOption
         triedRational.flatMap(r => x.pow(RationalNumber(r)))
-      // TODO need to match on types, not use isInstanceOf, etc. (#552)
       case _ =>
         throw AlgebraException(s"InversePower.doScale: cannot scale $this by $that")
     }

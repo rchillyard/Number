@@ -143,8 +143,6 @@ sealed abstract class ExpressionMonoFunction(val name: String, val f: Eager => E
     * This method relies on the `Expression` being evaluated as-is and applies this function's
     * exact logic if applicable.
     *
-    * CONSIDER the alternative version (commented out) which seems like it should be correct but isn't. (#438)
-    *
     * @param a       the `Expression` to be evaluated.
     * @param context the `Context` within which the evaluation is performed.
     * @return an `Option[Eager]` containing the result of the evaluation if successful, or `None` otherwise.
@@ -759,7 +757,6 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), isExac
     case (x: CanAdd[eager.Number, eager.Number] @unchecked, y: eager.Number) =>
       import com.phasmidsoftware.number.algebra.eager.Number.NumberIsAdditiveCommutativeMonoid
       Some((x + y).normalize)
-    // TODO need to match the other way, too. (#448)
     case (x: Solution, y: eager.Number) => // CONSIDER having Solution extend CanAdd (#449)
       x.add(y).toOption
     case (y: eager.Number, x: Solution) =>
@@ -881,8 +878,6 @@ case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multipl
   * Represents the power operation as a binary function within expressions.
   * This operation raises the first operand to the power of the second operand.
   * It is not exact for all inputs and does not commute.
-  *
-  * TODO check on Eager.zero as identityL. (#452)
   *
   * Extends `ExpressionBiFunction` where the specific function is implemented
   * using the `power` method from the `Valuable` class.

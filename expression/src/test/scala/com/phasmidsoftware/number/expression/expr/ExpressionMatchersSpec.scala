@@ -946,7 +946,6 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     val x: Expression = Expression(7) * 2 * -3
     //val p = em.matchBiFunction & em.biFunctionAggregator
     //val result = p(x)
-    // CONSIDER why is this behavior different than that for 7 :+ 2 - 3? (#483)
     val result = x match {
       case b: BiFunction => em.matchBiFunctionAsAggregate(b)
       case _ => em.Miss("not a BiFunction chain", x)
@@ -1365,7 +1364,6 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
   it should "work with value on Real" in {
     val em = ems
     import em.MatcherOps
-    // CONSIDER this appears to be a debugging logger--that doesn't seem right. (#485)
     implicit val logger: MatchLogger = em.matchLogger
     val f = em.value :| "value"
     f(Literal(FuzzyNumber(Right(1), PureNumber, None))).successful shouldBe true

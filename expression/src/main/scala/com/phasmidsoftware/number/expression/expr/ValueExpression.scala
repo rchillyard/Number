@@ -114,7 +114,7 @@ sealed abstract class ValueExpression(val value: Eager, val maybeName: Option[St
           // CONSIDER putting the conditional in the pattern (#470)
           Option.when(normalizable.maybeRep(context).isDefined && context.valuableQualifies(normalizable))(normalizable.normalize)
         case eager: Eager =>
-          // CONSIDER putting the conditional in the pattern (#471)
+          // CONSIDER putting the conditional in the pattern (#470)
           Option.when(eager.maybeRep(context).isDefined && context.valuableQualifies(eager))(value)
       }
 
@@ -479,7 +479,7 @@ object Literal {
 
   /**
     * Extracts a Valuable value from a Literal instance.
-    * CONSIDER this may never be invoked. (#472)
+    * NOTE this replaces the case class's own unapply, so every `case Literal(...)` pattern calls it (#472).
     *
     * @param arg the Literal instance to extract the Valuable from.
     * @return an Option containing the extracted Valuable, or None if extraction is not possible.

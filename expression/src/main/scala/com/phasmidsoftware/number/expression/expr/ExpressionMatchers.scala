@@ -26,8 +26,6 @@ import scala.util.{Failure, Success}
   *
   * Rules for matching:
   * (1) All substitution is based on a successful match -- no match, no substitution;
-  * CONSIDER this second rules seems strange (#454)
-  * (2) The first match to try for any expression is the exactMaterializer which returns Match(Literal(value));
   * (2) Some matches return non-exact match results -- these should be passed to flatMap simplifier;
   * NOTE: do not pass anything to flatMap simplifier if it could possibly be the same as the input (else stack overflow).
   */
@@ -411,7 +409,7 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends MatchersExt
     // CONSIDER writing instead `MatchCheck(CompositeExpression(f, list))` But be careful! (#461)
     then
       MatchCheck(Aggregate(f, list))(a)
-    // CONSIDER the following: (#462)
+    // CONSIDER the following: (#461)
     //      Match(Aggregate(f, list)) `map` (_.simplify)
     else
       Miss(s"matchOrMiss: $a", a)
@@ -481,8 +479,6 @@ object ExpressionMatchers {
       case Some(z: Structure) if z.isZero && f == Sum =>
       Some(Literal(z))
       case Some(z: Number) if z.isUnity && f == Product =>
-        Some(Literal(z))
-      case Some(z) if f.maybeIdentityL.contains(z) => // CONSIDER this case doesn't add anything (#463)
         Some(Literal(z))
       case _ =>
         None
