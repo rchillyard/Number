@@ -13,15 +13,13 @@ import com.phasmidsoftware.number.algebra.grammar.MathAlgebra
 import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.LatexRenderer
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.inner.Notation.{sCosine, sExp, sLn, sPower, sSine, sSquareRoot}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.*
 import com.phasmidsoftware.number.core.numerical.Number.convertInt
 import com.phasmidsoftware.number.expression.expr.Expression.em.ExpressionTransformer
 import com.phasmidsoftware.number.expression.expr.Expression.{em, matchSimpler}
 import com.phasmidsoftware.number.expression.expr.{BiFunction, CompositeExpression, IsUnity, IsZero, Literal, One, Sum, UniFunction, Zero}
-import com.phasmidsoftware.number.expression.mill
-import com.phasmidsoftware.number.expression.mill.{DyadicExpression, MonadicExpression, TerminalExpression}
+import com.phasmidsoftware.number.algebra.grammar.mill.Mill
 import com.phasmidsoftware.number.{core, expression}
 
 import scala.annotation.tailrec
@@ -731,47 +729,12 @@ object Expression {
     * For example, the string "3 ∧ ( 2 ∧ -1 )" includes a signed value (-1).
     * You can parse the following equivalent string: "3 ∧ ( 2 ∧ (1 chs) )"
     *
+    * NOTE the mill builds the `Expression` itself, through `ExpressionAlgebra` (#768). It used to
+    * build a tree of its own, `mill.Expression`, which a private method here then converted.
+    *
     */
   def parse(x: String): Option[Expression] =
-    mill.Expression.parseToExpression(x).map(convertMillExpressionToExpression)
-
-  /**
-    * Converts a `mill.Expression` into an `Expression` by interpreting the structure
-    * and applying the appropriate transformations based on the expression type.
-    * Supports terminal, monadic, and dyadic expressions with specific operators.
-    *
-    * CONSIDER make this private. (#431)
-    *
-    * @param expr The `mill.Expression` to be converted.
-    * @return The corresponding `Expression` after applying the transformations.
-    * @note Throws com.phasmidsoftware.number.expression.expr.ExpressionException if an unknown operator is encountered.
-    */
-  private def convertMillExpressionToExpression(expr: mill.Expression): Expression =
-    expr match {
-      case TerminalExpression(numerical.Number.one) =>
-        One
-      case TerminalExpression(numerical.Number.two) =>
-        Two
-      case TerminalExpression(value) =>
-        Literal(value)
-      case MonadicExpression(expression, str) =>
-        str match {
-          case "-" => -convertMillExpressionToExpression(expression)
-          case "/" => convertMillExpressionToExpression(expression).reciprocal
-          case `sSquareRoot` => convertMillExpressionToExpression(expression).sqrt
-          case `sLn` => convertMillExpressionToExpression(expression).ln
-          case `sExp` => convertMillExpressionToExpression(expression).exp
-          case `sSine` => convertMillExpressionToExpression(expression).sin
-          case `sCosine` => convertMillExpressionToExpression(expression).cos
-          case _ => throw ExpressionException(s"convertMillExpressionToExpression: unknown operator: $str")
-        }
-      case DyadicExpression(left, right, operator) =>
-        operator match {
-          case "+" => convertMillExpressionToExpression(left) :+ convertMillExpressionToExpression(right)
-          case "*" => convertMillExpressionToExpression(left) :* convertMillExpressionToExpression(right)
-          case `sPower` => convertMillExpressionToExpression(left) ∧ convertMillExpressionToExpression(right)
-        }
-    }
+    Mill.parseInfix(x).toOption.flatMap(_.evaluate[Expression])
 
   /**
     * Converts a `Field` instance into an `Expression`.

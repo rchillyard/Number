@@ -12,7 +12,7 @@ package com.phasmidsoftware.number.core.misc
   *
   * This was the second half of #286, which extracted all four from two near-duplicate mills,
   * `core.mill.CoreMill` and `expression.mill.Mill`. **#760 then removed `core.mill`**, so
-  * `expression.mill.Mill` is the only implementation left, and the duplication this trait was
+  * `Mill` (in `algebra.grammar.mill` since #768) is the only implementation left, and the duplication this trait was
   * lifted out of no longer exists. It stays because it is the honest statement of what a mill is
   * underneath, and because the obligation runs the other way now: anything that would be a second
   * mill has a contract to implement rather than a file to copy.

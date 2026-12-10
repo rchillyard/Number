@@ -17,6 +17,9 @@ classDiagram
     -def isExact Boolean
     -def maybeRep(context:Context) Option~Representation~
   }
+  class Anadic {
+    <<trait>>
+  }
   class Angle {
     -def *(factor:Rational) Angle
     -def +(a:Angle) Angle
@@ -37,6 +40,20 @@ classDiagram
     -def approximate Real
     -def approximationComplex(force:Boolean) Option~Eager~
     -val toDouble Double
+  }
+  class BaseMillParser {
+    <<abstract>>
+    -def anadicOperator Parser~String~
+    -def anadicTerm Parser~AnadicTerm~
+    -def dyadicOperator Parser~String~
+    -def dyadicTerm Parser~Term~
+    -def mill Parser~Mill~
+    -def monadicOperator Parser~String~
+    -def monadicTerm Parser~MonadicTerm~
+    -def neutralOperator1 Parser~String~
+    -def neutralOperator2 Parser~String~
+    -def parseMill(w:String) Try~Mill~
+    ...(1 more)
   }
   class BinaryExponential {
     -def compareExact(that:Exponential) Option~Int~
@@ -123,6 +140,10 @@ classDiagram
   class Convertible {
     <<trait>>
     +def convert(t:T,u:U) T
+  }
+  class Dyadic {
+    -val leftAssociativity Boolean
+    -val precedence Int
   }
   class DyadicOperator {
     <<trait>>
@@ -212,6 +233,9 @@ classDiagram
     -def getRoot(r:Rational,lookups:Map~Int,Map~Int,Int~~) Option~Int~
     ...(22 more)
   }
+  class Item {
+    <<trait>>
+  }
   class LaTeXGrammar {
     -def atom Parser~E~
     -def difference(a:E,b:E) E
@@ -249,6 +273,12 @@ classDiagram
     -def coefficient Int
     ...(13 more)
   }
+  class ListMill {
+    -def isEmpty Boolean
+    -def pop Tuple2~Option~Item~,Mill~
+    -def push(x:Item) Mill
+    -val stack List~Item~
+  }
   class MathAlgebra {
     <<trait>>
     +def cosh(x:E) E
@@ -278,6 +308,18 @@ classDiagram
     <<trait>>
     +def maybeFuzz Option~Fuzziness~Double~~
     +def nominalValue Double
+  }
+  class Mill {
+    <<trait>>
+    +def pop Tuple2~Option~Item~,Mill~
+    +def push(x:Item) Mill
+    -def evaluate~..~ _
+  }
+  class MillException {
+    -val s String
+  }
+  class Monadic {
+    <<trait>>
   }
   class N {
     <<trait>>
@@ -339,6 +381,9 @@ classDiagram
   class Numeric {
     <<trait>>
     +def maybeDouble Option~Double~
+  }
+  class Operand {
+    -val x Number
   }
   class PlainGrammar {
     -def atom Parser~E~
@@ -533,10 +578,16 @@ classDiagram
     +def signum Int
   }
   %% cross-module parents
+  class BaseNumberParser {
+    <<abstract>>
+  }
   class CoreContext {
     <<trait>>
   }
   class Spellings {
+    <<trait>>
+  }
+  class Stack {
     <<trait>>
   }
   class WithFuzziness {
@@ -546,6 +597,7 @@ classDiagram
   Solution <|-- Algebraic
   Unitary <|-- Algebraic
   Scalable <|-- Algebraic
+  Item <|-- Anadic
   Radians <|-- Angle
   Circle <|-- Angle
   Scalable <|-- Angle
@@ -553,6 +605,7 @@ classDiagram
   CanAdd <|-- Angle
   CanNormalize <|-- Angle
   MaybeFuzzy <|-- Angle
+  BaseNumberParser <|-- BaseMillParser
   Exponential <|-- BinaryExponential
   Can <|-- CanAdd
   CanAdd <|-- CanAddAndSubtract
@@ -563,6 +616,7 @@ classDiagram
   R <|-- Circle
   Solution <|-- Complex
   CoreContext <|-- Context
+  Item <|-- Dyadic
   Valuable <|-- Eager
   Approximate <|-- Eager
   DyadicOps <|-- Eager
@@ -583,13 +637,17 @@ classDiagram
   Spellings <|-- LaTeXGrammar
   Valuable <|-- Lazy
   Algebraic <|-- LinearSolution
+  Mill <|-- ListMill
   Renderable <|-- MaybeFuzzy
+  Stack <|-- Mill
+  Item <|-- Monadic
   Z <|-- N
   Eager <|-- Nat
   N <|-- Nat
   Exponential <|-- NaturalExponential
   Scalar <|-- Number
   Unitary <|-- Number
+  Item <|-- Operand
   Spellings <|-- PlainGrammar
   R <|-- Q
   Algebraic <|-- QuadraticSolution

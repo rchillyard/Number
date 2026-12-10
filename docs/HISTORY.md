@@ -376,6 +376,28 @@
   fuzzy `Real`, which is #789. The exact agreement is pending on #789, holding the correct value.
   4347 tests, 0 fail, 10 pending; no MiMa filter.
 
+  **The RPN grammar is generic, and the mill has moved down to `algebra`** (#768 step 3). The mill
+  used to evaluate to a small tree of its own, `mill.Expression` (`TerminalExpression`,
+  `MonadicExpression` and `DyadicExpression`). `Expression.parse` then converted that tree into a
+  real `Expression` with a private method. Now `Mill.evaluate[E]` takes a `MathAlgebra[E]`, as
+  `PlainGrammar` and `LaTeXGrammar` do. `evaluate[Expression]` builds the `Expression` directly,
+  and the same mill gives a `Double` through `MathAlgebra.double` or text through
+  `PlainRendering`. The tree and the conversion are deleted. An operand item is now
+  `Operand(Number)` where it was `Expr(mill.Expression)`. Evaluation is a left-to-right fold with a
+  stack of `E`, replacing a recursion that pushed intermediate results back onto the mill as items
+  and needed two of #394's casts. **Two changes in what it builds**:
+  - `chs` is a negation, where it used to be a product with -1.
+  - A malformed mill is reported by one `MillException`, which says which operator lacked operands.
+
+  The mill, `Item`, `MillParser` and `ShuntingYardParser` now need only `core` and `MathAlgebra`,
+  so all four moved into one package, `algebra.grammar.mill`. `expression.mill` and
+  `expression.parse` no longer exist, and the cycle between them, the last one outside `algebra`
+  and `expression.expr`, is gone from `packageGraphKnownCycles`. The mill specs moved with the
+  code and read values through `MathAlgebra.double` and structure through `PlainRendering`.
+  Expression's `mill/ExpressionSpec` duplicated `ShuntingYardParserSpec`, which absorbed its
+  operator cases. UnitsParser, the last grammar that builds its result directly, is #793.
+  4486 tests by testAll's total, 0 fail, 10 pending; 71 MiMa filters, all for the classes that left `expression`.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.

@@ -525,6 +525,81 @@ lazy val mimaSettings = Seq(
     // #273 (1): `Rational.renderConditional(exact)` was only ever called with `true`, so it always
     // returned `(renderLossless, true)`; it is deleted rather than retyped to `Option[String]`.
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.renderConditional(Boolean)scala.Tuple2"),
+    // #768 (71): the mill and its parsers moved down to algebra.grammar.mill, where they evaluate
+    // through MathAlgebra, so every class in expression.mill and expression.parse has gone, along
+    // with the mill's own small expression tree (TerminalExpression, MonadicExpression and
+    // DyadicExpression) and the Expr item that held it.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Add"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Add$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Anadic"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Chs"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Chs$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Close"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Close$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Clr"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Clr$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Cos"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Cos$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Divide"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Divide$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Dyadic"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Dyadic$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Dyadic$DyadicOrdering$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.DyadicExpression"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.DyadicExpression$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Empty"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Empty$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Exponent"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Exponent$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Expr"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Expr$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Expression"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Expression$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Inv"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Inv$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Item"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Item$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Ln"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Ln$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Mill"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Mill$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.MillException"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.MillException$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Monadic"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.MonadicExpression"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.MonadicExpression$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Multiply"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Multiply$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Noop"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Noop$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Open"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Open$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Power"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Power$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Sin"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Sin$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Sqrt"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Sqrt$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Subtract"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Subtract$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Swap"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.Swap$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.TerminalExpression"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.mill.TerminalExpression$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseMillParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseMillParser$AnadicTerm"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseMillParser$AnadicTerm$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseMillParser$MonadicTerm"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseMillParser$MonadicTerm$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.BaseMillParser$Term"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.MillParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.MillParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.ShuntingYardParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.ShuntingYardParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.ShuntingYardParser$InfixToken"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.ShuntingYardParser$InfixToken$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.ShuntingYardParser$ShuntingYard"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.parse.ShuntingYardParser$ShuntingYard$"),
   )
 )
 
@@ -605,10 +680,11 @@ lazy val root = (project in file("."))
       Set("algebra.core", "algebra.eager"),
       // Equation and QuadraticEquation are stated in terms of Expression, and Root, BiFunction
       // and ExpressionExtractors pattern-match on them.
-      Set("expression.algebraic", "expression.expr"),
-      // The same parser-beside-its-type knot that #643 untied inside core, still tied in
-      // expression: Mill.parse(String) goes through MillParser, which builds a Mill.
-      Set("expression.mill", "expression.parse")
+      Set("expression.algebraic", "expression.expr")
+      // NOTE expression.mill <-> expression.parse, the parser-beside-its-type knot that #643
+      // untied inside core, is UNTIED as of #768: the mill evaluates through MathAlgebra, so it
+      // and its two parsers moved down into one package, algebra.grammar.mill, and both
+      // expression packages are gone.
     ),
 
     // The unified Scaladoc is published to https://rchillyard.github.io/Number/latest/api/ by `sbt ghpagesPushSite`

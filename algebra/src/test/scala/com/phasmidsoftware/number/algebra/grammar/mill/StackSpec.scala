@@ -2,7 +2,7 @@
  * Copyright (c) 2026. Phasmid Software
  */
 
-package com.phasmidsoftware.number.expression.mill
+package com.phasmidsoftware.number.algebra.grammar.mill
 
 import com.phasmidsoftware.number.core.misc.Stack
 import org.scalatest.flatspec.AnyFlatSpec
@@ -11,8 +11,8 @@ import org.scalatest.matchers.should
 /**
   * Tests of `core.misc.Stack`, the contract #286 extracted from the mill.
   *
-  * NOTE this spec lives in `expression` because `Mill` is the only implementation and `core` sits
-  * below `expression`. It used to exercise each case twice, once through `core.mill.CoreMill` as
+  * NOTE this spec lives in `algebra` because `Mill` is the only implementation and `core` sits
+  * below `algebra` (it lived in `expression` until #768 moved the mill down). It used to exercise each case twice, once through `core.mill.CoreMill` as
   * well; #760 removed that mill, so the second half is gone with it. Every case still goes through
   * a `Stack` reference rather than a `Mill` one, so the spec fails if `Mill` stops implementing
   * the trait.

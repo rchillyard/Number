@@ -22,7 +22,7 @@ import com.phasmidsoftware.number.expression.core.FuzzyEquality
 import com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.expression.expr.Expression.{ExpressionOps, em}
 import com.phasmidsoftware.number.expression.expr.Root.phi
-import com.phasmidsoftware.number.expression.mill.MillException
+import com.phasmidsoftware.number.algebra.grammar.mill.MillException
 import org.scalactic.Equality
 import org.scalatest.BeforeAndAfter
 import org.scalatest.flatspec.AnyFlatSpec
@@ -120,13 +120,14 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   behavior of "parse"
 
   // NOTE a commented-out test named "parse 1" lived here. It is about `ShuntingYardParser`, not
-  // about `Expression`, so in #677 it moved to `expression/.../parse/ShuntingYardParserSpec`,
+  // about `Expression`, so in #677 it moved to `ShuntingYardParserSpec` (now in `algebra`, #768),
   // beside that parser's other tests, rather than being re-enabled here. It is split in two
   // there: the parenthesis-and-whitespace cases and the fuzzy nested sum.
   it should "parse and evaluate sqrt(3)" in {
     val eo: Option[Expression] = Expression.parse("3 ∧ ( 2 ∧ (1 chs) )")
     eo should matchPattern { case Some(_) => }
-    eo.get shouldBe BiFunction(3, BiFunction(2, BiFunction(1, -1, Product), Power), Power)
+    // NOTE chs is a negation, which it was not until #768: it used to be a product with -1.
+    eo.get shouldBe BiFunction(3, BiFunction(2, UniFunction(1, Negate), Power), Power)
     eo.get.materialize shouldBe Eager.root3
   }
   // NOTE what happens if you try to parse a signed integer: it fails (see test above)

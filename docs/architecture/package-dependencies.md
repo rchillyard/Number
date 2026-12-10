@@ -71,11 +71,12 @@ flowchart TB
 - **`core.numerical`** is the numeric tower proper: `Number`, `Field`, `RealField`, `Complex`.
 - **`core.mill` is gone** as of [#760](https://github.com/rchillyard/Number/issues/760). It held
   an RPN evaluator that was a near-duplicate of `expression.mill`'s and that nothing in the library
-  called; `expression.mill` is the only mill now. What survives of it in `core` is
+  called; that mill, in `algebra.grammar.mill` since
+  [#768](https://github.com/rchillyard/Number/issues/768), is the only one now. What survives of it in `core` is
   `core.misc.Stack`, the contract
   [#286](https://github.com/rchillyard/Number/issues/286) extracted from the two of them —
   `push`, `pop` and `isEmpty` abstract, `iterator` concrete, since it needs nothing but `pop` —
-  which is why `expression.mill` has an edge to `core.misc`. That edge adds no cycle, because
+  which is why `algebra.grammar.mill` has an edge to `core.misc`. That edge adds no cycle, because
   `core.misc` depends on nothing.
 
 The other modules' packages are small enough to read off the diagram. `number.cats`, `number.java`,
@@ -170,8 +171,8 @@ happened to be right about where this ends.
 
 ## The cycles that remain
 
-Three, listed in `packageGraphKnownCycles` in `build.sbt` with a note on each. All three are
-inside a single module; none involves `core`.
+Two, listed in `packageGraphKnownCycles` in `build.sbt` with a note on each. Both are
+inside a single module; neither involves `core`.
 
 ### `{algebra.core, algebra.eager}`
 
@@ -184,12 +185,16 @@ and `Valuable` all name concrete eager types directly — `Eager`, `Complex`, `R
 `Equation` and `QuadraticEquation` are stated in terms of `Expression`, and `Root`, `BiFunction`
 and `ExpressionExtractors` pattern-match on them. Mutual by construction rather than by accident.
 
-### `{expression.mill, expression.parse}`
+### `{expression.mill, expression.parse}` — gone in 1.13.0
 
 The same parser-beside-its-type knot that [#643](https://github.com/rchillyard/Number/issues/643)
-untied inside `core`, still tied in `expression`: `Mill.parse(String)` goes through `MillParser`,
-which builds a `Mill`. The remedy that worked in `core` — move the parser in beside its type —
-would apply here unchanged.
+untied inside `core`: `Mill.parse(String)` went through `MillParser`, which built a `Mill`.
+[#768](https://github.com/rchillyard/Number/issues/768) untied it with that remedy and one more
+step. The mill had built a small tree of its own, `mill.Expression`, which `Expression.parse`
+converted into a real `Expression`; it now evaluates through a `MathAlgebra[E]`, as the infix
+grammars do, so it needs nothing from `expression`. The mill, its items and both of its parsers
+moved down together into one package, `algebra.grammar.mill`, and neither `expression.mill` nor
+`expression.parse` exists any more.
 
 ---
 
