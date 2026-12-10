@@ -20,6 +20,22 @@ class NumberSpec extends AnyFlatSpec with Matchers {
   private val three = Real(3)
   private val pi: Scalar = Angle.pi
 
+  // An exact number on the left of a Real used to throw (#805).
+  it should "add an exact number and a Real in either order (#805)" in {
+    val half = Real(0.5)
+    val sum: eager.Number = WholeNumber(1) + half
+    sum shouldBe half + WholeNumber(1)
+    sum.asInstanceOf[Real].asDouble shouldBe 1.5
+    (RationalNumber(Rational.half) + Real.𝛾) shouldBe (Real.𝛾 + RationalNumber(Rational.half))
+  }
+
+  it should "subtract a Real from an exact number (#805)" in {
+    val half = Real(0.5)
+    val difference: eager.Number = WholeNumber(1) - half
+    difference.asInstanceOf[Real].asDouble shouldBe 0.5
+    (half - WholeNumber(1)).asInstanceOf[Real].asDouble shouldBe -0.5
+  }
+
   // Basic arithmetic operations
   it should "perform addition correctly" in {
     val x: Real = one
