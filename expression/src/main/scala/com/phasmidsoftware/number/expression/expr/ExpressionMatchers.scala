@@ -480,8 +480,6 @@ object ExpressionMatchers {
       Some(Literal(z))
       case Some(z: Number) if z.isUnity && f == Product =>
         Some(Literal(z))
-      case Some(z) if f.maybeIdentityL.contains(z) => // CONSIDER this case doesn't add anything (#463)
-        Some(Literal(z))
       case _ =>
         None
     }
