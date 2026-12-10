@@ -207,6 +207,13 @@ class RootSpec extends AnyFlatSpec with Matchers {
     branch1.equation shouldBe equation
   }
 
+  it should "keep its name only on its own branch (#466)" in {
+    val root = Root.squareRoot(Rational(3))
+    root.branched(0) shouldBe theSameInstanceAs(root)
+    root.branched(1).maybeName shouldBe None
+    Root.phi.branched(1) shouldBe Root.psi
+  }
+
   behavior of "QuadraticRoot.negate"
 
   it should "be the other root of the reflected equation, not a Literal (#465)" in {
