@@ -127,4 +127,27 @@ class FuzzSpec extends flatspec.AnyFlatSpec with should.Matchers {
     }
   }
 
+  // The bracketed digits are the standard deviation in units of the last decimal place (#802).
+  "Gaussian.parseString" should "keep the fraction: 1.5(2)" in {
+    Gaussian(0, 1).parseString("1.5(2)") shouldBe Some(Gaussian(1.5, 0.2))
+  }
+  it should "parse a whole number: 1(2)" in {
+    Gaussian(0, 1).parseString("1(2)") shouldBe Some(Gaussian(1.0, 2.0))
+  }
+  it should "apply the exponent to both: 1.5(2)E3" in {
+    Gaussian(0, 1).parseString("1.5(2)E3") shouldBe Some(Gaussian(1500.0, 200.0))
+  }
+  it should "scale the fuzz to the last place: 12.345(6)" in {
+    Gaussian(0, 1).parseString("12.345(6)") shouldBe Some(Gaussian(12.345, 0.006))
+  }
+  it should "keep the sign of a negative number: -0.5(1)" in {
+    Gaussian(0, 1).parseString("-0.5(1)") shouldBe Some(Gaussian(-0.5, 0.1))
+  }
+  it should "read two fuzz digits as the last two places: 6.67430(15)E-11" in {
+    Gaussian(0, 1).parseString("6.67430(15)E-11") shouldBe Some(Gaussian(6.6743E-11, 1.5E-15))
+  }
+  it should "reject a number with no fuzz" in {
+    Gaussian(0, 1).parseString("1.5") shouldBe None
+  }
+
 }

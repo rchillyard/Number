@@ -22,10 +22,18 @@ class ExpressionAlgebraSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "interpret a program written against MathAlgebra" in {
-    // NOTE derived by hand from ExpressionAlgebra's constructors: number(1) is One, and the
-    // square root is Power with a literal one half.
-    Program.golden[Expression] shouldBe
-      BiFunction(BiFunction(One, BiFunction(Literal(WholeNumber(5)), Literal(Rational.half), Power), Sum), Half, Product)
+    // NOTE derived by hand from ExpressionAlgebra's constructors: 1 + √5 is the positive root of
+    // x² - 2x - 4, and half of that is the positive root of x² - x - 1, which is phi (#789).
+    Program.golden[Expression] shouldBe Root.phi
+    Program.goldenConjugate[Expression] shouldBe Root.psi
+  }
+
+  it should "build a tree where no sum has folded a square root (#789)" in {
+    ExpressionAlgebra.squareRoot(Literal(WholeNumber(5))) shouldBe BiFunction(Literal(WholeNumber(5)), Literal(Rational.half), Power)
+    ExpressionAlgebra.sum(Pi, One) shouldBe BiFunction(Pi, One, Sum)
+    ExpressionAlgebra.sum(Root.phi, Pi) shouldBe BiFunction(Root.phi, Pi, Sum)
+    ExpressionAlgebra.product(Literal(WholeNumber(2)), ExpressionAlgebra.squareRoot(Literal(WholeNumber(5)))) shouldBe
+      BiFunction(Literal(WholeNumber(2)), BiFunction(Literal(WholeNumber(5)), Literal(Rational.half), Power), Product)
   }
 
   // #786: ExpressionAlgebra overrides MathAlgebra's default phi and psi, which run Program.golden
@@ -48,12 +56,12 @@ class ExpressionAlgebraSpec extends AnyFlatSpec with should.Matchers {
     value(ExpressionAlgebra.psi) shouldBe -0.618033988749895 +- 1E-15
   }
 
-  // NOTE the agreement should be exact, and is not yet: the program materializes to a fuzzy Real,
-  // where Root.phi materializes to the exact QuadraticSolution(1/2, sqrt(5/4), 1). That is #789.
+  // The square root is a Root, and a rational added to or multiplying a Root is a Root of a
+  // transformed equation, so the programs simplify to the roots themselves (#789).
   it should "agree exactly with Program.golden and Program.goldenConjugate (#789)" in {
-    pendingUntilFixed {
-      Program.golden[Expression].materialize shouldBe Root.phi.materialize
-      (Program.goldenConjugate[Expression].materialize shouldBe Root.psi.materialize): Unit
-    }
+    Program.golden[Expression].materialize shouldBe Root.phi.materialize
+    Program.goldenConjugate[Expression].materialize shouldBe Root.psi.materialize
+    Program.golden[Expression].simplify shouldBe Root.phi
+    Program.goldenConjugate[Expression].simplify shouldBe Root.psi
   }
 }

@@ -167,17 +167,27 @@ class ExpressionEdgeCasesSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "handle log inverse: base^(log_base(x)) → x" in {
-    // Line 843: case (x, BiFunction(y, z, Log)) if x == z
-    // Pattern checks if exponent is log_y(x) and base is x
-    val base = E
-    val x = Pi
-    val log = BiFunction(x, base, Log) // log_e(π)
-    val power = BiFunction(x, log, Power) // π^(log_e(π))
-    val result = power.simplify
+    // case (x, BiFunction(y, z, Log)) if x == z: BiFunction(y, z, Log) is log base z of y
+    val log = BiFunction(Pi, Two, Log) // log_2(π)
+    val power = BiFunction(Two, log, Power) // 2^(log_2(π))
+    power.simplify shouldBe Pi
+  }
 
-    // This should simplify based on the pattern
-    // The exact behavior depends on implementation
-    noException should be thrownBy result
+  it should "not simplify x^(log_b(x)) to b (#801)" in {
+    val log = BiFunction(Pi, Two, Log) // log_2(π)
+    val power = BiFunction(Pi, log, Power) // π^(log_2(π))
+    val result = power.simplify
+    result should not be Two
+    // DERIVED: N[Pi^Log[2, Pi], 20] = 6.6227916189860468345
+    result.approximation(true).get.value.toDouble shouldBe 6.6227916189860468 +- 1E-12
+  }
+
+  it should "not simplify e^(log_π(e)) to π (#801)" in {
+    val power = BiFunction(E, BiFunction(E, Pi, Log), Power) // e^(log_π(e))
+    val result = power.simplify
+    result should not be Pi
+    // DERIVED: N[E^Log[Pi, E], 20] = 2.3954438249600289520
+    result.approximation(true).get.value.toDouble shouldBe 2.3954438249600290 +- 1E-12
   }
 
   behavior of "Edge cases and defensive patterns"
