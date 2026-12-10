@@ -457,7 +457,6 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
       case (x: CanPower[Number] @unchecked, y: Z) =>
         val triedRational = y.toRational.power(Rational(n).invert).toOption
         triedRational.flatMap(r => x.pow(RationalNumber(r)))
-      // TODO need to match on types, not use isInstanceOf, etc. (#552)
       case _ =>
         throw AlgebraException(s"InversePower.doScale: cannot scale $this by $that")
     }
