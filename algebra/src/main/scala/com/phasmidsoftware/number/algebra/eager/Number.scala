@@ -76,7 +76,7 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
     * The addition is performed based on the types of the two `Number` instances:
     * - If both are `WholeNumber`, their values are added directly.
     * - If one is a `RationalNumber` and the other is an `ExactNumber`, the `ExactNumber` is converted to match the type of the `RationalNumber` before addition.
-    * - If one is a `Real`, an attempt is made to convert the other number to match the type of the `Real` before addition.
+    * - If either is a `Real`, an attempt is made to convert the other number to match the type of the `Real` before addition.
     * - For unsupported or invalid type combinations, an `AlgebraException` is thrown.
     *
     * @param other the `Number` instance to add to this instance
@@ -95,6 +95,9 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
       b.convert(a).map(x => (a + x).normalize).getOrElse(throw AlgebraException(s"Number.+: logic error: RationalNumber: $this + $other"))
     case (a: Real, b) =>
       b.convert(a).map(x => (a + x).normalize).getOrElse(throw AlgebraException(s"Number.+: logic error: Real: $this + $other"))
+    // NOTE the mirror of the case above: without it, 1 + Real(½) threw while Real(½) + 1 worked (#805).
+    case (a, b: Real) =>
+      a.convert(b).map(x => (x + b).normalize).getOrElse(throw AlgebraException(s"Number.+: logic error: Real: $this + $other"))
     case _ =>
       throw AlgebraException(s"Number.+: logic error: $this + $other")
   }
@@ -105,7 +108,7 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
     * The subtraction is performed based on the types of the two `Number` instances:
     * - If both are `WholeNumber`, their values are subtracted directly.
     * - If one is a `RationalNumber` and the other is an `ExactNumber`, the `ExactNumber` is converted to match the type of the `RationalNumber` before subtraction.
-    * - If one is a `Real`, an attempt is made to convert the other number to match the type of the `Real` before subtraction.
+    * - If either is a `Real`, an attempt is made to convert the other number to match the type of the `Real` before subtraction.
     * - For unsupported or invalid type combinations, an `AlgebraException` is thrown.
     *
     * @param other the `Number` instance to subtract from this instance
@@ -119,6 +122,8 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
       RationalNumber(a.toRational - b.toRational)
     case (a: Real, b) =>
       b.convert(a).map((x: Real) => (a - x).normalize).getOrElse(throw AlgebraException(s"Number.-: logic error: Real: $this - $other"))
+    case (a, b: Real) =>
+      a.convert(b).map((x: Real) => (x - b).normalize).getOrElse(throw AlgebraException(s"Number.-: logic error: Real: $this - $other"))
     case _ =>
       throw AlgebraException(s"Number.-: logic error: $this - $other")
   }

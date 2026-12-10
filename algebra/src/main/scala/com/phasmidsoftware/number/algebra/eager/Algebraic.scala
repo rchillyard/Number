@@ -503,7 +503,9 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
         val offsetPart: Eager = ox.*(Rational(math.abs(n)))
         Success(QuadraticSolution(basePart.asMonotone, offsetPart.asMonotone, math.signum(n), ix)(None))
       }
-    case (QuadraticSolution(bx: eager.Number, ox: Scalable[eager.Number] @unchecked, nx, ix), y: eager.Number) =>
+    // NOTE an inexact addend, such as gamma, would leave a fuzzy base under an exact surd, which is
+    // not an algebraic number, so it falls through to the Failure and the caller approximates (#805).
+    case (QuadraticSolution(bx: eager.Number, ox: Scalable[eager.Number] @unchecked, nx, ix), y: eager.Number) if y.isExact =>
       Success(QuadraticSolution((bx + y).asMonotone, ox, nx, ix)(None))
     // TODO add more cases (see commented code below) (#507)
       // Issue #147

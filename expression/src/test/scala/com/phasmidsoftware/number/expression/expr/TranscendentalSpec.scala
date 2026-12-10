@@ -181,4 +181,13 @@ class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
     noException should be thrownBy L2.toString
   }
 
+  behavior of "a transcendental plus an algebraic number (#805)"
+
+  it should "materialize phi + gamma, with the exact number on either side" in {
+    // NOTE DERIVED: N[GoldenRatio + EulerGamma, 25] = 2.195249653651427708811099
+    def value(x: Expression): Double = x.materialize.asInstanceOf[Real].asDouble
+    value(BiFunction(Root.phi, EulerMascheroni, Sum)) shouldBe 2.1952496536514277 +- 1E-15
+    value(BiFunction(EulerMascheroni, Root.phi, Sum)) shouldBe 2.1952496536514277 +- 1E-15
+    value(BiFunction(One, EulerMascheroni, Sum)) shouldBe 1.5772156649015329 +- 1E-15
+  }
 }
