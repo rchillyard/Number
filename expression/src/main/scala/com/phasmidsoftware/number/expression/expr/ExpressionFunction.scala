@@ -880,8 +880,6 @@ case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multipl
   * This operation raises the first operand to the power of the second operand.
   * It is not exact for all inputs and does not commute.
   *
-  * TODO check on Eager.zero as identityL. (#452)
-  *
   * Extends `ExpressionBiFunction` where the specific function is implemented
   * using the `power` method from the `Valuable` class.
   */
