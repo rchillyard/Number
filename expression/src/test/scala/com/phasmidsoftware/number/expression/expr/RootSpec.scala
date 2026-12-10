@@ -207,6 +207,15 @@ class RootSpec extends AnyFlatSpec with Matchers {
     branch1.equation shouldBe equation
   }
 
+  behavior of "QuadraticRoot.negate"
+
+  it should "be the other root of the reflected equation, not a Literal (#465)" in {
+    // NOTE derived by hand: -√3 is the negative root of x² - 3; -φ is the negative root of x² + x - 1.
+    Root.squareRoot(Rational(3)).negate shouldBe Root.squareRoot(Rational(3), 1)
+    Root.phi.negate shouldBe QuadraticRoot(QuadraticEquation(Rational(1), Rational(-1)), 1)
+    Root.phi.negate.materialize shouldBe Root.phi.solution.negate
+  }
+
   behavior of "QuadraticRoot.isExact"
 
   it should "always be exact" in {

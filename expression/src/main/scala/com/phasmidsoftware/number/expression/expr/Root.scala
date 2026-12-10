@@ -367,8 +367,15 @@ sealed abstract class AbstractRoot(equ: Equation, branch: Int, @unused maybeName
     *
     * @return an `Expression` representing the negation of the current `Expression`.
     */
-  def negate: Expression = // TODO create a new Root instance rather than a Literal. (#465)
-    Literal(solution.negate)
+  def negate: Expression = equation match {
+    // NOTE the roots of x² - px + q are the negations of those of x² + px + q, in the other order (#465).
+    case e: QuadraticEquation =>
+      QuadraticRoot(e.transform((p, _) => -p, (_, q) => q), 1 - branch)
+    case e: LinearEquation =>
+      LinearRoot(LinearEquation(-e.r))
+    case _ =>
+      Literal(solution.negate)
+  }
 
   /**
     * Computes the square root of this `Root`.

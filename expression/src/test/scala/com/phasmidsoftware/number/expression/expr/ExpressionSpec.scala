@@ -512,13 +512,13 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     val phi = expr.Root(QuadraticEquation.goldenRatioEquation, 0)
     val expression: Expression = phi.reciprocal
     val simplified = expression.simplify
-    simplified.approximation().get.value === 0.61803398875
+    simplified.approximation(true).get.value.toDouble shouldBe 0.61803398875 +- 1E-11
   }
   it should "evaluate - phi" in {
     val phi: Root = expr.Root(QuadraticEquation.goldenRatioEquation, 0)
     val expression: Expression = phi.negate
     val simplified = expression.simplify
-    simplified.approximation().get.value === -1.61803398875
+    simplified.approximation(true).get.value.toDouble shouldBe -1.61803398875 +- 1E-11
     simplified.materialize shouldBe QuadraticEquation(1, -1).solve(1)
   }
 
