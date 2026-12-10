@@ -25,7 +25,9 @@ import scala.collection.mutable
   * NOTE it is not necessary to override compareTo because the operative method is signum for all Number comparisons,
   * and that is overridden here.
   *
-  * CONSIDER implementing equals (but be careful!). Don't implement it in terms of compare(...)==0 or Same. (#332)
+  * NOTE equals and hashCode are GeneralNumber's, which compare the nominal value, the representation and the fuzz.
+  * A fuzzy equality, such as compare(...)==0 or Same, cannot be equals: no hashCode could agree with it, and it
+  * would widen the set of equal values. Fuzzy comparison belongs to compare and FuzzyEq (#332).
   *
   * @param nominalValue the (nominal) value of the Number, expressed as a nested Either type.
   * @param rep          the representation of the Number: valid representations are: PureNumber, Radian, and NatLog.

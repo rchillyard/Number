@@ -55,11 +55,11 @@ classDiagram
     -def matchBiFunctionIdentitiesPower(a:Expression,b:Expression) MatchResul
     -def matchBiFunctionIdentitiesProduct(a:Expression,b:Expression) MatchRes
     -def matchBiFunctionIdentitiesSum(a:Expression,b:Expression) MatchResult~
-    -def matchLiteral(l:Expression,x:Expression,f:ExpressionBiFunction) Match
     -def matchingIdentity(exp:Expression,f:ExpressionBiFunction,left:Boolean)
     -def minusXSquared(x:Expression) Match~Expression~
     -def operandsMatch(op1:Expression,op2:Expression) Boolean
-    ...(10 more)
+    -def simplifyInversePowerTimesNumber(ip:InversePower,b:CanPower~Number~) 
+    ...(9 more)
   }
   class BinaryFunction {
     <<abstract>>
@@ -79,6 +79,7 @@ classDiagram
     +def extractLeft(e:Expression) Option~A~
     +def extractRight(e:Expression) Option~B~
   }
+  class CommutativeTypes
   class CompositeExpression {
     <<trait>>
     +def identitiesMatcher AutoMatcher~Expression~

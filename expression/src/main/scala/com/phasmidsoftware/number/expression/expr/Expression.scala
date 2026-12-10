@@ -985,6 +985,8 @@ object Expression {
     * @param z the expression to be evaluated as a potential identity element for the function `f`.
     * @return true if the expression `z` is an identity element for the binary function `f`, false otherwise.
     */
+  private val FunctionalAndNumber = new CommutativeTypes[Functional, eager.Number]
+
   private def isIdentity(f: ExpressionBiFunction)(z: Expression): Boolean =
     (for {
       a <- z.evaluateAsIs
@@ -1000,9 +1002,7 @@ object Expression {
     * @return A boolean indicating whether the two instances are equivalent.
     */
   private def equivalent(a: Eager, b: Eager) = (a, b) match {
-    case (x: Functional, y: eager.Number) =>
-      x.number === y
-    case (y: eager.Number, x: Functional) =>
+    case FunctionalAndNumber(x, y) =>
       x.number === y
     case _ =>
       a === b
