@@ -194,7 +194,7 @@ object Constants {
     * [[https://en.wikipedia.org/wiki/Euler–Mascheroni_constant]].
     *
     * NOTE this knows gamma to SIXTEEN places, and that is correct here rather than a shortfall.
-    * `core.numerical` carries fuzz on a `Double` by #682's invariant, so `RealField(sGamma)` keeps the
+    * `core.numerical` carries fuzz on a `Double` by #682's invariant, so `RealField(gammaDigits)` keeps the
     * `Double` nearest to those fifty places and states half an ULP of it. **If you want gamma to
     * fifty places, use `algebra.eager.Real.𝛾`**, whose value is a `Rational` and whose exactness
     * is a separate field, so it can hold a measurement to as many places as were measured; or
@@ -204,13 +204,13 @@ object Constants {
     * not interchangeable and this is the one to reach for only when you are working in `core`.
     * That nothing said so was #689's item 2, and saying it is how that issue closes (#689).
     */
-  lazy val gamma: RealField = RealField(sGamma)
+  lazy val gamma: RealField = RealField(gammaDigits)
 
   /**
     * Gravitational Constant: 6.67430(15)E-11
     * [[https://en.wikipedia.org/wiki/Gravitational_constant]]
     */
-  lazy val G: RealField = RealField(sG)
+  lazy val G: RealField = RealField(gDigits)
 
   /**
     * [[https://en.wikipedia.org/wiki/Fine-structure_constant]]
@@ -225,7 +225,7 @@ object Constants {
   /**
     * [[https://en.wikipedia.org/wiki/Boltzmann_constant]] (exact).
     */
-  lazy val boltzmann: RealField = RealField(sBoltzmann)
+  lazy val boltzmann: RealField = RealField(boltzmannDigits)
 
   /**
     * [[https://en.wikipedia.org/wiki/Planck_constant]] (exact).
@@ -259,13 +259,17 @@ object Constants {
     case x: RealField => x.x.nominalValue -> x
   } to Map
 
+  // NOTE these four were `sPhi`, `sGamma`, `sG` and `sBoltzmann` until 1.13.0. Everywhere else an
+  // s-name is a symbol the library writes (`Notation.sPhi` is the bold phi), so these, which are
+  // decimal VALUES, are named for what they hold (#770).
+
   /**
     * A string representation of the golden ratio (φ) with high precision.
     * The value is truncated to 104 decimal places.
     * From [[https://oeis.org/A001622]]
     */
-  lazy val sPhi = "1.61803398874989484820458683436563811772030917980576286213544862270526046281890244970720720418939113748475"
-  lazy val sGamma = "0.57721566490153286060651209008240243104215933593992*"
-  lazy val sG = "6.67430(15)E-11" // m ∧ 3 kg ∧ -1 s ∧ -2
-  lazy val sBoltzmann = "1380649.E-29" // J K ∧ -1
+  lazy val phiDigits = "1.61803398874989484820458683436563811772030917980576286213544862270526046281890244970720720418939113748475"
+  lazy val gammaDigits = "0.57721566490153286060651209008240243104215933593992*"
+  lazy val gDigits = "6.67430(15)E-11" // m ∧ 3 kg ∧ -1 s ∧ -2
+  lazy val boltzmannDigits = "1380649.E-29" // J K ∧ -1
 }

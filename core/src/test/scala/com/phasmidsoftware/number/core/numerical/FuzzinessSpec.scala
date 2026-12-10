@@ -1,7 +1,7 @@
 package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.*
-import com.phasmidsoftware.number.core.numerical.Constants.sG
+import com.phasmidsoftware.number.core.numerical.Constants.gDigits
 import com.phasmidsoftware.number.core.inner.Fuzziness.{createFuzz, monadicFuzziness}
 import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
 import com.phasmidsoftware.number.core.numerical.NumberParser
@@ -33,20 +33,20 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     z should matchPattern { case p.Success(p.RealNumber(false, "1", Some("000"), None), _) => }
   }
   it should "parse G as fuzzy" in {
-    val z = p.parseAll(p.generalNumber, sG)
+    val z = p.parseAll(p.generalNumber, gDigits)
     z.get shouldBe p.NumberWithFuzziness(p.RealNumber(sign = false, "6", Some("67430"), None), Some("(15)"), Some("-11"))
   }
 
   behavior of "maybeNumber"
   it should "" in {
-    val z = p.parseAll(p.maybeNumber, sG)
+    val z = p.parseAll(p.maybeNumber, gDigits)
     z.get.get.isExact shouldBe false
     z.get.get.fuzz.get shouldBe AbsoluteFuzz(1.5E-15, Gaussian)
   }
 
   behavior of "number"
   it should "" in {
-    val z: p.ParseResult[Number] = p.parseAll(p.number, sG)
+    val z: p.ParseResult[Number] = p.parseAll(p.number, gDigits)
     z.get.isExact shouldBe false
     z.get.fuzz.get shouldBe AbsoluteFuzz(1.5E-15, Gaussian)
   }
@@ -54,7 +54,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   behavior of "StringParser"
   it should "" in {
     val x = NumberParser
-    val q: Try[Number] = x.parseNumber(sG)
+    val q: Try[Number] = x.parseNumber(gDigits)
     q.get.isExact shouldBe false
     q.get.fuzz.get shouldBe AbsoluteFuzz(1.5E-15, Gaussian)
   }
@@ -114,7 +114,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     z.get shouldBe p.NumberWithFuzziness(p.RealNumber(sign = false, "1", Some("0"), None), Some(Ellipsis), None)
   }
   it should "parse G" in {
-    val z: p.ParseResult[p.NumberWithFuzziness] = p.parseAll(p.numberWithFuzziness, sG)
+    val z: p.ParseResult[p.NumberWithFuzziness] = p.parseAll(p.numberWithFuzziness, gDigits)
     z should matchPattern { case p.Success(_, _) => }
     z.get shouldBe p.NumberWithFuzziness(p.RealNumber(sign = false, "6", Some("67430"), None), Some("(15)"), Some("-11"))
   }
@@ -546,7 +546,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
 
   it should "give gamma's fifty places" in {
     // NOTE this is the number that makes RealField.render state all of gamma rather than a Double's
-    // sixteen; sGamma is written to 50 places, so its fuzz is half of the 51st.
+    // sixteen; gammaDigits is written to 50 places, so its fuzz is half of the 51st.
     Fuzziness.decimalPlaces(5.0E-51) shouldBe Some(50)
   }
 

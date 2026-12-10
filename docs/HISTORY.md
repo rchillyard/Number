@@ -346,6 +346,15 @@
   its expectation. Four of those five fail against the old predicate; the fifth guards against
   the new one refusing a true decimal. 4349 tests, 0 fail, 9 pending; no MiMa filter.
 
+  **`Constants`' decimal strings are named for what they hold** (#770, closing it). `sPhi`,
+  `sGamma`, `sG` and `sBoltzmann` are now `phiDigits`, `gammaDigits`, `gDigits` and
+  `boltzmannDigits`. Everywhere else an s-name is a symbol the library writes, and `Notation.sPhi`
+  and `Notation.sGamma`, the bold phi and the italic gamma, had the same names as two of these.
+  A wildcard import of both objects was ambiguous, and a reader could not tell which was meant.
+  `Notation`'s NOTE asking for imports by name is now a pointer to the new names. Thirty-six lines in
+  eight files, nearly all tests; the one main-code caller outside `Constants` is `Real.𝛾`.
+  4345 tests, 0 fail, 9 pending; four MiMa filters, one per name.
+
   **`Rational.renderConditional` is deleted, not retyped** (#273, closing it). The issue asked
   whether it should return `Option[String]` instead of `(String, Boolean)`. Measuring its callers
   settled it: both passed `true`, so it always returned `(renderLossless, true)`. An `Option` would
