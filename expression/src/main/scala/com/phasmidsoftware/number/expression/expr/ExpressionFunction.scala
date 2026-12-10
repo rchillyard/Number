@@ -735,6 +735,7 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), isExac
     * @return an `Option[Valuable]` containing the result of the operation if it can be computed exactly,
     *         or `None` if the operation fails to meet exactness requirements.
     */
+  private val AngleAndNumber = new CommutativeTypes[Angle, eager.Number]
   private val SolutionAndNumber = new CommutativeTypes[Solution, eager.Number]
 
   def applyExact(a: Eager, b: Eager): Option[Eager] = (a, b) match {
@@ -746,14 +747,13 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), isExac
       // other sort must keep its whole turns, or `r × (𝛑 + 𝛑)` would come out as zero.
       val g = Angle.angleIsCommutativeGroup
       Some(g.additive.combine(x, y))
-    case (x: Angle, y: eager.Number) =>
-
+    // NOTE an angle and a number, in either order (#447, #804).
+    case AngleAndNumber(x, y) =>
       val q: Option[eager.Real] = for {
         r <- x.convert(eager.Real.zero)
         z <- y.convert(eager.Real.zero)
       } yield (r + z).normalize
       q.asInstanceOf[Option[Eager]]
-    // TODO implement for (Number, Angle) (#447)
     case (x: Algebraic, y: Algebraic) =>
       x.add(y).toOption
     case (x: CanAdd[eager.Number, eager.Number] @unchecked, y: eager.Number) =>

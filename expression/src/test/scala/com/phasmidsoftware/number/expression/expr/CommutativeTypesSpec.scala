@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.expression.expr
 
-import com.phasmidsoftware.number.algebra.eager.{Eager, QuadraticSolution, RationalNumber, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, QuadraticSolution, RationalNumber, Real, WholeNumber}
 import com.phasmidsoftware.number.core.inner.Rational
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -47,4 +47,12 @@ class CommutativeTypesSpec extends AnyFlatSpec with Matchers {
     Sum.applyExact(y, x) shouldBe Sum.applyExact(x, y)
   }
 
+  it should "add a number and an angle either way round (#447)" in {
+    val x: Eager = Angle.pi
+    val y: Eager = WholeNumber(1)
+    val sum = Sum.applyExact(x, y)
+    // NOTE DERIVED: 1 + pi = 4.1415926535897932...
+    sum.map(_.asInstanceOf[Real].asDouble).get shouldBe 4.141592653589793 +- 1E-15
+    Sum.applyExact(y, x) shouldBe sum
+  }
 }
