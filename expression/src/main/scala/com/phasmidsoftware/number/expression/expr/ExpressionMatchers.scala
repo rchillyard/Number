@@ -327,8 +327,7 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends MatchersExt
     * @return True if the functions are complementary, otherwise false.
     */
   def complementaryMonadic(f: ExpressionMonoFunction, g: ExpressionMonoFunction): Boolean = (f, g) match {
-    case (Exp, Ln) => true
-    case (Ln, Exp) => true
+    case (Exp, Ln) | (Ln, Exp) => true
     case (Negate, Negate) => true
     case (Reciprocal, Reciprocal) => true
     case _ => false

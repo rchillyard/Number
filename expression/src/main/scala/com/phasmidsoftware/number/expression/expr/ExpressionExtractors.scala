@@ -8,6 +8,7 @@ import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.{Eager, InversePower, IsImaginary, QuadraticSolution, WholeNumber}
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.expression.algebraic.{Equation, QuadraticEquation}
+import scala.reflect.ClassTag
 
 /**
   * Companion object providing an extractor for retrieving the `Eager` value associated with a given `Expression`.
@@ -324,19 +325,55 @@ abstract class CommutativeExtractor[A, B] {
     * First tries (extractLeft(left), extractRight(right)),
     * then tries (extractLeft(right), extractRight(left)).
     */
-  def unapply(pair: (Expression, Expression)): Option[(A, B)] = {
-    val (left, right) = pair
+  def unapply(pair: (Expression, Expression)): Option[(A, B)] =
+    CommutativeExtractor.eitherOrder(pair)(extractLeft, extractRight)
+}
 
-    // Try (A, B) ordering
-    (extractLeft(left), extractRight(right)) match {
+object CommutativeExtractor {
+  /**
+    * Extracts an A and a B from a pair, in that order if it can, otherwise from the pair reversed.
+    *
+    * @param pair  the two operands of a commutative operation.
+    * @param left  the extractor for the A.
+    * @param right the extractor for the B.
+    * @tparam T the type of the operands.
+    * @return the A and the B, if one operand gives an A and the other a B.
+    */
+  def eitherOrder[T, A, B](pair: (T, T))(left: T => Option[A], right: T => Option[B]): Option[(A, B)] = {
+    val (x, y) = pair
+    (left(x), right(y)) match {
       case (Some(a), Some(b)) => Some((a, b))
       case _ =>
-        // Try (B, A) ordering
-        (extractLeft(right), extractRight(left)) match {
+        (left(y), right(x)) match {
           case (Some(a), Some(b)) => Some((a, b))
           case _ => None
         }
     }
+  }
+}
+
+/**
+  * Commutative extractor by type, for the operands of a commutative operation on values rather than
+  * expressions (#804). Given `val SolutionAndNumber = new CommutativeTypes[Solution, Number]`,
+  * `case SolutionAndNumber(s, n)` matches a `Solution` and a `Number` in either order, as the two
+  * mirrored cases it replaces did, trying the given order first.
+  *
+  * NOTE the type test is on the erased class, as the `@unchecked` patterns it replaces were. Each
+  * operand keeps its own type as well, T & A and T & B, as it would in a typed pattern.
+  *
+  * @tparam A the type of one operand.
+  * @tparam B the type of the other.
+  */
+class CommutativeTypes[A: ClassTag, B: ClassTag] {
+  def unapply[T](pair: (T, T)): Option[(T & A, T & B)] =
+    CommutativeExtractor.eitherOrder(pair)(CommutativeTypes.as[T, A], CommutativeTypes.as[T, B])
+}
+
+object CommutativeTypes {
+  // NOTE the cast is sound: x is t, which is a T, and the type test has shown it is an X.
+  private def as[T, X: ClassTag](t: T): Option[T & X] = t match {
+    case x: X => Some(x.asInstanceOf[T & X])
+    case _ => None
   }
 }
 

@@ -735,6 +735,8 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), isExac
     * @return an `Option[Valuable]` containing the result of the operation if it can be computed exactly,
     *         or `None` if the operation fails to meet exactness requirements.
     */
+  private val SolutionAndNumber = new CommutativeTypes[Solution, eager.Number]
+
   def applyExact(a: Eager, b: Eager): Option[Eager] = (a, b) match {
     case (x: Expression, y: Expression) =>
       for (p <- x.evaluateAsIs; q <- y.evaluateAsIs; r <- applyExact(p, q)) yield r
@@ -757,9 +759,7 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), isExac
     case (x: CanAdd[eager.Number, eager.Number] @unchecked, y: eager.Number) =>
       import com.phasmidsoftware.number.algebra.eager.Number.NumberIsAdditiveCommutativeMonoid
       Some((x + y).normalize)
-    case (x: Solution, y: eager.Number) => // CONSIDER having Solution extend CanAdd (#449)
-      x.add(y).toOption
-    case (y: eager.Number, x: Solution) =>
+    case SolutionAndNumber(x, y) => // CONSIDER having Solution extend CanAdd (#449)
       x.add(y).toOption
     case _ =>
       None
@@ -841,6 +841,10 @@ case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multipl
     * @return a `Try[Option[Eager]]` containing `Some(Eager)` if an exact match is found, `None` if no match is found,
     *         or a failure if the computation encounters an issue.
     */
+  // NOTE each of these replaces a pair of mirrored cases (#804).
+  private val CanMultiplyAndNumber = new CommutativeTypes[CanMultiply[eager.Number, eager.Number], eager.Number]
+  private val ValueExpressionAndNumber = new CommutativeTypes[ValueExpression, eager.Number]
+
   private def matchExact(a: Eager, b: Eager): Try[Option[Eager]] = Try {
     (a, b) match {
       case (Eager.one, _) =>
@@ -850,21 +854,19 @@ case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multipl
       case (Eager.zero, _) | (_, Eager.zero) =>
         Some(Eager.zero)
       // NOTE do not try to replace RationalNumber with Q. It matches too freely.
+      // NOTE this pair stays as two cases: Scalable is F-bounded, so Scalable[Eager] cannot be a
+      // type argument of CommutativeTypes; the pattern passes only because patterns skip the bound (#804).
       case (x: Scalable[Eager] @unchecked, y: RationalNumber) =>
         Some(x * y.toRational)
       case (x: RationalNumber, y: Scalable[Eager] @unchecked) =>
         Some(y * x.toRational)
       case (x: eager.InversePower, y: eager.Number) =>
         FP.whenever(x.isExact && y.isExact)(x.doScale(y)).filter(_.isExact)
-      case (x: CanMultiply[eager.Number, eager.Number] @unchecked, y: eager.Number) =>
+      case CanMultiplyAndNumber(x, y) =>
         Option.when(x.isExact && y.isExact)((x * y).materialize).filter(_.isExact)
-      case (x: eager.Number, y: CanMultiply[eager.Number, eager.Number] @unchecked) =>
-        Option.when(x.isExact && y.isExact)((y * x).materialize).filter(_.isExact)
-      case (ValueExpression(x, _), y: eager.Number) =>
+      case ValueExpressionAndNumber(ValueExpression(x, _), y) =>
         applyExact(x, y)
       case (ValueExpression(x, _), ValueExpression(y, _)) =>
-        applyExact(x, y)
-      case (x: eager.Number, ValueExpression(y, _)) =>
         applyExact(x, y)
       case (x: Scalable[Eager] @unchecked, y: Q) =>
         Some(x * y.toRational)
