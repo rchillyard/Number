@@ -365,7 +365,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * one there is nothing to differ about, and leaving this ungated would have made `show` and
     * `render` disagree about the same exact value, which is the very shape #738 is about.
     */
-  override lazy val show: String = // CONSIDER isn't this just the same as in supertype? (#564)
+  override lazy val show: String =
     maybeName getOrElse (
         if fuzz.isEmpty then value.renderLossless
         else renderToStatedPrecision getOrElse toFuzzyNumber(PureNumber).show)
