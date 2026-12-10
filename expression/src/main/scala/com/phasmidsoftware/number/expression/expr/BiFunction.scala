@@ -492,7 +492,7 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
         em.Match(Zero)
       case (a, b) if a == b =>
         em.Match(One)
-      case (a, E) => // TODO check that this is the correct order: value followed by the base (#418)
+      case (a, E) =>
         em.Match(UniFunction(a, Ln))
       case _ =>
         em.Miss[Expression, Expression]("BiFunction: matchBiFunctionLog: no trivial simplifications for Log", this)
