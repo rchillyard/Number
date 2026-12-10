@@ -449,8 +449,6 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
         em.Match(MinusOne) // TESTME (#416)
       case (E, x) =>
         em.Match(UniFunction(x, Exp))
-      case (x, BiFunction(y, z, Log)) if x == y =>
-        em.Match(z)
       case (r@IsEager(QuadraticSolution.phi), IsIntegral(w)) if w >= 1 =>
         em.Match((r + One) ∧ (w - 1))
       case (r@QuadraticRoot(algebraic.QuadraticEquation(p, q), branch, _), exp) if p.negate.isUnity =>
