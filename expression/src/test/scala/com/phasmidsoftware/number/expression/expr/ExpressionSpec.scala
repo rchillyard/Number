@@ -442,7 +442,6 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
 
   behavior of "simplify"
 
-  // FIXME oops! This was working before the latest change (#494)
   it should "simplify field expressions" in {
     import cats.syntax.eq.*
 
@@ -460,7 +459,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
 
     extension (x: Eager)
       infix def ~==(y: Eager): Boolean =
-        FuzzyEq[Eager].eqv(x, y, 0.5)
+        FuzzyEq[Eager].eqv(x, y, 0.5E-10)
 
     val eager = root.simplify.normalize.materialize
     (eager ~== Eager.phi) shouldBe true
