@@ -757,7 +757,6 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), isExac
     case (x: CanAdd[eager.Number, eager.Number] @unchecked, y: eager.Number) =>
       import com.phasmidsoftware.number.algebra.eager.Number.NumberIsAdditiveCommutativeMonoid
       Some((x + y).normalize)
-    // TODO need to match the other way, too. (#448)
     case (x: Solution, y: eager.Number) => // CONSIDER having Solution extend CanAdd (#449)
       x.add(y).toOption
     case (y: eager.Number, x: Solution) =>
