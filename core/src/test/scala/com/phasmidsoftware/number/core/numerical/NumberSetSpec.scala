@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.core.inner.{NatLog, Radian, Rational, SquareRoot}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -51,6 +51,30 @@ class NumberSetSpec extends AnyFlatSpec with should.Matchers {
     R.belongsToSetExclusively(Number.one) shouldBe false
     C.belongsToSetExclusively(Number.zero) shouldBe false
     C.belongsToSetExclusively(Number.one) shouldBe false
+  }
+
+  // NOTE #694. Each of these was claimed by the wrong set, because N, Z and Q read the nominal
+  // value and ignored the representation. Every row is the set of the value itself.
+  it should "decide membership by the value, not the nominal value (#694)" in {
+    val pi = Number(1, Radian)
+    val minusPi = Number(-1, Radian)
+    val piBy2 = Number(Rational.half, Radian)
+    val e = Number(1, NatLog)
+    val eToTheZero = Number(0, NatLog)
+    val root2 = Number(2, SquareRoot)
+    val root4 = Number(4, SquareRoot)
+    val rootQuarter = Number(Rational(1, 4), SquareRoot)
+    N.isMember(pi) shouldBe false
+    N.isMember(e) shouldBe false
+    N.isMember(root2) shouldBe false
+    Z.isMember(minusPi) shouldBe false
+    Q.isMember(piBy2) shouldBe false
+    Z.isMember(eToTheZero) shouldBe false
+    Seq(pi, minusPi, piBy2, e, root2) map (_.memberOf) shouldBe Seq.fill(5)(Some(R))
+    eToTheZero.memberOf shouldBe Some(N)
+    root4.memberOf shouldBe Some(N)
+    rootQuarter.memberOf shouldBe Some(Q)
+    Number(0, Radian).memberOf shouldBe Some(Z)
   }
 
   behavior of "NumberLike"
