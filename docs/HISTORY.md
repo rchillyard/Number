@@ -398,6 +398,30 @@
   operator cases. UnitsParser, the last grammar that builds its result directly, is #793.
   4486 tests by testAll's total, 0 fail, 10 pending; 71 MiMa filters, all for the classes that left `expression`.
 
+  **Three bugs, fixed before the window closes** (#694, #740, #675). Two of them change answers a
+  caller can see, which is why they went into a breaking release rather than after it.
+  - **#694: `N`, `Z` and `Q` judged a number by its nominal value.** They asked `isInteger`,
+    `isRational` or `toBigInt`, which read the stored value and ignore the representation. So `N`
+    claimed π (`Number(1, Radian)`), e and √2; `Z` claimed -π; `Q` claimed π/2; and e⁰ (1) was put
+    in `Z`. They now ask of the value in `PureNumber`, as `R` already did, through
+    `NumberSet.plain`. `memberOf` had hidden most of this by trying `R` first.
+  - **#740: `ln` of a negative real now materializes**, to `ln 2 + iπ`, where it threw a logic
+    error. `UniFunction.approximationComplex` matched on a complex operand and gave up on
+    anything else, so a function from a real to a complex never reached it, though `Ln` itself
+    computed the right value. It now applies the function and keeps the result when it is complex.
+  - **#675: a pair of `Value`s is composed at the join of its representations.**
+    `doComposeValueDyadic` chose from the first operand and pulled the second down to it, so
+    `Int(3) + Double(2.0)` gave `Int(5)` and `Double(2.0) + Int(3)` gave `Double(5.0)`. It now
+    starts at the narrowest of Int, Rational and Double that both reach and widens only on
+    failure, as before. No existing test moved, because `GeneralNumber` normalizes the result
+    above this level; the defect was latent, of the kind #665 was until it wasn't.
+
+  #789, the fourth bug planned for this pass, was tried and taken back out. Keeping `1 + √5`
+  exact needs `Sum` to admit a `SquareRoot` beside a `PureNumber`, and folding it early stops 6
+  tested structural simplifications from happening, such as `(1 + √3)(-1 + √3) = 2` (18 with
+  `-√5` folded too). The findings are on the issue, and its `pendingUntilFixed` stands.
+  4492 tests by testAll's total, 0 fail, 9 pending; no MiMa filter.
+
   The same CONSIDER appears in both files, which is how the duplication announced itself: #286 is the `core` copy and #396 was the `expression` one.
 
   **A fuzz can no longer be finer than the `Double` it is written in** (#666, closing it). A `FuzzyNumber` kept the fuzz it was given at the magnitude where it was created, and arithmetic that moved it to a much larger magnitude left that fuzz untouched: adding two exact integers to a fuzzy double moved the value from about −6.8 to about 740558 while the fuzz stayed at `AbsoluteFuzz(1.7E-14)`, which at 740558 is some 7000 times finer than one ULP. **Additive associativity failed** — correctly, and on the fuzz rather than on the arithmetic, since `(a+b)+c` and `a+(b+c)` round at different points and land on adjacent doubles, a legitimate difference that a fuzz that narrow cannot call the same number.
