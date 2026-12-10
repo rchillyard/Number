@@ -296,11 +296,11 @@ class RealSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "take its number of places from the fuzz" in {
-    // DERIVED Fuzziness.halfLastPlace(50) is AbsoluteFuzz(5E-51), and decimalPlaces inverts it.
+    // DERIVED: Fuzziness.halfLastPlace(50) is AbsoluteFuzz(5E-51), and decimalPlaces inverts it.
     Real.`𝛾`.fuzz shouldBe Some(AbsoluteFuzz(5.0E-51, Box))
     Real.`𝛾`.render.dropWhile(_ != '.').length - 2 shouldBe 50
     // a coarser fuzz on the same value shows fewer places
-    // DERIVED Wolfram: Round[gamma50, 10^-20] = 0.57721566490153286061
+    // Wolfram: Round[N[EulerGamma, 50], 10^-20] = 0.57721566490153286061
     val coarser = Real(Real.`𝛾`.value, Some(Fuzziness.halfLastPlace(20)))()
     coarser.render shouldBe "0.57721566490153286061*"
   }

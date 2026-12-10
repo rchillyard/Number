@@ -68,7 +68,7 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
   it should "render speed of light in furlongs per fortnight" in {
     import com.phasmidsoftware.number.core.inner.Rational.r
     val r: Rational = r"2518256647200000/1397"
-    // DERIVED: 1397 = 11 · 127 and MultiplicativeOrder[10, 1397] is 42; the digits are RealDigits of the fractional part.
+    // Wolfram: FactorInteger[1397] is 11 · 127, MultiplicativeOrder[10, 1397] is 42, and the digits are RealDigits of the fractional part.
     // Until #733 this asserted \frac{2518256647200000}{1397}, the fallback when the period was not found.
     r.toLatex shouldBe "1802617499785.\\overline{254115962777380100214745884037222619899785}"
   }

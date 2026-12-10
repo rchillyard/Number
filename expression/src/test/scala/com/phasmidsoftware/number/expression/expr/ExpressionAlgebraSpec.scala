@@ -44,14 +44,14 @@ class ExpressionAlgebraSpec extends AnyFlatSpec with should.Matchers {
 
   it should "give a phi with the value of Program.golden (#786)" in {
     ExpressionAlgebra.phi shouldBe Root.phi
-    // NOTE DERIVED: (1 + sqrt 5) / 2 = 1.6180339887498948482...
+    // Wolfram: N[(1 + Sqrt[5]) / 2, 20] = 1.6180339887498948482
     value(Program.golden[Expression]) shouldBe value(ExpressionAlgebra.phi) +- 1E-15
     value(ExpressionAlgebra.phi) shouldBe 1.618033988749895 +- 1E-15
   }
 
   it should "give a psi with the value of Program.goldenConjugate (#786)" in {
     ExpressionAlgebra.psi shouldBe Root.psi
-    // NOTE DERIVED: (1 - sqrt 5) / 2 = -0.6180339887498948482...
+    // Wolfram: N[(1 - Sqrt[5]) / 2, 20] = -0.6180339887498948482
     value(Program.goldenConjugate[Expression]) shouldBe value(ExpressionAlgebra.psi) +- 1E-15
     value(ExpressionAlgebra.psi) shouldBe -0.618033988749895 +- 1E-15
   }

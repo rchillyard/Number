@@ -740,7 +740,7 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     val n = BigInt("57721566490153286060651209008240243104215933593992")
     val d = bigTen.pow(50)
     val r = Rational(n, d)
-    // DERIVED Wolfram: RealDigits[57721566490153286060651209008240243104215933593992/10^50]
+    // Wolfram: RealDigits[57721566490153286060651209008240243104215933593992/10^50]
     // gives 50 digits, the last of them 2.
     r.render shouldBe "0.57721566490153286060651209008240243104215933593992"
   }
@@ -750,7 +750,7 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   // digit there that appears nowhere in the value -- from a method whose contract is exactness.
   it should "not round the last place of a long exact expansion (#689)" in {
     val r = Rational(BigInt("12500000000000000000000000000000000000000000000008"), bigTen.pow(50))
-    // DERIVED Wolfram: the reduced numerator is 1562500000000000000000000000000000000000000000001,
+    // Wolfram: the reduced numerator is 1562500000000000000000000000000000000000000000001,
     // 49 digits, so the exact 50-place expansion needs one more digit than the old code allowed.
     r.render shouldBe "0.12500000000000000000000000000000000000000000000008"
     r.render should not be "0.1250000000000000000000000000000000000000000000001"
@@ -769,7 +769,7 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   it should "state as many places as asked for, beyond what a Double holds" in {
     val gamma = Rational(BigInt("57721566490153286060651209008240243104215933593992"), bigTen.pow(50))
     gamma.renderToPlaces(50) shouldBe Some("0.57721566490153286060651209008240243104215933593992")
-    // DERIVED Wolfram: Round[gamma50, 10^-20] = 0.57721566490153286061. Digit 21 is a 6, so the
+    // Wolfram: Round[N[EulerGamma, 50], 10^-20] = 0.57721566490153286061. Digit 21 is a 6, so the
     // 20th place rounds up from 0 to 1, which is why this is not just the first 20 digits.
     gamma.renderToPlaces(20) shouldBe Some("0.57721566490153286061")
     gamma.renderToPlaces(0) shouldBe Some("1")
@@ -838,7 +838,7 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     findRepeatingSequence(1, 6) shouldBe Success("0.1<6>")
     findRepeatingSequence(1, 12) shouldBe Success("0.08<3>")
     findRepeatingSequence(1, 14) shouldBe Success("0.0<714285>")
-    findRepeatingSequence(7, 1500) shouldBe Success("0.004<6>") // 1500 = 2² · 3 · 5³: pre-period 3; DERIVED RealDigits[7/1500]
+    findRepeatingSequence(7, 1500) shouldBe Success("0.004<6>") // 1500 = 2² · 3 · 5³: pre-period 3; Wolfram: RealDigits[7/1500]
   }
   it should "reduce a fraction that is not in lowest terms" in {
     findRepeatingSequence(2, 12) shouldBe Success("0.1<6>")
@@ -862,8 +862,8 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     Rational.NaN.findRepeatingSequence shouldBe nan
   }
 
-  // Periods DERIVED as the multiplicative order of 10 modulo the denominator (Wolfram
-  // MultiplicativeOrder[10, d]); each of these failed until #733.
+  // Periods are the multiplicative order of 10 modulo the denominator. Wolfram:
+  // MultiplicativeOrder[10, d]; each of these failed until #733.
   private def period(w: String): Int = w.substring(w.indexOf('<') + 1, w.indexOf('>')).length
   private val derivedPeriods: Seq[(Int, Int)] = Seq(9999 -> 4, 121 -> 22, 49 -> 42, 257 -> 256)
   for ((d, p) <- derivedPeriods)
@@ -877,12 +877,12 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     findRepeatingSequence(1, 9999) shouldBe Success("0.<0001>")
   }
   it should "find a period as long as the cap" in {
-    // DERIVED: MultiplicativeOrder[10, 24001] is 1000, exactly the cap; 1/1999 has 999 and 1/2003 has 1001.
+    // Wolfram: MultiplicativeOrder[10, 24001] is 1000, exactly the cap; 1/1999 has 999 and 1/2003 has 1001.
     period(findRepeatingSequence(1, 24001).get) shouldBe 1000
     period(findRepeatingSequence(1, 1999).get) shouldBe 999
   }
   it should "report a period longer than the cap as such" in {
-    // DERIVED: MultiplicativeOrder[10, 2003] is 1001 and MultiplicativeOrder[10, 999983] is 999982.
+    // Wolfram: MultiplicativeOrder[10, 2003] is 1001 and MultiplicativeOrder[10, 999983] is 999982.
     findRepeatingSequence(1, 2003) shouldBe Failure(RationalException("Rational.findRepeatingSequence: the period of 1/2003 is longer than 1000 digits"))
     findRepeatingSequence(1, 999983) shouldBe Failure(RationalException("Rational.findRepeatingSequence: the period of 1/999983 is longer than 1000 digits"))
   }
@@ -1261,7 +1261,7 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   behavior of "renderLossless"
   // #764: when no repeating form can be given (a period over MAX_REPEATING_DIGITS) the last resort
   // is n/d, whatever the size of the denominator. Until #764 a denominator over 100,000 gave 41
-  // digits and an ellipsis, which does not parse. Periods DERIVED: Wolfram MultiplicativeOrder[10, d]
+  // digits and an ellipsis, which does not parse. Periods, Wolfram: MultiplicativeOrder[10, d]
   // is 49995 for 99991, 50001 for 100003, 510 for 102001 and 999982 for 999983.
   it should "render n/d when the period is too long, whatever the denominator (#764)" in {
     Rational(1, 99991).renderLossless shouldBe "1/99991"
@@ -1344,8 +1344,8 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     Rational(137).invert.findRepeatingSequence shouldBe Success("0.<00729927>")
   }
 
-  // The expected periods come from Prime.reciprocalPeriods (OEIS A002371), which is independent of
-  // the long division under test; all 100 of its entries agree with Wolfram MultiplicativeOrder[10, p].
+  // OEIS: A002371, by way of Prime.reciprocalPeriods, which is independent of the long division
+  // under test; all 100 of its entries agree with Wolfram: MultiplicativeOrder[10, p].
   // Chosen to vary: 31 has period (p-1)/2, 41 and 101 short ones (5 and 4), 239 has 7, 313 the
   // full p-1 = 312, 317 a prime period (79), 331 was the table's last entry before #387 (110),
   // 449 has a short period for its size (32), and 541 is the last entry now (540).

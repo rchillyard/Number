@@ -85,8 +85,8 @@ class HyperbolicSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "Hyperbolic.evaluate (#814)"
 
-  // NOTE DERIVED (Wolfram): cosh(3/2) = 2.3524096152432473, sinh(3/2) = 2.1292794550948175,
-  // cosh(3/2)² = 5.5338309978888829, sinh(3/2)² = 4.5338309978888829.
+  // Wolfram: N[{Cosh[3/2], Sinh[3/2], Cosh[3/2]^2, Sinh[3/2]^2}, 20] =
+  // {2.3524096152432473258, 2.1292794550948174968, 5.5338309978888829210, 4.5338309978888829210}
   it should "materialize cosh(x)² and sinh(x)² for a non-zero argument" in {
     val x = Literal(Rational(3, 2))
     (x.cosh * x.cosh).approximation(true).get.value.toDouble shouldBe 5.5338309978888829 +- 1e-12

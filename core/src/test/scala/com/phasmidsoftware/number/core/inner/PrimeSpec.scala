@@ -355,7 +355,7 @@ class PrimeSpec extends AnyFlatSpec with should.Matchers {
     Prime(29).reciprocalPeriod shouldBe Some(28)
     Prime(31).reciprocalPeriod shouldBe Some(15)
     Prime(37).reciprocalPeriod shouldBe Some(3)
-    // DERIVED: Wolfram MultiplicativeOrder[10, p]. Until #387 the table stopped at 331, so these were None.
+    // Wolfram: MultiplicativeOrder[10, p]. Until #387 the table stopped at 331, so these were None.
     Prime(337).reciprocalPeriod shouldBe Some(336)
     Prime(449).reciprocalPeriod shouldBe Some(32)
     Prime(541).reciprocalPeriod shouldBe Some(540)

@@ -81,7 +81,7 @@ class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
     sy should matchPattern { case Success(_) => }
     val xo: Option[Double] = for (s <- sy.toOption; e <- s.evaluate[Double]) yield e
     xo should matchPattern { case Some(_) => }
-    // NOTE DERIVED: ((9 * 5 + 6) / 15)^9 = 3.4^9 = 60716.992766464.
+    // DERIVED: ((9 * 5 + 6) / 15)^9 = 3.4^9 = 60716.992766464.
     xo.get shouldBe 60716.992766464 +- 1E-8
   }
   it should "parseInfix ( ( ( ( 4 + ( 4 × ( 2 / ( 1 − 5 ) ) ) ) ∧ 2 ) ∧ 3 )" in {
