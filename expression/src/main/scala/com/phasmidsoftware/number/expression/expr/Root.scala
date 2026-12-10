@@ -367,8 +367,15 @@ sealed abstract class AbstractRoot(equ: Equation, branch: Int, @unused maybeName
     *
     * @return an `Expression` representing the negation of the current `Expression`.
     */
-  def negate: Expression = // TODO create a new Root instance rather than a Literal. (#465)
-    Literal(solution.negate)
+  def negate: Expression = equation match {
+    // NOTE the roots of x² - px + q are the negations of those of x² + px + q, in the other order (#465).
+    case e: QuadraticEquation =>
+      QuadraticRoot(e.transform((p, _) => -p, (_, q) => q), 1 - branch)
+    case e: LinearEquation =>
+      LinearRoot(LinearEquation(-e.r))
+    case _ =>
+      Literal(solution.negate)
+  }
 
   /**
     * Computes the square root of this `Root`.
@@ -476,16 +483,16 @@ case class QuadraticRoot(equ: Equation, branch: Int, maybeName: Option[String] =
   def branches: Int = 2
 
   /**
-    * Constructs a `Root` for a given quadratic equation and retrieves the specific solution
-    * branch corresponding to the provided index.
+    * The root on branch `index` (0 or 1) of the same equation, whichever branch this root is on.
     *
-    * TODO this doesn't seem to make much sense! (#466)
+    * NOTE a name belongs to one root, so it is kept only when the branch is unchanged:
+    * the other branch of √3 is -√3, not √3 (#466).
     *
-    * @param index the branch index corresponding to the desired root of the equation.
-    *              Typically, for quadratic equations, this value is 0 or 1.
-    * @return a `Root` representing the solution branch of the specified quadratic equation.
+    * @param index the branch index of the desired root of the equation, 0 or 1.
+    * @return a `Root` representing the solution branch of the same quadratic equation.
     */
-  def branched(index: Int): Root = QuadraticRoot(equ, index, maybeName)
+  def branched(index: Int): Root =
+    if index == branch then this else QuadraticRoot(equ, index, None)
 
   /**
     * Constructs a `Root` for a given quadratic equation and its specific solution branch.

@@ -6,7 +6,10 @@ package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager}
 import com.phasmidsoftware.number.algebra.grammar.MathAlgebra
-import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.algebra.core.{Q, RestrictedContext}
+import com.phasmidsoftware.number.core.inner.{PureNumber, Rational}
+import com.phasmidsoftware.number.expression.algebraic.QuadraticEquation
+import scala.util.Try
 
 /**
   * The constructors with which the infix grammar builds an `Expression` (#774).
@@ -44,13 +47,50 @@ object ExpressionAlgebra extends MathAlgebra[Expression] {
 
   val i: Expression = I
 
-  def sum(a: Expression, b: Expression): Expression = BiFunction(a, b, Sum)
+  /**
+    * A sum. A rational plus a square root, such as 1 + √5, is built as the quadratic root it
+    * denotes, here the positive root of x² - 2x - 4, so that (1 + √5) · ½ comes out as exactly
+    * `Root.phi` rather than as a tree that materializes to a fuzzy Real (#789).
+    *
+    * NOTE the folding is done here, where a program builds its expression, and only where a sum
+    * starts it: a bare -√5 or 2√5 stays a tree. Folding in simplification, or folding every
+    * square root, hides structure the simplification rules need (#789).
+    */
+  def sum(a: Expression, b: Expression): Expression = (a, b) match {
+    case (SurdOf(x), ExactRational(r)) =>
+      (x + r).expression
+    case (ExactRational(r), SurdOf(x)) =>
+      (x + r).expression
+    case _ =>
+      BiFunction(a, b, Sum)
+  }
 
-  def product(a: Expression, b: Expression): Expression = BiFunction(a, b, Product)
+  /**
+    * A product. A quadratic root that a sum has built, times a rational or times another such
+    * root with the same surd, is built as a root or a rational (#789).
+    */
+  def product(a: Expression, b: Expression): Expression = (a, b) match {
+    case (FoldedSurd(x), ExactRational(k)) =>
+      (x * k).expression
+    case (ExactRational(k), FoldedSurd(x)) =>
+      (x * k).expression
+    case (FoldedSurd(x), FoldedSurd(y)) if x.d == y.d =>
+      (x * y).expression
+    case _ =>
+      BiFunction(a, b, Product)
+  }
 
   def power(a: Expression, b: Expression): Expression = BiFunction(a, b, Power)
 
-  def negate(x: Expression): Expression = UniFunction(x, Negate)
+  /**
+    * A negation. The negation of a quadratic root that a sum has built is a root (#789).
+    */
+  def negate(x: Expression): Expression = x match {
+    case FoldedSurd(y) =>
+      (y * Rational.negOne).expression
+    case _ =>
+      UniFunction(x, Negate)
+  }
 
   def reciprocal(x: Expression): Expression = UniFunction(x, Reciprocal)
 
@@ -67,6 +107,69 @@ object ExpressionAlgebra extends MathAlgebra[Expression] {
   def sinh(x: Expression): Expression = UniFunction(x, Sinh)
 
   def cosh(x: Expression): Expression = UniFunction(x, Cosh)
+
+  /**
+    * The number a + k√d, with d positive: the form in which sums and products of rationals and
+    * square roots stay exact (#789).
+    */
+  private case class Surd(a: Rational, k: Rational, d: Rational) {
+    def +(r: Rational): Surd = Surd(a + r, k, d)
+
+    def *(r: Rational): Surd = Surd(a * r, k * r, d)
+
+    def *(that: Surd): Surd = Surd(a * that.a + k * that.k * d, a * that.k + k * that.a, d)
+
+    /**
+      * A rational when k is zero; otherwise the root of (x - a)² - k²d on the branch with the sign of k.
+      */
+    def expression: Expression =
+      if k.signum == 0 then Expression(a)
+      else QuadraticRoot(QuadraticEquation(-2 * a, a * a - k * k * d), if k.signum > 0 then 0 else 1)
+  }
+
+  /**
+    * Extractor for a quadratic root as a `Surd`.
+    */
+  private object FoldedSurd {
+    def unapply(x: Expression): Option[Surd] = x match {
+      case QuadraticRoot(QuadraticEquation(p, q), branch, _) =>
+        val d = p * p / 4 - q
+        Option.when(d.signum > 0)(Surd(-p / 2, if branch == 0 then Rational.one else Rational.negOne, d))
+      case _ =>
+        None
+    }
+  }
+
+  /**
+    * Extractor for a square root, possibly negated or times a rational, or a quadratic root, as a `Surd`.
+    */
+  private object SurdOf {
+    def unapply(x: Expression): Option[Surd] = x match {
+      case FoldedSurd(s) =>
+        Some(s)
+      case BiFunction(ExactRational(r), ExactRational(h), Power) if h == Rational.half && r.signum > 0 =>
+        Some(new Surd(Rational.zero, Rational.one, r))
+      case UniFunction(SurdOf(s), Negate) =>
+        Some(s * Rational.negOne)
+      case BiFunction(SurdOf(s), ExactRational(k), Product) =>
+        Some(s * k)
+      case BiFunction(ExactRational(k), SurdOf(s), Product) =>
+        Some(s * k)
+      case _ =>
+        None
+    }
+  }
+
+  /**
+    * Extractor for an expression that evaluates exactly to a rational number.
+    * NOTE evaluating some expressions throws rather than giving None, so it is guarded.
+    */
+  private object ExactRational {
+    def unapply(x: Expression): Option[Rational] = Try(x.evaluate(RestrictedContext(PureNumber))).toOption.flatten match {
+      case Some(q: Q) => Some(q.toRational)
+      case _ => None
+    }
+  }
 
   /**
     * A trig function's argument of Zero is the angle zero.

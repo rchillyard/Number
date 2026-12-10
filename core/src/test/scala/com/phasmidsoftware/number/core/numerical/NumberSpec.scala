@@ -171,9 +171,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     val result = target.sqrt.normalize.asInstanceOf[RealField]
     result.render shouldBe "2.7182818284590450[35]"
   }
-  // TODO fix this--it fails in CircleCI (fails here, too) (#247)
-  // NOTE this is quite bizarre
-  it should "work for NatLog, SquareRoot" taggedAs Slow in { //fixed
+  it should "work for NatLog, SquareRoot" taggedAs Slow in {
     val target = Number.e
     val result: Field = target.scale(SquareRoot).normalize
     result.render `startsWith` "2.718281828459045" shouldBe true

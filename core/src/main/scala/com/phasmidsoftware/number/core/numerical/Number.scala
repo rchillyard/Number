@@ -191,8 +191,6 @@ trait Number extends Fuzz[Double] with Ordered[Number] with Numerical with Seria
     * Method to determine if this Number is positive.
     * Use case: does the String representation not start with a "-"?
     *
-    * CONSIDER evaluating toString instead. (#233)
-    *
     * @return true if this Number is greater than or equal to 0.
     */
   def isPositive: Boolean
@@ -1391,7 +1389,7 @@ object Number {
       else if (x.rep == Euler && y.rep == Euler)
         compare(x.make(Radian), y.make(Radian))
       else {
-        // CONSIDER invoking the compare method in GeneralNumber. (#350)
+        // NOTE GeneralNumber has no compare, and ExactNumber.compare comes back here (#350).
         GeneralNumber.plus(x, Number.negate(y)).signum
       }
     }

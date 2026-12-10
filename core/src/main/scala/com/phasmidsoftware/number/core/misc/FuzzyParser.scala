@@ -13,7 +13,19 @@ class FuzzyParser extends JavaTokenParsers {
   self =>
   def fuzzy: Parser[Fuzzy] = wholeNumber ~ opt(fraction) ~ opt(fuzz) ~ opt(exponent) ^^ { case i ~ x ~ f ~ e => Fuzzy(i, x, f, e) }
 
-  def fuzzyGaussian: Parser[Fuzzy] = wholeNumber ~ opt(fraction) ~ fuzz ~ opt(exponent) ^^ { case i ~ _ ~ f ~ _ => Gaussian(i.toDouble, f.toDouble) }
+  /**
+    * Parser for a Gaussian in concise notation, such as "6.67430(15)E-11".
+    * The digits in parentheses are the standard deviation in units of the last decimal place,
+    * so "1.5(2)" is Gaussian(1.5, 0.2) and "6.67430(15)E-11" is Gaussian(6.67430E-11, 0.00015E-11).
+    */
+  def fuzzyGaussian: Parser[Fuzzy] = wholeNumber ~ opt(fraction) ~ fuzz ~ opt(exponent) ^^ {
+    case i ~ x ~ f ~ e =>
+      val places = x.fold(0)(_.length - 1)
+      val power = e.fold(0)(_.toInt)
+      val mu = BigDecimal(i + x.getOrElse("")) * BigDecimal(1, -power)
+      val sigma = BigDecimal(BigInt(f), places - power)
+      Gaussian(mu.toDouble, sigma.toDouble)
+  }
 
   def fraction: Parser[String] = """\.\d*""".r
 

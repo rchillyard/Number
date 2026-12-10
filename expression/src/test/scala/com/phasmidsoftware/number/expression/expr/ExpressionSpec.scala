@@ -7,7 +7,6 @@ package com.phasmidsoftware.number.expression.expr
 import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra
 import com.phasmidsoftware.number.algebra.*
-import com.phasmidsoftware.number.algebra.core.FuzzyEq
 import com.phasmidsoftware.number.algebra.core.FuzzyEq.~=
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.algebra.eager.Eager.eagerToField
@@ -442,7 +441,6 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
 
   behavior of "simplify"
 
-  // FIXME oops! This was working before the latest change (#494)
   it should "simplify field expressions" in {
     import cats.syntax.eq.*
 
@@ -458,12 +456,9 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     // For fuzzy equality, you need to materialize/evaluate the expressions first
     (root.materialize ~= literal.materialize) shouldBe true
 
-    extension (x: Eager)
-      infix def ~==(y: Eager): Boolean =
-        FuzzyEq[Eager].eqv(x, y, 0.5)
-
+    // NOTE this simplifies to phi exactly, as a QuadraticSolution, so no fuzzy comparison is needed (#494)
     val eager = root.simplify.normalize.materialize
-    (eager ~== Eager.phi) shouldBe true
+    (eager === Eager.phi) shouldBe true
   }
   it should "simplify constant expressions" in {
     Expression(1).simplify shouldBe Expression(1)
@@ -512,13 +507,13 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     val phi = expr.Root(QuadraticEquation.goldenRatioEquation, 0)
     val expression: Expression = phi.reciprocal
     val simplified = expression.simplify
-    simplified.approximation().get.value === 0.61803398875
+    simplified.approximation(true).get.value.toDouble shouldBe 0.61803398875 +- 1E-11
   }
   it should "evaluate - phi" in {
     val phi: Root = expr.Root(QuadraticEquation.goldenRatioEquation, 0)
     val expression: Expression = phi.negate
     val simplified = expression.simplify
-    simplified.approximation().get.value === -1.61803398875
+    simplified.approximation(true).get.value.toDouble shouldBe -1.61803398875 +- 1E-11
     simplified.materialize shouldBe QuadraticEquation(1, -1).solve(1)
   }
 
