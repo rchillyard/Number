@@ -143,8 +143,6 @@ sealed abstract class ExpressionMonoFunction(val name: String, val f: Eager => E
     * This method relies on the `Expression` being evaluated as-is and applies this function's
     * exact logic if applicable.
     *
-    * CONSIDER the alternative version (commented out) which seems like it should be correct but isn't. (#438)
-    *
     * @param a       the `Expression` to be evaluated.
     * @param context the `Context` within which the evaluation is performed.
     * @return an `Option[Eager]` containing the result of the evaluation if successful, or `None` otherwise.
