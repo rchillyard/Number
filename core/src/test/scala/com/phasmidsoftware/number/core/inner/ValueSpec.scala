@@ -101,4 +101,25 @@ class ValueSpec extends AnyFlatSpec with should.Matchers {
     // NOTE scaling to a representation whose factor is zero gives an infinity rather than failing.
     scaleDouble(1.0, 1.0, 0.0) shouldBe Double.PositiveInfinity
   }
+  // NOTE #675. The dyadic dispatch used to choose the representation from the first operand, so
+  // the same pair came out in two representations depending on the order. Each pair now has one
+  // answer, in the wider of the two representations.
+  it should "compose a pair in the same representation in either order (#675)" in {
+    val int3: Value = fromInt(3)
+    val double2: Value = fromDouble(Some(2.0))
+    val half: Value = fromRational(Rational.half)
+    add(int3, double2) shouldBe Left(Left(Some(5.0)))
+    add(double2, int3) shouldBe Left(Left(Some(5.0)))
+    multiply(int3, double2) shouldBe Left(Left(Some(6.0)))
+    multiply(double2, int3) shouldBe Left(Left(Some(6.0)))
+    add(int3, half) shouldBe fromRational(Rational(7, 2))
+    add(half, int3) shouldBe fromRational(Rational(7, 2))
+    add(half, double2) shouldBe Left(Left(Some(2.5)))
+    add(double2, half) shouldBe Left(Left(Some(2.5)))
+    add(int3, fromInt(4)) shouldBe Right(7)
+  }
+
+  it should "widen an Int pair that overflows (#675)" in {
+    add(fromInt(Int.MaxValue), fromInt(1)) shouldBe fromRational(Rational(BigInt(Int.MaxValue) + 1))
+  }
 }

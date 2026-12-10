@@ -4,7 +4,9 @@
 
 package com.phasmidsoftware.number.expression.expr
 
+import com.phasmidsoftware.number.algebra
 import com.phasmidsoftware.number.algebra.eager.{Complex, Eager, InversePower, WholeNumber}
+import com.phasmidsoftware.number.core.inner.PureNumber
 import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, Number}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
@@ -64,6 +66,25 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
 
   it should "evaluate log(i) = iπ/2" in {
     I.ln.simplify shouldBe (I * Pi * Half).simplify
+  }
+
+  // NOTE #740. A real operand with a complex result used to make materialize throw
+  // "logic error on ln(-2.0*)": UniFunction.approximationComplex looked for a complex OPERAND.
+  // NOTE DERIVED: ln(-2) = ln 2 + iπ, and ln 2 = 0.69314718055994530942...
+  it should "materialize ln of a negative real to a complex (#740)" in {
+    for (x <- Seq(Literal(algebra.eager.Real(-2)), Literal(algebra.eager.Real(-2.0, Some(com.phasmidsoftware.number.core.inner.AbsoluteFuzz(1E-10, com.phasmidsoftware.number.core.inner.Box)))))) {
+      val materialized = x.ln.materialize
+      materialized shouldBe a[Complex]
+      val c = materialized.asInstanceOf[Complex].complex.asCartesian
+      // NOTE scale to PureNumber first: the imaginary part is π held as Number(1, Radian), whose
+      // nominal value is 1 (the trap of #694).
+      c.real.scale(PureNumber).toNominalDouble.get shouldBe 0.6931471805599453 +- 1E-9
+      c.imag.scale(PureNumber).toNominalDouble.get shouldBe math.Pi +- 1E-9
+    }
+  }
+
+  it should "leave a real result of a real operand to approximation (#740)" in {
+    UniFunction(Literal(algebra.eager.Real(-2)), Exp).approximationComplex(true) shouldBe None
   }
 
   behavior of "sin for complex arguments"

@@ -919,26 +919,39 @@ object Operations {
   def doComposeValueDyadic(value: Value, other: Value)(functions: DyadicFunctions): Option[Value] = {
     val (fInt, fRational, fDouble) = functions
 
-    def tryDouble(xo: Option[Double]): Try[Value] = xo match {
-      case Some(n) =>
-        sequence(for (y <- Value.maybeDouble(other)) yield fDouble(n, y)) map Value.fromDouble
-      case None =>
-        Failure(OperationsException("number is invalid")) // NOTE this case is not observed in practice
+    // NOTE #675. This used to choose the representation from the FIRST operand alone and pull the
+    // second down to it, so `Int(3) + Double(2.0)` was computed as `Int(5)` -- `maybeInt` accepts
+    // a Double that rounds to itself -- while `Double(2.0) + Int(3)` gave `Double(5.0)`: the same
+    // pair in two representations, decided by the order of the operands. It also made the dispatch
+    // correct only for as long as every `maybeX` stayed exact, which is how #665 happened.
+    // The pair is now computed at the JOIN of the two representations under Int < Rational <
+    // Double, starting from the narrowest level both operands reach, and widening only if the
+    // operation fails there (an Int overflow, say), as before. A Double is reached only when an
+    // operand genuinely is one.
+    def isDouble(v: Value): Boolean = v match {
+      case Left(Left(_)) => true
+      case _ => false
     }
 
-    def tryConvert[X](x: X, msg: String)(extract: Value => Option[X], func: (X, X) => Try[X], g: X => Value): Try[Value] =
-      toTryWithThrowable(for (y <- extract(other)) yield func(x, y) map g)(OperationsException(s"other is not a $msg")).flatten
+    def compose[X](extract: Value => Option[X], f: (X, X) => Try[X], g: X => Value): Try[Value] =
+      (extract(value), extract(other)) match {
+        case (Some(x), Some(y)) => f(x, y) map g
+        case _ => Failure(OperationsException("doComposeValueDyadic: operands cannot be composed"))
+      }
 
-    def tryRational(x: Rational): Try[Value] =
-      tryConvert(x, "Rational")(v => Value.maybeRational(v), fRational, Value.fromRational)
+    val asInt: Try[Value] = (value, other) match {
+      case (Right(_), Right(_)) => compose(Value.maybeInt, fInt, Value.fromInt)
+      case _ => Failure(OperationsException("doComposeValueDyadic: not both Int"))
+    }
 
-    def tryInt(x: Int): Try[Value] =
-      tryConvert(x, "Int")(v => Value.maybeInt(v), fInt, Value.fromInt)
+    def asRational: Try[Value] =
+      if (isDouble(value) || isDouble(other)) Failure(OperationsException("doComposeValueDyadic: an operand is a Double"))
+      else compose(Value.maybeRational, fRational, Value.fromRational)
 
-    import com.phasmidsoftware.number.core.inner.Converters.*
-    val xToZy1: Either[Option[Double], Rational] => Try[Value] = y => tryMap(y)(tryRational, tryDouble)
+    def asDouble: Try[Value] =
+      compose(Value.maybeDouble, fDouble, (x: Double) => Value.fromDouble(Some(x)))
 
-    tryMap(value)(tryInt, xToZy1).toOption
+    (asInt orElse asRational orElse asDouble).toOption
   }
 
   /**

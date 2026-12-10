@@ -15,6 +15,7 @@ import com.phasmidsoftware.number.{algebra, expression}
 
 import java.util.Objects
 import scala.language.implicitConversions
+import scala.util.Try
 
 /**
   * This class represents a monadic function of the given expression.
@@ -120,7 +121,10 @@ case class UniFunction(x: Expression, f: ExpressionMonoFunction) extends Composi
   override def approximationComplex(force: Boolean = false): Option[Eager] =
     x.approximationComplex(force) flatMap {
       case z: algebra.eager.Complex => f.applyComplex(z)
-      case _ => None
+      // NOTE a real operand may still have a complex result, as ln(-2) does (#740). This used to
+      // be `case _ => None`, which tested the operand rather than the result, so `materialize`
+      // threw on a value that `Ln` computes correctly. A real result is left to `approximation`.
+      case r => Try(f(r)).toOption collect { case z: algebra.eager.Complex => z }
     }
 
   /**

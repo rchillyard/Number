@@ -58,6 +58,27 @@ sealed trait NumberSet {
 }
 
 /**
+  * Companion object to NumberSet.
+  */
+object NumberSet {
+  /**
+    * The value of x as a plain number, if x is a Number.
+    *
+    * NOTE #694. `isInteger`, `isRational` and `toBigInt` read the NOMINAL value and ignore the
+    * representation, so asked directly they take π (`Number(1, Radian)`) for the natural number 1,
+    * -π for an integer, π/2 for a rational, and put e⁰ (`Number(0, NatLog)`, which is 1) in Z.
+    * Q, Z and N therefore ask of the value in `PureNumber`, which is what R already did: a
+    * representation that cannot be scaled exactly gives a fuzzy Double there, and a fuzzy Number
+    * is neither integral nor rational (#682).
+    *
+    * @param x a NumberLike object.
+    * @return the value of x in PureNumber, if x is a Number.
+    */
+  private[numerical] def plain(x: NumberLike): Option[Number] =
+    x.asNumber map (_.scale(PureNumber))
+}
+
+/**
   * The set of complex numbers.
   */
 case object C extends NumberSet {
@@ -86,7 +107,7 @@ case object R extends NumberSet {
 case object Q extends NumberSet {
   val maybeSuperSet: Option[NumberSet] = Some(R)
 
-  def belongsToSetExclusively(x: NumberLike): Boolean = x.asNumber exists (_.isRational)
+  def belongsToSetExclusively(x: NumberLike): Boolean = NumberSet.plain(x) exists (_.isRational)
 }
 
 /**
@@ -95,7 +116,7 @@ case object Q extends NumberSet {
 case object Z extends NumberSet {
   val maybeSuperSet: Option[NumberSet] = Some(Q)
 
-  def belongsToSetExclusively(x: NumberLike): Boolean = x.asNumber exists (x => x.isInteger && x <= Number(0))
+  def belongsToSetExclusively(x: NumberLike): Boolean = NumberSet.plain(x) exists (x => x.isInteger && x <= Number(0))
 }
 
 /**
@@ -104,5 +125,5 @@ case object Z extends NumberSet {
 case object N extends NumberSet {
   val maybeSuperSet: Option[NumberSet] = Some(Z)
 
-  def belongsToSetExclusively(x: NumberLike): Boolean = x.asNumber flatMap (_.toBigInt) exists (x => x > BigInt(0))
+  def belongsToSetExclusively(x: NumberLike): Boolean = NumberSet.plain(x) exists (x => x.isInteger && x > Number(0))
 }
