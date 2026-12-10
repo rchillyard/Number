@@ -10,8 +10,7 @@ import com.phasmidsoftware.number.algebra.core.{AnyContext, ImpossibleContext, R
 import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.Eager.eagerToField
 import com.phasmidsoftware.number.algebra.eager.Functional.logger
-import com.phasmidsoftware.number.algebra.eager.{Algebraic, Angle, Eager, RationalNumber, Solution, Structure}
-import com.phasmidsoftware.number.algebra.util.AlgebraException
+import com.phasmidsoftware.number.algebra.eager.{Algebraic, Angle, Eager, RationalNumber, Solution}
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.numerical.{RealField, *}
@@ -1064,18 +1063,20 @@ abstract class Hyperbolic(sinh: Boolean, parity: Parity) extends ExpressionMonoF
 }
 
 object Hyperbolic {
-  def evaluate(sinh: Boolean)(x: Eager): Eager = x match {
-    case s: Structure =>
-      val y = Exp(s.negate) match {
-        case t if !sinh => t
-        case t: Structure => t.negate
-        case _ => throw AlgebraException(s"Hyperbolic.evaluate: ${Exp(s.negate)} cannot be negated")
-      }
-      (for {
-        a <- Exp(s) add y
-        b <- a divide Eager.two
-      } yield b).getOrElse(throw AlgebraException(s"Hyperbolic.evaluate($sinh)($x)"))
-  }
+  /**
+    * Evaluates sinh or cosh of `x` numerically, as `SineCos.evaluate` does for sin and cos.
+    *
+    * NOTE this used to build (e^x ± e^-x)/2 from two `NaturalExponential`s, which threw for every
+    * argument but zero: two exponentials with different exponents do not add, and
+    * `NaturalExponential.negate` is not supported (#814). Zero is still answered exactly by
+    * `applyExact`.
+    *
+    * @param sinh true for sinh, false for cosh.
+    * @param x    the argument.
+    * @return sinh(x) or cosh(x).
+    */
+  def evaluate(sinh: Boolean)(x: Eager): Eager =
+    lift1(f => if sinh then f.sinh else f.cosh)(x)
 }
 
 /**

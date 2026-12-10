@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra.core.FuzzyEq.~=
-import com.phasmidsoftware.number.algebra.eager.Eager
+import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber, Real}
 import com.phasmidsoftware.number.core.inner.Rational
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
@@ -74,19 +74,29 @@ class HyperbolicSpec extends AnyFlatSpec with should.Matchers {
   behavior of "sinh and cosh together"
 
   it should "satisfy cosh²(x) - sinh²(x) ~= 1" in {
-    // NOTE #193 (the "Issue #XXX" placeholder that used to stand here): leaveOperandsAsIs blocks
-    // numeric evaluation via materialize for concrete arguments. Was previously verified
-    // numerically; now blocked by WI12 leaveOperandsAsIs protecting IsCoshSquared during
-    // simplify. See also WI11 Issue C #193 and WI13.
-    pendingUntilFixed {
-      val x = Literal(Rational(3, 2))
-      val c = x.cosh
-      val s = x.sinh
-      // NOTE `~=` returns a Boolean. As written, this line was a discarded value and asserted
-      // NOTHING -- the same shape as the `===` defect found under #677 -- so even with the
-      // `pending` removed the test would have reported success without checking anything.
-      (((c * c) - (s * s)).materialize ~= Eager.one) shouldBe true: Unit
-    }
+    // NOTE this was pendingUntilFixed under #193, but the cause was #814: Hyperbolic.evaluate threw
+    // for every argument but zero, so cosh(x)² could not be materialized at all.
+    val x = Literal(Rational(3, 2))
+    val c = x.cosh
+    val s = x.sinh
+    // NOTE `~=` returns a Boolean, so it must be asserted, not discarded (#677).
+    (((c * c) - (s * s)).materialize ~= Eager.one) shouldBe true
+  }
+
+  behavior of "Hyperbolic.evaluate (#814)"
+
+  // NOTE DERIVED (Wolfram): cosh(3/2) = 2.3524096152432473, sinh(3/2) = 2.1292794550948175,
+  // cosh(3/2)² = 5.5338309978888829, sinh(3/2)² = 4.5338309978888829.
+  it should "materialize cosh(x)² and sinh(x)² for a non-zero argument" in {
+    val x = Literal(Rational(3, 2))
+    (x.cosh * x.cosh).approximation(true).get.value.toDouble shouldBe 5.5338309978888829 +- 1e-12
+    (x.sinh * x.sinh).approximation(true).get.value.toDouble shouldBe 4.5338309978888829 +- 1e-12
+  }
+  it should "evaluate cosh and sinh of a rational and of a Real directly" in {
+    Hyperbolic.evaluate(false)(RationalNumber(Rational(3, 2))).approximation(true).get.value.toDouble shouldBe 2.3524096152432473 +- 1e-12
+    Hyperbolic.evaluate(true)(RationalNumber(Rational(3, 2))).approximation(true).get.value.toDouble shouldBe 2.1292794550948175 +- 1e-12
+    Hyperbolic.evaluate(false)(Real(1.5)).approximation(true).get.value.toDouble shouldBe 2.3524096152432473 +- 1e-12
+    Hyperbolic.evaluate(true)(Real(1.5)).approximation(true).get.value.toDouble shouldBe 2.1292794550948175 +- 1e-12
   }
   it should "satisfy cosh²(x) - sinh²(x) = 1" in {
     // NOTE this said "#187 or #193". #187 is now CLOSED and this still fails, so the cause is
