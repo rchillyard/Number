@@ -13,8 +13,6 @@ import scala.util._
 /**
   * Specification for ExpressionParser.
   *
-  * CONSIDER move to parse package. (#388)
-  *
   * @author scalaprof
   */
 class ExpressionParserSpec extends flatspec.AnyFlatSpec with should.Matchers {
