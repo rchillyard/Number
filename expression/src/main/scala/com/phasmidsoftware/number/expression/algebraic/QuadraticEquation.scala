@@ -138,7 +138,6 @@ case class QuadraticEquation(p: Rational, q: Rational) extends Equation {
 
   /**
     * Yields the inverse of this Equation. CONSIDER Does this make sense?? (#402)
-    * CONSIDER should we make it an abstract method on Equation? (#403)
     */
   def invert: QuadraticEquation =
     transform((p, q) => p / q, (_, q) => q.invert)
