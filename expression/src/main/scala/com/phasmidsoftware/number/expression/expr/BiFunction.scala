@@ -8,7 +8,7 @@ import cats.implicits.catsSyntaxEq
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.Eager.eagerToField
-import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, IsInfinite, IsInteger, QuadraticSolution, RationalNumber, Structure, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, IsInfinite, IsInteger, QuadraticSolution, RationalNumber, WholeNumber}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Radian, Rational, Representation}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.{ComplexPolar, Number}
@@ -314,34 +314,6 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     a == op1 && b == op2
 
   /**
-    * Matches a given literal expression against another expression using a specified binary function.
-    * If a specific pattern is identified, returns a simplified or transformed expression wrapped in a MatchResult.
-    * Otherwise, returns a Miss indicating the match was unsuccessful.
-    *
-    * CONSIDER 1st and 2nd params should probably by ValueExpression (#413)
-    *
-    * @param l the literal expression used as the matching base
-    * @param x the expression to match against the literal
-    * @param f the binary function dictating the transformation or operation between the literal and the expression
-    * @return a MatchResult of type Expression indicating success (Match with the resulting expression)
-    *         or failure (Miss with additional debug information)
-    */
-  private def matchLiteral(l: Expression, x: Expression, f: ExpressionBiFunction): em.MatchResult[Expression] = (l, x, f) match {
-    case (IsEager(a: CanPower[Structure] @unchecked), IsEager(b: RationalNumber), Power) =>
-      em.matchIfDefined(a.pow(b).map(x => Literal(x)))(this)
-    case (a, b, Power) =>
-      // NOTE this case never seems to fire, but it's here just in case
-      val qqq: Option[Expression] = for {
-        w <- a.evaluateAsIs
-        z <- b.evaluate(RestrictedContext(PureNumber))
-        y <- f.applyExact(w, z)
-      } yield y
-      em.matchIfDefined(qqq)(this)
-    case _ =>
-      em.Miss[Expression, Expression](s"BiFunction: matchLiteral: ", BiFunction(l, x, f))
-  }
-
-  /**
     * Matches two expressions and simplifies them into a BiFunction if they are equal.
     * If the expressions do not satisfy the conditions for simplification, a Miss is returned.
     *
@@ -356,8 +328,6 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
         em.Match(a)
       case (QuadraticRoot(quadratic: QuadraticEquation, b1, _), QuadraticRoot(e2, b2, _)) if quadratic == e2 && b1 != b2 =>
         em.Match(quadratic.conjugateSum)
-      case (l: Literal, q: QuadraticRoot) => // TODO this should use the commutative extractor (#414)
-        matchLiteral(l, q, Sum)
       case SumSymmetricCommutative(x, y) => (x, y) match {
         case (IsSinSquared(z1), IsCosSquared(z2)) if z1 === z2 =>
           em.Match(One)
