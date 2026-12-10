@@ -7,7 +7,6 @@ package com.phasmidsoftware.number.expression.expr
 import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra
 import com.phasmidsoftware.number.algebra.*
-import com.phasmidsoftware.number.algebra.core.FuzzyEq
 import com.phasmidsoftware.number.algebra.core.FuzzyEq.~=
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.algebra.eager.Eager.eagerToField
@@ -457,12 +456,9 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     // For fuzzy equality, you need to materialize/evaluate the expressions first
     (root.materialize ~= literal.materialize) shouldBe true
 
-    extension (x: Eager)
-      infix def ~==(y: Eager): Boolean =
-        FuzzyEq[Eager].eqv(x, y, 0.5E-10)
-
+    // NOTE this simplifies to phi exactly, as a QuadraticSolution, so no fuzzy comparison is needed (#494)
     val eager = root.simplify.normalize.materialize
-    (eager ~== Eager.phi) shouldBe true
+    (eager === Eager.phi) shouldBe true
   }
   it should "simplify constant expressions" in {
     Expression(1).simplify shouldBe Expression(1)
