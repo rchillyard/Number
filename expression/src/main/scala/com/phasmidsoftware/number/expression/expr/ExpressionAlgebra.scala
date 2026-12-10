@@ -26,9 +26,9 @@ object ExpressionAlgebra extends MathAlgebra[Expression] {
 
   val e: Expression = E
 
-  val phi: Expression = Root.phi
+  override val phi: Expression = Root.phi
 
-  val psi: Expression = Root.psi
+  override val psi: Expression = Root.psi
 
   // NOTE this was `Literal(Eager(Constants.gamma))`, the core constant, which is Double-backed
   // under #682 and so knows gamma to sixteen places where Real's gamma knows it to fifty. Every

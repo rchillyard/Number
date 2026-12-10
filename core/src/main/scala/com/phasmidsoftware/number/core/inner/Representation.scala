@@ -1847,13 +1847,13 @@ object Render {
   }
 
   /**
-    * Add exact parameter.
+    * Renders a `Rational` losslessly, flagged as exact.
     *
     * @param x the Rational value to be rendered.
-    * @return a String.
+    * @return the lossless rendering of `x`, paired with `true`.
     */
   private def renderRational(x: Rational): (String, Boolean) =
-    x.renderConditional(true)
+    x.renderLossless -> true
 
   /**
     * Renders a `Double` value as a tuple containing its string representation
