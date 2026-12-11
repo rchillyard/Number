@@ -110,14 +110,29 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
     Aggregate(Product, Seq(Pi, I, Half)).render shouldBe "½i𝛑"
   }
 
+  it should "put a surd after the number and before i and 𝛑" in {
+    val sqrt2 = BiFunction(Two, Half, Power)
+    val sqrt3 = BiFunction(Literal(algebra.eager.WholeNumber(3)), Half, Power)
+    BiFunction(Pi, sqrt2, Product).render shouldBe "√2𝛑"
+    BiFunction(I, sqrt2, Product).render shouldBe "√2i"
+    Aggregate(Product, Seq(Pi, I, sqrt3)).render shouldBe "√3i𝛑"
+    Aggregate(Product, Seq(Pi, sqrt3, I, Half)).render shouldBe "½√3i𝛑"
+    BiFunction(BiFunction(Pi, One, Sum), sqrt2, Product).render shouldBe "√2·(𝛑 + 1)"
+    BiFunction(sqrt2, sqrt3, Product).render shouldBe "√2·√3"
+  }
+
+  it should "treat a cube root as a surd" in {
+    val cbrt5 = BiFunction(Literal(algebra.eager.WholeNumber(5)), Literal(algebra.eager.RationalNumber(com.phasmidsoftware.number.core.inner.Rational(1, 3))), Power)
+    BiFunction(E, cbrt5, Product).render shouldBe "³√5·e"
+  }
+
   it should "omit a coefficient of 1" in {
     BiFunction(One, Pi, Product).render shouldBe "𝛑"
   }
 
   it should "join other factors with a middle dot and no parentheses of its own" in {
-    BiFunction(BiFunction(Pi, One, Sum), Two, Product).render shouldBe "2 · (𝛑 + 1)"
-    BiFunction(Pi, BiFunction(Two, Half, Power), Product).render shouldBe "𝛑 · √2"
-    BiFunction(E, Pi, Product).render shouldBe "𝛑 · e"
+    BiFunction(BiFunction(Pi, One, Sum), Two, Product).render shouldBe "2·(𝛑 + 1)"
+    BiFunction(E, Pi, Product).render shouldBe "𝛑·e"
   }
 
   it should "parenthesize a product that is the operand of a power, in render and toString" in {
