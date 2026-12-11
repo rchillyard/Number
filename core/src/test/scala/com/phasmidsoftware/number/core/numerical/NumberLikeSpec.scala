@@ -22,6 +22,13 @@ class NumberLikeSpec extends AnyFlatSpec with should.Matchers {
     Constants.e.asJavaNumber shouldBe None
   }
 
+  it should "asJavaNumber keep a whole number an Integer (#284)" in {
+    // NOTE shouldBe cannot see this: Scala's == compares boxed numbers by value, so
+    // Some(Int.box(0)) == Some(Double.box(0.0)) holds, and the test above would pass either way.
+    Constants.zero.asJavaNumber.get shouldBe a[java.lang.Integer]
+    Constants.half.asJavaNumber.get shouldBe a[java.lang.Double]
+  }
+
   // NOTE these three are the measurement of #361, and they exist because fixing it moved NOTHING in
   // a suite of 4332 tests. The threshold `AssumedRelativeUlp` is a RATIO, but the test applied it
   // to `wiggle`, which is a ratio on a relative fuzz and a half-width in the value's own units on

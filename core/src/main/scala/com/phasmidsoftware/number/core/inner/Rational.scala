@@ -79,6 +79,9 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
   lazy val signum: Int =
     n.signum
 
+  /**
+    * Returns this rational value divided by two.
+    */
   lazy val halve: Rational = this * Rational.half
 
   /**
@@ -95,15 +98,16 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *
     * @param that The Rational number to add to this Rational number.
     * @return A new Rational number representing the sum of the two Rational numbers.
-    */// Operators
+    */
   def +(that: Rational): Rational =
     Rational.plus(this, that)
 
   /**
     * Negates the current Rational number.
+    * NOTE this IS used, whatever the compiler thinks.
     *
     * @return A new Rational instance representing the negation of this Rational number.
-    */// NOTE this IS used, whatever the compiler thinks.
+    */
   def unary_- : Rational = negate
 
   /**
@@ -221,8 +225,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *
     * @return true if the number is exactly one and is a whole number, false otherwise
     */
-  lazy val isUnity: Boolean =
-    n == bigOne && isWhole
+  lazy val isUnity: Boolean = n == bigOne && isWhole
 
   // Other methods appropriate to Rational
 
@@ -233,32 +236,28 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     * @return a Try containing the resulting Rational number if the operation is successful,
     *         or a Failure if an error occurs during the calculation
     */
-  def ∧(that: Rational): Try[Rational] =
-    power(that)
+  def ∧(that: Rational): Try[Rational] = power(that)
 
   /**
     * Method to determine what `Representation`, if there is such, this `NumberLike` object is based on.
     *
     * @return an optional `Representation`.
     */
-  lazy val maybeRep: Option[Representation] =
-    Some(PureNumber)
+  lazy val maybeRep: Option[Representation] = Some(PureNumber)
 
   /**
     * Determines if the value is negative.
     *
     * @return true if the value is negative, false otherwise.
     */
-  lazy val isNegative: Boolean =
-    signum < 0
+  lazy val isNegative: Boolean = signum < 0
 
   /**
     * Determines if the number is zero and is a whole number.
     *
     * @return true if the number is zero and is a whole number, otherwise false
     */
-  lazy val isZero: Boolean =
-    n == bigZero && isWhole
+  lazy val isZero: Boolean = n == bigZero && isWhole
 
   /**
     * Method to determine if this NumberLike object is exact.
@@ -266,16 +265,14 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *
     * @return true if this NumberLike object is exact in the context of No representation, else false.
     */
-  lazy val isExact: Boolean =
-    !(isInfinite || isNaN)
+  lazy val isExact: Boolean = !(isInfinite || isNaN)
 
   /**
     * Determines if the Rational object represents "not a number" (NaN).
     *
     * @return true if the Rational is both zero and infinite, indicating an undefined result; false otherwise.
     */
-  lazy val isNaN: Boolean =
-    n == bigZero && d == bigZero
+  lazy val isNaN: Boolean = n == bigZero && d == bigZero
 
   /**
     * Returns an optional integer representation of this `Rational`.
@@ -291,8 +288,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *
     * @return true if the number is equal to the mathematical representation of one; false otherwise.
     */
-  lazy val isWhole: Boolean =
-    d == bigOne
+  lazy val isWhole: Boolean = d == bigOne
 
   /**
     * Method to convert `this` `Rational` into an `Int`.
@@ -302,8 +298,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *
     * @return an `Int`.
     */
-  lazy val toInt: Int =
-    recover(Rational.toInt(this))
+  lazy val toInt: Int = recover(Rational.toInt(this))
 
   /**
     * Method to determine if this Rational can be represented exactly as a decimal string.
@@ -336,8 +331,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *
     * @return an `Option[Long]`.
     */
-  lazy val maybeLong: Option[Long] =
-    Rational.toLong(this).toOption
+  lazy val maybeLong: Option[Long] = Rational.toLong(this).toOption
 
   /**
     * Converts the current instance of `Rational` to its `Long` representation.
@@ -346,8 +340,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *
     * @return the long representation of the `Rational` value.
     */
-  lazy val toLong: Long =
-    recover(Rational.toLong(this))
+  lazy val toLong: Long = recover(Rational.toLong(this))
 
   /**
     * Method to convert `this` `Rational` into a `BigInt`.
@@ -357,16 +350,14 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *
     * @return a `BigInt`.
     */
-  lazy val toBigInt: BigInt =
-    recover(Rational.toBigInt(this))
+  lazy val toBigInt: BigInt = recover(Rational.toBigInt(this))
 
   /**
     * Converts this `Rational` instance to its `Float` representation.
     *
     * @return a `Float` value representing this `Rational`.
     */
-  lazy val toFloat: Float =
-    Rational.toFloat(this)
+  lazy val toFloat: Float = Rational.toFloat(this)
 
   /**
     * Returns an optional `Double` representation of this `Rational`.
@@ -375,27 +366,21 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *
     * @return an `Option[Double]`, `Some(Double)` if the `Rational` can be exactly represented as a `Double`, otherwise `None`.
     */
-  lazy val maybeDouble: Option[Double] =
-    if (isExactDouble)
-      Some(toDouble)
-    else
-      None
+  lazy val maybeDouble: Option[Double] = Option.when(isExactDouble)(toDouble)
 
   /**
     * Converts this `Rational` instance into a `Double` representation.
     *
     * @return the `Double` value of this `Rational`.
     */
-  lazy val toDouble: Double =
-    Rational.toDouble(this)
+  lazy val toDouble: Double = Rational.toDouble(this)
 
   /**
     * Determines if this `Rational` can be exactly represented as a `Double`.
     *
     * @return `true` if the `Rational` can be precisely converted to a `Double`, otherwise `false`.
     */
-  lazy val isExactDouble: Boolean =
-    toBigDecimal.exists(_.isExactDouble) // Only work with Scala 2.11 or above
+  lazy val isExactDouble: Boolean = toBigDecimal.exists(_.isExactDouble)
 
   /**
     * Converts this `Rational` to an `Option[BigDecimal]` if it can be exactly represented as a decimal.
@@ -511,8 +496,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *         - Zero if they are equal,
     *         - Positive if this instance is greater than the other instance
     */
-  def compare(other: Rational): Int =
-    Rational.compare(this, other)
+  def compare(other: Rational): Int = Rational.compare(this, other)
 
   /**
     * Renders this `Rational` for the user: the same as `renderLossless`.
@@ -523,8 +507,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *
     * @return a lossless String representation of this Rational.
     */
-  lazy val render: String =
-    renderLossless
+  lazy val render: String = renderLossless
 
   /**
     * Represents the fractional string format of the object as "numerator/denominator".
@@ -551,8 +534,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *
     * @return A new Rational instance representing the additive inverse of this Rational.
     */
-  lazy val negate: Rational =
-    Rational.negate(this)
+  lazy val negate: Rational = Rational.negate(this)
 
   /**
     * Applies an integer exponent to this `Rational` instance.
@@ -714,8 +696,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     * @param that the Long value to multiply with this Rational number
     * @return a new Rational number representing the product of this Rational number and the given Long value
     */
-  def *(that: Long): Rational =
-    this * Rational(that)
+  def *(that: Long): Rational = this * Rational(that)
 
   /**
     * The decimal expansion of this `Rational`, with any repeating part between
@@ -726,8 +707,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *         `Failure` if this is NaN, if the expansion terminates, or if the period is longer than
     *         `Rational.MAX_REPEATING_DIGITS`.
     */
-  lazy val findRepeatingSequence: Try[String] =
-    Rational.findRepeatingSequence(n, d)
+  lazy val findRepeatingSequence: Try[String] = Rational.findRepeatingSequence(n, d)
 }
 
 /**
@@ -778,8 +758,7 @@ object Rational {
       * @param r the addend.
       * @return the result of x + r.
       */
-    def +(r: Rational): Rational =
-      Rational(x) + r
+    def +(r: Rational): Rational = Rational(x) + r
 
     /**
       * Method to multiply x by r.
@@ -787,8 +766,7 @@ object Rational {
       * @param r the multiplicand.
       * @return the result of x * r.
       */
-    def *(r: Rational): Rational =
-      Rational(x) * r
+    def *(r: Rational): Rational = Rational(x) * r
 
     /**
       * Computes the multiplicative inverse of the Rational representation of the given integer.
@@ -796,8 +774,7 @@ object Rational {
       *
       * @return the inverted Rational representation of the integer.
       */
-    lazy val invert: Rational =
-      Rational(x).invert
+    lazy val invert: Rational = Rational(x).invert
 
     /**
       * Method to divide by Rational.
@@ -807,8 +784,7 @@ object Rational {
       * @param denominator the denominator of the resulting Rational. Any Int will be implicitly converted to a Long.
       * @return the Rational whose value is x/y
       */
-    def :/(denominator: Long): Rational =
-      Rational(x, denominator)
+    def :/(denominator: Long): Rational = Rational(x, denominator)
   }
 
   /**
@@ -938,8 +914,7 @@ object Rational {
     * @return a Rational equal to or approximately equal to x.
     * @note Throws java.util.NoSuchElementException because we invoke get on an Option[Rational].
     */
-  def convertDouble(x: Double): Rational =
-    recover(createExact(x))
+  def convertDouble(x: Double): Rational = recover(createExact(x))
 
   /**
     * Implicit converter from Long to Rational.
@@ -947,8 +922,7 @@ object Rational {
     * @param x the value.
     * @return a Rational equal to x.
     */
-  implicit def convertLong(x: Long): Rational =
-    Rational(x)
+  implicit def convertLong(x: Long): Rational = Rational(x)
 
   /**
     * A constant value representing zero as a BigInt.
@@ -969,8 +943,7 @@ object Rational {
     * @param x the value.
     * @return a Rational equal to x.
     */
-  implicit def convertBigInt(x: BigInt): Rational =
-    Rational(x)
+  implicit def convertBigInt(x: BigInt): Rational = Rational(x)
 
   /**
     * Represents the number four as a `BigInt` type.
@@ -1136,8 +1109,7 @@ object Rational {
     * @param d the denominator.
     * @return a Rational with the same ratio as n/d.
     */
-  def apply(n: BigInt, d: BigInt): Rational =
-    normalize(n, d)
+  def apply(n: BigInt, d: BigInt): Rational = normalize(n, d)
 
   /**
     * Method to construct a Rational from a BigInt numerator and a Long denominator.
@@ -1147,8 +1119,7 @@ object Rational {
     * @param d the denominator.
     * @return a Rational with the same ratio as n/d.
     */
-  def apply(n: BigInt, d: Long): Rational =
-    apply(n, BigInt(d))
+  def apply(n: BigInt, d: Long): Rational = apply(n, BigInt(d))
 
   /**
     * Creates a Rational number from the given numerator and denominator values.
@@ -1157,8 +1128,7 @@ object Rational {
     * @param d the denominator of the rational number
     * @return a Rational number representing the fraction n/d
     */
-  def apply(n: Long, d: Long): Rational =
-    apply(BigInt(n), d)
+  def apply(n: Long, d: Long): Rational = apply(BigInt(n), d)
 
   /**
     * Method to construct a Rational from a BigInt.
@@ -1166,8 +1136,7 @@ object Rational {
     * @param n the value.
     * @return a Rational with the same value as n.
     */
-  def apply(n: BigInt): Rational =
-    apply(n, bigOne)
+  def apply(n: BigInt): Rational = apply(n, bigOne)
 
   /**
     * Method to construct a Rational from a BigInt with sign defined by "negative".
@@ -1216,8 +1185,7 @@ object Rational {
     * @param n the value.
     * @return a Rational with the same value as n.
     */
-  def apply(n: Long): Rational =
-    apply(BigInt(n))
+  def apply(n: Long): Rational = apply(BigInt(n))
 
   /**
     * Method to construct a Rational from a Long.
@@ -1225,8 +1193,7 @@ object Rational {
     * @param n the value.
     * @return a Rational with the same value as n.
     */
-  def apply(n: Int): Rational =
-    apply(BigInt(n))
+  def apply(n: Int): Rational = apply(BigInt(n))
 
   /**
     * Method to construct a Rational based on a BigDecimal.
@@ -1273,8 +1240,7 @@ object Rational {
     * @param t a tuple where the first element is the numerator and the second element is the denominator
     * @return a new Rational object constructed from the provided numerator and denominator
     */
-  def apply(t: (Int, Int)): Rational =
-    Rational(t._1, t._2)
+  def apply(t: (Int, Int)): Rational = Rational(t._1, t._2)
 
   /**
     * Method to construct a Try[Rational] based on a String.
@@ -1283,8 +1249,7 @@ object Rational {
     * @return either Success(Rational) with value corresponding to the value given by w
     *         or Failure(RationalParserException) if w is malformed.
     */
-  def parse(w: String): Try[Rational] =
-    RationalParser.parse(w)
+  def parse(w: String): Try[Rational] = RationalParser.parse(w)
 
   /**
     * Implicit object which bestows all the Ordering, Numeric, etc. functionality to a Rational.
@@ -1297,8 +1262,7 @@ object Rational {
     * @param x the power to which we should raise 10.
     * @return 10 raised to the power x, expressed as a Rational.
     */
-  def exponent(x: Int): Rational =
-    ten.power(x)
+  def exponent(x: Int): Rational = ten.power(x)
 
   /**
     * Attempts to convert a Rational value to a Long within the range of Long values.
@@ -1337,10 +1301,7 @@ object Rational {
     * @return an Option[Int]
     */
   def toIntOption(x: Rational): Option[Int] =
-    if (x.isWhole && x.n.isValidInt)
-      Some(x.n.toInt)
-    else
-      None
+    Option.when(x.isWhole && x.n.isValidInt)(x.n.toInt)
 
   /**
     * Checks if the given Rational number has the correct ratio defined by the provided numerator (top)
@@ -1381,7 +1342,8 @@ object Rational {
     * This map contains key-value pairs where the key represents a non-negative integer and the value is its integer square root.
     * The square root values are exact for perfect squares included in the map.
     */
-  lazy val squareRoots: Map[Int, Int] = Map(0 -> 0, 1 -> 1, 4 -> 2, 9 -> 3, 16 -> 4, 25 -> 5, 36 -> 6, 49 -> 7, 64 -> 8, 81 -> 9, 100 -> 10, 121 -> 11, 144 -> 12, 256 -> 16, 625 -> 25, 1024 -> 32, 4096 -> 64, 10000 -> 100)
+  lazy val squareRoots: Map[Int, Int] =
+    Map(0 -> 0, 1 -> 1, 4 -> 2, 9 -> 3, 16 -> 4, 25 -> 5, 36 -> 6, 49 -> 7, 64 -> 8, 81 -> 9, 100 -> 10, 121 -> 11, 144 -> 12, 256 -> 16, 625 -> 25, 1024 -> 32, 4096 -> 64, 10000 -> 100)
 
   /**
     * A lazy value representing a map of predefined integers and their corresponding cube root values.
@@ -1389,13 +1351,15 @@ object Rational {
     * This map contains key-value pairs where the key represents a non-negative integer and the value is its integer cube root.
     * The cube root values are exact for perfect cubes included in the map.
     */
-  lazy val cubeRoots: Map[Int, Int] = Map(0 -> 0, 1 -> 1, 8 -> 2, 27 -> 3, 64 -> 4, 125 -> 5, 216 -> 6, 343 -> 7, 512 -> 8, 729 -> 9, 1000 -> 10, 4096 -> 16, 32768 -> 32, 1000000 -> 100)
+  lazy val cubeRoots: Map[Int, Int] =
+    Map(0 -> 0, 1 -> 1, 8 -> 2, 27 -> 3, 64 -> 4, 125 -> 5, 216 -> 6, 343 -> 7, 512 -> 8, 729 -> 9, 1000 -> 10, 4096 -> 16, 32768 -> 32, 1000000 -> 100)
 
   /**
     * A lazily evaluated map that provides the base-2 logarithms of specific powers of 2.
     * The keys represent powers of 2 (e.g., 1, 2, 4, 8, etc.), and the values are their corresponding base-2 logarithms.
     */
-  lazy val binaryLogs: Map[Int, Int] = Map(1 -> 0, 2 -> 1, 4 -> 2, 8 -> 3, 16 -> 4, 32 -> 5, 64 -> 6, 128 -> 7, 256 -> 8, 512 -> 9, 1024 -> 10, 2048 -> 11, 4096 -> 12, 8192 -> 13)
+  lazy val binaryLogs: Map[Int, Int] =
+    Map(1 -> 0, 2 -> 1, 4 -> 2, 8 -> 3, 16 -> 4, 32 -> 5, 64 -> 6, 128 -> 7, 256 -> 8, 512 -> 9, 1024 -> 10, 2048 -> 11, 4096 -> 12, 8192 -> 13)
 
   /**
     * A constant value representing the maximum square value that is encoded in `squareRoots` (above).
@@ -1658,8 +1622,7 @@ object Rational {
     * @param y the rational number to subtract
     * @return the result of subtracting y from x as a rational number
     */
-  private def minus(x: Rational, y: Rational): Rational =
-    plus(x, negate(y))
+  private def minus(x: Rational, y: Rational): Rational = plus(x, negate(y))
 
   /**
     * Negates the given Rational number, producing its additive inverse.
@@ -1667,8 +1630,7 @@ object Rational {
     * @param x the Rational number to be negated
     * @return a new Rational number which is the negation of the input
     */
-  private def negate(x: Rational): Rational =
-    Rational(-x.n, x.d)
+  private def negate(x: Rational): Rational = Rational(-x.n, x.d)
 
   /**
     * Adds two Rational numbers and returns the result.
@@ -1707,8 +1669,7 @@ object Rational {
     *
     * @param x the BigInt value to be converted to a Double
     */
-  private def toDoubleViaString(x: BigInt) =
-    x.toString().toDouble
+  private def toDoubleViaString(x: BigInt) = x.toString().toDouble
 
   /**
     * Converts a Rational number to a Float.
@@ -1716,8 +1677,7 @@ object Rational {
     * @param x the Rational number to be converted
     * @return the Float representation of the given Rational number
     */
-  private def toFloat(x: Rational): Float =
-    toDouble(x).toFloat
+  private def toFloat(x: Rational): Float = toDouble(x).toFloat
 
   /**
     * Converts a given BigInt to an Option[Int], if it falls within the valid range of Int.
@@ -1726,10 +1686,7 @@ object Rational {
     * @return Some(Int) if the input is within the range of Int, otherwise None
     */
   private def toInt(x: BigInt): Option[Int] =
-    if (x.isValidInt)
-      Some(x.toInt)
-    else
-      None
+    Option.when(x.isValidInt)(x.toInt)
 
   /**
     * Compares two Rational numbers and returns an integer indicating their relative order.
@@ -1823,8 +1780,7 @@ object Rational {
       * @param x the `Rational` number to be converted to an `Int`
       * @return the integer representation of the `Rational` value
       */
-    def toInt(x: Rational): Int =
-      x.toInt
+    def toInt(x: Rational): Int = x.toInt
 
     /**
       * Converts a Rational number to its Long representation.
@@ -1832,8 +1788,7 @@ object Rational {
       * @param x the Rational number to convert
       * @return the Long value corresponding to the given Rational
       */
-    def toLong(x: Rational): Long =
-      x.toLong
+    def toLong(x: Rational): Long = x.toLong
 
     /**
       * Converts a given Rational number to its equivalent Float representation.
@@ -1841,8 +1796,7 @@ object Rational {
       * @param x the Rational number to be converted.
       * @return the Float representation of the given Rational number.
       */
-    def toFloat(x: Rational): Float =
-      x.toFloat
+    def toFloat(x: Rational): Float = x.toFloat
 
     /**
       * Converts a Rational number to a Double.
@@ -1850,8 +1804,7 @@ object Rational {
       * @param x the Rational number to be converted to a Double
       * @return the Double representation of the given Rational number
       */
-    def toDouble(x: Rational): Double =
-      x.toDouble
+    def toDouble(x: Rational): Double = x.toDouble
   }
 
   /**
@@ -1865,8 +1818,7 @@ object Rational {
       * @param y the denominator Rational number
       * @return the resulting Rational number after division
       */
-    def div(x: Rational, y: Rational): Rational =
-      Rational.div(x, y)
+    def div(x: Rational, y: Rational): Rational = Rational.div(x, y)
   }
 
   private def approximatePositive(x: Double)(implicit epsilon: Tolerance) =

@@ -626,7 +626,6 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
   /**
     * An optional Rational that corresponds to the nominalValue of this Number (but ignoring the representation).
     * A Double nominalValue is not converted to a Rational since, if it could be done exactly, it already would have been.
-    * CONSIDER using query (#241)
     */
   def maybeNominalRational: Option[Rational] = Value.maybeRational(nominalValue)
 

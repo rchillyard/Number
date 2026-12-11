@@ -86,28 +86,26 @@ object Value {
     * @param value the Value to be represented as a Double.
     * @return Some(x) where x is a Double if the conversion was possible, otherwise None.
     */
-  def maybeDouble(value: Value): Option[Double] = optionMap(value)(_.toDouble, x => optionMap(x)(_.toDouble, identity))
+  def maybeDouble(value: Value): Option[Double] =
+    optionMap(value)(_.toDouble, x => optionMap(x)(_.toDouble, identity))
 
   /**
     * Converts a `Value` into an optional `java.lang.Number`. This method attempts to map the given `Value`
     * to a corresponding `Number` type in the following order:
-    * - If the `Value` can be represented as an `Int`, the result will be wrapped as a `java.lang.Number`.
-    * - If the `Value` is a `Rational` that can be accurately represented as a `Double`, it is converted and wrapped as a `java.lang.Number`.
-    * - If the `Value` is already a `Double`, it will be directly wrapped as a `java.lang.Number`.
-    * - If none of the above conversions are applicable, `None` is returned.
+    * - If the `Value` can be represented as an `Int`, the result is a `java.lang.Integer`.
+    * - Otherwise, if `maybeDouble` gives a `Double` (from a `Rational` or a `Double`), the result is a `java.lang.Double`.
+    * - Otherwise, `None`.
     *
-    * CONSIDER using other methods from this class to get an appropriate Double. (#284)
+    * NOTE this is built from `maybeInt` and `maybeDouble` (#284). It used to try `maybeRational` for an exactly
+    * representable `Rational` between the two, but that branch was redundant: `maybeDouble` converts every
+    * `Rational`, exact or not, so a `Rational` that the branch declined fell through to the same `Double`.
     *
     * @param x the `Value` to be converted.
     * @return an `Option` containing the `java.lang.Number` representation of the given `Value`, or `None`
     *         if conversion is not possible.
     */
   def asJavaNumber(x: Value): Option[lang.Number] =
-    Value.maybeInt(x).map(i => i.asInstanceOf[lang.Number]) orElse
-        Value.maybeRational(x).flatMap(r => if (r.isExactDouble) Some(r.toDouble.asInstanceOf[lang.Number]) else None) orElse
-        // NOTE the following should only work if the (relative) error bounds are smaller than the double-precision error bound
-        Value.maybeDouble(x).map(d => d.asInstanceOf[lang.Number]) orElse
-        None
+    maybeInt(x).map(Int.box) orElse maybeDouble(x).map(Double.box)
 
   /**
     * Determines whether the given `Value` represents the numeric value zero.
@@ -180,11 +178,9 @@ object Value {
   /**
     * An optional Rational that corresponds to the value of this Number (but ignoring the representation).
     * A Double value is not converted to a Rational since, if it could be done exactly, it already would have been.
-    * CONSIDER using query (#241)
     */
   def maybeRational(value: Value): Option[Rational] = {
     import com.phasmidsoftware.number.core.inner.Converters.*
-    // Value is Either[Either[Option[Double], Rational], Int]
     val ry = tryMap[Either[Option[Double], Rational], Int, Rational](value)(tryF(Rational.apply(_: Int)), x => tryMap(x)(identityTry, failF("no Double=>Rational conversion")))
     ry.toOption
   }
@@ -221,8 +217,6 @@ object Value {
     * refused, because 0.333... does not round to itself.
     *
     * It now dispatches on the branch and answers each exactly, with no fallback between them.
-    *
-    * CONSIDER using query (#241)
     */
   def maybeInt(value: Value): Option[Int] = value match {
     case Right(x) =>
