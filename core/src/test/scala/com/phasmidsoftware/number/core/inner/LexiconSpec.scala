@@ -32,7 +32,7 @@ class LexiconSpec extends AnyFlatSpec with should.Matchers {
   it should "hold the alternative operators" in {
     Lexicon.e shouldBe Seq(sE, sELatin)
     Lexicon.minus shouldBe Seq("-", "−", "–")
-    Lexicon.times shouldBe Seq("*", "×")
+    Lexicon.times shouldBe Seq("*", "×", sMiddleDot) // the middle dot since #828
     Lexicon.divide shouldBe Seq("/", "÷")
     Lexicon.power shouldBe Seq(sPower, "^")
     Lexicon.squareRoot shouldBe Seq(sSquareRoot, "sqrt")

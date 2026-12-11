@@ -4,9 +4,9 @@
 
 package com.phasmidsoftware.number.algebra.grammar
 
-import com.phasmidsoftware.number.algebra.eager.Eager
-import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sExp, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPsi, sReciprocal, sSine, sSinh}
-import com.phasmidsoftware.number.core.inner.Lexicon
+import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber}
+import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sCubeRootSign, sCubed, sExp, sFourthRootSign, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPsi, sReciprocal, sSine, sSinh, sSquareRoot}
+import com.phasmidsoftware.number.core.inner.{Lexicon, Rational}
 import com.phasmidsoftware.number.core.parse.Spellings
 
 import scala.util.Try
@@ -22,6 +22,10 @@ import scala.util.parsing.combinator.RegexParsers
   * `Lexicon` has no entry for as `Notation` writes it: 𝛗, 𝛙, 𝛾, ½, ∞ and i, and sin(x), cos(x),
   * sinh(x), cosh(x), ln(x), exp(x), rec(x) and √(x) or sqrt(x) (#781). So each constructor of
   * `MathAlgebra` has a spelling here, which is what makes the round-trip law total.
+  *
+  * It also reads what `Expression.render` writes (#828): a middle dot as times; a root sign applied
+  * directly to an atom, as in √2, ∛5 (or the older ³√5) and ∜3; and a surd, i or 𝛑 juxtaposed with
+  * the factor before it, as in ½√3i𝛑, which is a product.
   *
   * The precedence, loosest first:
   *
@@ -54,12 +58,40 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
     }
   }
 
+  // NOTE a juxtaposed factor is a product with no operator written, as an expression renders a
+  // coefficient, a surd, i and 𝛑: "½√3i𝛑" (#828). Only a surd, i or 𝛑 may follow without an
+  // operator, so "2 3" is still not a product.
   def term: Parser[E] = {
     val operator: Parser[(E, E) => E] =
       (anyOf(Lexicon.times) ^^^ algebra.product) | (anyOf(Lexicon.divide) ^^^ quotient)
-    (unary ~ rep(operator ~ unary)) ^^ {
+    (unary ~ rep((operator ~ unary) | (juxtaposed ^^ (right => new ~[(E, E) => E, E](algebra.product, right))))) ^^ {
       case first ~ rest => rest.foldLeft(first) { case (left, op ~ right) => op(left, right) }
     }
+  }
+
+  /**
+    * A factor that may follow another with no operator: a surd, i or 𝛑, which may be raised to a
+    * power, so that "2𝛑∧2" is 2·𝛑².
+    */
+  def juxtaposed: Parser[E] =
+    ((surd | (anyOf(Lexicon.piSymbols) ^^^ algebra.pi) | (sI ^^^ algebra.i)) ~ (anyOf(Lexicon.power) ~> unary).?) ^^ {
+      case base ~ Some(exponent) => algebra.power(base, exponent)
+      case base ~ None => base
+    }
+
+  /**
+    * A root sign applied to an atom, with no parentheses needed: "√2", "∛5", "∜3", "√(𝛑 + 1)" (#828).
+    *
+    * NOTE a cube root is read in both forms: "∛", which the library writes from 1.13.3, and "³√",
+    * which it wrote before.
+    */
+  def surd: Parser[E] = {
+    def root(n: Int)(x: E): E = algebra.power(x, algebra.number(RationalNumber(Rational(1, n))))
+    val sign: Parser[E => E] =
+      (sSquareRoot ^^^ algebra.squareRoot) |
+        ((literal(sCubeRootSign) | literal(sCubed + sSquareRoot)) ^^^ root(3)) |
+        (sFourthRootSign ^^^ root(4))
+    (sign ~ atom) ^^ { case f ~ x => f(x) }
   }
 
   def unary: Parser[E] =
@@ -74,6 +106,7 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
   // NOTE a function comes first, so that "exp(1)" is not read as the constant e; i comes last.
   def atom: Parser[E] =
     function |
+      surd |
       number |
       (anyOf(Lexicon.pi) ^^^ algebra.pi) |
       (sPhi ^^^ algebra.phi) |
