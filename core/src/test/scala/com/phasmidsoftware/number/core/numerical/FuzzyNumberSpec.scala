@@ -531,16 +531,17 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // NOTE: this is rather a low probability value (normally, we use 0.5)
     result.asInstanceOf[GeneralNumber].fuzzyCompare(Number.zero, 0.1) shouldBe 0
   }
-  it should "work for 3.141592653589793 backwards" in {
-    // NOTE #199, and see the sin case above: `pending` as the first statement meant these
-    // assertions had never run.
-    pendingUntilFixed {
-      val target = Number("3.1415926535897932384626433")
-      val result = target.tan
-      result.thresholdConfidence shouldBe Some(0.09328109176797413)
-      // NOTE: this is rather a low probability value
-      (Number.zero.asInstanceOf[GeneralNumber].fuzzyCompare(result, 0.05) shouldBe 0): Unit
-    }
+  it should "work for 3.141592653589793 backwards (#199)" in {
+    // NOTE #199 was an asymmetry: zero compared with tan(pi) disagreed with tan(pi) compared with
+    // zero. It no longer reproduces: the two orders agree at every confidence below. The
+    // pendingUntilFixed that stood here failed only on a pinned thresholdConfidence of
+    // 0.09328109176797413, which is the figure the sin case above had before #706, not one that
+    // says anything about the order of a comparison. No confidence is pinned now: the question
+    // #199 asks is whether the order matters.
+    val result = Number("3.1415926535897932384626433").tan.asInstanceOf[GeneralNumber]
+    val zero = Number.zero.asInstanceOf[GeneralNumber]
+    val confidences = Seq(0.5, 0.1, 0.05, 0.01)
+    confidences.map(p => (zero.fuzzyCompare(result, p), result.fuzzyCompare(zero, p))) shouldBe confidences.map(_ => (0, 0))
   }
 
   behavior of "exp"
