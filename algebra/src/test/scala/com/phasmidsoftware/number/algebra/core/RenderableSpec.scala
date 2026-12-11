@@ -30,7 +30,7 @@ class RenderableSpec extends AnyFlatSpec with Matchers {
   private val divergent: Angle = Angle(Real(0.25, Some(AbsoluteFuzz(0.01, Gaussian))))
 
   it should "have a value whose show and render differ" in {
-    divergent.render shouldBe "0.25(1)𝛑"
+    divergent.render shouldBe "0.250(10)𝛑" // #203: was "0.25(1)𝛑"
     divergent.show shouldBe "0.785±4%"
     divergent.show should not be divergent.render
   }

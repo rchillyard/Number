@@ -1,95 +1,92 @@
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Gaussian}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Gaussian, Shape, Trapezoid}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
+import org.scalatest.prop.TableDrivenPropertyChecks
 
-class AbsoluteFuzzRenderSpec extends AnyFlatSpec with Matchers {
+/**
+  * The truth table for AbsoluteFuzz.getQualifiedString (#203).
+  *
+  * The authority is the GUM, JCGM 100:2008 (ISO/IEC Guide 98-3):
+  * §7.2.2 gives the notation 100,021 47(35) g, the bracket being the uncertainty in units of the last digits shown;
+  * §7.2.6 gives an uncertainty at most two significant digits, and rounds the estimate to match it.
+  *
+  * A Box is a bound, not a standard uncertainty (§4.3.7 would make it a/√3), so it keeps its own notation:
+  * its half-width in [], up to two digits, rounded up, since a bound must never shrink, and a trailing zero dropped
+  * ([30] says no more than [3]). So a Box written with two digits, such as 9.80665[35], renders as it was written.
+  * Gaussian and Trapezoid show their standard uncertainty in (), two digits, rounded to nearest.
+  * In both, the nominal value is rounded (never truncated), half up, to the place of the last fuzz digit.
+  *
+  * Every expected value below is DERIVED by those rules: round the fuzz, then round the value to its last digit.
+  */
+class AbsoluteFuzzRenderSpec extends AnyFlatSpec with Matchers with TableDrivenPropertyChecks {
 
   behavior of "AbsoluteFuzz.getQualifiedString"
 
-  // Table-driven tests based on agreed truth table:
-  // value  | magnitude | magnitudeExp | fuzzDigits | decimalPlaces | expected
-  // 100.0  | 0.5       | -1           | 1          | 1             | "100.0(5)"
-  // 100.0  | 0.19      | -1           | 2          | 2             | "100.00(19)"
-  // 100.0  | 0.25      | -1           | 2          | 2             | "100.00(25)"
-  // 100.0  | 0.299     | -1           | 2          | 2             | "100.00(30)"
-  // 100.0  | 0.30      | -1           | 1          | 1             | "100.0(3)"
-  // 2.71828| 0.0815    | -2           | 1          | 2             | "2.72(8)"
-  // 67.65  | 1.353     | 0            | 2          | 2             | "6.77[14]E+01"
-
-  it should "render 100.0 with magnitude 0.5 (leading digit 5, 1 fuzz digit)" in {
-    val fuzz = AbsoluteFuzz(0.5, Gaussian)
-    val (embedded, str) = fuzz.getQualifiedString(100.0)
+  private def render(value: Double, magnitude: Double, shape: Shape): String = {
+    val (embedded, str) = AbsoluteFuzz(magnitude, shape).getQualifiedString(value)
     embedded shouldBe true
-    str shouldBe "100.0(5)"
+    str
   }
 
-  it should "render 100.0 with magnitude 0.19 (leading digit 1, 2 fuzz digits)" in {
-    val fuzz = AbsoluteFuzz(0.19, Gaussian)
-    val (embedded, str) = fuzz.getQualifiedString(100.0)
-    embedded shouldBe true
-    str shouldBe "100.00(19)"
-  }
+  // Box: half-width, up to two digits, rounded up, trailing zero dropped, in [].
+  private val boxTable = Table(
+    ("value", "magnitude", "expected"),
+    (100.0, 0.5, "100.0[5]"),
+    (100.0, 0.19, "100.00[19]"),
+    (100.0, 0.25, "100.00[25]"),
+    (100.0, 0.299, "100.0[3]"), // 0.299 rounds up to 0.30, and [30] is [3]
+    (100.0, 0.30, "100.0[3]"),
+    (2.71828, 0.0815, "2.718[82]"),
+    (67.65, 1.353, "6.77[14]E+01"), // fuzz >= 1, so scientific: 6.765 ± 0.1353 → ± 0.14
+    (1.0, 0.01, "1.00[1]"),
+    (2.71828, 0.0271828, "2.718[28]"),
+    (3.14159, 0.0012, "3.1416[12]"),
+    (9.81, 0.05, "9.81[5]"),
+    (9.80665, 0.00035, "9.80665[35]") // as written, in Foucault1.sc
+  )
 
-  it should "render 100.0 with magnitude 0.25 (leading digit 2, 2 fuzz digits)" in {
-    val fuzz = AbsoluteFuzz(0.25, Gaussian)
-    val (embedded, str) = fuzz.getQualifiedString(100.0)
-    embedded shouldBe true
-    str shouldBe "100.00(25)"
-  }
+  // Gaussian: standard uncertainty, two digits, rounded to nearest, in ().
+  private val gaussianTable = Table(
+    ("value", "magnitude", "expected"),
+    (100.0, 0.5, "100.00(50)"),
+    (100.0, 0.19, "100.00(19)"),
+    (100.0, 0.25, "100.00(25)"),
+    (100.0, 0.299, "100.00(30)"),
+    (100.0, 0.30, "100.00(30)"),
+    (2.71828, 0.0815, "2.718(82)"),
+    (67.65, 1.353, "6.77(14)E+01"), // 6.765 rounds half up
+    (1.0, 0.01, "1.000(10)"),
+    (2.71828, 0.0271828, "2.718(27)"),
+    (3.14159, 0.0012, "3.1416(12)"),
+    (9.81, 0.05, "9.810(50)"),
+    (1836.15267343, 1.1E-7, "1836.15267343(11)")
+  )
 
-  it should "render 100.0 with magnitude 0.299 (leading digit 2, rounds up to 30)" in {
-    // NOTE #203. `pending` was the first statement, so these assertions had never run.
-    pendingUntilFixed {
-      val fuzz = AbsoluteFuzz(0.299, Gaussian)
-      val (embedded, str) = fuzz.getQualifiedString(100.0)
-      embedded shouldBe true
-      (str shouldBe "100.00(30)"): Unit
+  it should "render a Box as up to two digits of its half-width, rounded up, in []" in {
+    forAll(boxTable) { (value, magnitude, expected) =>
+      render(value, magnitude, Box) shouldBe expected
     }
   }
 
-  it should "render 100.0 with magnitude 0.30 (leading digit 3, 1 fuzz digit)" in {
-    val fuzz = AbsoluteFuzz(0.30, Gaussian)
-    val (embedded, str) = fuzz.getQualifiedString(100.0)
-    embedded shouldBe true
-    str shouldBe "100.0(3)"
-  }
-
-  it should "render 2.71828 with magnitude 0.0815 (leading digit 8, 1 fuzz digit)" in {
-    // NOTE #203, as above.
-    pendingUntilFixed {
-      val fuzz = AbsoluteFuzz(0.0815, Gaussian)
-      val (embedded, str) = fuzz.getQualifiedString(2.71828)
-      embedded shouldBe true
-      (str shouldBe "2.72(8)"): Unit
+  it should "render a Gaussian as two digits of its standard deviation, rounded to nearest, in ()" in {
+    forAll(gaussianTable) { (value, magnitude, expected) =>
+      render(value, magnitude, Gaussian) shouldBe expected
     }
   }
 
-  it should "render 67.65 with magnitude 1.353 (leading digit 1, 2 fuzz digits, scientific)" in {
-    // NOTE #203, as above. The println went with the pending: a test that runs needs no trace.
-    pendingUntilFixed {
-      val fuzz = AbsoluteFuzz(1.353, Box)
-      val (embedded, str) = fuzz.getQualifiedString(67.65)
-      embedded shouldBe true
-      (str shouldBe "6.77[14]E+01"): Unit
-    }
+  it should "render a Trapezoid as two digits of its standard deviation in ()" in {
+    // DERIVED: a = 0.1, b = 0.2, support 0.3; σ = √((0.01 + 0.04)/3) = √(1/60) = 0.1291 → 0.13.
+    render(100.0, 0.3, Trapezoid(0.5)) shouldBe "100.00(13)"
   }
 
-  it should "render 1.0 with magnitude 0.01 (leading digit 1, 2 fuzz digits)" in {
-    // NOTE #203, as above.
-    pendingUntilFixed {
-      val fuzz = AbsoluteFuzz(0.01, Gaussian)
-      val (embedded, str) = fuzz.getQualifiedString(1.0)
-      embedded shouldBe true
-      (str shouldBe "1.00(01)"): Unit
-    }
+  it should "carry the mantissa into the next decade when rounding demands it" in {
+    // DERIVED: 9.9996E-5 ± 0.030E-5 rounds to 10.000E-5, which is 1.0000E-4 ± 0.0030E-4.
+    render(9.9996E-5, 3.0E-7, Gaussian) shouldBe "1.0000(30)E-04"
   }
 
-  it should "render 2.71828 with magnitude 0.0271828 (leading digit 2, 2 fuzz digits)" in {
-    val fuzz = AbsoluteFuzz(0.0271828, Gaussian)
-    val (embedded, str) = fuzz.getQualifiedString(2.71828)
-    embedded shouldBe true
-    str shouldBe "2.718(27)"
+  it should "render a negative value" in {
+    render(-3.14159, 0.0012, Gaussian) shouldBe "-3.1416(12)"
   }
 }

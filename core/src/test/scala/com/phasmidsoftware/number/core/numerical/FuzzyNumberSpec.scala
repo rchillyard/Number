@@ -48,11 +48,11 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "work for 1/0.5/Gaussian" in {
     val target = AbsoluteFuzz(0.5, Gaussian)
-    target.getQualifiedString(1) shouldBe(true, "1.0(5)")
+    target.getQualifiedString(1) shouldBe(true, "1.00(50)") // #203: was "1.0(5)"
   }
   it should "work for 1/0.005/Gaussian" in {
     val target = AbsoluteFuzz(0.005, Gaussian)
-    target.getQualifiedString(1) shouldBe(true, "1.000(5)")
+    target.getQualifiedString(1) shouldBe(true, "1.0000(50)") // #203: was "1.000(5)"
   }
 
   behavior of "parse"
@@ -169,7 +169,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // NOTE a Trapezoid now prints its RATIO, not its two half-widths, because it no longer
     // carries a scale of its own (#712). The half-widths are 0.5 and 0.5, so the ratio is 1.0.
     zy.get.toString shouldBe "FuzzyNumber(Left(Left(Some(3.0))),,Some(AbsoluteFuzz(1.0,Trapezoid(1.0))))"
-    zy.get.render shouldBe "3.00[41]"
+    zy.get.render shouldBe "3.00(41)" // #203: was "3.00[41]"
   }
 
   behavior of "times"
@@ -619,7 +619,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val normalized: Field = q.make(Fuzziness.map[Double, Double, Double](1, x, relative = true, op.relativeFuzz, Some(fuzz))).normalize
     val z = normalized.asNumber
     val (_, w) = z.get.fuzz.get.getQualifiedString(x)
-    w.substring(0, 17) + w.substring(18, 22) shouldBe "2.718281828459045[27]"
+    w.substring(0, 17) + w.substring(18, 22) shouldBe "2.718281828459045[28]" // #203: was "2.718281828459045[27]"
   }
   it should "implement asComparedWith" in {
     val n: Number = Number(r"22/7")

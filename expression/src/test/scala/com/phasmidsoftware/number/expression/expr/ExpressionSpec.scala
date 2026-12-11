@@ -225,7 +225,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     // fixed 4.44E-16 whatever the value, so at 4.14 these missed it, went to the full
     // convolution and came back a Trapezoid; a Trapezoid states less of its half-width at one
     // sigma than a Box does, which is why the rendered figure was smaller.
-    e.materialize.render shouldBe "4.14159265358979300[68]"
+    e.materialize.render shouldBe "4.14159265358979300[69]" // #203: was "4.14159265358979300[68]"
   }
   it should "evaluate 3 5 + 7 2 – *" in {
     val expression = (Expression(3) :+ 5) * (7 - 2)
