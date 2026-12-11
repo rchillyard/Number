@@ -155,4 +155,44 @@ class ExactNumberSpec extends AnyFlatSpec with should.Matchers {
     ExactNumber.log(ExactNumber(2), Number.e.asInstanceOf[ExactNumber]) shouldBe None
     ExactNumber.log(ExactNumber(1024), ExactNumber(10)) shouldBe None
   }
+
+  behavior of "equals and hashCode (#824)"
+
+  private val exactOne = ExactNumber(1)
+  private val fuzzlessOne = FuzzyNumber(exactOne.nominalValue, PureNumber, None)
+  private val exactOneDouble = ExactNumber(Value.fromDouble(Some(1.0)), PureNumber)
+
+  it should "be symmetric between an ExactNumber and a fuzz-free FuzzyNumber" in {
+    exactOne shouldBe fuzzlessOne
+    fuzzlessOne shouldBe exactOne
+    exactOne.hashCode shouldBe fuzzlessOne.hashCode
+  }
+
+  it should "give equal hash codes to equal ExactNumbers held in different Value shapes" in {
+    exactOne shouldBe exactOneDouble
+    exactOneDouble shouldBe exactOne
+    exactOne.hashCode shouldBe exactOneDouble.hashCode
+    ExactNumber(Rational(1, 2)) shouldBe ExactNumber(Value.fromDouble(Some(0.5)), PureNumber)
+    ExactNumber(Rational(1, 2)).hashCode shouldBe ExactNumber(Value.fromDouble(Some(0.5)), PureNumber).hashCode
+  }
+
+  it should "not equate a Rational with a Double that only approximates it" in {
+    ExactNumber(Rational(1, 3)) should not be ExactNumber(Value.fromDouble(Some(1.0 / 3)), PureNumber)
+  }
+
+  it should "still distinguish representation and fuzz" in {
+    ExactNumber(1, Radian) should not be exactOne
+    FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Box))) should not be exactOne
+  }
+
+  it should "behave as one element in a Set, whichever is added first" in {
+    Set[Number](exactOne, fuzzlessOne, exactOneDouble).size shouldBe 1
+    Set[Number](fuzzlessOne, exactOneDouble, exactOne).size shouldBe 1
+  }
+
+  it should "come back to ExactNumber after arithmetic on a fuzz-free FuzzyNumber" in {
+    fuzzlessOne.doAdd(fuzzlessOne) shouldBe a[ExactNumber]
+    fuzzlessOne.doMultiply(fuzzlessOne) shouldBe a[ExactNumber]
+    fuzzlessOne.make(2.5, PureNumber, None) shouldBe a[ExactNumber]
+  }
 }
