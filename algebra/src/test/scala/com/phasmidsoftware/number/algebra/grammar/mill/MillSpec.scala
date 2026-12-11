@@ -182,7 +182,7 @@ class MillSpec extends AnyFlatSpec with should.Matchers {
   }
   // this is from https://en.wikipedia.org/wiki/Shunting-yard_algorithm
   it should "parse 3 4 2 × 1 5 − 2 3 ∧ ∧ ÷ +" in {
-    // DERIVED: 3 + 4 * 2 / (1 - 5)^(2^3) = 3 + 8 / 65536 = 3.0001220703125.
+    // Wolfram: 3 + 4 * 2 / (1 - 5)^(2^3) = 24577/8192 = 3.0001220703125 exactly.
     checkParsed(3.0001220703125, "3 4 2 × 1 5 − 2 3 ∧ ∧ ÷ +")
   }
 

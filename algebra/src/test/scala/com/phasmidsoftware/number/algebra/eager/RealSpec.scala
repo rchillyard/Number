@@ -320,7 +320,7 @@ class RealSpec extends AnyFlatSpec with Matchers {
     // the new branch declines: this goes to FuzzyNumber as before. What FuzzyNumber then prints is
     // not "2.5*" -- toFuzzyNumber floors the fuzz at half an ULP of 2.5 (#666), which is 2.22E-16,
     // and that is coarse enough for FuzzyNumber to state rather than mark, as 22 in the last two
-    // places of seventeen. DERIVED: ULP(2.5) = 4.440892098500626E-16, half of it 2.22E-16.
+    // places of seventeen. Wolfram: ULP(2.5) is 2^-51 = 4.4408920985006262E-16, half of it 2^-52 = 2.2204460492503131E-16.
     val fine = Real(Rational(5, 2), Some(AbsoluteFuzz(5.0E-30, Box)))()
     fine.render shouldBe "2.50000000000000000[22]"
     fine.render.length should be < 25 // i.e. nowhere near the thirty places the fuzz claimed
