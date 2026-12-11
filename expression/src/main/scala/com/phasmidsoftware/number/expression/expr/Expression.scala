@@ -737,8 +737,7 @@ object Expression {
     */
   def parse(x: String): Option[Expression] =
     Mill.parseInfix(x).toOption.flatMap { mill =>
-      try mill.evaluate[Expression]
-      catch case _: MillException => None
+      scala.util.Try(mill.evaluate[Expression]).recover { case _: MillException => None }.get
     }
 
   /**
