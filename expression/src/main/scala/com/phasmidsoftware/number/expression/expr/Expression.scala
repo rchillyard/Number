@@ -19,7 +19,7 @@ import com.phasmidsoftware.number.core.numerical.Number.convertInt
 import com.phasmidsoftware.number.expression.expr.Expression.em.ExpressionTransformer
 import com.phasmidsoftware.number.expression.expr.Expression.{em, matchSimpler}
 import com.phasmidsoftware.number.expression.expr.{BiFunction, CompositeExpression, IsUnity, IsZero, Literal, One, Sum, UniFunction, Zero}
-import com.phasmidsoftware.number.algebra.grammar.mill.Mill
+import com.phasmidsoftware.number.algebra.grammar.mill.{Mill, MillException}
 import com.phasmidsoftware.number.{core, expression}
 
 import scala.annotation.tailrec
@@ -732,9 +732,14 @@ object Expression {
     * NOTE the mill builds the `Expression` itself, through `ExpressionAlgebra` (#768). It used to
     * build a tree of its own, `mill.Expression`, which a private method here then converted.
     *
+    * NOTE a string that parses into a mill which does not evaluate to a single value ("2 𝛑", for
+    * example) yields None: Mill.evaluate reports that by throwing a MillException (#829).
     */
   def parse(x: String): Option[Expression] =
-    Mill.parseInfix(x).toOption.flatMap(_.evaluate[Expression])
+    Mill.parseInfix(x).toOption.flatMap { mill =>
+      try mill.evaluate[Expression]
+      catch case _: MillException => None
+    }
 
   /**
     * Converts a `Field` instance into an `Expression`.

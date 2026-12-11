@@ -21,7 +21,6 @@ import com.phasmidsoftware.number.expression.core.FuzzyEquality
 import com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.expression.expr.Expression.{ExpressionOps, em}
 import com.phasmidsoftware.number.expression.expr.Root.phi
-import com.phasmidsoftware.number.algebra.grammar.mill.MillException
 import org.scalactic.Equality
 import org.scalatest.BeforeAndAfter
 import org.scalatest.flatspec.AnyFlatSpec
@@ -130,8 +129,12 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     eo.get.materialize shouldBe Eager.root3
   }
   // NOTE what happens if you try to parse a signed integer: it fails (see test above)
+  // NOTE it used to throw a MillException out of a method that returns an Option (#829).
   it should "fail to evaluate 3 ∧ ( 2 ∧ -1 )" in {
-    a[MillException] should be thrownBy Expression.parse("3 ∧ ( 2 ∧ -1 )")
+    Expression.parse("3 ∧ ( 2 ∧ -1 )") shouldBe None
+  }
+  it should "yield None for juxtaposed values the mill cannot combine (#829)" in {
+    Expression.parse("2 𝛑") shouldBe None
   }
 
   // NOTE that the apply function always takes a Field and returns a Field. Not to be confused with applyExact.
