@@ -158,6 +158,8 @@ sealed abstract class ValueExpression(val value: Eager, val maybeName: Option[St
     */
   override def approximationComplex(force: Boolean = false): Option[Eager] = value match {
     case c: eager.Complex => Some(c)
+    // NOTE an imaginary root such as √-3 has no real approximation, so it would otherwise give None (#830).
+    case p: InversePower if eager.IsImaginary.unapply(p).isDefined => p.asComplex orElse approximation(force)
     case _ => approximation(force)
   }
 

@@ -75,11 +75,16 @@ class RenderRoundTripSpec extends AnyFlatSpec with should.Matchers {
     parse(x.render).map(_.render) shouldBe Some(x.render)
   }
 
-  // NOTE #830: √3 · i simplifies to √-3, and that times 𝛑 materializes to NaN. ½√3i𝛑 reads back in
-  // that order. DERIVED: ½·√3·π = 2.7206990463513265, imaginary.
+  // NOTE ½√3i𝛑 reads back in that order, and √3 · i used to simplify to √-3, which times 𝛑
+  // materialized to NaN (#830).
   it should "round-trip a coefficient, a surd, i and 𝛑 (#830)" in {
-    pendingUntilFixed {
-      roundTrips(Aggregate(Product, Seq(Pi, sqrt3, I, Half))): Unit
+    val x = Aggregate(Product, Seq(Pi, sqrt3, I, Half))
+    roundTrips(x)
+    // DERIVED: ½·√3·π = 2.7206990463513265, imaginary.
+    value(x) match {
+      case (re, im) =>
+        re shouldBe 0.0 +- 1E-12
+        im shouldBe 2.7206990463513265 +- 1E-12
     }
   }
 
