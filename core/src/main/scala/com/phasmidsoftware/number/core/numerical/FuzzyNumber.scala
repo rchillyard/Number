@@ -203,7 +203,13 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
       val relative = if (zeroProduct) false else !op.absolute
       val cs = if (zeroProduct) Some((t2, t1)) else coefficients
       val q = Fuzziness.dyadicFuzziness(op, t1, t2, n.nominalValue, relative, independent, cs)(fuzz, other.fuzz)
-      FuzzyNumber(n.nominalValue, n.rep, q)
+      // NOTE with neither operand fuzzy there is no fuzz to carry, and the result is exact (#824).
+      q match {
+        case Some(_) =>
+          FuzzyNumber(n.nominalValue, n.rep, q)
+        case None =>
+          ExactNumber(n.nominalValue, n.rep)
+      }
     }
 
   /**
@@ -310,10 +316,18 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     *
     * @param v the nominalValue.
     * @param rep the representation.
-    * @return a FuzzyNumber.
+    * NOTE with no fuzz the result is an `ExactNumber`, as `make(fo)` already gave: a fuzz-free
+    * `FuzzyNumber` is a second way of writing an exact number, and arithmetic should not carry it
+    * forward (#824).
+    *
+    * @return a FuzzyNumber, or an ExactNumber if this has no fuzz.
     */
-  def make(v: Value, rep: Representation): Number =
-    FuzzyNumber(v, rep, fuzz)
+  def make(v: Value, rep: Representation): Number = fuzz match {
+    case Some(_) =>
+      FuzzyNumber(v, rep, fuzz)
+    case None =>
+      ExactNumber(v, rep)
+  }
 
   /**
     * Make a copy of this Number, with the same nominalValue and representation but with a different nominalValue of fuzziness.
@@ -336,10 +350,14 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     * @param v  the nominalValue (a Double).
     * @param rep Representation.
     * @param fo optional fuzz.
-    * @return either a Number.
+    * @return a FuzzyNumber, or an ExactNumber if `fo` is `None` (#824).
     */
-  def make(v: Double, rep: Representation, fo: Option[Fuzziness[Double]]): Number =
-    FuzzyNumber(Value.fromDouble(Some(v)), rep, fo)
+  def make(v: Double, rep: Representation, fo: Option[Fuzziness[Double]]): Number = fo match {
+    case Some(_) =>
+      FuzzyNumber(Value.fromDouble(Some(v)), rep, fo)
+    case None =>
+      ExactNumber(Value.fromDouble(Some(v)), rep)
+  }
 }
 
 /**

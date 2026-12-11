@@ -150,7 +150,7 @@ object Notation {
   val sPower: String = "∧"
 
   /**
-    * Roots, written before their argument: "√2", "∛2", "∜2". See also `sCubeRoot`, "³√".
+    * Roots, written before their argument: "√2", "∛2", "∜2". `sCubeRoot` is the same as `sCubeRootSign`.
     */
   val sSquareRoot: String = "√"
   val sCubeRootSign: String = "∛"
@@ -187,9 +187,13 @@ object Notation {
   val sSuperscriptI: String = "ⁱ"
 
   /**
-    * The cube root as a representation writes it: "³√".
+    * The cube root as a representation, an `InversePower` and an expression write it: "∛", the
+    * same sign as `sCubeRootSign`.
+    *
+    * NOTE until 1.13.3 this was "³√", a superscript three before a square root. Followed by a
+    * coefficient-first product it was ambiguous: 2³√5 reads as 2³·√5 (#825).
     */
-  val sCubeRoot: String = sCubed + sSquareRoot
+  val sCubeRoot: String = sCubeRootSign
 
   // ── Vulgar fractions ──────────────────────────────────────────────────────
 

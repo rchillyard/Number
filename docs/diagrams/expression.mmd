@@ -33,14 +33,14 @@ classDiagram
     -def add(x:Expression) Aggregate
     -def addAll(ys:Seq~Expression~) Aggregate
     -def approximation(force:Boolean) Option~Real~
+    -def approximationComplex(force:Boolean) Option~Eager~
     -def contains~..~ _
     -def eliminateComplementaryTerms(complementaryPredicate:Function3~Express
     -def evaluate(context:Context) Option~Eager~
     -def maybeRep(context:Context) Option~Representation~
     -val depth Int
     -val function ExpressionBiFunction
-    -val identitiesMatcher AutoMatcher~Expression~
-    ...(6 more)
+    ...(7 more)
   }
   class AtomicExpression {
     <<trait>>

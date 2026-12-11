@@ -646,27 +646,44 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
   def asReal: Option[RealField] = Some(RealField(this))
 
   /**
-    * Ensure that this is consistent with hashCode.
+    * The one equality for every `GeneralNumber`, exact or fuzzy (#824).
+    *
+    * Two numbers are equal when they have the same representation, the same fuzz, and nominal values
+    * that are numerically identical, whatever the shape of `Value` each is held in: `Right(1)`, a
+    * `Rational` of one and a `Double` of `1.0` are all the same nominal value. The comparison is exact,
+    * never a tolerance, so `hashCode` can follow it.
+    *
+    * NOTE an `ExactNumber` and a `FuzzyNumber` whose `fuzz` is `None` are therefore equal when their
+    * values and representations are. Before #824, `ExactNumber` had its own `equals`, which accepted
+    * only another `ExactNumber` and compared values with `Value.isEqual`, while this one compared the
+    * `Value`s structurally. So `ExactNumber(1) == FuzzyNumber(1, PureNumber, None)` was false the one
+    * way round and true the other, and `ExactNumber(1)` and an `ExactNumber` holding `1.0` were equal
+    * with different hash codes.
+    *
+    * NOTE a fuzzy equality, such as `compare(...) == 0`, cannot be `equals`: no hash code could agree
+    * with it. Fuzzy comparison belongs to `compare` and `FuzzyEq` (#332).
     *
     * @param other the other Any.
-    * @return true if this and Any are, logically the same.
+    * @return true if this and other are the same number.
     */
   override def equals(other: Any): Boolean = other match {
     case that: GeneralNumber =>
       (that `canEqual` this) &&
-          nominalValue == that.nominalValue &&
-        rep == that.rep &&
-          fuzz == that.fuzz
+          rep == that.rep &&
+          fuzz == that.fuzz &&
+          GeneralNumber.sameNominalValue(nominalValue, that.nominalValue)
     case _ =>
       false
   }
 
   /**
-    * @return the hash code based on nominalValue, representation, fuzz.
+    * @return a hash code consistent with `equals`: built from the representation, the fuzz, and
+    *         the nominal value as a `Double`, which is the same for every shape that `equals` treats
+    *         as the same value.
     */
   override def hashCode(): Int = {
-    val state = Seq(nominalValue, rep, fuzz)
-    state.map(_.hashCode()).foldLeft(0)((a, b) => 31 * a + b)
+    val state = Seq(GeneralNumber.nominalValueHash(nominalValue), rep.hashCode(), fuzz.hashCode())
+    state.foldLeft(0)((a, b) => 31 * a + b)
   }
 
   /**
@@ -709,6 +726,53 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
   * associated with numbers.
   */
 object GeneralNumber {
+
+  /**
+    * Whether two nominal values are numerically identical, whatever shape of `Value` each is held in
+    * (#824). Exact: two Rationals are compared as Rationals, a Rational and a Double are equal only if
+    * the Double is exactly that Rational, and two Doubles are compared as Doubles, with `0.0` equal to
+    * `-0.0` and NaN equal to NaN so that the relation stays an equivalence.
+    *
+    * @param v1 one nominal value.
+    * @param v2 the other.
+    * @return true if they are the same number.
+    */
+  private[numerical] def sameNominalValue(v1: Value, v2: Value): Boolean =
+    v1 == v2 || ((Value.maybeRational(v1), Value.maybeRational(v2)) match {
+      case (Some(r1), Some(r2)) =>
+        r1 == r2
+      case (Some(r), None) =>
+        Value.maybeDouble(v2) exists (rationalEqualsDouble(r, _))
+      case (None, Some(r)) =>
+        Value.maybeDouble(v1) exists (rationalEqualsDouble(r, _))
+      case (None, None) =>
+        (Value.maybeDouble(v1), Value.maybeDouble(v2)) match {
+          case (Some(x), Some(y)) =>
+            x == y || (x.isNaN && y.isNaN)
+          case (None, None) =>
+            true
+          case _ =>
+            false
+        }
+    })
+
+  /**
+    * A hash of a nominal value that agrees with `sameNominalValue`: values it calls the same have the
+    * same `Double`, and `+ 0.0` folds `-0.0` onto `0.0`.
+    *
+    * @param v a nominal value.
+    * @return its hash.
+    */
+  private[numerical] def nominalValueHash(v: Value): Int =
+    Value.maybeDouble(v).map(x => java.lang.Double.hashCode(x + 0.0)).getOrElse(0)
+
+  /**
+    * @return true if `x` is exactly the number `r`.
+    */
+  private def rationalEqualsDouble(r: Rational, x: Double): Boolean =
+    if (x.isNaN) false
+    else if (x.isInfinite) r.toDouble == x
+    else r.toDouble == x && Try(Rational(BigDecimal(new java.math.BigDecimal(x)))).toOption.contains(r)
 
   /**
     * Applies a given mathematical function along with its derivative to the specified number.

@@ -83,6 +83,69 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
     }
   }
 
+  // NOTE #825. ln(i) simplifies to the Aggregate i * 𝛑 * ½, which had no complex approximation,
+  // so materialize threw "logic error". DERIVED: ln(i) = iπ/2, π/2 = 1.5707963267948966.
+  it should "materialize ln(i) to iπ/2 (#825)" in {
+    for (x <- Seq(I.ln, (I * Pi) / Two)) {
+      val materialized = x.materialize
+      materialized shouldBe a[Complex]
+      val c = materialized.asInstanceOf[Complex].complex.asCartesian
+      c.real.scale(PureNumber).toNominalDouble.get shouldBe 0.0 +- 1E-12
+      c.imag.scale(PureNumber).toNominalDouble.get shouldBe math.Pi / 2 +- 1E-12
+    }
+  }
+
+  behavior of "rendering a product (#825)"
+
+  it should "render ln(i) as ½i𝛑" in {
+    I.ln.render shouldBe "½i𝛑"
+    ((I * Pi) / Two).render shouldBe "½i𝛑"
+  }
+
+  it should "juxtapose a number, i and 𝛑, in that order" in {
+    (Pi / Two).render shouldBe "½𝛑"
+    (I * Pi).render shouldBe "i𝛑"
+    (Pi * I).render shouldBe "i𝛑"
+    (I * Two).render shouldBe "2i"
+    Aggregate(Product, Seq(Pi, I, Half)).render shouldBe "½i𝛑"
+  }
+
+  it should "put a surd after the number and before i and 𝛑" in {
+    val sqrt2 = BiFunction(Two, Half, Power)
+    val sqrt3 = BiFunction(Literal(algebra.eager.WholeNumber(3)), Half, Power)
+    BiFunction(Pi, sqrt2, Product).render shouldBe "√2𝛑"
+    BiFunction(I, sqrt2, Product).render shouldBe "√2i"
+    Aggregate(Product, Seq(Pi, I, sqrt3)).render shouldBe "√3i𝛑"
+    Aggregate(Product, Seq(Pi, sqrt3, I, Half)).render shouldBe "½√3i𝛑"
+    BiFunction(BiFunction(Pi, One, Sum), sqrt2, Product).render shouldBe "√2·(𝛑 + 1)"
+    BiFunction(sqrt2, sqrt3, Product).render shouldBe "√2·√3"
+  }
+
+  it should "treat a cube root as a surd" in {
+    val cbrt5 = BiFunction(Literal(algebra.eager.WholeNumber(5)), Literal(algebra.eager.RationalNumber(com.phasmidsoftware.number.core.inner.Rational(1, 3))), Power)
+    BiFunction(E, cbrt5, Product).render shouldBe "∛5·e"
+    Aggregate(Product, Seq(Pi, cbrt5, Two)).render shouldBe "2∛5𝛑"
+  }
+
+  it should "omit a coefficient of 1" in {
+    BiFunction(One, Pi, Product).render shouldBe "𝛑"
+  }
+
+  it should "join other factors with a middle dot and no parentheses of its own" in {
+    BiFunction(BiFunction(Pi, One, Sum), Two, Product).render shouldBe "2·(𝛑 + 1)"
+    BiFunction(E, Pi, Product).render shouldBe "𝛑·e"
+  }
+
+  it should "parenthesize a product that is the operand of a power, in render and toString" in {
+    val x = BiFunction(Two, BiFunction(I, Pi, Product), Power)
+    x.render shouldBe "(2 ∧ (i𝛑))"
+    x.toString shouldBe "(2 ^ (i𝛑))"
+  }
+
+  it should "render a sum in infix, not the brace notation" in {
+    Aggregate(Sum, Seq(One, Two, Pi)).render should not include "{"
+  }
+
   it should "leave a real result of a real operand to approximation (#740)" in {
     UniFunction(Literal(algebra.eager.Real(-2)), Exp).approximationComplex(true) shouldBe None
   }

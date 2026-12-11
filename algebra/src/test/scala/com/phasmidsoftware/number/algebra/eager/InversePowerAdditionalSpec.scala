@@ -84,10 +84,10 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "handle cube roots with partial extraction" in {
-    // ³√16 = 2 ³√2
+    // ∛16 = 2 ∛2
     InversePower.normalizeIntegralRoot(16, 3) shouldBe(2, 2)
 
-    // ³√54 = 3 ³√2
+    // ∛54 = 3 ∛2
     InversePower.normalizeIntegralRoot(54, 3) shouldBe(3, 2)
   }
 
@@ -106,7 +106,7 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
     // √10000 = 100
     InversePower.normalizeIntegralRoot(10000, 2) shouldBe(100, 1)
 
-    // ³√1000 = 10
+    // ∛1000 = 10
     InversePower.normalizeIntegralRoot(1000, 3) shouldBe(10, 1)
   }
 
@@ -124,10 +124,10 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "normalize rational perfect cubes" in {
-    // ³√(8/27) = 2/3
+    // ∛(8/27) = 2/3
     cubeRoot(RationalNumber(8, 27)).normalize shouldBe RationalNumber(2, 3)
 
-    // ³√(1/8) = 1/2
+    // ∛(1/8) = 1/2
     cubeRoot(RationalNumber(1, 8)).normalize shouldBe RationalNumber(1, 2)
   }
 
@@ -137,7 +137,7 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "handle negative rational bases with odd roots" in {
-    // ³√(-8/27) = -2/3
+    // ∛(-8/27) = -2/3
     cubeRoot(RationalNumber(-8, 27)).normalize shouldBe RationalNumber(-2, 3)
   }
 
@@ -153,7 +153,7 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
     // √(16/4) = √4 = 2
     squareRoot(RationalNumber(16, 4)).normalize shouldBe WholeNumber(2)
 
-    // ³√(64/8) = ³√8 = 2
+    // ∛(64/8) = ∛8 = 2
     cubeRoot(RationalNumber(64, 8)).normalize shouldBe WholeNumber(2)
   }
 
@@ -373,13 +373,13 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "render cube roots with superscript" in {
-    cubeRoot(2).render should include("³√")
-    cubeRoot(8).render should include("³√")
+    cubeRoot(2).render should include("∛")
+    cubeRoot(8).render should include("∛")
   }
 
   it should "render fourth and higher roots" in {
     val root4 = InversePower(4, 16)
-    root4.render should include("4th root")
+    root4.render should include("∜")
   }
 
   // NOTE this body held nothing but a TODO pointing at #585, so it ran and checked nothing. #585
@@ -390,8 +390,8 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   it should "use maybeName when present" in {
     squareRoot(4).maybeName shouldBe Some("√4")
     squareRoot(4).render shouldBe "√4"
-    cubeRoot(8).maybeName shouldBe Some("³√8")
-    cubeRoot(8).render shouldBe "³√8"
+    cubeRoot(8).maybeName shouldBe Some("∛8")
+    cubeRoot(8).render shouldBe "∛8"
     InversePower(2, 2).maybeName shouldBe None
   }
 
@@ -498,7 +498,7 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
 
   it should "have correct derivativeFunction for cube roots" in {
     val root = cubeRoot(8)
-    // d/dx(³√x) = 1/(3 * x^(2/3))
+    // d/dx(∛x) = 1/(3 * x^(2/3))
     val expected = 1.0 / (3.0 * math.pow(8.0, 2.0 / 3.0))
     root.derivativeFunction(8.0) shouldBe expected +- 1e-10
   }

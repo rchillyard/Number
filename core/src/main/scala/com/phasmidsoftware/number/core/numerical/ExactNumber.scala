@@ -9,7 +9,6 @@ import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
 import com.phasmidsoftware.number.core.inner.Notation.{sELatin, sI, sPi, sPower}
 
-import java.util.Objects
 
 /**
   * This class is designed to model an exact Numeral.
@@ -47,29 +46,22 @@ case class ExactNumber(override val nominalValue: Value, override val rep: Repre
   }
 
   /**
-    * Compares this instance with another object to determine equality.
-    * Equality is determined based on specific conditions for the `ExactNumber` type.
-    * NOTE that there may be a few rare situations where we return false for two "equal" numbers.
-    * However, generally speaking, numbers should be normalized before equality testing.
+    * Equality is `GeneralNumber`'s, which is shared with `FuzzyNumber` (#824).
+    *
+    * NOTE this used to be its own: it accepted only another `ExactNumber`, so it disagreed with
+    * `FuzzyNumber`'s equals about a fuzz-free `FuzzyNumber` of the same value, and it compared values
+    * with `Value.isEqual` while hashing them structurally. The override is kept, delegating, so that
+    * the method stays where binary clients expect it.
     *
     * @param obj the object to be compared with this instance
     * @return true if the specified object is equal to this instance; false otherwise
     */
-  override def equals(obj: Any): Boolean = (this, obj) match {
-    case (ExactNumber(v1, f1), ExactNumber(v2, f2)) if f1 == f2 =>
-      Value.isEqual(v1, v2)
-    case _ =>
-      false
-  }
+  override def equals(obj: Any): Boolean = super.equals(obj)
 
   /**
-    * Generates a hash code for this `ExactNumber` object.
-    * The hash code is computed based on the `nominalValue` and `representation` fields
-    * and is therefore consistent with `equals`.
-    *
-    * @return an integer hash code value for this object.
+    * @return `GeneralNumber`'s hash code, which is consistent with `equals` (#824).
     */
-  override def hashCode(): Int = Objects.hash(nominalValue, rep)
+  override def hashCode(): Int = super.hashCode()
 
   /**
     * @return true if this Number is equal to zero.

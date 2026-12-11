@@ -27,7 +27,7 @@ class NormalizeRootSpec extends AnyFlatSpec with Matchers {
     remaining shouldBe 1
   }
 
-  it should "simplify ³√8 to (2, 1)" in {
+  it should "simplify ∛8 to (2, 1)" in {
     val (extracted, remaining) = normalizeIntegralRoot(8, 3)
     extracted shouldBe 2
     remaining shouldBe 1
@@ -71,7 +71,7 @@ class NormalizeRootSpec extends AnyFlatSpec with Matchers {
     remaining shouldBe 3
   }
 
-  it should "not simplify ³√7 (prime)" in {
+  it should "not simplify ∛7 (prime)" in {
     val (extracted, remaining) = normalizeIntegralRoot(7, 3)
     extracted shouldBe 1
     remaining shouldBe 7
@@ -84,7 +84,7 @@ class NormalizeRootSpec extends AnyFlatSpec with Matchers {
     remaining shouldBe 1
   }
 
-  it should "simplify ³√27 to (3, 1)" in {
+  it should "simplify ∛27 to (3, 1)" in {
     val (extracted, remaining) = normalizeIntegralRoot(27, 3)
     extracted shouldBe 3
     remaining shouldBe 1
@@ -117,15 +117,15 @@ class NormalizeRootSpec extends AnyFlatSpec with Matchers {
     remaining shouldBe 2
   }
 
-  it should "simplify ³√216 to (6, 1)" in {
-    // ³√216 = ³√(6³) = 6
+  it should "simplify ∛216 to (6, 1)" in {
+    // ∛216 = ∛(6³) = 6
     val (extracted, remaining) = normalizeIntegralRoot(216, 3)
     extracted shouldBe 6
     remaining shouldBe 1
   }
 
-  it should "partially simplify ³√24 to (2, 3)" in {
-    // ³√24 = ³√(8·3) = 2·³√3
+  it should "partially simplify ∛24 to (2, 3)" in {
+    // ∛24 = ∛(8·3) = 2·∛3
     val (extracted, remaining) = normalizeIntegralRoot(24, 3)
     extracted shouldBe 2
     remaining shouldBe 3
