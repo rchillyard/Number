@@ -69,7 +69,7 @@ constant where the plain expansion would begin with thirty-three zeros.
 
 ## Examples
 
-All periods DERIVED as Wolfram `MultiplicativeOrder[10, d]`.
+All periods are from Wolfram: `MultiplicativeOrder[10, d]`.
 
 | Rational   | Period | `findRepeatingSequence`                                   |
 |------------|-------:|-----------------------------------------------------------|

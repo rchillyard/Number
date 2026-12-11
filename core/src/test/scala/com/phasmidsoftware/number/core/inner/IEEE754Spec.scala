@@ -22,7 +22,7 @@ class IEEE754Spec extends AnyFlatSpec with should.Matchers {
   behavior of "IEEE754"
 
   it should "give the unit roundoff as the literal the standard model is stated in" in {
-    // DERIVED Wolfram: 2^-53 = 1.1102230246251565404236316680908203125E-16 exactly, which is
+    // Wolfram: 2^-53 = 1.1102230246251565404236316680908203125E-16 exactly, which is
     // representable, so the nearest Double prints as 1.1102230246251565E-16.
     IEEE754.UnitRoundoff.toDouble shouldBe 1.1102230246251565E-16
   }
@@ -31,7 +31,7 @@ class IEEE754Spec extends AnyFlatSpec with should.Matchers {
     // NOTE `Math.ulp(1.0)` is the independent check: it comes from the JDK rather than from this
     // object's own arithmetic, and it is the definition -- the gap between 1.0 and its successor.
     IEEE754.MachineEpsilon.toDouble shouldBe Math.ulp(1.0)
-    // DERIVED Wolfram: 2^-52 = 2.220446049250313080847263336181640625E-16 exactly.
+    // Wolfram: 2^-52 = 2.220446049250313080847263336181640625E-16 exactly.
     IEEE754.MachineEpsilon.toDouble shouldBe 2.220446049250313E-16
   }
 

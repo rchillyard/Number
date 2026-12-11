@@ -606,7 +606,7 @@ object Prime {
     *
     * NOTE until #387 it had only 67 entries, stopping at 331, so `reciprocalPeriod` was `None` for
     * the last 33 of the hundred primes, 541 among them, and `PrimeSpec` asserted that `None`. The
-    * missing entries were DERIVED, and all 100 checked, as Wolfram `MultiplicativeOrder[10, p]`.
+    * missing entries were computed, and all 100 checked, with Wolfram: `MultiplicativeOrder[10, p]`.
     *
     * @return the length of the sequence for each successive prime reciprocal.
     */

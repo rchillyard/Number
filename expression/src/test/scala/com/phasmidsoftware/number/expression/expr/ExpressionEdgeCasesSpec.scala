@@ -178,7 +178,7 @@ class ExpressionEdgeCasesSpec extends AnyFlatSpec with Matchers {
     val power = BiFunction(Pi, log, Power) // π^(log_2(π))
     val result = power.simplify
     result should not be Two
-    // DERIVED: N[Pi^Log[2, Pi], 20] = 6.6227916189860468345
+    // Wolfram: N[Pi^Log[2, Pi], 20] = 6.6227916189860468345
     result.approximation(true).get.value.toDouble shouldBe 6.6227916189860468 +- 1E-12
   }
 
@@ -186,7 +186,7 @@ class ExpressionEdgeCasesSpec extends AnyFlatSpec with Matchers {
     val power = BiFunction(E, BiFunction(E, Pi, Log), Power) // e^(log_π(e))
     val result = power.simplify
     result should not be Pi
-    // DERIVED: N[E^Log[Pi, E], 20] = 2.3954438249600289520
+    // Wolfram: N[E^Log[Pi, E], 20] = 2.3954438249600289520
     result.approximation(true).get.value.toDouble shouldBe 2.3954438249600290 +- 1E-12
   }
 

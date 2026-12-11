@@ -70,7 +70,7 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
 
   // NOTE #740. A real operand with a complex result used to make materialize throw
   // "logic error on ln(-2.0*)": UniFunction.approximationComplex looked for a complex OPERAND.
-  // NOTE DERIVED: ln(-2) = ln 2 + iπ, and ln 2 = 0.69314718055994530942...
+  // DERIVED: ln(-2) = ln 2 + iπ. Wolfram: N[Log[2], 20] = 0.69314718055994530942
   it should "materialize ln of a negative real to a complex (#740)" in {
     for (x <- Seq(Literal(algebra.eager.Real(-2)), Literal(algebra.eager.Real(-2.0, Some(com.phasmidsoftware.number.core.inner.AbsoluteFuzz(1E-10, com.phasmidsoftware.number.core.inner.Box)))))) {
       val materialized = x.ln.materialize

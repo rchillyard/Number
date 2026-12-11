@@ -51,7 +51,7 @@ class CommutativeTypesSpec extends AnyFlatSpec with Matchers {
     val x: Eager = Angle.pi
     val y: Eager = WholeNumber(1)
     val sum = Sum.applyExact(x, y)
-    // NOTE DERIVED: 1 + pi = 4.1415926535897932...
+    // Wolfram: N[1 + Pi, 20] = 4.1415926535897932385
     sum.map(_.asInstanceOf[Real].asDouble).get shouldBe 4.141592653589793 +- 1E-15
     Sum.applyExact(y, x) shouldBe sum
   }
