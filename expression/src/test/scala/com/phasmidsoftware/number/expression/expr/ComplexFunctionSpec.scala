@@ -83,6 +83,23 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
     }
   }
 
+  // NOTE #825. ln(i) simplifies to the Aggregate i * 𝛑 * ½, which had no complex approximation,
+  // so materialize threw "logic error". DERIVED: ln(i) = iπ/2, π/2 = 1.5707963267948966.
+  it should "materialize ln(i) to iπ/2 (#825)" in {
+    for (x <- Seq(I.ln, (I * Pi) / Two)) {
+      val materialized = x.materialize
+      materialized shouldBe a[Complex]
+      val c = materialized.asInstanceOf[Complex].complex.asCartesian
+      c.real.scale(PureNumber).toNominalDouble.get shouldBe 0.0 +- 1E-12
+      c.imag.scale(PureNumber).toNominalDouble.get shouldBe math.Pi / 2 +- 1E-12
+    }
+  }
+
+  it should "render an Aggregate product in infix, not the brace notation (#825)" in {
+    I.ln.render shouldBe "(i * 𝛑 * ½)"
+    Aggregate(Sum, Seq(One, Two, Pi)).render should not include "{"
+  }
+
   it should "leave a real result of a real operand to approximation (#740)" in {
     UniFunction(Literal(algebra.eager.Real(-2)), Exp).approximationComplex(true) shouldBe None
   }

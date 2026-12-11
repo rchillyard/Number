@@ -8,6 +8,7 @@ import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.Representation
+import com.phasmidsoftware.number.core.numerical.Field
 import com.phasmidsoftware.number.core.misc.{Bumperator, FP}
 import com.phasmidsoftware.number.expression.expr.Expression.{ExpressionOps, em}
 import com.phasmidsoftware.number.expression.expr.ExpressionMatchers.componentsSimplifier
@@ -54,7 +55,34 @@ case class Aggregate(function: ExpressionBiFunction, xs: Seq[Expression]) extend
     * @return a string representation of the `CompositeExpression` as an expression.
     */
   lazy val renderAsExpression: String =
-    s"{$function ${xs.map(_.render).mkString(" ")}}"
+    xs.map(_.render).mkString("(", s" $function ", ")")
+
+  /**
+    * Approximates this `Aggregate` as a complex value: the complex approximation of each operand,
+    * combined by the aggregate's function, as `BiFunction.approximationComplex` does for two
+    * operands.
+    *
+    * NOTE without this, an `Aggregate` fell back to the inherited default, which has no complex path
+    * for an aggregate, so `materialize` on `ln(i)`, which simplifies to the aggregate `i * 𝛑 * ½`,
+    * threw "materialize: logic error" (#825).
+    *
+    * @param force whether the approximation should be computed even if it might not otherwise be.
+    * @return the approximated value, or `None` if an operand has none or the function is neither
+    *         `Sum` nor `Product`.
+    */
+  override def approximationComplex(force: Boolean = false): Option[Eager] = {
+    val combine: Option[(Field, Field) => Field] = function match {
+      case Sum => Some(_ + _)
+      case Product => Some(_ `multiply` _)
+      case _ => None
+    }
+    for {
+      op <- combine
+      zs <- xs.foldRight(Option(List.empty[Eager]))((x, acc) => for (z <- x.approximationComplex(force); a <- acc) yield z :: a)
+      fs = zs map Eager.eagerToField
+      result <- fs.reduceOption(op)
+    } yield Eager(result)
+  }
 
   /**
     * Simplifies the components of this `CompositeExpression` using a matching mechanism to identify
