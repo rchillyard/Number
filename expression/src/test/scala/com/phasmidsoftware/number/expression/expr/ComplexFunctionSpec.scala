@@ -123,7 +123,8 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
 
   it should "treat a cube root as a surd" in {
     val cbrt5 = BiFunction(Literal(algebra.eager.WholeNumber(5)), Literal(algebra.eager.RationalNumber(com.phasmidsoftware.number.core.inner.Rational(1, 3))), Power)
-    BiFunction(E, cbrt5, Product).render shouldBe "³√5·e"
+    BiFunction(E, cbrt5, Product).render shouldBe "∛5·e"
+    Aggregate(Product, Seq(Pi, cbrt5, Two)).render shouldBe "2∛5𝛑"
   }
 
   it should "omit a coefficient of 1" in {

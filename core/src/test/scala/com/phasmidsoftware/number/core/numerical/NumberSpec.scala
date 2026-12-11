@@ -585,7 +585,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
   it should "work for CubeRoot, PureNumber" in {
     val target = Number(Rational.two, CubeRoot)
-    target.render shouldBe "³√2"
+    target.render shouldBe "∛2"
     val expected = Number(math.pow(2, 1.0 / 3), PureNumber)
     val result = target.scale(PureNumber)
     result should ===(expected)

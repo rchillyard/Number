@@ -171,13 +171,15 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
   // for the instance now, which is the route a caller takes.
   it should "showInversePower" in {
     cats.Show[InversePower].show(squareRoot(4)) should include("√4")
-    cats.Show[InversePower].show(cubeRoot(8)) should include("³√8")
+    cats.Show[InversePower].show(cubeRoot(8)) should include("∛8")
   }
 
   it should "render" in {
     Eager.root2.render shouldBe "√2"
     Eager.root3.render shouldBe "√3"
-    cubeRoot(2).render shouldBe "³√2"
+    cubeRoot(2).render shouldBe "∛2"
+    InversePower(4, 3).render shouldBe "∜3"
+    InversePower(5, 3).render shouldBe "5th root of 3"
   }
 
   it should "render implicitly" in {
@@ -186,7 +188,7 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
     val w2: String = Eager.root3
     w2 shouldBe "√3"
     val w3: String = cubeRoot(2)
-    w3 shouldBe "³√2"
+    w3 shouldBe "∛2"
   }
 
   behavior of "normalize"

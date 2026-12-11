@@ -599,7 +599,7 @@ sealed trait InversePower extends Representation {
     * Generates a string representation of the cube root for a given input.
     *
     * @param x the input string to be represented with the cube root symbol
-    * @return a string in the format ³√ followed by the input
+    * @return a string in the format ∛ followed by the input
     */
   def render(x: String): String = toString
 
@@ -1496,7 +1496,7 @@ case object CubeRoot extends NthRoot(3) {
     * Generates a string representation of the cube root for a given input.
     *
     * @param x the input string to be represented with the cube root symbol
-    * @return a string in the format ³√ followed by the input
+    * @return a string in the format ∛ followed by the input
     */
   override def render(x: String): String = s"$sCubeRoot$x"
 

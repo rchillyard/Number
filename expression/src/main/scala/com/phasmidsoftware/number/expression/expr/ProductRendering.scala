@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra.eager.{RationalNumber, WholeNumber}
-import com.phasmidsoftware.number.core.inner.Notation.{sCubeRoot, sCubeRootSign, sFourthRootSign, sMiddleDot, sSquareRoot}
+import com.phasmidsoftware.number.core.inner.Notation.{sCubeRootSign, sFourthRootSign, sMiddleDot, sSquareRoot}
 
 /**
   * How a product renders, for `BiFunction` and `Aggregate` alike (#825).
@@ -80,10 +80,9 @@ private[expr] object ProductRendering {
   }
 
   /**
-    * The square, cube and fourth roots, as `Notation` writes them; `³√` is the cube root as a
-    * `Representation` writes it.
+    * The square, cube and fourth roots, as `Notation` writes them.
     */
-  private val RootSigns: Seq[String] = Seq(sSquareRoot, sCubeRootSign, sFourthRootSign, sCubeRoot)
+  private val RootSigns: Seq[String] = Seq(sSquareRoot, sCubeRootSign, sFourthRootSign)
 
   private def isExactNumber(x: Expression): Boolean = x match {
     case v: ValueExpression =>
