@@ -141,7 +141,7 @@ class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
   it should "show the name and the value, where render shows the name alone" in {
     L2.toString shouldBe "ln(2) \u2248 0.69314718055994530[89]"
     L2.render shouldBe "ln(2)"
-    LgE.toString shouldBe "log2e \u2248 1.4426950408889634[15]"
+    LgE.toString shouldBe "log2e \u2248 1.4426950408889634(15)" // #203: was [15], a Trapezoid now takes ()
     LgE.render shouldBe "log2e"
   }
 

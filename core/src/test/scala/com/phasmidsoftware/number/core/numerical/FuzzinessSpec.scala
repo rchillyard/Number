@@ -135,19 +135,19 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "work for 1/0.5/Gaussian" in {
     val target = AbsoluteFuzz(0.5, Gaussian)
-    target.getQualifiedString(1) shouldBe(true, "1.0(5)")
+    target.getQualifiedString(1) shouldBe(true, "1.00(50)") // #203: was "1.0(5)"
   }
   it should "work for 1/0.005/Gaussian" in {
     val target = AbsoluteFuzz(0.005, Gaussian)
-    target.getQualifiedString(1) shouldBe(true, "1.000(5)")
+    target.getQualifiedString(1) shouldBe(true, "1.0000(50)") // #203: was "1.000(5)"
   }
   it should "work for Planck" in {
     val target = AbsoluteFuzz(5E-41, Gaussian)
-    target.getQualifiedString(6.62607015E-34) shouldBe(true, "6.6260701(5)E-34")
+    target.getQualifiedString(6.62607015E-34) shouldBe(true, "6.62607015(50)E-34") // #203: was "6.6260701(5)E-34"
   }
   it should "work for Avagadro" in {
     val target = AbsoluteFuzz(5E16, Gaussian)
-    target.getQualifiedString(6.02214076E23) shouldBe(true, "6.0221407(5)E+23")
+    target.getQualifiedString(6.02214076E23) shouldBe(true, "6.02214076(50)E+23") // #203: was "6.0221407(5)E+23"
   }
   it should "work for 3.1415927*" in {
     val xy: Try[Number] = Number.parse("3.1415927*")
@@ -608,7 +608,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.0000000000000004E-16, Box)
     val sum = RealField(fuzzy).add(RealField(fuzzy))
     fuzzOf(sum) should matchPattern { case Some(AbsoluteFuzz(_, Box)) => }
-    sum.render shouldBe "5.00000000000000000[79]"
+    sum.render shouldBe "5.0000000000000000[8]" // #203: was "5.00000000000000000[79]"
   }
 
   // NOTE 3.0 behaves the same way, and until #750 it did not: its 4.8E-16 cleared the fixed gate
@@ -620,7 +620,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.8E-16, Box)
     val sum = RealField(fuzzy).add(RealField(fuzzy))
     fuzzOf(sum) should matchPattern { case Some(AbsoluteFuzz(_, Box)) => }
-    sum.render shouldBe "6.00000000000000000[95]"
+    sum.render shouldBe "6.00000000000000000[96]" // #203: was "6.00000000000000000[95]"
   }
 
   // NOTE the complement, and the one that proves Rule 3 still exists: a fuzz that is a GENUINE

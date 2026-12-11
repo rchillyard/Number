@@ -80,7 +80,7 @@ class InfiniteSeriesSpec extends AnyFlatSpec with should.Matchers {
     val xy = basel.evaluateToTolerance(0.0000001)
     xy.isSuccess shouldBe true
     val pi = (6 * xy.get).sqrt
-    pi.render shouldBe "3.1412(3)"
+    pi.render shouldBe "3.14129(30)" // #203: was "3.1412(3)"
     pi.fuzzyCompare(Number.pi, 0.001) shouldBe 0
     pi.fuzzyCompare(Number.pi, 0.01) shouldBe 0
   }

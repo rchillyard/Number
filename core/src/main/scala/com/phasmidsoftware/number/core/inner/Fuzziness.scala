@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.misc.FuzzyNumberException
 import com.phasmidsoftware.number.core.misc.Variance.{convolution, rootSumSquares}
-import com.phasmidsoftware.number.core.inner.Fuzziness.{oneSigma, toDecimalPower, zipStrings}
+import com.phasmidsoftware.number.core.inner.Fuzziness.{oneSigma, toDecimalPower}
 import com.phasmidsoftware.number.core.inner.HasValue.DoubleHasValue
 import org.apache.commons.math3.special.Erf.{erf, erfInv}
 
@@ -544,8 +544,9 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
   /**
     * Method to render this Fuzziness according to the nominal value t.
     * NOTE that we are actually embedding the fuzziness into the nominal value and returning that.
-    *
-    * CONSIDER cleaning this method up a bit. (#324)
+    * The digits and the rounding are decided by `AbsoluteFuzz.embed`: a Box shows one digit of its half-width
+    * in `[]`, rounded up; any other shape shows two digits of its standard uncertainty in `()`. The nominal value
+    * is rounded to match. This used to truncate the value and to choose the number of fuzz digits by a mask (#203).
     *
     * @param t               a T value.
     * @param forceScientific if true, always use scientific notation regardless of value magnitude.
@@ -570,29 +571,10 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
 
     val exponent = Integer.parseInt(eString)
 
-    // Only append E-suffix when we actually want scientific notation
-    val scientificSuffix = if (useScientific && eString != noExponent) s"E$eString" else ""
+    // Only scale when using scientific notation (and never by E+00); otherwise work in natural decimal
+    val effectiveExponent = if (useScientific && eString != noExponent) exponent else 0
 
-    // Only scale when using scientific notation; otherwise work in natural decimal
-    val effectiveExponent = if (useScientific) exponent else 0
-
-    val scaledM = toDecimalPower(effectiveMagnitudeDouble, -effectiveExponent)
-    val d = math.log10(scaledM).toInt
-    val roundedM = round(scaledM, 2 - d)
-
-    val scaledT = tv.scale(t, toDecimalPower(1, -effectiveExponent))
-
-    val q = f"$roundedM%.99f".substring(2)
-    val (qPrefix, qSuffix) = q.toCharArray.span(_ == '0')
-    val (qPreSuffix, _) = qSuffix.span(_ != '0')
-    val adjust = qPreSuffix.length - 2
-    val mScaledAndRounded = toDecimalPower(round(scaledM, qPrefix.length + 2 + adjust), qPrefix.length)
-    val yq = mScaledAndRounded.toString.substring(2).padTo(2 + adjust, '0').substring(0, 2 + adjust)
-    val brackets = if (shape == Gaussian) "()" else "[]"
-    val mask = new String(qPrefix) + "0" * (2 + adjust) + brackets.head + yq + brackets.tail.head
-
-    val (zPrefix, zSuffix) = tv.render(scaledT).toCharArray.span(_ != '.')
-    true -> (new String(zPrefix) + "." + zipStrings(new String(zSuffix).substring(1), mask) + scientificSuffix)
+    true -> AbsoluteFuzz.embed(tDouble, effectiveMagnitudeDouble, effectiveExponent, shape)
   }
 
   lazy val asPercentage: String = "absolute fuzz cannot be shown as percentage"
@@ -662,6 +644,49 @@ object AbsoluteFuzz {
     * involving parsing or validating numerical inputs in scientific notation.
     */
   private val numberR = """-?\d+\.\d+E([\-+]?\d+)""".r
+
+  /**
+    * Render a nominal value with its fuzz embedded in brackets, after the GUM (JCGM 100:2008, §7.2.2 and §7.2.6)
+    * for a standard uncertainty, and after the same notation for a bound (#203).
+    *
+    * A `Box` fuzz is a bound: its half-width is shown in `[]` as up to two digits, rounded up, since a bound must
+    * never shrink; a trailing zero is dropped, so 0.5 is `[5]` and 0.299 is `[3]`, while 0.35 stays `[35]` and a value
+    * written as "9.80665[35]" renders as it was written. Every other shape shows its standard uncertainty (its `effectiveMagnitude`) in `()` as two digits,
+    * rounded to nearest, as in the GUM's own example `100,021 47(35) g`. The nominal value is then rounded (never
+    * truncated), half up, to the place of the fuzz's last digit.
+    *
+    * NOTE the fuzz is first rounded to 12 significant digits, so that floating-point noise
+    * (0.01 is really 0.01000000000000000020816...) cannot push a ceiling up a whole digit.
+    *
+    * @param x        the nominal value.
+    * @param m        the magnitude of the fuzz: a half-width for a Box, otherwise a standard uncertainty.
+    * @param exponent the power of ten by which both are scaled down (zero unless scientific notation is in use).
+    * @param shape    the shape of the fuzz.
+    * @return the rendering, such as "3.1416(12)", "2.718[82]" or "6.77[14]E+01".
+    */
+  private[inner] def embed(x: Double, m: Double, exponent: Int, shape: Shape): String = {
+    import java.math.{MathContext, RoundingMode, BigDecimal as JBigDecimal}
+    val bound = shape == Box
+    val (digits, mode, open, close) = if bound then (2, RoundingMode.CEILING, '[', ']') else (2, RoundingMode.HALF_EVEN, '(', ')')
+    val clean = new JBigDecimal(m).round(new MathContext(12, RoundingMode.HALF_EVEN)).movePointLeft(exponent)
+    // NOTE setScale, not round: round never adds digits, so 0.5 would stay one digit where two are wanted.
+    val rounded = clean.setScale(digits - clean.precision + clean.scale, mode)
+    // A carry (0.0996 → 0.100) gives one digit too many; drop it, which is exact because it is a zero.
+    val carried = if rounded.signum != 0 && rounded.precision > digits then rounded.setScale(rounded.scale - 1) else rounded
+    // A bound states no more than it must: [30] says no more than [3].
+    val fuzz = if bound && carried.signum != 0 && carried.unscaledValue.mod(java.math.BigInteger.TEN).signum == 0 then carried.setScale(carried.scale - 1) else carried
+    // NOTE the value is the shortest decimal that reads back as x (Double.toString), not its binary expansion:
+    // 3.141592653589793 is what was meant, and its binary tail (...7931159...) is not a digit anyone stated.
+    val decimal = new JBigDecimal(x.toString).movePointLeft(exponent)
+    val places = math.max(fuzz.scale, 0)
+    val value = if fuzz.signum == 0 then decimal else decimal.setScale(places, RoundingMode.HALF_UP)
+    if exponent != 0 && value.abs.compareTo(JBigDecimal.TEN) >= 0 then
+      embed(x, m, exponent + 1, shape) // the rounding carried the mantissa into a new decade, as 9.996 does to 10.00
+    else {
+      val suffix = if exponent == 0 then "" else f"E${if exponent < 0 then "-" else "+"}${math.abs(exponent)}%02d"
+      s"${value.toPlainString}$open${fuzz.movePointRight(places).toBigInteger}$close$suffix"
+    }
+  }
 }
 
 /**

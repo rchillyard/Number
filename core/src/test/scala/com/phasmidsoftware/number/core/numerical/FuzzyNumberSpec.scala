@@ -48,11 +48,11 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "work for 1/0.5/Gaussian" in {
     val target = AbsoluteFuzz(0.5, Gaussian)
-    target.getQualifiedString(1) shouldBe(true, "1.0(5)")
+    target.getQualifiedString(1) shouldBe(true, "1.00(50)") // #203: was "1.0(5)"
   }
   it should "work for 1/0.005/Gaussian" in {
     val target = AbsoluteFuzz(0.005, Gaussian)
-    target.getQualifiedString(1) shouldBe(true, "1.000(5)")
+    target.getQualifiedString(1) shouldBe(true, "1.0000(50)") // #203: was "1.000(5)"
   }
 
   behavior of "parse"
@@ -169,7 +169,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // NOTE a Trapezoid now prints its RATIO, not its two half-widths, because it no longer
     // carries a scale of its own (#712). The half-widths are 0.5 and 0.5, so the ratio is 1.0.
     zy.get.toString shouldBe "FuzzyNumber(Left(Left(Some(3.0))),,Some(AbsoluteFuzz(1.0,Trapezoid(1.0))))"
-    zy.get.render shouldBe "3.00[41]"
+    zy.get.render shouldBe "3.00(41)" // #203: was "3.00[41]"
   }
 
   behavior of "times"
@@ -531,16 +531,17 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // NOTE: this is rather a low probability value (normally, we use 0.5)
     result.asInstanceOf[GeneralNumber].fuzzyCompare(Number.zero, 0.1) shouldBe 0
   }
-  it should "work for 3.141592653589793 backwards" in {
-    // NOTE #199, and see the sin case above: `pending` as the first statement meant these
-    // assertions had never run.
-    pendingUntilFixed {
-      val target = Number("3.1415926535897932384626433")
-      val result = target.tan
-      result.thresholdConfidence shouldBe Some(0.09328109176797413)
-      // NOTE: this is rather a low probability value
-      (Number.zero.asInstanceOf[GeneralNumber].fuzzyCompare(result, 0.05) shouldBe 0): Unit
-    }
+  it should "work for 3.141592653589793 backwards (#199)" in {
+    // NOTE #199 was an asymmetry: zero compared with tan(pi) disagreed with tan(pi) compared with
+    // zero. It no longer reproduces: the two orders agree at every confidence below. The
+    // pendingUntilFixed that stood here failed only on a pinned thresholdConfidence of
+    // 0.09328109176797413, which is the figure the sin case above had before #706, not one that
+    // says anything about the order of a comparison. No confidence is pinned now: the question
+    // #199 asks is whether the order matters.
+    val result = Number("3.1415926535897932384626433").tan.asInstanceOf[GeneralNumber]
+    val zero = Number.zero.asInstanceOf[GeneralNumber]
+    val confidences = Seq(0.5, 0.1, 0.05, 0.01)
+    confidences.map(p => (zero.fuzzyCompare(result, p), result.fuzzyCompare(zero, p))) shouldBe confidences.map(_ => (0, 0))
   }
 
   behavior of "exp"
@@ -618,7 +619,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val normalized: Field = q.make(Fuzziness.map[Double, Double, Double](1, x, relative = true, op.relativeFuzz, Some(fuzz))).normalize
     val z = normalized.asNumber
     val (_, w) = z.get.fuzz.get.getQualifiedString(x)
-    w.substring(0, 17) + w.substring(18, 22) shouldBe "2.718281828459045[27]"
+    w.substring(0, 17) + w.substring(18, 22) shouldBe "2.718281828459045[28]" // #203: was "2.718281828459045[27]"
   }
   it should "implement asComparedWith" in {
     val n: Number = Number(r"22/7")

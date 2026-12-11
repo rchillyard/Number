@@ -53,7 +53,7 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
 
   it should "render fuzzy Real with absolute fuzz using asAbsolute" in {
     val r = Real(100, Some(AbsoluteFuzz(0.5, Gaussian)))
-    r.show shouldBe "100.0(5)"
+    r.show shouldBe "100.00(50)" // #203: was "100.0(5)"
   }
 
   it should "render fuzzy Real with relative fuzz using asAbsolute" in {
@@ -69,7 +69,7 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
 
   it should "render fuzzy Real with absolute fuzz using asRelative" in {
     val r = Real(100.0, Some(AbsoluteFuzz(1.0, Gaussian)))
-    r.render shouldBe "1.00(1)E+02"
+    r.render shouldBe "1.000(10)E+02" // #203: was "1.00(1)E+02"
     //    r.asRelative shouldBe "100.0±1.0%" // Converts to relative decimal (1.0/100.0 = 0.01)
   }
 
@@ -100,7 +100,7 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
     // `render` agree for an EXACT angle (both "\u00BC\uD835\uDED1", see the test above) and disagree for a
     // fuzzy one. Filed as #683.
     val a = Angle(Real(0.25, Some(AbsoluteFuzz(0.01, Gaussian))))
-    a.render shouldBe "0.25(1)\uD835\uDED1"
+    a.render shouldBe "0.250(10)\uD835\uDED1" // #203: was "0.25(1)\uD835\uDED1"
     a.show shouldBe "0.785\u00B14%"
     a.asAbsolute shouldBe "7.85(31)E-01"
   }
@@ -147,7 +147,7 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
 
   it should "render fuzzy InversePower with absolute fuzz using asAbsolute" in {
     val ip = squareRoot(Real(2, Some(AbsoluteFuzz(0.001, Gaussian))))
-    ip.render shouldBe "√2.000(1)"
+    ip.render shouldBe "√2.0000(10)" // #203: was "√2.000(1)"
     ip.asAbsolute shouldBe "1.41421(35)"
   }
 
@@ -173,14 +173,14 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
 
   it should "render exact NaturalExponential with asAbsolute" in {
     val nl = NaturalExponential(Real(1.0, Some(AbsoluteFuzz(0.01, Gaussian))))
-    nl.show shouldBe "e^1.00(1)"
+    nl.show shouldBe "e^1.000(10)" // #203: was "e^1.00(1)"
     // This creates a fuzzy input, so output will be fuzzy
     nl.asAbsolute shouldBe "2.718(27)" // is "2.71(1)"
   }
 
   it should "render fuzzy NaturalExponential with absolute fuzz using asAbsolute" in {
     val nl = NaturalExponential(Real(1.0, Some(AbsoluteFuzz(0.01, Gaussian))))
-    nl.show shouldBe "e^1.00(1)"
+    nl.show shouldBe "e^1.000(10)" // #203: was "e^1.00(1)"
     nl.asAbsolute shouldBe "2.718(27)" // is "2.71(1)"
   }
 
@@ -216,7 +216,7 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   // expected (#677).
   it should "handle very small relative fuzziness" in {
     val r = Real(1000.0, Some(RelativeFuzz(1.0E-7, Gaussian)))
-    r.show shouldBe "1000.0000(1)"
+    r.show shouldBe "1000.00000(10)" // #203: was "1000.0000(1)"
   }
 
   it should "handle very large relative fuzziness" in {

@@ -983,13 +983,13 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     val x = Number("1.643(1)")
     val pi = Number.sqrt(x `doMultiple` 6)
     pi should matchPattern { case FuzzyNumber(_, _, _) => }
-    pi.render shouldBe "3.13974(16)"
+    pi.render shouldBe "3.13975(16)" // #203: was "3.13974(16)"
   }
   it should "power 1/2" in {
     val x = Number("1.643(1)")
     val pi = (x `doMultiple` 6) `power` Number.half
     pi should matchPattern { case FuzzyNumber(_, _, _) => }
-    pi.render shouldBe "3.13974(16)"
+    pi.render shouldBe "3.13975(16)" // #203: was "3.13974(16)"
   }
   // NOTE #681. Since #682 a fuzzy Number always holds a Double, so toNominalRational answers None for
   // every inexact exponent and all of these arrive at the None branch of GeneralNumber.power. That

@@ -487,10 +487,14 @@ For the prettiest output, you should use _render_ rather than _toString_ (which 
 
 Generally speaking, the output _String_ corresponding to a _Number_ will be the same as the input _String_,
 although that is not guaranteed.
-Numeric quantities followed by "(xx)" show standard scientific notation where _xx_ represents the standard deviation of the error
-with respect to the last two digits (sometimes there is only one _x_ which corresponds to the last digit).
-If a number is followed by "\[x\]" or "\[xx\]" this corresponds to a "box" (i.e., truncated uniform) probability density function.
-It's unlikely that you'll need to use this form since box is the default shape when specifying fuzzy numbers with a _String_.
+Numeric quantities followed by "(xx)" show standard scientific notation, as in the GUM (JCGM 100:2008, §7.2.2),
+where _xx_ is the standard deviation of the error in units of the last two digits: "3.1416(12)" means 3.1416 ± 0.0012.
+The standard deviation is always rendered as two digits, rounded to nearest (§7.2.6).
+If a number is followed by "\[x\]" or "\[xx\]" this corresponds to a "box" (i.e., truncated uniform) probability density function,
+and the bracket holds its half-width: one or two digits, rounded up, since a bound must never shrink.
+A trailing "\*" is a box whose half-width is half a unit in the last place: "1.0\*" means the same as "1.00\[5\]".
+It's unlikely that you'll need to use the bracket form since box is the default shape when specifying fuzzy numbers with a _String_.
+In every case, the nominal value is rounded (never truncated) to the place of the error's last digit.
 
 For _Rational_ numbers, it is most likely that the number will be rendered as exactly as possible.
 For values which are exactly renderable using decimal notation, that will be the result.

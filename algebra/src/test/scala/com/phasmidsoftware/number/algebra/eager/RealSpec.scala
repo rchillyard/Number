@@ -312,17 +312,17 @@ class RealSpec extends AnyFlatSpec with Matchers {
     val coarse = Real("1.00(5)")
     coarse.isExact shouldBe false
     coarse.render should not endWith "*"
-    coarse.render shouldBe "1.00(5)"
+    coarse.render shouldBe "1.000(50)" // #203: was "1.00(5)"
   }
 
   it should "leave a value a Double holds perfectly well alone" in {
     // NOTE a fine fuzz, but 5/2 has a two-digit expansion, so there is nothing a Double loses and
     // the new branch declines: this goes to FuzzyNumber as before. What FuzzyNumber then prints is
     // not "2.5*" -- toFuzzyNumber floors the fuzz at half an ULP of 2.5 (#666), which is 2.22E-16,
-    // and that is coarse enough for FuzzyNumber to state rather than mark, as 22 in the last two
-    // places of seventeen. Wolfram: ULP(2.5) is 2^-51 = 4.4408920985006262E-16, half of it 2^-52 = 2.2204460492503131E-16.
+    // and that is coarse enough for FuzzyNumber to state rather than mark, as 23 in the last two
+    // places of seventeen: a Box's half-width is rounded up (#203). Wolfram: ULP(2.5) is 2^-51 = 4.4408920985006262E-16, half of it 2^-52 = 2.2204460492503131E-16.
     val fine = Real(Rational(5, 2), Some(AbsoluteFuzz(5.0E-30, Box)))()
-    fine.render shouldBe "2.50000000000000000[22]"
+    fine.render shouldBe "2.50000000000000000[23]" // #203: was "2.50000000000000000[22]"
     fine.render.length should be < 25 // i.e. nowhere near the thirty places the fuzz claimed
   }
 
