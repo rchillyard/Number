@@ -150,6 +150,49 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
     UniFunction(Literal(algebra.eager.Real(-2)), Exp).approximationComplex(true) shouldBe None
   }
 
+  behavior of "a root times a factor (#830, #834)"
+
+  private def cartesian(x: Expression): (Double, Double) = {
+    val c = Eager.eagerToField(x.materialize).asComplex.asCartesian
+    (c.real.scale(PureNumber).toNominalDouble.get, c.imag.scale(PureNumber).toNominalDouble.get)
+  }
+
+  private lazy val root3 = Literal(InversePower(2, WholeNumber(3)))
+
+  // NOTE √3 · i used to fold i into the radicand as √-3, while i · √3 stayed a product (#830).
+  it should "not fold i into a square root, in either order" in {
+    BiFunction(root3, I, Product).render shouldBe "√3i"
+    BiFunction(I, root3, Product).render shouldBe "√3i"
+    // DERIVED: √3 = 1.7320508075688772.
+    for (x <- Seq(BiFunction(root3, I, Product), BiFunction(I, root3, Product))) {
+      val (re, im) = cartesian(x)
+      re shouldBe 0.0 +- 1E-12
+      im shouldBe 1.7320508075688772 +- 1E-12
+    }
+  }
+
+  // NOTE √-3 · 𝛑 materialized to NaN: √-3 was not recognized as imaginary, because -3 has no exact root (#830).
+  it should "materialize an imaginary root that is not a perfect square" in {
+    val x = BiFunction(Literal(InversePower(2, WholeNumber(-3))), Pi, Product)
+    // DERIVED: √3·π = 5.441398092702653.
+    val (re, im) = cartesian(x)
+    re shouldBe 0.0 +- 1E-12
+    im shouldBe 5.441398092702653 +- 1E-12
+  }
+
+  // NOTE √3 · (−2) used to simplify to √12, dropping the sign of the factor (#834).
+  it should "keep the sign of a negative factor of an even root" in {
+    val minusTwo = Literal(WholeNumber(-2))
+    // DERIVED: −2√3 = −3.4641016151377544.
+    for (x <- Seq(BiFunction(root3, minusTwo, Product), BiFunction(minusTwo, root3, Product)))
+      cartesian(x)._1 shouldBe -3.4641016151377544 +- 1E-12
+  }
+
+  it should "still fold a non-negative factor, or any real factor of an odd root" in {
+    BiFunction(Literal(InversePower(2, WholeNumber(2))), root3, Product).simplify shouldBe Literal(InversePower(2, WholeNumber(6)))
+    BiFunction(Literal(InversePower(3, WholeNumber(2))), Literal(WholeNumber(-2)), Product).simplify shouldBe Literal(InversePower(3, WholeNumber(-16)))
+  }
+
   behavior of "sin for complex arguments"
 
   it should "evaluate sin(i) = i·sinh(1)" in {

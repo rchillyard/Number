@@ -137,7 +137,10 @@ object IsImaginary {
     */
   def unapply(x: Eager): Option[Eager] = x.normalize match {
     case InversePower(2, q: Q) if q.signum < 0 =>
+      // NOTE the exact root exists only when -q is a perfect square; otherwise (√-3, for example)
+      // fall back to the approximate root, as the Real case below does (#830).
       q.toRational.negate.sqrt.toOption.map(RationalNumber(_).normalize)
+          .orElse(Real(q.toRational.negate).power(Rational.half).map(_.normalize))
     case InversePower(2, r: Real) if r.signum < 0 =>
       r.negate power Rational.half
     case InversePower(2, n: CanPower[Number] @unchecked) if n.signum < 0 =>

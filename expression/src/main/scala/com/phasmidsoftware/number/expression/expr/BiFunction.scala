@@ -378,7 +378,7 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
       // CONSIDER what's an appropriate guard? both variables exact? (#400)
       //      case IsImaginaryExpressionCommutative(m, x) =>
       //        simplifyComplexProduct(m, x)
-      case InversePowerTimesNumberCommutative(ip, b) if ip.number.signum >= 0 =>
+      case InversePowerTimesNumberCommutative(ip, b) if foldsIntoRoot(ip.n, b) =>
         em.matchIfDefined(simplifyInversePowerTimesNumber(ip, b))(this)
       case (QuadraticRoot(quadratic: QuadraticEquation, b1, _), QuadraticRoot(e2, b2, _)) if quadratic == e2 && b1 != b2 =>
         em.Match(quadratic.conjugateProduct)
@@ -399,6 +399,23 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     */
   private def simplifyInversePowerTimesNumber(ip: InversePower, b: CanPower[eager.Number]) =
     b.pow(WholeNumber(ip.n)) map (e => Literal(InversePower(ip.n, ip.number * e)))
+
+  /**
+    * Determines whether a factor `b` may be folded into an `n`th root, as in `√x · b = √(x·b²)`.
+    * The identity holds for an odd root whatever the sign of `b`, but for an even root only when `b`
+    * is non-negative: `b²` discards the sign, so `√3 · (−2)` would become `√12` (#834).
+    * An imaginary `b` is never folded: `√3 · i` would become `√−3`, which renders and evaluates
+    * differently from `i · √3` (#830).
+    *
+    * @param n the degree of the root.
+    * @param b the factor.
+    * @return true if `b` may be folded into the root.
+    */
+  private def foldsIntoRoot(n: Int, b: CanPower[eager.Number]): Boolean = b match {
+    case e: Eager if eager.IsImaginary.unapply(e).isDefined => false
+    case x: Zeroable => n % 2 == 1 || x.signum >= 0
+    case _ => false
+  }
 
   /**
     * Attempts to match and simplify a bi-function of type "Power" based on specific rules.
@@ -932,7 +949,9 @@ object ExpressionComplementaryCommutative extends CommutativeExtractor[Expressio
   */
 object InversePowerTimesNumberCommutative extends CommutativeExtractor[InversePower, CanPower[eager.Number]] {
   protected def extractLeft(e: Expression): Option[InversePower] = e match {
-    case ValueExpression(ip@InversePower(n, _), _) if n > 1 => Some(ip)
+    // NOTE the radicand's sign is checked here, not in the caller's guard, so that a root that does
+    // not qualify (i, as in i · √3) lets the extractor try the other order (#830).
+    case ValueExpression(ip@InversePower(n, x), _) if n > 1 && x.signum >= 0 => Some(ip)
     case _ => None
   }
 

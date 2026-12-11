@@ -49,6 +49,7 @@ classDiagram
     -val isAtomic Boolean
   }
   class BiFunction {
+    -def foldsIntoRoot(n:Int,b:CanPower~Number~) Boolean
     -def leaveOperandsAsIs Boolean
     -def matchBiFunctionIdentitiesAtan(a:Expression,b:Expression) MatchResult
     -def matchBiFunctionIdentitiesLog(a:Expression,b:Expression) MatchResult~
@@ -58,8 +59,7 @@ classDiagram
     -def matchingIdentity(exp:Expression,f:ExpressionBiFunction,left:Boolean)
     -def minusXSquared(x:Expression) Match~Expression~
     -def operandsMatch(op1:Expression,op2:Expression) Boolean
-    -def simplifyInversePowerTimesNumber(ip:InversePower,b:CanPower~Number~) 
-    ...(9 more)
+    ...(10 more)
   }
   class BinaryFunction {
     <<abstract>>
