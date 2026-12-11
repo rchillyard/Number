@@ -178,11 +178,9 @@ object Value {
   /**
     * An optional Rational that corresponds to the value of this Number (but ignoring the representation).
     * A Double value is not converted to a Rational since, if it could be done exactly, it already would have been.
-    * CONSIDER using query (#241)
     */
   def maybeRational(value: Value): Option[Rational] = {
     import com.phasmidsoftware.number.core.inner.Converters.*
-    // Value is Either[Either[Option[Double], Rational], Int]
     val ry = tryMap[Either[Option[Double], Rational], Int, Rational](value)(tryF(Rational.apply(_: Int)), x => tryMap(x)(identityTry, failF("no Double=>Rational conversion")))
     ry.toOption
   }
@@ -219,8 +217,6 @@ object Value {
     * refused, because 0.333... does not round to itself.
     *
     * It now dispatches on the branch and answers each exactly, with no fallback between them.
-    *
-    * CONSIDER using query (#241)
     */
   def maybeInt(value: Value): Option[Int] = value match {
     case Right(x) =>
