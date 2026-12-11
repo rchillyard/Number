@@ -47,9 +47,10 @@ object Lexicon {
   val minus: Seq[String] = Seq("-", "−", "–")
 
   /**
-    * Multiplication: the asterisk and the multiplication sign.
+    * Multiplication: the asterisk, the multiplication sign, and the middle dot an expression
+    * writes between factors, as in "2·(𝛑 + 1)" (#828).
     */
-  val times: Seq[String] = Seq("*", "×")
+  val times: Seq[String] = Seq("*", "×", sMiddleDot)
 
   /**
     * Division: the solidus and the division sign.
