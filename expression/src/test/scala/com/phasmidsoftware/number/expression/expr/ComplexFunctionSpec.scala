@@ -95,8 +95,38 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
     }
   }
 
-  it should "render an Aggregate product in infix, not the brace notation (#825)" in {
-    I.ln.render shouldBe "(i * 𝛑 * ½)"
+  behavior of "rendering a product (#825)"
+
+  it should "render ln(i) as ½i𝛑" in {
+    I.ln.render shouldBe "½i𝛑"
+    ((I * Pi) / Two).render shouldBe "½i𝛑"
+  }
+
+  it should "juxtapose a number, i and 𝛑, in that order" in {
+    (Pi / Two).render shouldBe "½𝛑"
+    (I * Pi).render shouldBe "i𝛑"
+    (Pi * I).render shouldBe "i𝛑"
+    (I * Two).render shouldBe "2i"
+    Aggregate(Product, Seq(Pi, I, Half)).render shouldBe "½i𝛑"
+  }
+
+  it should "omit a coefficient of 1" in {
+    BiFunction(One, Pi, Product).render shouldBe "𝛑"
+  }
+
+  it should "join other factors with a middle dot and no parentheses of its own" in {
+    BiFunction(BiFunction(Pi, One, Sum), Two, Product).render shouldBe "2 · (𝛑 + 1)"
+    BiFunction(Pi, BiFunction(Two, Half, Power), Product).render shouldBe "𝛑 · √2"
+    BiFunction(E, Pi, Product).render shouldBe "𝛑 · e"
+  }
+
+  it should "parenthesize a product that is the operand of a power, in render and toString" in {
+    val x = BiFunction(Two, BiFunction(I, Pi, Product), Power)
+    x.render shouldBe "(2 ∧ (i𝛑))"
+    x.toString shouldBe "(2 ^ (i𝛑))"
+  }
+
+  it should "render a sum in infix, not the brace notation" in {
     Aggregate(Sum, Seq(One, Two, Pi)).render should not include "{"
   }
 

@@ -54,8 +54,13 @@ case class Aggregate(function: ExpressionBiFunction, xs: Seq[Expression]) extend
     *
     * @return a string representation of the `CompositeExpression` as an expression.
     */
-  lazy val renderAsExpression: String =
-    xs.map(_.render).mkString("(", s" $function ", ")")
+  lazy val renderAsExpression: String = function match {
+    // NOTE a product renders as ProductRendering describes: ln(i) is ½i𝛑 (#825).
+    case Product =>
+      ProductRendering.render(xs)
+    case _ =>
+      xs.map(_.render).mkString("(", s" $function ", ")")
+  }
 
   /**
     * Approximates this `Aggregate` as a complex value: the complex approximation of each operand,

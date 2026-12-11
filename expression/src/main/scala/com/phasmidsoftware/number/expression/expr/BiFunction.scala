@@ -34,10 +34,21 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     * Renders the `CompositeExpression` as a string representation of the expression itself,
     * typically in a structured or human-readable mathematical format.
     *
+    * NOTE a product renders through `ProductRendering`: number, `i` and `𝛑` juxtaposed, then the
+    * other factors joined by `·`, with no parentheses of its own. A power is the one operator that
+    * needs parentheses around a product operand (#825).
+    *
     * @return a string representation of the `CompositeExpression` as an expression.
     */
-  lazy val renderAsExpression: String =
-    s"(${a.render} $f ${b.render})"
+  lazy val renderAsExpression: String = f match {
+    case Product =>
+      ProductRendering.render(Seq(a, b))
+    case Power =>
+      def operand(x: Expression): String = if ProductRendering.isProduct(x) then s"(${x.render})" else x.render
+      s"(${operand(a)} $f ${operand(b)})"
+    case _ =>
+      s"(${a.render} $f ${b.render})"
+  }
 
   /**
     * Simplifies the components of a `BiFunction` expression by applying a matcher that reduces its
@@ -223,7 +234,10 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     case BiFunction(a, b, f) =>
       f match {
         case Log => s"log_${b.show}(${a.show})"
-        case Power => s"(${a.show} ^ ${b.show})"
+        // NOTE show is render, which writes a product without parentheses (#825).
+        case Power =>
+          def operand(x: Expression): String = if ProductRendering.isProduct(x) then s"(${x.show})" else x.show
+          s"(${operand(a)} ^ ${operand(b)})"
         case Sum => s"(${a.show} + ${b.show})"
         case Product => s"(${a.show} * ${b.show})"
         case Atan => s"atan(${a.show},${b.show})"

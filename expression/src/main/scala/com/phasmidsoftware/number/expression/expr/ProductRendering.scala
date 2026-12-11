@@ -1,0 +1,82 @@
+/*
+ * Copyright (c) 2026. Phasmid Software
+ */
+
+package com.phasmidsoftware.number.expression.expr
+
+import com.phasmidsoftware.number.algebra.eager.{RationalNumber, WholeNumber}
+
+/**
+  * How a product renders, for `BiFunction` and `Aggregate` alike (#825).
+  *
+  * The factors are written in the order: an exact number, then `i`, then `𝛑`, then everything else
+  * in its existing order. The leading number, `i` and `𝛑` are juxtaposed, as in mathematical
+  * notation, and everything after them is joined by a middle dot. So `ln(i)` renders as `½i𝛑`,
+  * `π / 2` as `½𝛑`, `i * 2` as `2i`, and `(2 + 3) * 4` as `4 · (2 + 3)`. A coefficient of 1 is
+  * omitted when something follows it, as `Angle` does.
+  *
+  * NOTE a product has no parentheses of its own: `·` and juxtaposition bind tighter than `+`, and a
+  * sum renders its own parentheses. Only a power needs them around a product operand, since
+  * `½𝛑 ^ 2` would not say which is squared; see `BiFunction.renderAsExpression`.
+  *
+  * NOTE this is `render` only. `toString` keeps the infix `*` form, and `toLatex` is unchanged.
+  * Multiplication is commutative, so the reordering changes the presentation, not the value.
+  */
+private[expr] object ProductRendering {
+
+  /**
+    * @param factors the factors of a product, which may themselves be products.
+    * @return the rendering of their product.
+    */
+  def render(factors: Seq[Expression]): String = {
+    val all = flatten(factors)
+    val (numbers, notNumbers) = all.partition(isExactNumber)
+    val (is, notI) = notNumbers.partition(_ == I)
+    val (pis, rest) = notI.partition(_ == Pi)
+    val run = numbers.take(1) ++ is.take(1) ++ pis.take(1)
+    val others = numbers.drop(1) ++ is.drop(1) ++ pis.drop(1) ++ rest
+    val runString = run match {
+      case Seq() =>
+        None
+      case Seq(n, tail*) if tail.nonEmpty && n.render == "1" =>
+        Some(tail.map(_.render).mkString)
+      case xs =>
+        Some(xs.map(_.render).mkString)
+    }
+    (runString.toSeq ++ others.map(_.render)).mkString(" · ")
+  }
+
+  /**
+    * @return true if `x`, once simplified, is a product, so that it needs parentheses as the operand
+    *         of a power.
+    */
+  def isProduct(x: Expression): Boolean = x.simplify match {
+    case BiFunction(_, _, Product) =>
+      true
+    case Aggregate(Product, _) =>
+      true
+    case _ =>
+      false
+  }
+
+  private def flatten(xs: Seq[Expression]): Seq[Expression] = xs flatMap {
+    case BiFunction(a, b, Product) =>
+      flatten(Seq(a, b))
+    case Aggregate(Product, ys) =>
+      flatten(ys)
+    case x =>
+      Seq(x)
+  }
+
+  private def isExactNumber(x: Expression): Boolean = x match {
+    case v: ValueExpression =>
+      v.value match {
+        case _: WholeNumber | _: RationalNumber =>
+          true
+        case _ =>
+          false
+      }
+    case _ =>
+      false
+  }
+}
