@@ -359,7 +359,9 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     val x = Expression.fromString("√4") :* Eager.two
     val y: Expression = Expression(Eager.two).reciprocal
     val product = x :* y
-    product.simplify shouldBe Literal(InversePower(2, 4))
+    // NOTE this simplified to [√4] until #828, when the 2 stopped being folded into the root;
+    // √4 now normalizes to 2 before the 2 and ½ cancel.
+    product.simplify.render shouldBe "2"
     product.materialize shouldBe Eager.two
   }
   it should "simplify root4 * 2 / 2 part 2" in {
