@@ -218,7 +218,33 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends MatchersExt
       }))
     case a@Aggregate(_, _) =>
       // TODO asInstanceOf (#394)
-      ((angleEliminatorAggregate | complementaryTermsEliminatorAggregate) & alt(matchSimpler.asInstanceOf[Matcher[Expression, Expression]]))(a)
+      ((angleEliminatorAggregate | complementaryTermsEliminatorAggregate | rootsCombinerAggregate) & alt(matchSimpler.asInstanceOf[Matcher[Expression, Expression]]))(a)
+  }
+
+  /**
+    * Combines two roots of the same degree in a product, as `√2 · √3 = √6`, so that `2 · √3 · √3`
+    * is the exact 6. A coefficient is no longer folded into a root (#828), so this pairing is no
+    * longer done by way of the coefficient.
+    * The sign conditions are those of `BiFunction`'s fold: an even root combines only roots of
+    * non-negative radicands, since `√−1 · √−1` is not `√1`.
+    *
+    * @return a `Matcher[Aggregate, Expression]` that replaces the first such pair with their product.
+    */
+  private def rootsCombinerAggregate: Matcher[Aggregate, Expression] = Matcher[Aggregate, Expression]("ExpressionMatchers:rootsCombinerAggregate") {
+    case a@Aggregate(Product, xs) =>
+      val roots: Seq[(eager.InversePower, Int)] = xs.zipWithIndex.collect {
+        case (ValueExpression(ip: eager.InversePower, _), i) if ip.n > 1 && (ip.n % 2 == 1 || ip.number.signum >= 0) => ip -> i
+      }
+      roots.groupBy(_._1.n).values.collectFirst { case (p1, i1) +: (p2, i2) +: _ => (p1, i1, p2, i2) } match {
+        case Some((p1, i1, p2, i2)) =>
+          // NOTE normalized, so that √3 · √3 is 3 rather than √9.
+          val combined = Literal(eager.InversePower(p1.n, p1.number * p2.number).normalize)
+          Match(Aggregate(Product, xs.zipWithIndex.collect { case (x, i) if i != i1 && i != i2 => x } :+ combined))
+        case None =>
+          Miss("rootsCombinerAggregate: no two roots of the same degree", a)
+      }
+    case a =>
+      Miss("rootsCombinerAggregate: not a Product Aggregate", a)
   }
 
   /**

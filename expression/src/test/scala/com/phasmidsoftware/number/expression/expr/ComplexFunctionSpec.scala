@@ -5,8 +5,8 @@
 package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra
-import com.phasmidsoftware.number.algebra.eager.{Complex, Eager, InversePower, WholeNumber}
-import com.phasmidsoftware.number.core.inner.PureNumber
+import com.phasmidsoftware.number.algebra.eager.{Complex, Eager, InversePower, RationalNumber, WholeNumber}
+import com.phasmidsoftware.number.core.inner.{PureNumber, Rational}
 import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, Number}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
@@ -188,9 +188,28 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
       cartesian(x)._1 shouldBe -3.4641016151377544 +- 1E-12
   }
 
-  it should "still fold a non-negative factor, or any real factor of an odd root" in {
+  it should "still fold a root of the same degree" in {
     BiFunction(Literal(InversePower(2, WholeNumber(2))), root3, Product).simplify shouldBe Literal(InversePower(2, WholeNumber(6)))
-    BiFunction(Literal(InversePower(3, WholeNumber(2))), Literal(WholeNumber(-2)), Product).simplify shouldBe Literal(InversePower(3, WholeNumber(-16)))
+    BiFunction(root3, root3, Product).simplify.render shouldBe "3"
+  }
+
+  // NOTE 2 · √3 simplified to √12 and ∛2 · (−2) to ∛−16 until #828.
+  it should "keep a coefficient outside a root (#828)" in {
+    val half = Literal(RationalNumber(Rational.half))
+    val cbrt2 = Literal(InversePower(3, WholeNumber(2)))
+    BiFunction(Two, root3, Product).simplify.render shouldBe "2√3"
+    BiFunction(root3, Two, Product).simplify.render shouldBe "2√3"
+    BiFunction(half, root3, Product).simplify.render shouldBe "½√3"
+    BiFunction(half, I, Product).simplify.render shouldBe "½i"
+    BiFunction(cbrt2, Literal(WholeNumber(-2)), Product).simplify.render shouldBe "-2∛2"
+    // DERIVED: ½√3 = √¾, exact; −2∛2 = −2.5198420997897464.
+    BiFunction(half, root3, Product).materialize shouldBe InversePower(2, RationalNumber(Rational(3, 4)))
+    cartesian(BiFunction(cbrt2, Literal(WholeNumber(-2)), Product))._1 shouldBe -2.5198420997897464 +- 1E-12
+  }
+
+  it should "combine two roots of the same degree in a product, so that 2·√3·√3 is the exact 6 (#828)" in {
+    BiFunction(BiFunction(Two, root3, Product), root3, Product).simplify.render shouldBe "6"
+    BiFunction(BiFunction(Two, root3, Product), root3, Product).materialize shouldBe WholeNumber(6)
   }
 
   behavior of "sin for complex arguments"

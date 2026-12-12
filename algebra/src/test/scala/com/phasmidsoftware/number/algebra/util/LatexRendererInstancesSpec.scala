@@ -42,8 +42,10 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "render negative fractions" in {
-    Rational(-1, 2).toLatex shouldBe "-0.5"
-    Rational(1, -2).toLatex shouldBe "-0.5" // Rational normalizes sign to numerator
+    // NOTE these were -0.5 until #835, when a negative fraction gained the form of a positive one.
+    Rational(-1, 2).toLatex shouldBe "-\\tfrac{1}{2}"
+    Rational(1, -2).toLatex shouldBe "-\\tfrac{1}{2}" // Rational normalizes sign to numerator
+    Rational(-1, 6).toLatex shouldBe "-\\tfrac{1}{6}"
   }
 
   behavior of "RationalNumber LatexRenderer"

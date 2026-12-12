@@ -402,9 +402,11 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
 
   /**
     * Determines whether a factor `b` may be folded into an `n`th root, as in `√x · b = √(x·b²)`.
-    * The identity holds for an odd root whatever the sign of `b`, but for an even root only when `b`
-    * is non-negative: `b²` discards the sign, so `√3 · (−2)` would become `√12` (#834).
-    * An imaginary `b` is never folded: `√3 · i` would become `√−3`, which renders and evaluates
+    *
+    * Only another `n`th root is folded, so that `√2 · √3` becomes `√6`. A coefficient stays outside:
+    * `2 · √3` is the conventional `2√3`, not `√12` (#828).
+    * For an even root, `b` must also be non-negative, since `b²` discards the sign (#834), and an
+    * imaginary `b` is never folded: `√3 · i` would become `√−3`, which renders and evaluates
     * differently from `i · √3` (#830).
     *
     * @param n the degree of the root.
@@ -413,7 +415,7 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     */
   private def foldsIntoRoot(n: Int, b: CanPower[eager.Number]): Boolean = b match {
     case e: Eager if eager.IsImaginary.unapply(e).isDefined => false
-    case x: Zeroable => n % 2 == 1 || x.signum >= 0
+    case InversePower(m, x) => m == n && (n % 2 == 1 || x.signum >= 0)
     case _ => false
   }
 

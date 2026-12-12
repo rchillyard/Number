@@ -63,6 +63,11 @@ trait CompositeExpression extends Expression {
       true
     case n: Nameable =>
       n.keepSymbolic
+    // NOTE a coefficient stays outside a root: ½ · √3 is ½√3, not √¾, although it materializes to
+    // the exact √¾ (#828). This must precede the Nameable pair, which every pair of values matches.
+    case BiFunction(ValueExpression(_: Q, _), ValueExpression(_: eager.InversePower, _), Product) |
+         BiFunction(ValueExpression(_: eager.InversePower, _), ValueExpression(_: Q, _), Product) =>
+      true
     case BiFunction(x: Nameable, y: Nameable, _) =>
       (x.keepSymbolic || y.keepSymbolic) && x.maybeName.isDefined && y.maybeName.isDefined
     case UniFunction(x, Sine | Cosine | Sinh | Cosh) =>

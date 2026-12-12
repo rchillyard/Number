@@ -88,6 +88,16 @@ class RenderRoundTripSpec extends AnyFlatSpec with should.Matchers {
     }
   }
 
+  it should "round-trip a coefficient kept outside a root (#828)" in {
+    val root3 = Literal(algebra.eager.InversePower(2, 3))
+    Seq(BiFunction(Two, root3, Product), BiFunction(Half, root3, Product), BiFunction(Half, I, Product)) foreach roundTrips
+  }
+
+  it should "round-trip a vulgar fraction, positive or negative (#835)" in {
+    Seq(Rational(3, 4), Rational(-3, 4), Rational(-1, 3), Rational(-1, 2), Rational(-5, 8)) map
+        (r => Literal(algebra.eager.RationalNumber(r))) foreach roundTrips
+  }
+
   behavior of "PlainGrammar reading roots, dots and juxtaposition (#828)"
 
   it should "read a cube root in both forms, and a fourth root" in {
