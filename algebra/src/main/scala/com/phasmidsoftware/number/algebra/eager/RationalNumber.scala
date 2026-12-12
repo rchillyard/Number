@@ -444,6 +444,9 @@ object RationalNumber {
         n
       case Rational.unicodeForm(_) =>
         frac(r.n.toString(), r.d.toString())
+      // NOTE renderLossless writes a negative vulgar fraction as -¾ (#835).
+      case s"-$glyph" if Rational.unicodeForm.matches(glyph) =>
+        "-" + frac((-r.n).toString(), r.d.toString())
       case Rational.rationalForm(n, d) =>
         frac(n, d)
       case x =>

@@ -652,6 +652,11 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
       w
     case `half` =>
       sHalf
+    // NOTE a negative fraction with a glyph renders as a minus sign and the glyph, -¾, rather than
+    // as the decimal -0.75 or the repeating -0.<3>; the sign is the ASCII hyphen-minus that every
+    // other negative value is rendered with (#835).
+    case _ if signum < 0 && VulgarFraction.unapply(negate).isDefined =>
+      "-" + negate.renderLossless
     case _ if isNaN =>
       sNaN
     case _ if isZero && d < 0 =>
@@ -1229,7 +1234,12 @@ object Rational {
     * @note Throws RationalParserException if w is malformed.
     */
   def apply(w: String): Rational =
-    toTry(VulgarFraction(w))(Failure(new NoSuchElementException)).orElse(parse(w)) match {
+    // NOTE a minus sign before a glyph, -¾, is what renderLossless gives for a negative fraction (#835).
+    val maybeVulgar = w match {
+      case s"-$glyph" => VulgarFraction(glyph).map(_.negate)
+      case _ => VulgarFraction(w)
+    }
+    toTry(maybeVulgar)(Failure(new NoSuchElementException)).orElse(parse(w)) match {
       case Success(value) => value
       case Failure(e) => throw e
     }

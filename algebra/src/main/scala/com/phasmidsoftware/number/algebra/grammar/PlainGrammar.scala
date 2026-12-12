@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.algebra.grammar
 
 import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber}
-import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sCubeRootSign, sCubed, sExp, sFourthRootSign, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPsi, sReciprocal, sSine, sSinh, sSquareRoot}
+import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sCubeRootSign, sCubed, sExp, sFourthRootSign, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPsi, sReciprocal, sSine, sSinh, sSquareRoot, vulgarFractions}
 import com.phasmidsoftware.number.core.inner.{Lexicon, Rational}
 import com.phasmidsoftware.number.core.parse.Spellings
 
@@ -113,11 +113,22 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
       (sPsi ^^^ algebra.psi) |
       (sGamma ^^^ algebra.gamma) |
       (sHalf ^^^ algebra.half) |
+      vulgarFraction |
       (sInfinity ^^^ algebra.infinity) |
       (anyOf(Lexicon.e) ^^^ algebra.e) |
       (sI ^^^ algebra.i) |
       ("(" ~> expr <~ ")") |
       failure("expected a number, a constant, a function or a parenthesized expression")
+
+  /**
+    * A vulgar fraction other than ½ (which is the constant `half`), as `Rational.render` writes it:
+    * ¾, ⅓, ⅞ and the rest of `Notation.vulgarFractions` (#835). A negative one, -¾, is a leading
+    * minus and the glyph.
+    */
+  def vulgarFraction: Parser[E] =
+    vulgarFractions.toSeq.collect {
+      case ((n, d), w) if w != sHalf => literal(w) ^^^ algebra.number(RationalNumber(Rational(n, d)))
+    }.reduce(_ | _)
 
   // NOTE the order matters: "sinh" and "cosh" must be tried before "sin" and "cos".
   def function: Parser[E] = {

@@ -1277,7 +1277,9 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   }
   it should "render -1/6" in {
     val mSixth = -1 :/ 6
-    mSixth.renderLossless shouldBe "-0.1<6>"
+    // NOTE this was -0.1<6> until #835: a negative fraction with a glyph renders as a minus and the glyph.
+    mSixth.renderLossless shouldBe "-⅙"
+    Rational("-⅙") shouldBe mSixth
   }
   it should "render 1/2" in {
     half.renderLossless shouldBe "½"
@@ -1301,7 +1303,7 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   it should "render sixths" in {
     val sixth = 6.invert
     val r: Rational = -sixth
-    r.renderLossless shouldBe "-0.1<6>"
+    r.renderLossless shouldBe "-⅙" // NOTE -0.1<6> until #835
     sixth.renderLossless shouldBe "⅙"
     (5 * sixth).renderLossless shouldBe "⅚"
   }
