@@ -275,6 +275,9 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
 
         FP.toTry(maybeResult)(Failure(AlgebraException(s"Number.eqv: cannot compare $this and $that")))
       }
+    // NOTE an InversePower is not a Number, so 2 eqv √4 used to fall through to a Failure (#549).
+    case (a: Number, b: InversePower) =>
+      b.eqv(a)
     case _ =>
       super.eqv(that)
   }
