@@ -598,7 +598,10 @@ object InversePower {
 
   /**
     * Creates an instance of `InversePower` using the given parameters.
-    * TODO why is this showing it's recursive? (#553)
+    *
+    * NOTE this is not recursive, whatever an IDE shows: `WholeNumber` is a `Number`, so the call
+    * resolves to `apply(n: Int, x: Number)` above. The specs call this some twenty times, for
+    * example `InversePower(2, 4)` in `EqualityComprehensiveSpec`, and none overflows the stack (#553).
     *
     * @param n The exponent value to be used in the `InversePower` instance.
     * @param x The numeric value to be wrapped within the `WholeNumber` type and used in the `InversePower` instance.
