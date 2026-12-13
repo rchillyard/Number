@@ -229,8 +229,7 @@ class TopSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfter {
     math"\e^1" shouldBe e
   }
   it should "work for Ln Zero" in {
-    // TODO make the following line work (#595)
-//    lazymath"\ln(0)" shouldBe UniFunction(Infinity, Negate)
+    lazymath"\ln(0)" shouldBe UniFunction(Infinity, Negate)
     math"\ln(0)" shouldBe negInfinity
   }
   it should "work for Ln One" in {
