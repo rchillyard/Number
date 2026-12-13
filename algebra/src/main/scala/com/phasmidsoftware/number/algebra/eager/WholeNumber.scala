@@ -231,8 +231,6 @@ case class WholeNumber(x: BigInt)(val maybeName: Option[String] = None) extends 
 
   /**
     * Converts the given structure to a `Real` representation.
-    * CONSIDER creating a fuzzy Real.zero that we could pass in to force fuzziness here. (#581)
-    * For now, we use the default fuzziness of None.
     *
     * This method transforms the value `x` into an instance of the `Real` class, exactly: a
     * `BigInt` is always a `Rational` and a `Real` holds a `Rational` (#689), so the `None`
