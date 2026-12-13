@@ -52,11 +52,46 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * @return an `Option[T]` containing the result of the power operation if valid, 
     *         or `None` if the operation could not be performed
     */
-  infix def pow(that: ExactNumber): Option[Number] = {
-    val newValue = math.pow(value.toDouble, that.asDouble)
-    val newFuzz = Fuzziness.map(value.toDouble, newValue, true, _ => that.asDouble, fuzz)
-    Some(Real(newValue, newFuzz))
-  }
+  infix def pow(that: ExactNumber): Option[Real] =
+    raise(that.toRational)
+
+  /**
+    * Raise this `Real` to the power `r`: the one implementation behind `pow` and the deprecated
+    * `power` (#842).
+    *
+    * NOTE the two used to compute this separately and both propagated an absolute fuzz wrongly.
+    * `power` multiplied it by `r`, which is right only for a relative fuzz and went negative for a
+    * negative `r`; `pow` multiplied it by `r` and then read that as relative to the result. By the
+    * power rule the RELATIVE fuzz of x^r is |r| times the relative fuzz of x, so the fuzz is put
+    * in relative form first. So 4.00(4) to the power ½ is 2 ± 0.5%, where `power` gave 2 ± 0.02
+    * and `pow` gave 2 ± 1%.
+    *
+    * NOTE an exact base gives an exact result only where `Rational.power` can compute one. Both
+    * methods used to call √2 exact, because the `Double` result was given no fuzz; it now carries
+    * the rounding fuzz that core's `DyadicOperationPower` gives a `Double` power.
+    *
+    * @param r the exponent.
+    * @return `None` for a negative base with a non-integral exponent, whose real power is
+    *         undefined; otherwise `Some` of the power.
+    */
+  private def raise(r: Rational): Option[Real] =
+    Option.when(value.signum >= 0 || Rational.toIntOption(r).isDefined) {
+      val k = r.toDouble
+      fuzz match {
+        case _ if r.isZero =>
+          Real.one
+        case None =>
+          value.power(r).toOption match {
+            case Some(q) =>
+              new Real(q, None)()
+            case None =>
+              Real(math.pow(value.toDouble, k), Fuzziness.createRoundingFuzz(Some(1)))
+          }
+        case Some(f) =>
+          val relative = f.normalize(value.toDouble, relative = true)
+          Real(math.pow(value.toDouble, k), relative.map(Fuzziness.scaleTransform(math.abs(k))))
+      }
+    }
 
   /**
     * Returns the normalized representation of the current object.
@@ -556,16 +591,14 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * Computes the power of the current value raised to the provided `Rational` exponent.
     *
     * @param r the `Rational` exponent to which the value is raised
-    * @return an `Option[Real]` containing the result of the power operation, 
+    * NOTE deprecated in favour of `pow`, which gives the same result, and to be removed in 1.14.0 (#567).
+    *
+    * @return an `Option[Real]` containing the result of the power operation,
     *         if the computation is successful
     */
-  infix def power(r: Rational): Option[Real] = {
-    // TODO use pow instead (#567)
-    val exp = r.toDouble
-    Option.when(value.signum >= 0 || Rational.toIntOption(r).isDefined)(
-      Real(math.pow(value.toDouble, exp), fuzz.map(Fuzziness.scaleTransform(exp)))
-    )
-  }
+  @deprecated("use pow, which gives the same result (#567)", "1.13.5")
+  infix def power(r: Rational): Option[Real] =
+    raise(r)
 
   /**
     * Determines whether this instance is equivalent to another instance of type `Eager`.

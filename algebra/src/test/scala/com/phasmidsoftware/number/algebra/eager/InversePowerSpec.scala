@@ -11,6 +11,8 @@ import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Rational, Relat
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
+import scala.util.Success
+
 class InversePowerSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "InversePower"
@@ -100,12 +102,41 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
     squareRoot(9).toDouble should be > WholeNumber(2).toDouble
   }
 
-  // NOTE kept in a test of its own because `pendingUntilFixed` throws TestPendingException:
-  // anything after the block would never run.
-  it should "compare a root with a whole number exactly, pending #549" in {
-    pendingUntilFixed {
-      (squareRoot(4).compareExact(WholeNumber(2)) shouldBe Some(0)): Unit
-    }
+  // NOTE this was pendingUntilFixed until compareExact handled any degree and exact rationals (#549).
+  it should "compare a root with a whole number exactly (#549)" in {
+    squareRoot(4).compareExact(WholeNumber(2)) shouldBe Some(0)
+    squareRoot(4).compareExact(WholeNumber(3)) shouldBe Some(-1)
+    squareRoot(9).compareExact(WholeNumber(2)) shouldBe Some(1)
+  }
+
+  // DERIVED: √2 ≈ 1.414 and ∛3 ≈ 1.442; √4, ⁴√16 and 2 are all 2; ∛-8 is -2.
+  it should "compare roots of different degree exactly (#549)" in {
+    InversePower(2, 2).compareExact(InversePower(3, 3)) shouldBe Some(-1)
+    InversePower(3, 3).compareExact(InversePower(2, 2)) shouldBe Some(1)
+    InversePower(2, 4).compareExact(InversePower(4, 16)) shouldBe Some(0)
+    InversePower(3, -8).compareExact(WholeNumber(-2)) shouldBe Some(0)
+    InversePower(3, -8).compareExact(InversePower(5, -1)) shouldBe Some(-1)
+    InversePower(3, -8).compareExact(squareRoot(4)) shouldBe Some(-1)
+  }
+
+  it should "compare roots of different degree with compare (#549)" in {
+    // NOTE this used to throw: cannot compare InversePower(2,2) with InversePower(3,3).
+    InversePower(2, 2).compare(InversePower(3, 3)) should be < 0
+  }
+
+  it should "not order imaginary roots (#549)" in {
+    // NOTE this used to give Some(1), ordering i and 2i by their radicands.
+    InversePower(2, -1).compareExact(InversePower(2, -4)) shouldBe None
+    InversePower(2, -1).compareExact(WholeNumber(1)) shouldBe None
+  }
+
+  it should "find a root equal to a whole number and to a root of another degree (#549)" in {
+    // NOTE the first two were a Failure, "unimplemented compare", and the third was false.
+    squareRoot(4).eqv(WholeNumber(2)) shouldBe Success(true)
+    WholeNumber(2).eqv(squareRoot(4)) shouldBe Success(true)
+    InversePower(2, 4).eqv(InversePower(4, 16)) shouldBe Success(true)
+    squareRoot(4).eqv(WholeNumber(3)) shouldBe Success(false)
+    InversePower(2, 2).eqv(InversePower(3, 3)) shouldBe Success(false)
   }
 
   it should "isZero" in {

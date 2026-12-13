@@ -229,7 +229,8 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
   }
 
   override def fuzzyEqv(confidence: Double)(that: Eager): Try[Boolean] = (this, that) match {
-    case (Complex(a), Complex(b)) => Success(a.isSame(b)) // TODO we lose the value of `p` here (it defaults to 0.5) (#574)
+    // NOTE confidence used to be dropped here, so isSame always used its default, oneSigma (#574).
+    case (Complex(a), Complex(b)) => Success(a.isSame(b, confidence))
     case _ => Failure(AlgebraException(s"Complex.fuzzyEqv: unexpected input: $this, $that"))
   }
 

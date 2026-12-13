@@ -8,7 +8,6 @@ import org.scalatest.matchers.should.Matchers
 
 /**
   * A specification class for testing the functionality of the `UnitsParser` component.
-  * TODO what are all these println statements? (#589)
   *
   * This class verifies the ability of `UnitsParser` to accurately parse and interpret various unit formats,
   * including simple units, derived units, composite units, and units using different notations.
@@ -58,26 +57,15 @@ class UnitsParserSpec extends AnyFlatSpec with Matchers {
     }
   }
 
+  // NOTE this test used to print each step and assert nothing (#589).
   it should "parse m cubed step by step" in {
-    // First, does the parser see the ³?
-    val input = "m³"
-    println(s"Parsing: $input")
-
-    val result = UnitsParser.parse(input)
-    println(s"Result: $result")
-
-    result match {
-      case Right(unit) =>
-        println(s"Unit type: ${unit.getClass.getName}")
-        println(s"Unit symbol: ${unit.symbol}")
-        unit match {
-          case p: PowerUnit[?] =>
-            println(s"Power: ${p.power}")
-            println(s"Base: ${p.base}")
-          case _ =>
-            println(s"Not a PowerUnit, it's: ${unit}")
-        }
-      case Left(err) => println(s"Error: $err")
+    UnitsParser.parse("m³") match {
+      case Right(p: PowerUnit[?]) =>
+        p.base shouldBe Meter
+        p.power shouldBe Rational(3)
+        p.symbol shouldBe "m³"
+      case Right(unit) => fail(s"expected a PowerUnit but got $unit")
+      case Left(err) => fail(s"Parse failed: $err")
     }
   }
 
@@ -89,12 +77,10 @@ class UnitsParserSpec extends AnyFlatSpec with Matchers {
       case Left(err) => fail(s"Parse failed: $err")
     }
   }
+  // NOTE this used to compare two identical literals and print their bytes (#589).
+  // What it was after is that the source file's ³ is the superscript three, U+00B3.
   it should "check character encoding" in {
-    val testChar = "³"
-    val parserChar = "³"
-    println(s"Test char bytes: ${testChar.getBytes.mkString(",")}")
-    println(s"Parser char bytes: ${parserChar.getBytes.mkString(",")}")
-    testChar shouldBe parserChar
+    "³" shouldBe "\u00B3"
   }
 
   it should "parse cubed units with superscript" in {
@@ -304,8 +290,8 @@ class UnitsParserSpec extends AnyFlatSpec with Matchers {
 
   it should "parse the Gravitation constant units" in {
     val perhapsKepler = UnitsParser.parse("m³/(kg·s²)")
-    println(s"perhapsKepler = $perhapsKepler")
     perhapsKepler.isRight shouldBe true
+    perhapsKepler.map(_.toSI) shouldBe Right(CompositeUnits.Kepler.toSI)
   }
 
 

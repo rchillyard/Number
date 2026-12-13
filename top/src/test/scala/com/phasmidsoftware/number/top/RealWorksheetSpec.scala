@@ -47,20 +47,30 @@ class RealWorksheetSpec extends AnyFlatSpec with should.Matchers {
     val oneHalf = (sinePiBy4 doMultiply sinePiBy4).normalize
     oneHalf shouldBe RealField(Number.half)
 
-    // TODO turn the following into test assertions (#593)
+    // NOTE these lines used to execute and assert nothing (#593).
 
     // Parsing from Strings: Exact
-    RealField("1.0") // fewer than 15 decimal places
-    RealField("0.57721566490153") // ditto
+    val exactOne = RealField("1.0") // fewer than 15 decimal places
+    exactOne.isExact shouldBe true
+    exactOne shouldBe RealField(1)
+    val exactGamma = RealField("0.57721566490153") // ditto
+    exactGamma.isExact shouldBe true
+    exactGamma shouldBe RealField(Rational(57721566490153L, 100000000000000L))
 
     // Parsing from Strings: Fuzzy
-    RealField("1.100*").render // ends in Asterisk
-    RealField("1.100...").render // ends in Ellipsis
-    RealField("1.1000[1]").render // has explicit (box) error bounds
-    RealField("1.1000[5]").render // has explicit (box) error bounds
-    RealField("1.1000(5)").render // has explicit (Gaussian) error bounds
-    RealField("0.577215664901533").render // 15 or more decimal places
-    RealField("1.<3>").render // 4/3
-
+    // NOTE "1.100*", "1.100..." and "1.1000[5]" are all 1.1 ± 0.0005 (Box), so all three render alike.
+    RealField("1.100*").render shouldBe "1.100*" // ends in Asterisk
+    RealField("1.100...").render shouldBe "1.100*" // ends in Ellipsis
+    RealField("1.1000[1]").render shouldBe "1.1000[1]" // has explicit (box) error bounds
+    RealField("1.1000[5]").render shouldBe "1.100*" // has explicit (box) error bounds
+    // NOTE two digits of uncertainty, with the value rounded to match (JCGM 100:2008 7.2.2).
+    RealField("1.1000(5)").render shouldBe "1.10000(50)" // has explicit (Gaussian) error bounds
+    val fuzzyGamma = RealField("0.577215664901533") // 15 or more decimal places
+    fuzzyGamma.isExact shouldBe false
+    fuzzyGamma.render shouldBe "0.577215664901533*"
+    val fourThirds = RealField("1.<3>") // 4/3
+    fourThirds.isExact shouldBe true
+    fourThirds shouldBe RealField(Rational(4, 3))
+    fourThirds.render shouldBe "1.<3>"
   }
 }

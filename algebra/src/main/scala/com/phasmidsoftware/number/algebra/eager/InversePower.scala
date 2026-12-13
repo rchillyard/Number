@@ -224,7 +224,8 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
       case fuzzy: WithFuzziness =>
         fuzzy.fuzz
       case _ =>
-        None // CONSIDER should this throw an exception? (#548)
+        // NOTE no fuzz is the answer, not a failure: an exact root such as √4 has none (#548).
+        None
     }
 
   /**
@@ -238,12 +239,37 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     *         `Some(0)` indicates that both roots are equal, `Some(1)` indicates that the current `Root` is greater,
     *         and `None` is returned if the comparison cannot be made
     */
-  def compareExact(that: Structure): Option[Int] = that match {
-    case InversePower(m, x) if m == n => // TODO - there are other situations where the result should be Some(0) (see Representation class). (#549)
-      Some(number.compare(x))
-    case _ =>
-      None
+  def compareExact(that: Structure): Option[Int] = {
+    // NOTE this used to answer only for a root of the same degree, by comparing the radicands, and
+    // `None` for everything else: so √4 could not be compared with 2, nor √2 with ∛3, and √4 and ⁴√16
+    // were not equal (#549). It also ordered imaginary roots, √-1 against √-4, by their radicands.
+    // Now this is a^(1/n), `that` is b^(1/m) -- an exact rational being the case m = 1 -- and where
+    // both radicands are exact rationals the roots are compared by raising both to the power nm.
+    val other: Option[(Int, Number)] = that match {
+      case InversePower(m, x) => Some(m -> x)
+      case q: (Q & Number) => Some(1 -> q)
+      case _ => None
+    }
+    other flatMap {
+      case (m, x) if !isRealRoot(n, number.signum) || !isRealRoot(m, x.signum) =>
+        None
+      case (m, x) =>
+        (number, x) match {
+          case (a: Q, b: Q) =>
+            Some(InversePower.compareRoots(a.toRational, n, b.toRational, m))
+          case _ if m == n =>
+            Some(number.compare(x))
+          case _ =>
+            None
+        }
+    }
   }
+
+  /**
+    * An n-th root of a value with the given sign is real unless n is even and the value negative.
+    */
+  private def isRealRoot(n: Int, signum: Int): Boolean =
+    signum >= 0 || n % 2 == 1
 
   /**
     * Converts the current number to a representation of the specified type `T`, if possible.
@@ -309,12 +335,14 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     *         - A failed `Try` may be returned if an error occurs during comparison.
     */
   override def eqv(that: Eager): Try[Boolean] = (this, that) match {
-    case (InversePower(n1, x1), InversePower(n2, x2)) =>
-      if (n1 == n2) {
-        x1.eqv(x2)
-      } else {
-        Success(false)
-      }
+    case (InversePower(n1, x1), InversePower(n2, x2)) if n1 == n2 =>
+      x1.eqv(x2)
+    // NOTE roots of different degree, or a root and an exact rational, used to be unequal or
+    // incomparable whatever their values: √4 and ⁴√16 were unequal, √4 and 2 a Failure (#549).
+    case (_, s: Structure) if compareExact(s).isDefined =>
+      Success(compareExact(s).contains(0))
+    case (InversePower(_, _), InversePower(_, _)) =>
+      Success(false)
     case _ =>
       super.eqv(that)
   }
@@ -593,12 +621,32 @@ object InversePower {
     * @param x The base number for the inverse power calculation.
     * @return An instance of InversePower computed with the specified parameters.
     */
+  /**
+    * Compare the real roots a^(1/n) and b^(1/m) exactly (#549).
+    *
+    * Roots of different sign are ordered by their sign. Otherwise both are raised to the power nm,
+    * which gives a^m and b^n: t^(nm) is increasing for t >= 0, and two negative real roots are both
+    * odd, so nm is odd and t^(nm) is increasing for them too.
+    *
+    * @param a the first radicand, whose n-th root is real.
+    * @param n the degree of the first root.
+    * @param b the second radicand, whose m-th root is real.
+    * @param m the degree of the second root.
+    * @return negative, zero or positive as a^(1/n) is less than, equal to or greater than b^(1/m).
+    */
+  private[eager] def compareRoots(a: Rational, n: Int, b: Rational, m: Int): Int =
+    if a.signum != b.signum then a.signum compare b.signum
+    else a.power(m).compare(b.power(n))
+
   def apply(n: Int, x: Number): InversePower =
     new InversePower(n, x.normalize)()
 
   /**
     * Creates an instance of `InversePower` using the given parameters.
-    * TODO why is this showing it's recursive? (#553)
+    *
+    * NOTE this is not recursive, whatever an IDE shows: `WholeNumber` is a `Number`, so the call
+    * resolves to `apply(n: Int, x: Number)` above. The specs call this some twenty times, for
+    * example `InversePower(2, 4)` in `EqualityComprehensiveSpec`, and none overflows the stack (#553).
     *
     * @param n The exponent value to be used in the `InversePower` instance.
     * @param x The numeric value to be wrapped within the `WholeNumber` type and used in the `InversePower` instance.
