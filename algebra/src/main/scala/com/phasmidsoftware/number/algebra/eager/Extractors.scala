@@ -1,7 +1,6 @@
 package com.phasmidsoftware.number.algebra.eager
 
 import com.phasmidsoftware.number.algebra.core.{CanPower, Q, Z}
-import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Complex.convertToCartesian
 import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar}
@@ -111,7 +110,7 @@ object IsSquareRoot {
     case InversePower(2, n: Q) if n.signum > 0 =>
       n.toRational.sqrt.toOption.map(RationalNumber(_))
     case InversePower(2, r: Real) if r.signum > 0 =>
-      r power Rational.half
+      r pow RationalNumber.half
     case InversePower(2, n: CanPower[Number] @unchecked) if n.signum > 0 =>
       n.pow(RationalNumber.half)
     case _ =>
@@ -140,13 +139,13 @@ object IsImaginary {
       // NOTE the exact root exists only when -q is a perfect square; otherwise (√-3, for example)
       // fall back to the approximate root, as the Real case below does (#830).
       q.toRational.negate.sqrt.toOption.map(RationalNumber(_).normalize)
-          .orElse(Real(q.toRational.negate).power(Rational.half).map(_.normalize))
+          .orElse(Real(q.toRational.negate).pow(RationalNumber.half).map(_.normalize))
     case InversePower(2, r: Real) if r.signum < 0 =>
-      r.negate power Rational.half
+      r.negate pow RationalNumber.half
     case InversePower(2, n: CanPower[Number] @unchecked) if n.signum < 0 =>
       for {
         z: Real <- n.convert(Real.zero)
-        y <- z.negate.power(Rational.half)
+        y <- z.negate.pow(RationalNumber.half)
       } yield y.normalize
     case _ =>
       None

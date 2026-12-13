@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.algebra.eager
 import algebra.ring.Ring
 import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, RelativeFuzz}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.{Assertion, Inside}
@@ -21,76 +21,76 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
 
   private val rr: Ring[Real] = summon[Ring[Real]]
 
-  private def rational(n: Int, d: Int): Rational = Rational(n, d)
+  private def rational(n: Int, d: Int): RationalNumber = RationalNumber(Rational(n, d))
 
-  private def rational(n: Int): Rational = Rational(n)
+  private def rational(n: Int): RationalNumber = RationalNumber(Rational(n))
 
   // Checks that two Doubles are close enough given the tolerance.
   private def closeTo(a: Double, b: Double, tol: Double = eps): Assertion =
     (math.abs(a - b) < tol) shouldBe true
 
-  // ─── power(r: Rational) – exact Real ────────────────────────────────────────
+  // ─── pow – exact Real ────────────────────────────────────────
 
-  behavior of "Real.power(Rational) with exact Real"
+  behavior of "Real.pow with exact Real"
 
   it should "return 1 when exponent is 0" in {
     val x = Real(4, None)
-    x.power(rational(0)).flatMap(_.maybeDouble) shouldBe Some(1.0)
+    x.pow(rational(0)).flatMap(_.maybeDouble) shouldBe Some(1.0)
   }
 
   it should "return itself when exponent is 1" in {
     val x = Real(7, None)
-    x.power(rational(1)).flatMap(_.maybeDouble) shouldBe Some(7.0)
+    x.pow(rational(1)).flatMap(_.maybeDouble) shouldBe Some(7.0)
   }
 
   it should "compute integer square correctly" in {
     val x = Real(3, None)
-    x.power(rational(2)).flatMap(_.maybeDouble) shouldBe Some(9.0)
+    x.pow(rational(2)).flatMap(_.maybeDouble) shouldBe Some(9.0)
   }
 
   it should "compute integer cube correctly" in {
     val x = Real(2, None)
-    x.power(rational(3)).flatMap(_.maybeDouble) shouldBe Some(8.0)
+    x.pow(rational(3)).flatMap(_.maybeDouble) shouldBe Some(8.0)
   }
 
   it should "compute square root (1/2) correctly" in {
     val x = Real(9, None)
-    val root = x.power(rational(1, 2))
+    val root = x.pow(rational(1, 2))
     root.isDefined shouldBe true
     closeTo(root.get.value.toDouble, 3.0)
   }
 
   it should "compute cube root (1/3) correctly" in {
     val x = Real(27, None)
-    val root = x.power(rational(1, 3))
+    val root = x.pow(rational(1, 3))
     root.isDefined shouldBe true
     closeTo(root.get.value.toDouble, 3.0)
   }
 
   it should "compute 2^(3/2) = 2√2 correctly" in {
     val x = Real(2, None)
-    val result = x.power(rational(3, 2))
+    val result = x.pow(rational(3, 2))
     result.isDefined shouldBe true
     closeTo(result.get.value.toDouble, math.pow(2, 1.5))
   }
 
   it should "compute 4^(−1/2) = 0.5 correctly" in {
     val x = Real(4, None)
-    val result = x.power(rational(-1, 2))
+    val result = x.pow(rational(-1, 2))
     result.isDefined shouldBe true
     closeTo(result.get.value.toDouble, 0.5)
   }
 
   it should "compute negative integer exponent correctly" in {
     val x = Real(2, None)
-    val result = x.power(rational(-3))
+    val result = x.pow(rational(-3))
     result.isDefined shouldBe true
     closeTo(result.get.value.toDouble, 0.125)
   }
 
   it should "return 0 when base is 0 and exponent is positive" in {
     val x = Real(0, None)
-    val result = x.power(rational(5))
+    val result = x.pow(rational(5))
     result.isDefined shouldBe true
     result.get.value.toDouble shouldBe 0.0
   }
@@ -98,26 +98,26 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
   it should "return 1 when base is 1 for any rational exponent" in {
     val x = Real(1, None)
     for (r <- Seq(rational(0), rational(1), rational(2), rational(-1), rational(1, 2))) {
-      x.power(r).flatMap(_.maybeDouble) shouldBe Some(1.0)
+      x.pow(r).flatMap(_.maybeDouble) shouldBe Some(1.0)
     }
   }
 
   it should "return Some (never None) for positive base" in {
     val x = Real(5, None)
-    x.power(rational(2)) shouldBe defined
-    x.power(rational(1, 3)) shouldBe defined
-    x.power(rational(-1)) shouldBe defined
+    x.pow(rational(2)) shouldBe defined
+    x.pow(rational(1, 3)) shouldBe defined
+    x.pow(rational(-1)) shouldBe defined
   }
 
-  // ─── power(r: Rational) – fuzz propagation ──────────────────────────────────
+  // ─── pow – fuzz propagation ──────────────────────────────────
 
-  behavior of "Real.power(Rational) fuzz propagation"
+  behavior of "Real.pow fuzz propagation"
 
   it should "carry fuzz through squaring" in {
     // fuzz scales by |n| * x^(n-1) relatively
     val fuzzVal = 0.01
     val x = Real(4.0, Some(AbsoluteFuzz(fuzzVal, Box)))
-    val result = x.power(rational(2))
+    val result = x.pow(rational(2))
     result.isDefined shouldBe true
     // Result should be fuzzy (fuzz present)
     result.get.fuzz shouldBe defined
@@ -125,7 +125,7 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
 
   it should "carry fuzz through square root" in {
     val x = Real(9.0, Some(AbsoluteFuzz(0.1, Box)))
-    val result = x.power(rational(1, 2))
+    val result = x.pow(rational(1, 2))
     result.isDefined shouldBe true
     result.get.fuzz shouldBe defined
     closeTo(result.get.value.toDouble, 3.0, 1e-9)
@@ -133,67 +133,114 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
 
   it should "produce an exact result when base is exact" in {
     val x = Real(4, None)
-    val result = x.power(rational(2))
+    val result = x.pow(rational(2))
     // exact base, exact exponent -> result should be exact (fuzz.isEmpty)
     result.get.fuzz shouldBe empty
   }
 
-  // ─── power(ExactNumber) ───────────────────────────────────────────────────────
+  // The relative fuzz of a Real, for checking the power rule.
+  private def relativeFuzz(x: Real): Double = x.fuzz.flatMap(_.normalize(x.value.toDouble, relative = true)) match {
+    case Some(RelativeFuzz(tolerance, _)) => tolerance
+    case other => fail(s"expected a relative fuzz but got $other")
+  }
 
-  behavior of "Real.power(ExactNumber)"
+  // NOTE power and pow used to get all of these wrong, in different ways (#842).
+  // DERIVED: by the power rule the relative fuzz of x^k is |k| times the relative fuzz of x.
+  it should "scale the relative fuzz by |k| for an absolute fuzz (#842)" in {
+    val four = Real("4.00(4)") // 1%
+    closeTo(relativeFuzz(four.pow(rational(1, 2)).get), 0.005) // power gave 1%, pow gave 1%
+    closeTo(relativeFuzz(four.pow(rational(2)).get), 0.02) // power gave 0.5%, pow gave 0.5%
+    val hundred = Real("100.0(5)") // 0.5%
+    closeTo(relativeFuzz(hundred.pow(rational(-1)).get), 0.005) // power gave -0.5 absolute, pow gave 5000%
+    val small = Real("0.0100(1)") // 1%
+    closeTo(relativeFuzz(small.pow(rational(2)).get), 0.02) // pow gave 200%
+  }
+
+  it should "give a non-negative fuzz for a negative exponent (#842)" in {
+    val x = Real(4.0, Some(AbsoluteFuzz(0.04, Box)))
+    relativeFuzz(x.pow(rational(-1)).get) should be > 0.0
+  }
+
+  it should "not call an irrational power of an exact base exact (#842)" in {
+    val root2 = Real(2, None).pow(rational(1, 2)).get
+    root2.isExact shouldBe false
+    closeTo(root2.value.toDouble, math.sqrt(2))
+  }
+
+  it should "keep an exact result exact where there is one (#842)" in {
+    Real(4, None).pow(rational(1, 2)) shouldBe Some(Real(2, None))
+    Real(8, None).pow(rational(-1, 3)) shouldBe Some(Real(Rational.half, None)())
+  }
+
+  it should "give exactly 1 for a fuzzy base to the power 0 (#842)" in {
+    Real("4.00(4)").pow(rational(0)) shouldBe Some(Real.one)
+  }
+
+  @annotation.nowarn("cat=deprecation")
+  private def deprecatedPower(x: Real, r: Rational): Option[Real] = x.power(r)
+
+  it should "give the same result from the deprecated power (#567)" in {
+    val x = Real("4.00(4)")
+    deprecatedPower(x, Rational.half) shouldBe x.pow(RationalNumber.half)
+    deprecatedPower(Real(-4, None), Rational.half) shouldBe None
+  }
+
+  // ─── pow, infix ───────────────────────────────────────────────────────
+
+  behavior of "Real.pow(ExactNumber)"
 
   // ExactNumber is typically WholeNumber; adjust if your project exposes a different factory.
   // We use WholeNumber(n) as the canonical ExactNumber here.
 
-  it should "compute x^2 via power" in {
+  it should "compute x^2 via pow" in {
     val x = Real(5, None)
-    val r: Option[Real] = x `power` Rational(2)
+    val r: Option[Real] = x pow rational(2)
     r.isDefined shouldBe true
     closeTo(r.get.value.toDouble, 25.0)
   }
 
-  it should "compute x^0 = 1 via power" in {
+  it should "compute x^0 = 1 via pow" in {
     val x = Real(99, None)
-    val r = x `power` Rational(0)
+    val r = x pow rational(0)
     r.isDefined shouldBe true
     closeTo(r.get.asDouble, 1.0)
   }
 
-  it should "compute x^1 = x via power" in {
+  it should "compute x^1 = x via pow" in {
     val x = Real(42, None)
-    val r = x `power` Rational(1)
+    val r = x pow rational(1)
     r.isDefined shouldBe true
     closeTo(r.get.asDouble, 42.0)
   }
 
-  it should "compute x^(−1) = 1/x via power" in {
+  it should "compute x^(−1) = 1/x via pow" in {
     val x = Real(4, None)
-    val r = x `power` Rational(-1)
+    val r = x pow rational(-1)
     r.isDefined shouldBe true
     closeTo(r.get.asDouble, 0.25)
   }
 
-  it should "propagate fuzz through power" in {
+  it should "propagate fuzz through pow" in {
     val x = Real(3.0, Some(AbsoluteFuzz(0.05, Box)))
-    val r = x `power` Rational(3)
+    val r = x pow rational(3)
     r.isDefined shouldBe true
     r.get.fuzz shouldBe defined
     closeTo(r.get.asDouble, 27.0, 1e-9)
   }
-  // ─── power on negative Real ──────────────────────────────────────────────────
+  // ─── pow on negative Real ──────────────────────────────────────────────────
 
-  behavior of "Real.power(Rational) with negative base"
+  behavior of "Real.pow with negative base"
 
   it should "compute (-2)^2 = 4 correctly" in {
     val x = Real(-2, None)
-    val result = x.power(rational(2))
+    val result = x.pow(rational(2))
     result.isDefined shouldBe true
     closeTo(result.get.value.toDouble, 4.0)
   }
 
   it should "compute (-2)^3 = -8 correctly" in {
     val x = Real(-2, None)
-    val result = x.power(rational(3))
+    val result = x.pow(rational(3))
     result.isDefined shouldBe true
     closeTo(result.get.value.toDouble, -8.0)
   }
@@ -201,14 +248,14 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
   it should "return None for negative base with fractional exponent (1/2)" in {
     // math.pow(-4, 0.5) = NaN — real square root of negative number is undefined
     val x = Real(-4, None)
-    val result: Option[Real] = x.power(rational(1, 2))
+    val result: Option[Real] = x.pow(rational(1, 2))
     result.isEmpty shouldBe true
   }
 
   it should "return None for negative base with non-integer rational exponent (2/3)" in {
     // math.pow delegates to IEEE 754 — NaN for non-integer exponents on negative base
     val x = Real(-8, None)
-    val result: Option[Real] = x.power(rational(2, 3))
+    val result: Option[Real] = x.pow(rational(2, 3))
     result.isEmpty shouldBe true
   }
 
@@ -387,29 +434,29 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
     Real(0, None).signum shouldBe 0
   }
 
-  // ─── round-trip power identity ───────────────────────────────────────────────
+  // ─── round-trip pow identity ───────────────────────────────────────────────
 
-  behavior of "Real.power round-trip"
+  behavior of "Real.pow round-trip"
 
   it should "satisfy x^(1/n)^n ≈ x for n=2" in {
     val x = Real(16, None)
-    val root = x.power(rational(1, 2)).get
-    val back = root.power(rational(2)).get
+    val root = x.pow(rational(1, 2)).get
+    val back = root.pow(rational(2)).get
     closeTo(back.value.toDouble, 16.0, 1e-9)
   }
 
   it should "satisfy x^(1/n)^n ≈ x for n=3" in {
     val x = Real(27, None)
-    val root = x.power(rational(1, 3)).get
-    val back = root.power(rational(3)).get
+    val root = x.pow(rational(1, 3)).get
+    val back = root.pow(rational(3)).get
     closeTo(back.value.toDouble, 27.0, 1e-9)
   }
 
   it should "satisfy x^n * x^m = x^(n+m) for whole exponents" in {
     val x = Real(2, None)
-    val p2 = x.power(rational(2)).get
-    val p3 = x.power(rational(3)).get
-    val p5 = x.power(rational(5)).get
+    val p2 = x.pow(rational(2)).get
+    val p3 = x.pow(rational(3)).get
+    val p5 = x.pow(rational(5)).get
     closeTo(rr.times(p2.asInstanceOf[Real], p3.asInstanceOf[Real]).value.toDouble, p5.value.toDouble, 1e-9)
   }
 }
