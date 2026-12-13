@@ -56,10 +56,14 @@ class PrimesSpec extends AnyFlatSpec with should.Matchers {
     p7.fermat(2) shouldBe 1
     Prime(71).fermat(9) shouldBe 1
   }
-  // TODO This has been known to fail occasionally (#605)
   it should "implement Lucas for 7 and 71" in {
     p7.Lucas shouldBe true
     Prime(71).Lucas shouldBe true
+  }
+  // NOTE this used to fail about once in 2,258 runs: twenty random candidates all missed the
+  // primitive roots of 71 (#605). Each new Prime has its own lazy Lucas, so each call searches again.
+  it should "implement Lucas for 71 every time (#605)" in {
+    (1 to 5000).forall(_ => Prime(71).Lucas) shouldBe true
   }
   it should "implement primeFactors" in {
     Prime.primeFactors(23) shouldBe Seq(23).map(Prime(_))
@@ -111,6 +115,10 @@ class PrimesSpec extends AnyFlatSpec with should.Matchers {
     p13.primitiveRoot shouldBe BigInt(2)
     val root23 = p23.primitiveRoot
     Seq(BigInt(5), BigInt(7), BigInt(10), BigInt(11), BigInt(14), BigInt(15), BigInt(17), BigInt(19), BigInt(20), BigInt(21)) contains root23 shouldBe true
+  }
+  it should "find the smallest primitive root of 23 (#605)" in {
+    // DERIVED: the primitive roots of 23 are 5, 7, 10, 11, 14, 15, 17, 19, 20 and 21.
+    Prime(23).primitiveRoot shouldBe BigInt(5)
   }
   it should "multiplicativeInverse" in {
     p11.multiplicativeInverse(3) shouldBe 4

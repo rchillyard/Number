@@ -80,7 +80,8 @@ case class Prime(n: BigInt) {
     *
     * TODO determine why this is so slow compared with Miller-Rabin. (#367)
     *
-    * @return true if for any random value a such that 0 < a < n - 1, Lucas(n-1, factors)(a) is true where factors are the prime factors of n - 1.
+    * @return true if for any candidate a such that 1 < a < n, Lucas(n-1, factors)(a) is true where factors are the prime factors of n - 1.
+    *         Up to `exhaustiveCandidateBound` every candidate is tried, so a prime always gives true (#605).
     */
   lazy val Lucas: Boolean =
     val factors = Prime.primeFactors(n - 1)
@@ -101,7 +102,8 @@ case class Prime(n: BigInt) {
     fermat(a) == 1 && hasNoSmallerOrder(c, qs)(a)
 
   /**
-    * NOTE: this has been known to fail for 23
+    * NOTE: this used to be known to fail for 23. For a prime up to `exhaustiveCandidateBound` the
+    * candidates are now tried in order, so the result is the smallest primitive root (#605).
     *
     * NOTE: This will yield only one of the primitive roots, the one where k = 1.
     *
@@ -635,17 +637,29 @@ object Prime {
     factors.size > 2 && factors.forall(f => f.r == 1 && (n - 1) % (f.p.n - 1) == 0)
 
   /**
-    * Generates a sequence of random values based on the given prime number.
+    * Generates the candidate values a, with 2 <= a < p, that `Lucas` and `primitiveRoot` try.
     *
-    * @param p A prime number used as the upper bound for generating random values.
-    * @return A sequence of random `BigInt` values derived from the provided prime number.
+    * NOTE up to `exhaustiveCandidateBound` this is every candidate, in order, so that a search for a
+    * primitive root cannot miss one that exists (#605). It used to be twenty random candidates for
+    * any p above 21. For 71, whose 24 primitive roots are a third of the candidates, all twenty
+    * missed about once in 2,258 calls, and `Prime(71).Lucas` returned false for a prime. Above the
+    * bound the candidates are still random, and a false result is still possible.
+    *
+    * @param p A prime number used as the upper bound for the candidates.
+    * @return a lazy sequence of candidate `BigInt` values.
     */
   private def getRandomValues(p: BigInt): Seq[BigInt] =
     val pMinus1 = p - 1
     val n = 20
-    if pMinus1 < n
-    then Range(2, p.toInt).map(BigInt(_))
+    if p <= exhaustiveCandidateBound
+    then LazyList.range(BigInt(2), p)
     else RandomState.lazyList(System.nanoTime()).map(_.value(pMinus1 - 1) + 2) take n
+
+  /**
+    * The largest prime for which `getRandomValues` yields every candidate rather than a random
+    * sample (#605). A choice: the search stops at the first primitive root, which comes early.
+    */
+  private final val exhaustiveCandidateBound = 10_000
 
   /**
     * Function to lift a Prime to an Option[Prime] whose values depends on the result of checking validated.
