@@ -224,7 +224,8 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
       case fuzzy: WithFuzziness =>
         fuzzy.fuzz
       case _ =>
-        None // CONSIDER should this throw an exception? (#548)
+        // NOTE no fuzz is the answer, not a failure: an exact root such as √4 has none (#548).
+        None
     }
 
   /**
