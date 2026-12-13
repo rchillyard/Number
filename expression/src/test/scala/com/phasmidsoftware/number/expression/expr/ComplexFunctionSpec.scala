@@ -281,14 +281,12 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
     val z = One + I
     val materialized = z.sinh.materialize
     materialized shouldBe a[Complex]
-    println(materialized)
-    materialized.asInstanceOf[Complex].complex.isSame(
-      ComplexCartesian(Number("0.6350(20)"), Number("1.2985(20)"))
-    ) shouldBe true
-
-    // TODO Using explicit wide Gaussian tolerance as workaround pending fix to Fuzziness.combine... (#604)
-    // ... pending the resolution of Issue #196:
-    // materialized.asInstanceOf[Complex].complex.isSame(ComplexCartesian(0.6350, 1.2985)) shouldBe true
+    val complex = materialized.asInstanceOf[Complex].complex
+    // DERIVED: sinh(1+i) = sinh(1)·cos(1) + i·cosh(1)·sin(1)
+    complex.isSame(ComplexCartesian(Number(0.6349639147847361), Number(1.2984575814159773))) shouldBe true
+    // NOTE the result is good to about 1E-15, so a value rounded to four places is not the same (#604).
+    // This test used to compare with 0.6350(20) and 1.2985(20), a tolerance wide enough to absorb that rounding.
+    complex.isSame(ComplexCartesian(Number(0.6350), Number(1.2985))) shouldBe false
   }
 
   behavior of "cosh for complex arguments"
@@ -311,16 +309,14 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
 
   it should "evaluate cosh(1 + i) approximately" in {
     val z = One + I
-    println(z.cosh.simplify.debug)
-    println(UniFunction(UniFunction(One + I, Negate), Exp).materialize)
     val materialized = z.cosh.materialize
-    println(materialized)
     materialized shouldBe a[Complex]
-    // TODO Using explicit wide Gaussian tolerance as workaround pending fix to Fuzziness.combine... (#604)
-    materialized.asInstanceOf[Complex].complex.isSame(ComplexCartesian(Number("0.8337(20)"), Number("0.9889(20)"))) shouldBe true
-
-    // ... pending the resolution of Issue #196:
-    //    materialized.asInstanceOf[Complex].complex.isSame(ComplexCartesian(0.8337, 0.9889)) shouldBe true
+    val complex = materialized.asInstanceOf[Complex].complex
+    // DERIVED: cosh(1+i) = cosh(1)·cos(1) + i·sinh(1)·sin(1)
+    complex.isSame(ComplexCartesian(Number(0.833730025131149), Number(0.9888977057628651))) shouldBe true
+    // NOTE the result is good to about 1E-15, so a value rounded to four places is not the same (#604).
+    // This test used to compare with 0.8337(20) and 0.9889(20), a tolerance wide enough to absorb that rounding.
+    complex.isSame(ComplexCartesian(Number(0.8337), Number(0.9889))) shouldBe false
   }
 
   behavior of "cross-checks between circular and hyperbolic functions"
