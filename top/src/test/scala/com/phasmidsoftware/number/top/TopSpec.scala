@@ -10,7 +10,7 @@ import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.FuzzyEq
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.algebra.eager.Angle.𝛑
-import com.phasmidsoftware.number.algebra.eager.Eager.{e, half, minusOne, negInfinity, one, pi, two, zero}
+import com.phasmidsoftware.number.algebra.eager.Eager.{e, half, infinity, minusOne, negInfinity, one, pi, two, zero}
 import com.phasmidsoftware.number.core
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical
@@ -211,8 +211,9 @@ class TopSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfter {
   }
   it should "work for Exp Infinity" in {
     lazymath"\e^∞" shouldBe Infinity
-    // CONSIDER should this be Real.∞ instead? (#594)
-    math"\e^∞" shouldBe RationalNumber(Rational.infinity)
+    // NOTE an exact infinity is Eager.infinity, a RationalNumber, which is also what math"∞" gives.
+    // Real.∞ is exact too, but it is not equal to either of them, so e^∞ would no longer equal ∞ (#594).
+    math"\e^∞" shouldBe infinity
   }
   it should "work for Exp neg Infinity" in {
     expr.UniFunction(-Infinity, Exp).simplify shouldBe Zero
