@@ -421,8 +421,10 @@ In general, the form of a number to be parsed from a String is:
 
 ```ebnf
 // Grammar for parsing Number strings
-number ::= value? representation?
-representation ::= "Pi" | "pi" | "PI" | π | ε | √ | ³√
+number ::= root | value? representation?
+root ::= rootSign value
+rootSign ::= "√" | "∛" | "³√"
+representation ::= "%" | "°" | "pi" | "PI" | "π" | "𝛑" | "Radian" | "𝜀"
 value ::= sign? nominalValue fuzz* exponent*
 nominalValue ::= integerPart ( "." fractionalPart )? | rational
 rational ::= digits "/" digits
@@ -435,6 +437,9 @@ fuzz ::= one or two digits
 
 Note that the __e__ and __pi__ symbols are, respectively,
 (in Unicode): \uD835\uDF00 and \uD835\uDED1 (&#xD835;&#xDF00; and &#xD835;&#xDED1;)  
+A root is written the way it renders, with its sign before the radicand: "√2" is the square root of 2, and "∛5" the cube root of 5
+("³√", the cube-root sign before 1.13.3, is also read).
+Every other representation follows the value.
 A number must have at least one of either the value or the representation components.
 If no explicit representation is specified, then the number will be a _PureNumber_ (an ordinary number).
 If you want to get exact trigonometric values, then it's important to specify the representation as $\pi$ (or e).
