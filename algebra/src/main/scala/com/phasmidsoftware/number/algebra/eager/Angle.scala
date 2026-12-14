@@ -273,11 +273,10 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
   lazy val render: String = maybeName getOrElse {
     val value = normalize.number
     if (degrees)
-      (value * r180).render + sDegree // CONSIDER switching to interpolation (#501)
+      s"${(value * r180).render}$sDegree"
     else {
-      val prefix = value.render
-      val suffix = sPi
-      (if prefix == "1" then "" else prefix) + suffix // CONSIDER switching to interpolation (#501)
+      val coefficient = value.render
+      s"${if coefficient == "1" then "" else coefficient}$sPi"
     }
   }
 
