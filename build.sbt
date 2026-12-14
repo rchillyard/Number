@@ -411,7 +411,9 @@ lazy val worksheets = (project in file("worksheets"))
 // GLOBAL SETTINGS
 // ============================================================================
 
-Test / parallelExecution := false
+// NOTE ThisBuild, so that it reaches every module: a bare Test / parallelExecution applied to the root
+// project alone, which has no tests, and every module ran its suites concurrently (#623).
+ThisBuild / Test / parallelExecution := false
 
 
 // ============================================================================
