@@ -120,7 +120,9 @@ abstract class Exponential(val number: Number) extends Transformed with CanAdd[E
       case fuzzy: WithFuzziness =>
         fuzzy.fuzz
       case _ =>
-        None // CONSIDER should this throw an exception? (#544)
+        // NOTE no fuzz is the answer, not a failure: an exact result such as e^0 has none (#544),
+        // as for InversePower.fuzz (#548).
+        None
     }
 
   /**
