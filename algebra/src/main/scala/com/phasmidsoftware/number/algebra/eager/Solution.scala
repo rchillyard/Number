@@ -147,13 +147,8 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
   infix def *(factor: Rational): Solution = Complex(complex.numberProduct(ExactNumber(factor)))
 
   /**
-    * Computes and returns the conjugate of the current `Solution` instance.
-    *
-    * The conjugate represents a value or transformation that is mathematically
-    * paired oppositely with the current instance based on the structure and
-    * properties of the `Solution` implementation.
-    *
-    * Normally, the `branch` of the conjugate, added to the current `branch` should equal `branches`.
+    * Computes and returns the complex conjugate of this `Complex`: the other root of its
+    * minimal polynomial.
     *
     * @return a new `Solution` instance representing the conjugate of the current instance
     */
@@ -263,20 +258,20 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
 }
 
 /**
-  * Represents a `Solution` that is `Eager`, negatable, and branched with monotonic properties.
-  * This trait combines the characteristics of eagerly evaluated values, negatable structures,
-  * and entities with multiple branches (or solutions) represented by `Structure`.
+  * Represents a `Solution`: a value, such as a root of an equation, that is `Eager` and
+  * `Negatable[Solution]`, and that may or may not be expressible as a `Structure` (see `toMonotone`).
+  *
+  * NOTE a `Solution` is not `Branched` and carries no `branch` (#810). `Complex` and `LinearSolution`
+  * each declare a `branches` count of their own.
   */
 trait Solution extends Eager with Negatable[Solution] {
 
   /**
     * Computes and returns the conjugate of the current `Solution` instance.
     *
-    * The conjugate represents a value or transformation that is mathematically
-    * paired oppositely with the current instance based on the structure and
-    * properties of the `Solution` implementation.
-    *
-    * Normally, the `branch` of the conjugate, added to the current `branch` should equal `branches`.
+    * The conjugate is the other root of this value's minimal polynomial: the complex
+    * conjugate for a `Complex`, and the same base with the opposite `coefficient` for a
+    * `QuadraticSolution`.
     *
     * @return a new `Solution` instance representing the conjugate of the current instance
     */
