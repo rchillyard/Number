@@ -278,4 +278,21 @@ class NumberParserSpec extends flatspec.AnyFlatSpec with should.Matchers {
     p.parseAll(p.exponent, "E+1") should matchPattern { case p.Success(_, _) => }
   }
 
+  behavior of "root signs (#827)"
+  it should "parse a square root the way it renders" in {
+    val x = p.parseNumber("√2").get
+    x.render shouldBe "√2"
+    x shouldBe Number(2).sqrt
+  }
+  it should "parse a cube root with the sign it renders with, and with the sign before 1.13.3" in {
+    p.parseNumber("∛5").get.render shouldBe "∛5"
+    p.parseNumber("³√5").get shouldBe p.parseNumber("∛5").get
+  }
+  it should "read back what a root renders as" in {
+    val x = Number(7).sqrt
+    p.parseNumber(x.render).get shouldBe x
+  }
+  it should "not parse a root sign with nothing after it" in {
+    p.parseNumber("√").isFailure shouldBe true
+  }
 }

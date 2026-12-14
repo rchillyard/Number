@@ -265,7 +265,10 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
     case (a: Number, b: Number) =>
       // Both are Numbers - compare them
       if (a.isExact && b.isExact) {
-        Success(a.compareExact(b).contains(0)) // TODO check if we should normalize a and b first. (#558)
+        // NOTE no need to normalize a and b first (#558): every compareExact of an exact Number
+        // (WholeNumber, RationalNumber, exact Real) compares Rational values, which normalizing
+        // cannot change.
+        Success(a.compareExact(b).contains(0))
       } else {
         // At least one is not exact: compare the approximations as Reals, uncertainty included.
         val maybeResult = for {

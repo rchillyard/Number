@@ -122,4 +122,16 @@ class NumberSpec extends AnyFlatSpec with Matchers {
     Real.zero.isZero shouldBe true
     Angle.zero.isZero shouldBe true
   }
+
+  behavior of "compareExact across exact types (#558)"
+
+  it should "compare equal values of different exact types as equal, without normalizing" in {
+    val exactTwo = Real(Rational(2), None)()
+    WholeNumber(2).compareExact(RationalNumber(Rational(4, 2))) shouldBe Some(0)
+    RationalNumber(Rational(4, 2)).compareExact(WholeNumber(2)) shouldBe Some(0)
+    WholeNumber(2).compareExact(exactTwo) shouldBe Some(0)
+    exactTwo.compareExact(WholeNumber(2)) shouldBe Some(0)
+    RationalNumber(Rational.half).compareExact(Real(Rational.half, None)()) shouldBe Some(0)
+    (WholeNumber(2): Number).eqv(exactTwo) shouldBe scala.util.Success(true)
+  }
 }

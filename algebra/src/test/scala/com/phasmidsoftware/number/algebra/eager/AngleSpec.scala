@@ -151,4 +151,22 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
     a.fuzz shouldBe Some(RelativeFuzz(0.0031830988618379067, Box))
     scaled.fuzz shouldBe Some(RelativeFuzz(0.01, Box))
   }
+
+  behavior of "Angle.degrees (#537, #538)"
+
+  it should "give the same Angle from a Value as from the Number it holds" in {
+    Angle.degrees(Value.fromInt(90)) shouldBe Angle.degrees(WholeNumber(90))
+    Angle.degrees(Value.fromRational(Rational(45, 2))) shouldBe Angle.degrees(RationalNumber(Rational(45, 2)))
+    Angle.degrees(WholeNumber(90)).render shouldBe "90°"
+  }
+
+  it should "convert a Real number of degrees" in {
+    Angle.degrees(Real(Rational(90), None)()).render shouldBe "90°"
+  }
+
+  behavior of "an undefined Angle (#539)"
+
+  it should "answer signum rather than throw" in {
+    noException should be thrownBy Angle(Value.fromDouble(None)).signum
+  }
 }

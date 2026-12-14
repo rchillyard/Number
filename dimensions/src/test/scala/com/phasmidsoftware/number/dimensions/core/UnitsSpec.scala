@@ -161,6 +161,13 @@ class UnitsSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "ProductUnit"
 
+  it should "treat Dimensionless as the identity of unit multiplication (#592)" in {
+    (Dimensionless * Dimensionless) shouldBe Dimensionless
+    (Dimensionless * Meter) shouldBe Meter
+    (Meter * Dimensionless) shouldBe Meter
+    (Meter * Second).symbol shouldBe "m·s"
+  }
+
   it should "form energy" in {
     val energy = ProductUnit[Energy](Newton, Meter, "N·m")
     energy.toSI shouldBe WholeNumber.one

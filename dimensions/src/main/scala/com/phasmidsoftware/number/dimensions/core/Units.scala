@@ -383,9 +383,19 @@ extension [D1 <: Dimension](u1: Unit[D1])
     * The dimension of the result is the product of the input dimensions.
     *
     * Example: Kilogram * Meter gives a unit with dimension [M¹L¹]
+    *
+    * NOTE `Dimensionless` is the identity, so a product with it is the other unit, not a
+    * `ProductUnit` with a dangling middle dot (#592). `MulDim` already says the same of the
+    * dimensions, so the casts only restate it for the unit.
     */
-  def *[D2 <: Dimension](u2: Unit[D2]): Unit[MulDim[D1, D2]] =
-    ProductUnit[MulDim[D1, D2]](u1, u2, s"${u1.symbol}$sMiddleDot${u2.symbol}")
+  def *[D2 <: Dimension](u2: Unit[D2]): Unit[MulDim[D1, D2]] = (u1, u2) match {
+    case (Dimensionless, _) =>
+      u2.asInstanceOf[Unit[MulDim[D1, D2]]]
+    case (_, Dimensionless) =>
+      u1.asInstanceOf[Unit[MulDim[D1, D2]]]
+    case _ =>
+      ProductUnit[MulDim[D1, D2]](u1, u2, s"${u1.symbol}$sMiddleDot${u2.symbol}")
+  }
 
   /**
     * Divide two units to create a composite unit.

@@ -6,7 +6,8 @@ package com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.{BaseRationalParser, ValuableNumber}
 import com.phasmidsoftware.number.core.parse.{SignificantSpaceParserException, Spellings}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, WithFuzziness}
-import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representation}
+import com.phasmidsoftware.number.core.inner.{CubeRoot, PureNumber, Rational, Representation, SquareRoot}
+import com.phasmidsoftware.number.core.inner.Notation.{sCubeRootSign, sSquareRoot}
 import com.phasmidsoftware.number.core.numerical.*
 import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
 
@@ -84,7 +85,30 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     *         identify a concrete number, it defaults to a FuzzyNumber.
     */
   def number: Parser[Number] =
-    maybeNumber :| "number" ^^ { no => no.getOrElse(FuzzyNumber()) }
+    (rootNumber | maybeNumber ^^ { no => no.getOrElse(FuzzyNumber()) }) :| "number"
+
+  /**
+    * Parses a root the way a root renders: a root sign followed by its radicand, "√2" or "∛5" (#827).
+    *
+    * NOTE a root sign comes BEFORE its radicand, where every other representation is a suffix, so it
+    * cannot go in `representation`. It is an alternative here rather than in `maybeNumber`, which
+    * `MillParser` also uses for its tokens. "³√" was the cube-root sign until 1.13.3 (#825) and is
+    * still read.
+    *
+    * @return a Parser of the `Number` with a `SquareRoot` or `CubeRoot` representation.
+    */
+  def rootNumber: Parser[Number] =
+    (rootSign ~ generalNumber) :| "rootNumber" >> {
+      case f ~ r => optionalNumber(Some(r), Some(f)).fold(failure(s"rootNumber: no value for $r"))(success)
+    }
+
+  /**
+    * Parses a root sign: "√" for a square root, and "∛" (or the older "³√") for a cube root.
+    *
+    * @return a Parser of `SquareRoot` or `CubeRoot`.
+    */
+  def rootSign: Parser[Representation] =
+    (sSquareRoot ^^^ SquareRoot | (sCubeRootSign | "³√") ^^^ CubeRoot) :| "rootSign"
 
   /**
     * This method defines a parser that attempts to parse an optional numerical value.
