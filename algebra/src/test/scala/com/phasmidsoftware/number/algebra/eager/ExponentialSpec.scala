@@ -407,4 +407,10 @@ class ExponentialSpec extends AnyFlatSpec with should.Matchers {
     NaturalExponential(WholeNumber(2)).renderNumber shouldBe "^2"
     NaturalExponential(RationalNumber(1, 2)).renderNumber shouldBe "^½"
   }
+
+  behavior of "NaturalExponential.fuzz (#544)"
+
+  it should "have no fuzz when the result is exact" in {
+    NaturalExponential(WholeNumber(0)).fuzz shouldBe None
+  }
 }
