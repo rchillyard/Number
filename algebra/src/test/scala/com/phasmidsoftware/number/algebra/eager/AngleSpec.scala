@@ -164,4 +164,9 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
     Angle.degrees(Real(Rational(90), None)()).render shouldBe "90°"
   }
 
+  behavior of "an undefined Angle (#539)"
+
+  it should "answer signum rather than throw" in {
+    noException should be thrownBy Angle(Value.fromDouble(None)).signum
+  }
 }
