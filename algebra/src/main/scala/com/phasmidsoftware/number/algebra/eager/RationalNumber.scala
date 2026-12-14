@@ -434,10 +434,9 @@ object RationalNumber {
         LatexRenderer.latexNaN
       case _ if r.isInfinite =>
         if (r.signum > 0) LatexRenderer.latexInfinity else LatexRenderer.latexMinusInfinity
-      case Rational.repeatingDecimals(x, repeating) if repeating.nonEmpty =>
+      // NOTE the repeating group is never empty: the regex requires at least one digit there (#562).
+      case Rational.repeatingDecimals(x, repeating) =>
         s"$x\\overline{$repeating}"
-      case Rational.repeatingDecimals(x, _) =>
-        x // CONSIDER removing this case (empty repeating decimals) that never happens. (#562)
       case Rational.rationalForm(_, _) if r.isExactDouble =>
         r.toDouble.toString // NOTE It's very doubtful that this case will match
       case Rational.integerForm(n) =>
