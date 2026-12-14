@@ -181,7 +181,9 @@ case class WholeNumber(x: BigInt)(val maybeName: Option[String] = None) extends 
     * @return an `Option[WholeNumber]` containing the scaled result, or `None` if the operation fails or the result is not a `WholeNumber`
     */
   def doScale(that: Number): Option[WholeNumber] =
-    scale(that).asInstanceOf[Option[WholeNumber]] // TODO check this (it's not right) (#580)
+    // NOTE this was an unchecked cast (#580). It happened to be safe, since every case of scale
+    // gives a WholeNumber or None, but collect keeps it safe if scale ever gives anything else.
+    scale(that) collect { case w: WholeNumber => w }
 
   /**
     * Computes the signum of this WholeNumber.
