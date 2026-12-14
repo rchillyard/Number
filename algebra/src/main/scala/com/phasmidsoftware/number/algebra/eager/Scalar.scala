@@ -164,12 +164,8 @@ trait Scalar extends Structure {
       a.multiply(b)
     case (a: Angle, b: Angle) =>
       FP.recover(for (p <- a.convert(Real.zero); q <- b.convert(Real.zero)) yield p.multiply(q))(AlgebraException(s"multiplyScalars: unable to convert Angles $a and $b to Real"))
-    // Cross-type operations - dimensionless scaling
-    case (n: Number, a: Angle) =>
-      a.multiply(n) // TODO remove this as it only returns a Failure (#505)
-    case (a: Angle, n: Number) =>
-      a.multiply(n) // TODO remove this as it only returns a Failure (#505)
-
+    // NOTE an Angle and a Number used to have two cases here that called Angle.multiply, which
+    // only ever returns a Failure; they now fail in the case below, like any other pair (#505).
     case _ =>
       Failure(Exception(s"Cannot multiply $x and $y"))
 
