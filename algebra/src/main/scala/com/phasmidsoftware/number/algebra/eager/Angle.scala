@@ -464,15 +464,24 @@ object Angle {
     * @return an `Angle` instance corresponding to the structure of the input `Value`;
     *         returns `Angle.nan` if the input represents an undefined value.
     */
-  def apply(value: Value): Angle = value match {
+  def apply(value: Value): Angle =
+    valueToNumber(value).fold(Angle.nan)(new Angle(_)())
+
+  /**
+    * The `Number` that a `Value` holds, normalized, or `None` for an undefined value.
+    *
+    * @param value a `Value`.
+    * @return a `WholeNumber`, a normalized `RationalNumber`, a `Real`, or `None`.
+    */
+  private def valueToNumber(value: Value): Option[Number] = value match {
     case Right(x) =>
-      new Angle(WholeNumber(x))()
+      Some(WholeNumber(x))
     case Left(Right(x)) =>
-      new Angle(RationalNumber(x).normalize)()
+      Some(RationalNumber(x).normalize)
     case Left(Left(Some(x))) =>
-      new Angle(Real(x))()
+      Some(Real(x))
     case Left(Left(None)) =>
-      Angle.nan
+      None
   }
 
   /**
@@ -519,11 +528,14 @@ object Angle {
     * @return an `Angle` instance corresponding to the given numeric value in degrees
     */
   def degrees(x: Number): Angle =
-    Angle((x * r180.invert).asInstanceOf[Number], true)()// TODO tidy this up! (#537)
+    // NOTE multiplying by a RationalNumber uses Number.*, which returns a Number; *(Rational) is
+    // declared on Scalar and returns a Scalar, which is why this used to need a cast (#537).
+    Angle(x * RationalNumber(r180.invert), true)()
 
   /**
     * Converts a `Value` into an `Angle` represented as degrees.
-    * CONSIDER invoking degrees(Number) instead. (#538)
+    *
+    * NOTE this delegates to `degrees(Number)` (#538), so the two cannot disagree.
     *
     * @param x the input `Value` to be converted to an angle in degrees; the type of value can represent
     *          various numeric structures such as whole numbers, rational numbers, or real numbers.
@@ -531,7 +543,7 @@ object Angle {
     * @return an `Angle` instance representing the given `Value` in degrees.
     */
   def degrees(x: Value): Angle =
-    Angle(Value.scaleRational(r180.invert)(x)).copy(degrees = true)(None)
+    valueToNumber(x).fold(Angle.nan.copy(degrees = true)(None))(degrees)
 
   /**
     * Converts the given integer to an `Angle` instance represented in degrees.
