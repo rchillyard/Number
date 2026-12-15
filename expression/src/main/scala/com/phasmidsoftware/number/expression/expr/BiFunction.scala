@@ -11,7 +11,6 @@ import com.phasmidsoftware.number.algebra.eager.Eager.eagerToField
 import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, IsInfinite, IsInteger, QuadraticSolution, RationalNumber, WholeNumber}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Radian, Rational, Representation}
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.{ComplexPolar, Number}
 import com.phasmidsoftware.number.expression.algebraic
 import com.phasmidsoftware.number.expression.algebraic.QuadraticEquation
 import com.phasmidsoftware.number.expression.expr.Expression.em.DyadicTriple
@@ -443,12 +442,16 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
         em.Match(UniFunction(v, Exp))
       case (E, UniFunction(x, Ln)) =>
         em.Match(x)
+      // NOTE in practice the operands are simplified first, so log_e(x) has already become ln(x) and
+      // the case above catches it: CompositeExpressionSpec's "simplify x^(log_x(y)) to y" passes with
+      // this case deleted. It stays as the fallback for an unsimplified operand (#415).
       case (E, BiFunction(x, E, Log)) =>
-        em.Match(x) // TESTME (#415)
+        em.Match(x)
       case (E, BiFunction(I, Pi, Product)) | (E, BiFunction(Pi, I, Product)) =>
         em.Match(MinusOne)
-      case (E, IsEager(ComplexPolar(Number.pi, Number.piBy2, _))) =>
-        em.Match(MinusOne) // TESTME (#416)
+      // NOTE a case for e to the power ComplexPolar(π, π/2) was here, marked TESTME. It could not be
+      // reached: that value is imaginary with modulus π, so the first Complex case above matches it
+      // (#416). ExpressionEdgeCasesSpec's "Euler's identity with complex polar" covers the input.
       case (E, x) =>
         em.Match(UniFunction(x, Exp))
       case (r@IsEager(QuadraticSolution.phi), IsIntegral(w)) if w >= 1 =>
