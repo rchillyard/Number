@@ -100,6 +100,13 @@ testAll := {
   // exits 0.
   val bad = total.failureCount + total.errorCount
   if (bad > 0) sys.error(s"$bad test(s) did not pass")
+  // NOTE the events can lose results, so the counts above are not the last word. sbt's serial
+  // runner keeps only one result per suite name, and a framework that splits a suite into nested
+  // tasks under that one name -- ScalaCheck's `Properties` does -- loses all but the suite's own
+  // empty result: passes and failures alike (#843). `overall` is computed before that loss, so it
+  // still fails the build when a dropped result was a failure.
+  val failed = outputs.filter(_.overall != TestResult.Passed)
+  if (failed.nonEmpty) sys.error(s"${failed.size} module(s) did not pass, though the counts above show no failure")
 }
 
 // ============================================================================
