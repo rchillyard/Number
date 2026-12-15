@@ -98,12 +98,19 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
   }
 
   // DERIVED: the asterisk marks the last digit shown, so it goes before the exponent, where a
-  // stated uncertainty already goes (#851). The uncertainty 1.3E-21 is below
-  // MinimumStatableAbsoluteFuzz, so this value is marked rather than stated (#591).
+  // stated uncertainty already goes (#851). A Double carries only double-precision noise, so it
+  // is marked rather than stated (#591).
   it should "put the asterisk before the exponent" in {
-    val x = Number.parse("8.8541878128(13)E-12").get
+    val x = Number(8.8541878128E-12)
     x.render shouldBe "8.8541878128*E-12"
     Number.parse(x.render).get.fuzz shouldBe Number.parse("8.8541878128E-12*").get.fuzz
+  }
+
+  // DERIVED: the vacuum permittivity's uncertainty, 1.3E-21, is a relative 1.5E-10, far above a
+  // Double's noise, so it is stated, in its own last places, before the exponent. Until #591 it
+  // was compared with an absolute 1E-16 and marked instead.
+  it should "state a small value's uncertainty when it is more than noise (#591)" in {
+    Number.parse("8.8541878128(13)E-12").get.render shouldBe "8.8541878128(13)E-12"
   }
 
   it should "place an asterisk after the digits, not the exponent (#851)" in {

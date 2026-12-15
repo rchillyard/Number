@@ -234,16 +234,23 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
   it should "get product of these two values" in {
     val e1 = Quantity("8.8541878128(13)E-12")
     //    val e1 = Quantity("8.8541878128 \\times 10^{-12}")
-    // TODO the following line should work, but it doesn't (it's partly related to the way we render Real numbers) (#591)
-    //    e1.render shouldBe "8.8541878128*E-12"
+    // NOTE this was a TODO expecting "8.8541878128*E-12" (#591). That expectation was wrong: by GUM
+    // 7.2.2 a value with a stated uncertainty renders it, as e2 below does. It was marked instead
+    // because 1.3E-21 was compared with an absolute 1E-16; it is a relative 1.5E-10.
+    e1.render shouldBe "8.8541878128(13)E-12"
     val e2 = Quantity("1.25663706212(19)E-6")
+    e2.render shouldBe "1.25663706212(19)E-06"
     val e3 = e1 * e2
     // NOTE a product of two dimensionless quantities is Dimensionless, not ProductUnit(Dimensionless, Dimensionless, ·) (#592).
     e3.unit shouldBe Dimensionless
     //    e3 shouldBe Quantity("1.04308743188E-10")
     //    println(e3.value.asInstanceOf[ValueExpression].value)
-    // TODO there is far too much precision in the `e3` here. We need to sort that out! (#591)
-    //    (e3.value.asInstanceOf[ValueExpression].value ~= Real("1.11E-17")) shouldBe true
-    println(e3)
+    // NOTE this was a TODO saying e3 had "far too much precision" (#591), but its premise does not
+    // hold: inputs of 11 and 12 significant figures with relative uncertainties of about 1.5E-10
+    // give a product good to about 2.1E-10, ten or so figures. What was wrong was how it was
+    // written -- positionally, seventeen leading zeros, an asterisk for the uncertainty.
+    // DERIVED: 8.8541878128E-12 × 1.25663706212E-6 = 1.11265005605357E-17, and the relative
+    // uncertainties combine as √(1.468E-10² + 1.512E-10²) = 2.11E-10, ± 2.3E-27, so (23).
+    e3.render shouldBe "1.11265005605(23)E-17"
   }
 }

@@ -386,7 +386,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
         case _ =>
           None
       }
-      if AbsoluteMagnitude(absolute.wiggle()) <= Fuzziness.MinimumStatableAbsoluteFuzz
+      if AbsoluteMagnitude(absolute.wiggle()) <= Fuzziness.minimumStatableFuzzAt(value.toDouble)
       exact <- value.toBigDecimal
       if exact.precision > IEEE754.SignificantDecimalDigits
       places <- Fuzziness.decimalPlaces(magnitude)
