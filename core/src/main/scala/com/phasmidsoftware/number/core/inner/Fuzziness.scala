@@ -910,33 +910,11 @@ object Fuzziness {
     *
     * ABSOLUTE: a magnitude in the units of the value it is compared against.
     *
-    * NOTE no longer used since #591: see `minimumStatableFuzzAt`. Kept for binary compatibility.
+    * NOTE no longer used since #591: a fuzz is now always stated, never marked with an asterisk,
+    * so there is no threshold. Kept for binary compatibility.
     */
-  @deprecated("use minimumStatableFuzzAt(value), which scales with the value (#591)", "1.13.5")
+  @deprecated("unused: a fuzz is always stated when rendered (#591)", "1.13.5")
   val MinimumStatableAbsoluteFuzz: AbsoluteMagnitude = AbsoluteMagnitude(1E-16)
-
-  /**
-    * The fuzz below which a `FuzzyNumber` (or a `Real`) stops stating its uncertainty and simply
-    * marks the value with an asterisk, as a half-width in the units of the given value. A fuzz is
-    * stated when it EXCEEDS this and marked when it does not.
-    *
-    * It is Rule 1's floor, `precisionFloorAt`: a fuzz no larger than double-precision noise has
-    * nothing to state, so the value is marked; anything coarser is a real uncertainty and is stated.
-    *
-    * NOTE until #591 this was the absolute `MinimumStatableAbsoluteFuzz`, 1E-16 whatever the value,
-    * so a small value was judged as if it were near 1: the vacuum permittivity 8.8541878128(13)E-12,
-    * whose relative uncertainty of 1.5E-10 is a million times a Double's precision, was marked
-    * because 1.3E-21 is below 1E-16. And at the other end, noise was stated: since #666 a fuzz is
-    * floored at half an ULP, a relative 1.1E-16 to 2.2E-16, which straddles 1E-16, so whether pure
-    * rounding noise was marked or stated to seventeen places (1 + π as 4.14159265358979300[68])
-    * depended on where the value fell. A relative 1E-16 would have straddled the floor the same way;
-    * Rule 1's 4.44E-16 clears it.
-    *
-    * @param value the value whose fuzz is to be rendered.
-    * @return the threshold, in that value's units.
-    */
-  def minimumStatableFuzzAt(value: Double): AbsoluteMagnitude =
-    precisionFloorAt(value)
 
   /**
     * This is the (approximate) fuzziness caused in general by trying to represent numbers in double precision.

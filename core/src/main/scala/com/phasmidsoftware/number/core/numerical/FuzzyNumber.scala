@@ -9,7 +9,7 @@ import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.withinWiggleRoom
 import com.phasmidsoftware.number.core.numerical.Number.prepareWithSpecialize
-import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis, sPlusMinus, withAsterisk}
+import com.phasmidsoftware.number.core.inner.Notation.sPlusMinus
 
 import scala.collection.mutable
 
@@ -220,29 +220,25 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
   lazy val render: String = {
     val sb = new mutable.StringBuilder()
     lazy val valueAsString = Value.valueToString(nominalValue, skipOne = false, exact = fuzz.isEmpty)
+    // NOTE a fuzz is always stated, never marked with an asterisk (#591). An asterisk read back
+    // means ±½ unit in the last place shown, so it can be written truly only where the fuzz is
+    // exactly that; elsewhere it overstated or understated, worst for a value with a short decimal
+    // form: 2.5 + 2.5 with a fuzz of 8E-16 rendered "5.0*", which parses as 5.0 ± 0.05. Stated, the
+    // fuzz round-trips to the two digits the GUM allows. `*` is still accepted on input.
+    //
+    // NOTE this also retires the hack that turned a stated "0[5]" into an asterisk (#335).
     val z = fuzz match {
-      // NOTE the threshold is a magnitude in the value's own units, so a relative fuzz has to be
-      // converted before it is compared: `RelativeFuzz.wiggle` is a dimensionless ratio while
-      // `AbsoluteFuzz.wiggle` is a magnitude, and one literal cannot mean both. That is the
-      // answer to the CONSIDER (#334) that stood here, and it mattered as soon as #680 made a
-      // product's fuzz relative: `e * 2` rendered as "5.43656365691809*" rather than
-      // "5.436563656918090(1)", the same number with its last digit thrown away.
-      case Some(f) if absoluteWiggle(f) > Fuzziness.minimumStatableFuzzAt(toNominalDouble.getOrElse(0.0)) =>
+      case Some(f) =>
         f.getQualifiedString(toNominalDouble.getOrElse(0.0))
-      case Some(_) =>
-        true -> withAsterisk(valueAsString.replace(Ellipsis, ""))
       case None =>
         true -> valueAsString
     }
-    val ww = z match {
+    val w = z match {
       case (true, s) =>
         s
       case (false, s) =>
         valueAsString + sPlusMinus + s
     }
-    // TODO Improve this. (#335)
-    //  Currently, this is a hack but other places essentially do this same thing but I'm having a hard time merging the appropriate code.
-    val w = ww.replaceAll("""0\[5]""", Asterisk)
 
     rep match {
       case Logarithmic(_) =>
@@ -257,26 +253,6 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     }
     sb.toString
   }
-
-  /**
-    * The half-width of the given fuzz expressed in the units of this number's value, whatever
-    * style the fuzz is written in.
-    *
-    * NOTE the fallback is the one dimension-crossing left in this method, and it is deliberate
-    * rather than overlooked: where this number has no `Double` value there is nothing to express
-    * the fuzz in the units OF, so `f.wiggle()` may be a ratio being read as a half-width. It is
-    * kept because it is what this method has always done, and it is reachable only for a fuzz on
-    * a value that cannot be made a `Double` at all. #361 is the same crossing where it mattered.
-    *
-    * @param f the fuzz.
-    * @return the wiggle of the absolute form of `f`, falling back to `f`'s own wiggle where no
-    *         absolute form can be formed (a zero, infinite or NaN value).
-    */
-  private def absoluteWiggle(f: Fuzziness[Double]): AbsoluteMagnitude =
-    (for {
-      x <- toNominalDouble
-      m <- f.absoluteWiggleAt(x)
-    } yield m) getOrElse AbsoluteMagnitude(f.wiggle())
 
   /**
     * Show this FuzzyNumber in a human-friendly manner.

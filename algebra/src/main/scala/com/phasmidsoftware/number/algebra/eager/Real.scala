@@ -386,13 +386,22 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
         case _ =>
           None
       }
-      if AbsoluteMagnitude(absolute.wiggle()) <= Fuzziness.minimumStatableFuzzAt(value.toDouble)
+      if AbsoluteMagnitude(absolute.wiggle()) <= Fuzziness.precisionFloorAt(value.toDouble)
       exact <- value.toBigDecimal
       if exact.precision > IEEE754.SignificantDecimalDigits
       places <- Fuzziness.decimalPlaces(magnitude)
       if places > 0
-      w <- value.renderToPlaces(math.min(places, exact.scale))
-    } yield withAsterisk(w)
+      // NOTE the fuzz is stated, not marked (#591): the value goes to one place beyond the last
+      // the fuzz allows, and that place carries the fuzz's own one or two digits, rounded as the
+      // GUM asks. decimalPlaces rounds to the nearest decade, so they lie between 2 and 16.
+      // AbsoluteFuzz(5.0E-51) states "[5]" in the fifty-first place.
+      statedPlace = places + 1
+      digits = math.round(magnitude * math.pow(10, statedPlace))
+      w <- value.renderToPlaces(statedPlace)
+    } yield {
+      val (open, close) = if (absolute.shape == Gaussian) ("(", ")") else ("[", "]")
+      s"$w$open$digits$close"
+    }
 
   /**
     * NOTE gated on exactness exactly as `render` is (#738). `show` keeps its own copy of that line
