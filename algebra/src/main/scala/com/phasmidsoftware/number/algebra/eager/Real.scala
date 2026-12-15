@@ -14,6 +14,7 @@ import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.Notation.{sInfinity, sPlusMinus, withAsterisk}
+import com.phasmidsoftware.number.core.inner.Notation
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, IEEE754, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.gammaDigits
@@ -391,8 +392,9 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
       if exact.precision > IEEE754.SignificantDecimalDigits
       places <- Fuzziness.decimalPlaces(magnitude)
       if places > 0
-      w <- value.renderToPlaces(math.min(places, exact.scale))
-    } yield withAsterisk(w)
+      // NOTE Notation.renderToPlaces, not Rational.renderToPlaces, which is always positional: this
+      // wrote 1.11E-17 with sixteen zeros before its digits (#857).
+    } yield withAsterisk(Notation.renderToPlaces(exact.bigDecimal, math.min(places, exact.scale)))
 
   /**
     * NOTE gated on exactness exactly as `render` is (#738). `show` keeps its own copy of that line

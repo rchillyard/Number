@@ -119,6 +119,37 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
     Notation.withAsterisk("6.02214076E+23") shouldBe "6.02214076*E+23"
   }
 
+  // DERIVED: scientific outside [0.001, 10000), and never for zero (#857).
+  it should "use scientific notation outside [0.001, 10000)" in {
+    Notation.useScientific(0.001) shouldBe false
+    Notation.useScientific(0.000999) shouldBe true
+    Notation.useScientific(9999.9) shouldBe false
+    Notation.useScientific(10000) shouldBe true
+    Notation.useScientific(-1E-17) shouldBe true
+    Notation.useScientific(0) shouldBe false
+    Notation.exponentSuffix(4) shouldBe "E+04"
+    Notation.exponentSuffix(-17) shouldBe "E-17"
+    Notation.exponentSuffix(123) shouldBe "E+123"
+    Notation.exponentSuffix(0) shouldBe ""
+  }
+
+  // DERIVED: the last place is kept, whether the value is written positionally or as a mantissa;
+  // 9.9996E-5 to 7 places rounds to 0.0001000, which carries into the next decade (#857).
+  it should "write a decimal to its places, in scientific notation where it should be" in {
+    def bd(s: String) = new java.math.BigDecimal(s)
+    Notation.renderToPlaces(bd("2.5"), 3) shouldBe "2.500"
+    Notation.renderToPlaces(bd("0.000000000000000011126500560535700531136"), 39) shouldBe "1.1126500560535700531136E-17"
+    Notation.renderToPlaces(bd("12345678901234567890123.4567"), 4) shouldBe "1.23456789012345678901234567E+22"
+    Notation.renderToPlaces(bd("12345.678912345678"), 12) shouldBe "1.2345678912345678E+04"
+    Notation.renderToPlaces(bd("0.000099996"), 7) shouldBe "1.000E-04"
+  }
+
+  // DERIVED: a marked value is written the way a stated value of its size is (#857). It was
+  // "12345.678912345678*", where "12345.6(5)" renders "1.234560(50)E+04".
+  it should "write a large marked value in scientific notation" in {
+    Number(12345.678912345678).render shouldBe "1.2345678912345678*E+04"
+  }
+
   // ---------------------------------------------------------------------------
   // Round-trips: parse → render → parse preserves value and fuzziness
   // ---------------------------------------------------------------------------

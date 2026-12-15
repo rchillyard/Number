@@ -223,9 +223,10 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     // The digits to write before an asterisk: the value, to as many places as the fuzz states.
     // An asterisk reads back as ±½ unit in the last place shown (Fuzziness.halfLastPlace), so the
     // places come from its inverse, Fuzziness.decimalPlaces, which rounds to the nearest decade: the
-    // asterisk then gives the fuzz to within a factor of √10. Where the value is written in E
-    // notation, as a Double writes one below 1E-3 or from 1E7, the mantissa is rounded instead and
-    // the exponent kept as it was written. None where the fuzz has no absolute magnitude to read.
+    // asterisk then gives the fuzz to within a factor of √10. Notation.renderToPlaces writes them,
+    // in scientific notation where a stated value would be (#857). The value is the Double's shortest
+    // decimal, as AbsoluteFuzz.embed takes it for a stated value. None where the fuzz has no absolute
+    // magnitude to read.
     //
     // NOTE until #591 the digits were the Double's shortest decimal form, whatever the fuzz, so the
     // asterisk claimed whatever the value's own length implied: 2.5 + 2.5 with a fuzz of 8E-16
@@ -240,17 +241,7 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
         if x.isFinite
         m <- f.normalize(x, relative = false) collect { case AbsoluteFuzz(m: Double, _) => m }
         places <- Fuzziness.decimalPlaces(m)
-      } yield {
-        val exact = new java.math.BigDecimal(x)
-        valueAsString.indexOf('E') match {
-          case -1 =>
-            exact.setScale(math.max(places, 0), java.math.RoundingMode.HALF_EVEN).toPlainString
-          case i =>
-            val exponent = valueAsString.substring(i + 1).toInt
-            val mantissa = exact.movePointLeft(exponent).setScale(math.max(places + exponent, 1), java.math.RoundingMode.HALF_EVEN)
-            mantissa.toPlainString + valueAsString.substring(i)
-        }
-      }
+      } yield Notation.renderToPlaces(new java.math.BigDecimal(x.toString), places)
 
     val z = fuzz match {
       // NOTE the threshold is a magnitude in the value's own units, so a relative fuzz has to be

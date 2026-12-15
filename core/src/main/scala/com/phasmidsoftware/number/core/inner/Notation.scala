@@ -57,6 +57,60 @@ object Notation {
   }
 
   /**
+    * Whether a value of this magnitude is written in scientific notation: outside [0.001, 10000).
+    * Zero never is.
+    *
+    * NOTE until #857 this was a literal in `getQualifiedString` and again in `HasValueDouble.render`,
+    * and a value marked with an asterisk did not use it at all, so 12345.678912345678 rendered
+    * positionally when marked and as 1.234560(50)E+04 when stated.
+    *
+    * @param x a value.
+    * @return true if x is to be written as a mantissa and an exponent.
+    */
+  def useScientific(x: Double): Boolean = {
+    val a = math.abs(x)
+    a != 0.0 && (a >= 10000.0 || a < 0.001)
+  }
+
+  /**
+    * The exponent of a value in scientific notation, as it is written: "E+04", "E-17". Two digits at
+    * least, and a sign always. Empty for an exponent of zero, which is not written.
+    *
+    * @param exponent a power of ten.
+    * @return its suffix.
+    */
+  def exponentSuffix(exponent: Int): String =
+    if (exponent == 0) "" else f"E${if (exponent < 0) "-" else "+"}${math.abs(exponent)}%02d"
+
+  /**
+    * A decimal written to a given number of places, rounded half-even: positionally, or in scientific
+    * notation where `useScientific` says so, when the mantissa carries the same last place.
+    * "0.000000000000000011126500560535700531136" to 39 places is "1.1126500560535700531136E-17".
+    *
+    * NOTE a value marked with an asterisk is written by this, and `withAsterisk` then puts the mark
+    * before the exponent (#857).
+    *
+    * @param x      the value, exactly as it is to be written (a Double should come here through its
+    *               shortest decimal, `x.toString`, as `AbsoluteFuzz.embed` takes it).
+    * @param places the number of decimal places to which x is known; at least zero is used.
+    * @return the digits.
+    */
+  def renderToPlaces(x: java.math.BigDecimal, places: Int): String = {
+    import java.math.RoundingMode.HALF_EVEN
+    if (x.signum != 0 && useScientific(x.doubleValue)) {
+      // The exponent of the leading digit. Rounding may carry into a new decade, as 9.996 to 10.00,
+      // so the exponent is read again from the rounded value.
+      val leading = x.precision - x.scale - 1
+      val rounded = x.setScale(math.max(places, -leading), HALF_EVEN)
+      val exponent = rounded.precision - rounded.scale - 1
+      val mantissa = rounded.movePointLeft(exponent)
+      mantissa.setScale(math.max(mantissa.scale, 0)).toPlainString + exponentSuffix(exponent)
+    }
+    else
+      x.setScale(math.max(places, 0), HALF_EVEN).toPlainString
+  }
+
+  /**
     * Written after a value that continues beyond the digits shown: "1.100...".
     */
   val Ellipsis: String = "..."
