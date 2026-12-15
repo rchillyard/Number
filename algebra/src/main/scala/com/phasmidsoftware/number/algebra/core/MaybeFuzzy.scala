@@ -47,7 +47,8 @@ object MaybeFuzzy:
   extension (m: MaybeFuzzy)
     /**
       * Converts the value of the current instance into its absolute `String` representation,
-      * always using scientific notation (e.g. "1.00(1)E+02").
+      * always using scientific notation (e.g. "1.000(10)E+02"; a zero exponent is left off, as in
+      * "1.414(35)").
       *
       * If fuzziness is present, it normalizes it to absolute form and formats it in scientific
       * notation with embedded uncertainty digits.
