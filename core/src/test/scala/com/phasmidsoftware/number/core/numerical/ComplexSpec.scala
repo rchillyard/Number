@@ -263,8 +263,12 @@ class ComplexSpec extends AnyFlatSpec with should.Matchers {
     val theta = math.atan2(opposite, adjacent)
     val result = math.tan(theta)
     val expected = opposite * 1.0 / adjacent
-    // CONSIDER what's going on here? When might it be pos inf? (#382)
-    if (expected != Double.PositiveInfinity)
+    // NOTE expected is +∞ exactly when adjacent is 0, since opposite is then positive (the caller
+    // skips 0/0, and opposite is never negative). atan2 gives π/2 there, and since π/2 is not
+    // exact as a Double, tan of it is large and finite, about 1.6E16, rather than infinite (#382).
+    if (expected == Double.PositiveInfinity)
+      result should be > 1E15: Unit
+    else
       result shouldBe expected +- 1E-6: Unit
   }
 
