@@ -65,6 +65,16 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
     (pi + pi).normalize.compare(zero) shouldBe 0
   }
 
+  // DERIVED: both sides are normalized into (-𝛑, 𝛑] before comparing (#532).
+  it should "compareExact by direction, not by representative" in {
+    Angle.twoPi.compareExact(zero) shouldBe Some(0)
+    Angle.negPi.compareExact(pi) shouldBe Some(0)
+    Angle.piBy2Times3.compareExact(Angle.negPiBy2) shouldBe Some(0)
+    Angle.piBy2Times3.compareExact(pi) shouldBe Some(-1)
+    Angle.piBy2Times3.signum shouldBe -1
+    piBy2.compareExact(pi) shouldBe Some(-1)
+  }
+
   it should "test compareExact" in {
     val xo: Option[Scalar] = piBy2.doPlus(piBy2)
     xo flatMap (x => pi.compareExact(x)) shouldBe Some(0)
