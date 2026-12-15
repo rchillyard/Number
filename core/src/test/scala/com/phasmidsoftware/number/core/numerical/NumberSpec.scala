@@ -1154,6 +1154,18 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     target.atan(Number.zero) shouldBe Number(1, Radian) // This is π, which is correct
   }
 
+  // DERIVED: on the y axis, atan2 is +π/2 above the origin and -π/2 below it; both are exact (#357).
+  it should "be exactly Pi/2 for (0, 1)" in {
+    val actual = Number.zero.atan(Number.one)
+    actual shouldBe Number(Rational.half, Radian)
+    actual.isExact shouldBe true
+  }
+  it should "be exactly -Pi/2 for (0, -1)" in {
+    val actual = Number.zero.atan(Number.negOne)
+    actual shouldBe Number(Rational.half.negate, Radian)
+    actual.isExact shouldBe true
+  }
+
   // NOTE two commented-out tests were deleted from this block in #677, "be 0Pi for 0/1" and "be
   // 0Pi for 0/-1". Both are character-for-character the two live tests immediately above, which
   // already carry the corrected description and expected value for the second — so they were
