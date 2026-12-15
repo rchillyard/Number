@@ -670,7 +670,11 @@ class RootSpec extends AnyFlatSpec with Matchers {
 
   it should "evaluate phi + psi" in {
     val expression: Expression = phi :+ psi
-    //    expression.simplify shouldBe One // TODO implement root cancellation in simplify (#398)
+    // NOTE restored from a commented-out TODO (#398). simplify gives a QuadraticRoot of
+    // x² - 2x + 1 = (x - 1)², which is 1 but is not reduced to it (#849).
+    pendingUntilFixed {
+      expression.simplify shouldBe One: Unit
+    }
     val materialized = expression.materialize
     materialized.eqv(Eager.one).get shouldBe true
   }

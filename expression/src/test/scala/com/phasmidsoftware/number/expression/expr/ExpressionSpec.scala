@@ -152,7 +152,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     f(Eager.one) shouldBe Eager.one
     f(Eager.half) should ===(Eager.two)
     f(Eager.two) shouldBe Eager.half
-    //    f(Eager.e) shouldBe Real(ExactNumber(-1, NaturalExponential)) TODO fix this later (#398)
+    f(Eager.e) shouldBe NaturalExponential(WholeNumber.minusOne)
   }
   it should "work for Exp" in {
     val f: ExpressionMonoFunction = Exp
