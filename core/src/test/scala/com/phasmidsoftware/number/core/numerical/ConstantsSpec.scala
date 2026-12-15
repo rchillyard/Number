@@ -70,8 +70,11 @@ class ConstantsSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   it should "have avagadro" in {
     val target = Constants.avagadro
     target.isExact shouldBe true
-    target should ===(RealField(6.0221407600E23))
+    target shouldBe RealField("6.0221407600E23")
     target.render shouldBe "602214076000000000000000"
+    // NOTE GeneralNumber.specialize treats a Double as exact when its decimal form has at most two
+    // places after the point. This one is whole, so the Double literal is exact too (#383).
+    RealField(6.0221407600E23) shouldBe target
   }
   it should "have boltzmann" in {
     val target = Constants.boltzmann
@@ -82,8 +85,12 @@ class ConstantsSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   it should "have planck" in {
     val target = Constants.planck
     target.isExact shouldBe true
-    // TODO find out why we have to put the following in quotes (compare with avagadro above). (#383)
+    // NOTE the quotes make the value exact, as Constants.planck is. GeneralNumber.specialize treats a
+    // Double as exact only when its decimal form has at most two places after the point; this one
+    // has 42, so the Double literal gives a fuzzy RealField, which shouldBe rejects. Avogadro's is
+    // whole, which is why it needed no quotes (#383).
     target shouldBe RealField("6.6260701500E-34")
+    RealField(6.6260701500E-34).isExact shouldBe false
     target.render shouldBe "6.62607015E-34"
   }
   it should "have c" in {
