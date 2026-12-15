@@ -499,8 +499,18 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
   def compare(other: Rational): Int = Rational.compare(this, other)
 
   /**
-    * Renders this `Rational` for the user: the same as `renderLossless`.
-    * TODO improve this doc! For example, how can we ensure that the output will be decimal, not a ratio? (#272)
+    * Renders this `Rational` for the user: the same as `renderLossless`, which picks the most
+    * readable notation that loses nothing. In order of preference:
+    *  - a vulgar fraction such as ½ or -¾;
+    *  - a whole number;
+    *  - a terminating decimal, in Java's E notation when it is very small or large;
+    *  - a repeating decimal such as 0.<3>;
+    *  - `n/d` only when none of those will do.
+    *
+    * So the output is a decimal whenever the value has a terminating or repeating expansion. To
+    * insist on a decimal, use `renderToPlaces`, which rounds HALF_EVEN to the given number of
+    * places, or `toBigDecimal`, which is exact but `None` where the expansion does not terminate.
+    * To insist on a ratio, use `toRationalString` (#272).
     *
     * NOTE until 1.13.0 this went through `renderConditional(true)` and fell back to `toString` when
     * the flag it returned was false. The flag was never false, so the fallback could not run (#273).
