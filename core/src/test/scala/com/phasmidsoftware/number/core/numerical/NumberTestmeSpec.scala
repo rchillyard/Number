@@ -11,10 +11,13 @@ import org.scalatest.matchers.should.Matchers
 /**
   * Test suite for testme items in Number.scala.
   * This spec addresses 6 specific testme comments found in the Number trait.
+  *
+  * NOTE the behaviours used to cite each TESTME by its line number in Number.scala, which went
+  * stale with the first edit above it (#246). They are named by method and case instead.
   */
 class NumberTestmeSpec extends AnyFlatSpec with Matchers {
 
-  behavior of "Number.toLong (TESTME at line 159)"
+  behavior of "Number.toLong"
 
   it should "convert an integer Number to Long" in {
     val n = Number(42)
@@ -42,7 +45,7 @@ class NumberTestmeSpec extends AnyFlatSpec with Matchers {
     n.toLong shouldBe None
   }
 
-  behavior of "Number.add with BaseComplex (TESTME at line 276)"
+  behavior of "Number.add with BaseComplex"
 
   it should "add a Number to a BaseComplex (ComplexCartesian)" in {
     val num = Number(3)
@@ -83,7 +86,7 @@ class NumberTestmeSpec extends AnyFlatSpec with Matchers {
     }
   }
 
-  behavior of "Number.divide with BaseComplex (TESTME at line 337)"
+  behavior of "Number.divide with BaseComplex"
 
   it should "divide a Number by a BaseComplex (ComplexCartesian)" in {
     val num = Number(10)
@@ -125,7 +128,7 @@ class NumberTestmeSpec extends AnyFlatSpec with Matchers {
     }
   }
 
-  behavior of "Number.power with ComplexCartesian (TESTME at line 378)"
+  behavior of "Number.power with ComplexCartesian"
 
   it should "raise ComplexCartesian to power 2 (stays Cartesian)" in {
     val base = ComplexCartesian(Number(3), Number(4)) // 3+4i
@@ -183,7 +186,7 @@ class NumberTestmeSpec extends AnyFlatSpec with Matchers {
     }
   }
 
-  behavior of "Number.compare with NatLog representations (TESTME at line 1271)"
+  behavior of "Number.compare with NatLog representations"
 
   it should "compare two Numbers with NatLog representation" in {
     val x = Number(2, NatLog) // e^2
@@ -230,7 +233,7 @@ class NumberTestmeSpec extends AnyFlatSpec with Matchers {
     math.signum(resultViaConversion) shouldBe math.signum(resultDirect)
   }
 
-  behavior of "Number.compare with Euler representations (TESTME at line 1273)"
+  behavior of "Number.compare with Euler representations"
 
   it should "compare two Numbers with Euler representation" in {
     val x = Number(1, Euler) // represents an angle/phase

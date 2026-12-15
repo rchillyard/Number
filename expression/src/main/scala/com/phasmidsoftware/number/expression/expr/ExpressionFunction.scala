@@ -450,15 +450,8 @@ case object Atan extends ExpressionBiFunction(Notation.sAtan, ExpressionFunction
         Some(Angle.piBy3)
       case (Eager.zero, Eager.one) =>
         Some(Angle.piBy2)
-      case (RealField(ExactNumber(xValue, PureNumber)), RealField(ExactNumber(yValue, PureNumber))) =>
-        for // TESTME (this is never called apparently) (#442)
-          xRat <- Value.maybeRational(xValue) // a is x-coordinate
-          yRat <- Value.maybeRational(yValue) // b is y-coordinate
-          ratio = yRat / xRat // y/x
-          xSign = Value.signum(xValue)
-          ySign = Value.signum(yValue)
-          v <- Operations.doTransformValueMonadic(Value.fromRational(ratio))(MonadicOperationAtan(xSign, ySign).functions)
-        yield Eager(RealField(ExactNumber(v, Radian)))
+      // NOTE a case matching a pair of core RealFields was here, marked as never called. It could
+      // not be: a and b are Eager, and no RealField is an Eager, so it was removed (#442).
       case _ =>
         None
     }

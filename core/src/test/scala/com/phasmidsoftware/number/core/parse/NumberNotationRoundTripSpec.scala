@@ -154,8 +154,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     val original = "0.333..."
     val parsed = numerical.Number.parse(original).get
     parsed.fuzz shouldBe defined
-    // TODO restore (#395)
-    //    parsed.render should contain("*")
+    parsed.render should include("*")
     parsed.render should not endWith "..."
   }
 
@@ -164,8 +163,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     cases.foreach { original =>
       val parsed = numerical.Number.parse(original).get
       parsed.fuzz shouldBe defined
-      // TODO restore (#395)
-      //      parsed.render should contain("*")
+      parsed.render should include("*")
     }
   }
 
@@ -274,16 +272,22 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     val original = "0.000001*"
     val parsed = numerical.Number.parse(original).get
     parsed.fuzz shouldBe defined
-    // TODO restore (#395)
-    //    parsed.render should endWith("*")
+    // NOTE restored at #395. It was disabled as endWith("*"), but in scientific form the star marks
+    // the mantissa and the exponent follows it, as in 1.*E-06, so the mark survives without ending
+    // the string. What matters is that it survives and that the result reads back as the same number.
+    parsed.render should include("*")
+    numerical.Number.parse(parsed.render).get shouldBe parsed
   }
 
   it should "handle very large fuzzy numbers" in {
     val original = "1000000.0*"
     val parsed = numerical.Number.parse(original).get
     parsed.fuzz shouldBe defined
-    // TODO restore (#395)
-    //    parsed.render should endWith("*")
+    // NOTE restored at #395. It was disabled as endWith("*"), but in scientific form the star marks
+    // the mantissa and the exponent follows it, as in 1.*E-06, so the mark survives without ending
+    // the string. What matters is that it survives and that the result reads back as the same number.
+    parsed.render should include("*")
+    numerical.Number.parse(parsed.render).get shouldBe parsed
   }
 
   it should "handle numbers with scientific notation and fuzziness" in {

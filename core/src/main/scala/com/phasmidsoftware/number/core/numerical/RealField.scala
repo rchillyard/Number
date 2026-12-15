@@ -352,30 +352,9 @@ case class RealField(x: Number) extends Field {
   lazy val toDouble: Double =
     recover(maybeDouble)(CoreException("RealField.toDouble: logic error: x"))
 
-  /**
-    * Compares the current object with the specified object for equality.
-    *
-    * CONSIDER eliminating this method as it is simply the default implementation. (#372)
-    *
-    * @param obj the object to compare with the current object
-    * @return true if the specified object is of type `RealField` and its value matches the current object's value, false otherwise
-    */
-  override def equals(obj: Any): Boolean = obj match {
-    case that: RealField =>
-      x == that.x
-    case _ =>
-      false
-  }
-
-  /**
-    * Computes a hash code value for the object.
-    * This method is intended to provide a consistent hash code implementation
-    * based on the `hashCode` of the encapsulated value or component.
-    *
-    * @return an integer hash code value for the object
-    */
-  override def hashCode(): Int =
-    x.hashCode()
+  // NOTE equals and hashCode were overridden here with what the case class generates anyway:
+  // equality of x, and a hash of x. They were removed (#372); no parent defines either, so the
+  // generated pair is the one in force.
 }
 
 /**

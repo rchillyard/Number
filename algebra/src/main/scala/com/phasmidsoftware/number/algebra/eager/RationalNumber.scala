@@ -448,10 +448,17 @@ object RationalNumber {
         "-" + frac((-r.n).toString(), r.d.toString())
       case Rational.rationalForm(n, d) =>
         frac(n, d)
+      // NOTE renderLossless writes a very small or large terminating decimal in Java's notation,
+      // 6.62607015E-34, where LaTeX would set the E as an italic letter (#769). Reading this form
+      // back is #176.
+      case scientificForm(mantissa, exponent) =>
+        s"$mantissa \\times 10^{${exponent.stripPrefix("+")}}"
       case x =>
         x
     }
   }
+
+  private val scientificForm = """(-?\d+(?:\.\d+)?)E([+-]?\d+)""".r
 
   /**
     * LatexRenderer for RationalNumber.

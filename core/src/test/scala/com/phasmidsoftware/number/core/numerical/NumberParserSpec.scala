@@ -12,7 +12,8 @@ import com.phasmidsoftware.number.core.numerical.NumberParser
 import org.scalatest.flatspec
 import org.scalatest.matchers.should
 
-import scala.util.{Left, Try}
+import com.phasmidsoftware.number.core.numerical.Constants.boltzmannDigits
+import scala.util.{Failure, Left, Success, Try}
 
 /**
   * @author scalaprof
@@ -294,5 +295,36 @@ class NumberParserSpec extends flatspec.AnyFlatSpec with should.Matchers {
   }
   it should "not parse a root sign with nothing after it" in {
     p.parseNumber("√").isFailure shouldBe true
+  }
+
+  // NOTE these were in NumberSpec until #386.
+  behavior of "Number.parse"
+  private val sPlanck = "6.6260701500E-34" // J Hz ∧ -1
+  private val sAvagadro = "6.0221407600E23" // mole ∧ -1
+
+  it should "parse boltzmann" in {
+    val zy = Number.parse(boltzmannDigits)
+    zy should matchPattern { case Success(_) => }
+    zy.get.isExact shouldBe true
+    zy.get.toNominalDouble shouldBe Some(1.380649E-23)
+  }
+  it should "fail to parse boltzmann with alternative minus" in {
+    val zy = Number.parse("1.380649E−23")
+    zy should matchPattern { case Failure(_) => }
+  }
+  it should "parse planck" in {
+    val z = Number.parse(sPlanck)
+    z should matchPattern { case Success(_) => }
+    z.get.isExact shouldBe true
+  }
+  it should "parse c" in {
+    val z = Number.parse("299792458") // m sec ∧ -1
+    z should matchPattern { case Success(_) => }
+    z.get.isExact shouldBe true
+  }
+  it should "parse avagadro" in {
+    val z = Number.parse(sAvagadro)
+    z should matchPattern { case Success(_) => }
+    z.get.isExact shouldBe true
   }
 }

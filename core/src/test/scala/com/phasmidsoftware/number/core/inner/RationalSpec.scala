@@ -383,9 +383,12 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   behavior of "division"
   it should "work for 6 / 10 / 3" in {
     import Rational.RationalOps
-    // CONSIDER why do we have to use parentheses here? (#378)
+    // NOTE the parentheses are needed because an operator's precedence is set by its first
+    // character, and `:` binds more loosely than `/` (#378). Without them, `6 :/ 10 / 3` is
+    // `6 :/ (10 / 3)`, where `10 / 3` is integer division: 6 :/ 3, which is 2.
     val r: Rational = (6 :/ 10) / 3
     r shouldBe Rational(5).invert
+    (6 :/ 10 / 3) shouldBe Rational(2)
   }
 
   behavior of "-"

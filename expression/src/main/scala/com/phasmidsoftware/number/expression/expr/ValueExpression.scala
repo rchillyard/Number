@@ -110,12 +110,14 @@ sealed abstract class ValueExpression(val value: Eager, val maybeName: Option[St
       value match {
         case nat: Nat =>
           Some(nat)
-        case normalizable: CanNormalize[?] =>
-          // CONSIDER putting the conditional in the pattern (#470)
-          Option.when(normalizable.maybeRep(context).isDefined && context.valuableQualifies(normalizable))(normalizable.normalize)
-        case eager: Eager =>
-          // CONSIDER putting the conditional in the pattern (#470)
-          Option.when(eager.maybeRep(context).isDefined && context.valuableQualifies(eager))(value)
+        // NOTE the conditions are guards now (#470). A CanNormalize that fails its guard reaches the
+        // Eager case, whose guard is the same test of the same value, and so ends at None as before.
+        case normalizable: CanNormalize[?] if normalizable.maybeRep(context).isDefined && context.valuableQualifies(normalizable) =>
+          Some(normalizable.normalize)
+        case eager: Eager if eager.maybeRep(context).isDefined && context.valuableQualifies(eager) =>
+          Some(value)
+        case _ =>
+          None
       }
 
   /**

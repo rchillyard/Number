@@ -4,14 +4,13 @@ import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.inner.Notation.sMinusInfinity
 import com.phasmidsoftware.number.core.inner.Rational.r
 import com.phasmidsoftware.number.core.misc.CoreExceptionWithCause
-import com.phasmidsoftware.number.core.numerical.Constants.boltzmannDigits
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.numerical.Number.{NumberIsOrdering, inverse, negate, one, root2, zeroR}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 import org.scalatest.tagobjects.Slow
 
-import scala.util.{Failure, Left, Success, Try}
+import scala.util.{Failure, Left, Try}
 
 class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
 //
@@ -30,8 +29,6 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   private val bigBigInt = BigInt(2147483648L)
   private val standardFuzz = AbsoluteFuzz[Double](1E-7, Gaussian)
   private val sAlpha = "0.0072973525693(11)"
-  private val sPlanck = "6.6260701500E-34" // J Hz ∧ -1
-  private val sAvagadro = "6.0221407600E23" // mole ∧ -1
 
   behavior of "create"
   it should "yield Right(1)" in {
@@ -394,33 +391,6 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     target.nominalValue shouldBe Left(Right(Rational(31415927, 10000000)))
   }
 
-  behavior of "Number.parse" // CONSIDER Moving these into NumberParserSpec (#386)
-  it should "parse boltzmann" in {
-    val zy = Number.parse(boltzmannDigits)
-    zy should matchPattern { case Success(_) => }
-    zy.get.isExact shouldBe true
-    zy.get.toNominalDouble shouldBe Some(1.380649E-23)
-  }
-  it should "fail to parse boltzmann with alternative minus" in {
-    val zy = Number.parse("1.380649E−23")
-    zy should matchPattern { case Failure(_) => }
-  }
-  it should "parse planck" in {
-    val z = Number.parse(sPlanck)
-    z should matchPattern { case Success(_) => }
-    z.get.isExact shouldBe true
-  }
-  it should "parse c" in {
-    val z = Number.parse("299792458") // m sec ∧ -1
-    z should matchPattern { case Success(_) => }
-    z.get.isExact shouldBe true
-  }
-  it should "parse avagadro" in {
-    val z = Number.parse(sAvagadro)
-    z should matchPattern { case Success(_) => }
-    z.get.isExact shouldBe true
-  }
-
   behavior of "the ~ operator on Double"
   it should "get mu" in {
     import Number.~
@@ -435,9 +405,11 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     xy.isSuccess shouldBe true
     val x = xy.get
     x.isExact shouldBe false
-    // TODO do this through pattern matching (#244)
-    val fuzzyX = x.asInstanceOf[FuzzyNumber]
-    fuzzyX.fuzz shouldBe Some(AbsoluteFuzz(1.5E-15, Gaussian))
+    // NOTE a match rather than asInstanceOf (#244), so a wrong type fails with its value.
+    x match {
+      case f: FuzzyNumber => f.fuzz shouldBe Some(AbsoluteFuzz(1.5E-15, Gaussian))
+      case other => fail(s"not a FuzzyNumber: $other")
+    }
     RealField(x) shouldEqual Constants.G // "6.67430(15)E-11"
     x.render shouldBe "6.67430(15)E-11"
   }
