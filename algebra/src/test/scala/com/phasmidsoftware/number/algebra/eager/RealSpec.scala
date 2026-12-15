@@ -315,6 +315,16 @@ class RealSpec extends AnyFlatSpec with Matchers {
     coarse.render shouldBe "1.000(50)" // #203: was "1.00(5)"
   }
 
+  // DERIVED: a fuzzy Real with more digits than a Double is written to the places its fuzz states,
+  // and in scientific notation outside [0.001, 10000) (#857). These were
+  // "0.000000000000000011126500560535700531136*" and "12345678901234567890123.4567*".
+  it should "write a very small or very large value in scientific notation" in {
+    val tiny = Rational(BigInt("11126500560535700531136"), BigInt(10).pow(39))
+    Real(tiny, Some(AbsoluteFuzz(5.0E-40, Box)))().render shouldBe "1.1126500560535700531136*E-17"
+    val big = Rational(BigInt("123456789012345678901234567"), BigInt(10).pow(4))
+    Real(big, Some(AbsoluteFuzz(5.0E-5, Box)))().render shouldBe "1.23456789012345678901234567*E+22"
+  }
+
   it should "leave a value a Double holds perfectly well alone" in {
     // NOTE a fine fuzz, but 5/2 has a two-digit expansion, so there is nothing a Double loses and
     // the new branch declines: this goes to FuzzyNumber as before. What FuzzyNumber then prints is
@@ -322,7 +332,7 @@ class RealSpec extends AnyFlatSpec with Matchers {
     // and that is coarse enough for FuzzyNumber to state rather than mark, as 23 in the last two
     // places of seventeen: a Box's half-width is rounded up (#203). Wolfram: ULP(2.5) is 2^-51 = 4.4408920985006262E-16, half of it 2^-52 = 2.2204460492503131E-16.
     val fine = Real(Rational(5, 2), Some(AbsoluteFuzz(5.0E-30, Box)))()
-    fine.render shouldBe "2.50000000000000000[23]" // #203: was "2.50000000000000000[22]"
+    fine.render shouldBe "2.500000000000000*" // #591: noise is marked to the places its fuzz states; was "2.50000000000000000[23]"
     fine.render.length should be < 25 // i.e. nowhere near the thirty places the fuzz claimed
   }
 

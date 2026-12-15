@@ -410,6 +410,12 @@ You can always override this behavior by adding "*" or "..." to the end of a num
 or by adding two 0s to the end of a number with more than 14 decimal places.
 * RealField("1.100*")" fuzzy
 
+The asterisk means the last digit shown is uncertain by half a unit: "2.5\*" is 2.5 ± 0.05, as a Box
+(uniform) distribution, and "1.23\*E-06" is ±5E-09. It goes after the last digit, before any exponent.
+A rendered value carries an asterisk with the same meaning, so a value whose fuzz is only double-precision noise
+is written to as many places as that noise allows: "5.000000000000000\*", not "5.0\*".
+Parsing a rendered value and rendering it again gives back the same string.
+
 See _RealWorksheet.sc_
 
 The rules are a little different if you define a number using a floating-point literal such as _Number(1.23400)_,
@@ -421,13 +427,17 @@ In general, the form of a number to be parsed from a String is:
 
 ```ebnf
 // Grammar for parsing Number strings
-number ::= root | value? representation?
+number ::= powerOfE | root | value? representation?
+powerOfE ::= "𝜀" "∧" value | "𝜀" superscript | eRootSign "𝜀"
+superscript ::= "²" | "³" | "⁴" | "⁵" | "⁶" | "⁷" | "⁸" | "⁹"
+eRootSign ::= "√" | "∛" | "∜"
 root ::= rootSign value
 rootSign ::= "√" | "∛" | "³√"
 representation ::= "%" | "°" | "pi" | "PI" | "π" | "𝛑" | "Radian" | "𝜀"
 value ::= sign? nominalValue fuzz* exponent*
-nominalValue ::= integerPart ( "." fractionalPart )? | rational
+nominalValue ::= integerPart ( "." fractionalPart )? | rational | vulgarFraction
 rational ::= digits "/" digits
+vulgarFraction ::= "½" | "⅓" | "⅔" | "¼" | "¾" | ... (one Unicode fraction character)
 integerPart ::= digits
 fractionalPart ::= digits
 fuzz ::= "..." | "*" | "(" fuzz ")" | "[" fuzz "]"
@@ -439,6 +449,8 @@ Note that the __e__ and __pi__ symbols are, respectively,
 (in Unicode): \uD835\uDF00 and \uD835\uDED1 (&#xD835;&#xDF00; and &#xD835;&#xDED1;)  
 A root is written the way it renders, with its sign before the radicand: "√2" is the square root of 2, and "∛5" the cube root of 5
 ("³√", the cube-root sign before 1.13.3, is also read).
+A power of e is written the way it renders, too (#855): "𝜀²" is e², "√𝜀" is the square root of e, and "𝜀∧-1", "𝜀∧⅔" or "𝜀∧1.5*" is e raised to that value.
+A suffixed "𝜀" means the same thing: "2𝜀" is e², not 2e.
 Every other representation follows the value.
 A number must have at least one of either the value or the representation components.
 If no explicit representation is specified, then the number will be a _PureNumber_ (an ordinary number).

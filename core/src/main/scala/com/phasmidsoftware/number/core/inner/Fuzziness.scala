@@ -554,7 +554,6 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
     */
   def getQualifiedString(t: T, forceScientific: Boolean = false): (Boolean, String) = {
     val tDouble = tv.toDouble(t)
-    val absValue = math.abs(tDouble)
 
     // Use scientific notation for values outside [0.001, 10000), OR when the
     // magnitude of the fuzz is >= 1 (uncertainty at or above the units position),
@@ -562,7 +561,7 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
     //    val magnitudeDouble = tv.toDouble(magnitude)
     val effectiveMagnitudeDouble = shape.effectiveMagnitude(tv.toDouble(magnitude))
     val magnitudeExp = if (effectiveMagnitudeDouble > 0) math.floor(math.log10(effectiveMagnitudeDouble)).toInt else 0
-    val useScientific = forceScientific || (absValue != 0.0 && (absValue >= 10000.0 || absValue < 0.001)) || magnitudeExp >= 0
+    val useScientific = forceScientific || Notation.useScientific(tDouble) || magnitudeExp >= 0
     val scientificFormat = f"$tDouble%.20E"
     val eString = scientificFormat match {
       case AbsoluteFuzz.numberR(e) => e
@@ -683,7 +682,7 @@ object AbsoluteFuzz {
     if exponent != 0 && value.abs.compareTo(JBigDecimal.TEN) >= 0 then
       embed(x, m, exponent + 1, shape) // the rounding carried the mantissa into a new decade, as 9.996 does to 10.00
     else {
-      val suffix = if exponent == 0 then "" else f"E${if exponent < 0 then "-" else "+"}${math.abs(exponent)}%02d"
+      val suffix = Notation.exponentSuffix(exponent)
       s"${value.toPlainString}$open${fuzz.movePointRight(places).toBigInteger}$close$suffix"
     }
   }
@@ -909,8 +908,34 @@ object Fuzziness {
     * and is fixed in the same step.
     *
     * ABSOLUTE: a magnitude in the units of the value it is compared against.
+    *
+    * NOTE no longer used since #591: see `minimumStatableFuzzAt`. Kept for binary compatibility.
     */
+  @deprecated("use minimumStatableFuzzAt(value), which scales with the value (#591)", "1.13.5")
   val MinimumStatableAbsoluteFuzz: AbsoluteMagnitude = AbsoluteMagnitude(1E-16)
+
+  /**
+    * The fuzz below which a `FuzzyNumber` (or a `Real`) stops stating its uncertainty and simply
+    * marks the value with an asterisk, as a half-width in the units of the given value. A fuzz is
+    * stated when it EXCEEDS this and marked when it does not.
+    *
+    * It is Rule 1's floor, `precisionFloorAt`: a fuzz no larger than double-precision noise has
+    * nothing to state, so the value is marked; anything coarser is a real uncertainty and is stated.
+    *
+    * NOTE until #591 this was the absolute `MinimumStatableAbsoluteFuzz`, 1E-16 whatever the value,
+    * so a small value was judged as if it were near 1: the vacuum permittivity 8.8541878128(13)E-12,
+    * whose relative uncertainty of 1.5E-10 is a million times a Double's precision, was marked
+    * because 1.3E-21 is below 1E-16. And at the other end, noise was stated: since #666 a fuzz is
+    * floored at half an ULP, a relative 1.1E-16 to 2.2E-16, which straddles 1E-16, so whether pure
+    * rounding noise was marked or stated to seventeen places (1 + π as 4.14159265358979300[68])
+    * depended on where the value fell. A relative 1E-16 would have straddled the floor the same way;
+    * Rule 1's 4.44E-16 clears it.
+    *
+    * @param value the value whose fuzz is to be rendered.
+    * @return the threshold, in that value's units.
+    */
+  def minimumStatableFuzzAt(value: Double): AbsoluteMagnitude =
+    precisionFloorAt(value)
 
   /**
     * This is the (approximate) fuzziness caused in general by trying to represent numbers in double precision.
@@ -1961,12 +1986,10 @@ trait HasValueDouble extends HasValue[Double] with DoubleIsFractional with Order
     *         fixed-point or scientific notation format.
     */
   def render(t: Double): String = {
-    val absValue = math.abs(t)
-
-    // Use scientific notation only for values outside [0.001, 10000).
+    // Use scientific notation only for values outside [0.001, 10000) (Notation.useScientific).
     // Within that range always stay decimal, even if the fractional part is all zeros
     // (e.g. 100.0 must not be scaled to 1.0E+02 during mask calculation).
-    if (absValue != 0.0 && (absValue >= 10000.0 || absValue < 0.001)) {
+    if (Notation.useScientific(t)) {
       f"$t%.20E"
     } else {
       f"$t%.99f"

@@ -21,6 +21,10 @@ class QuantitySpec extends AnyFlatSpec with Matchers {
     velocity.render shouldBe "10 m/s"
   }
 
+  it should "render a dimensionless quantity without a trailing space (#853)" in {
+    Quantity(5, Dimensionless).render shouldBe "5"
+  }
+
   it should "convert between units of the same dimension" in {
     val distance = Quantity(1000, Meter)
     val inKm = distance.in(Kilometer)

@@ -73,11 +73,11 @@ classDiagram
     -def fuzzinessOf(vn:ValuableNumber) Option~Fuzziness~Double~~
     -def generalNumber Parser~ValuableNumber~
     -def maybeNumber Parser~Option~Number~~
+    -def natLogNumber Parser~Number~
     -def number Parser~Number~
     -def numberWithFuzziness Parser~NumberWithFuzziness~
     -def optionalNumber(ro:Option~ValuableNumber~,fo:Option~Representation~) 
-    -def parseNumber(w:String) Try~Number~
-    ...(6 more)
+    ...(7 more)
   }
   class BaseRNG {
     <<abstract>>
@@ -93,6 +93,7 @@ classDiagram
     -def rationalNumber Parser~ValuableNumber~
     -def realNumber Parser~RealNumber~
     -def repeatingDecimal Parser~RepeatingDecimal~
+    -def signedVulgarFraction Parser~ValuableNumber~
     -def simpleNumber Parser~WholeNumber~
     -def unsignedWholeNumber Parser~String~
     -def vulgarFraction Parser~VulgarFractionNumber~

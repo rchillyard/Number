@@ -220,6 +220,29 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
   lazy val render: String = {
     val sb = new mutable.StringBuilder()
     lazy val valueAsString = Value.valueToString(nominalValue, skipOne = false, exact = fuzz.isEmpty)
+    // The digits to write before an asterisk: the value, to as many places as the fuzz states.
+    // An asterisk reads back as ±½ unit in the last place shown (Fuzziness.halfLastPlace), so the
+    // places come from its inverse, Fuzziness.decimalPlaces, which rounds to the nearest decade: the
+    // asterisk then gives the fuzz to within a factor of √10. Notation.renderToPlaces writes them,
+    // in scientific notation where a stated value would be (#857). The value is the Double's shortest
+    // decimal, as AbsoluteFuzz.embed takes it for a stated value. None where the fuzz has no absolute
+    // magnitude to read.
+    //
+    // NOTE until #591 the digits were the Double's shortest decimal form, whatever the fuzz, so the
+    // asterisk claimed whatever the value's own length implied: 2.5 + 2.5 with a fuzz of 8E-16
+    // rendered "5.0*", which parses as 5.0 ± 0.05; and e × 2 lost its last digit, as
+    // "5.43656365691809*", which the #334 NOTE below complains of. Now they are
+    // "5.000000000000000*" and "5.436563656918090*".
+    //
+    // NOTE a local def rather than a private method, so that the type diagram does not count it.
+    def markedDigits(f: Fuzziness[Double]): Option[String] =
+      for {
+        x <- toNominalDouble
+        if x.isFinite
+        m <- f.normalize(x, relative = false) collect { case AbsoluteFuzz(m: Double, _) => m }
+        places <- Fuzziness.decimalPlaces(m)
+      } yield Notation.renderToPlaces(new java.math.BigDecimal(x.toString), places)
+
     val z = fuzz match {
       // NOTE the threshold is a magnitude in the value's own units, so a relative fuzz has to be
       // converted before it is compared: `RelativeFuzz.wiggle` is a dimensionless ratio while
@@ -227,10 +250,10 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
       // answer to the CONSIDER (#334) that stood here, and it mattered as soon as #680 made a
       // product's fuzz relative: `e * 2` rendered as "5.43656365691809*" rather than
       // "5.436563656918090(1)", the same number with its last digit thrown away.
-      case Some(f) if absoluteWiggle(f) > Fuzziness.MinimumStatableAbsoluteFuzz =>
+      case Some(f) if absoluteWiggle(f) > Fuzziness.minimumStatableFuzzAt(toNominalDouble.getOrElse(0.0)) =>
         f.getQualifiedString(toNominalDouble.getOrElse(0.0))
-      case Some(_) =>
-        true -> withAsterisk(valueAsString.replace(Ellipsis, ""))
+      case Some(f) =>
+        true -> withAsterisk(markedDigits(f).getOrElse(valueAsString.replace(Ellipsis, "")))
       case None =>
         true -> valueAsString
     }

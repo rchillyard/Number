@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.core.parse
 
-import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.core.inner.{NatLog, Rational}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.AbsoluteFuzz
 import com.phasmidsoftware.number.core.numerical.Number.NumberIsFractional.mkNumericOps
@@ -39,6 +39,24 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     val original = "-2.5*"
     val parsed = numerical.Number.parse(original).get
     parsed.render shouldBe original
+  }
+
+  // NOTE a value whose fuzz is only double-precision noise is marked too, written to the places its
+  // fuzz states (#591), so the asterisk means what it means on input: ±½ unit in the last place.
+  // DERIVED: a single place can state a fuzz only to the nearest decade, so the fuzz read back is
+  // within √10 of the original. 1 + π has a fuzz of 6.8E-16 and renders to fifteen places, ±5E-16.
+  it should "round-trip the render of a value whose fuzz is noise" in {
+    def halfWidth(n: numerical.Number): Double =
+      n.fuzz.flatMap(_.normalize(n.toNominalDouble.get, relative = false)).collect { case AbsoluteFuzz(m: Double, _) => m }.get
+    val onePlusPi = numerical.Number.pi doAdd numerical.Number.one
+    for (x <- Seq(numerical.Number(math.sqrt(2)), onePlusPi, numerical.Number(0.1 + 0.2), numerical.Number(math.E * 2))) {
+      val rendered = x.render
+      rendered should include("*")
+      val back = numerical.Number.parse(rendered).get
+      back.render shouldBe rendered
+      halfWidth(back) / halfWidth(x) should (be >= 1 / math.sqrt(10) and be <= math.sqrt(10))
+    }
+    onePlusPi.render shouldBe "4.141592653589793*"
   }
 
   it should "round-trip simple repeating decimals" in {
@@ -144,6 +162,48 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     val original = "2𝛑"
     val parsed = numerical.Number.parse(original).get
     parsed.render shouldBe original
+  }
+
+  // NOTE every form in which a power of e renders must parse back to the same value (#855).
+  it should "round-trip every rendered power of e" in {
+    val cases = Seq(
+      numerical.Number(1, NatLog) -> "𝜀",
+      numerical.Number(2, NatLog) -> "𝜀²",
+      numerical.Number(5, NatLog) -> "𝜀⁵",
+      numerical.Number(12, NatLog) -> "𝜀∧12",
+      numerical.Number(-1, NatLog) -> "𝜀∧-1",
+      numerical.Number(0, NatLog) -> "𝜀∧0",
+      numerical.Number(Rational.half, NatLog) -> "√𝜀",
+      numerical.Number(Rational(1, 3), NatLog) -> "∛𝜀",
+      numerical.Number(Rational(1, 4), NatLog) -> "∜𝜀",
+      numerical.Number(Rational(2, 3), NatLog) -> "𝜀∧⅔",
+      numerical.Number(Rational(-1, 2), NatLog) -> "𝜀∧-½"
+    )
+    cases.foreach { case (x, expected) =>
+      x.render shouldBe expected
+      val back = numerical.Number.parse(expected).get
+      back shouldBe x
+      back.render shouldBe expected
+    }
+  }
+
+  it should "round-trip a negative vulgar fraction" in {
+    for ((r, expected) <- Seq(Rational(-1, 2) -> "-½", Rational(-2, 3) -> "-⅔")) {
+      val x = numerical.Number(r)
+      x.render shouldBe expected
+      numerical.Number.parse(expected).get shouldBe x
+    }
+  }
+
+  it should "round-trip a fuzzy power of e" in {
+    for (x <- Seq(numerical.Number.e doMultiply numerical.Number.two, numerical.Number.parse("1.5*𝜀").get)) {
+      val rendered = x.render
+      rendered should startWith("𝜀∧")
+      rendered should include("*")
+      val back = numerical.Number.parse(rendered).get
+      back.rep shouldBe NatLog
+      back.render shouldBe rendered
+    }
   }
 
   // ========== ACCEPTABLE NON-ROUND-TRIPS ==========

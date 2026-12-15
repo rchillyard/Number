@@ -98,18 +98,56 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
   }
 
   // DERIVED: the asterisk marks the last digit shown, so it goes before the exponent, where a
-  // stated uncertainty already goes (#851). The uncertainty 1.3E-21 is below
-  // MinimumStatableAbsoluteFuzz, so this value is marked rather than stated (#591).
+  // stated uncertainty already goes (#851). A Double carries only double-precision noise, so it
+  // is marked rather than stated (#591).
   it should "put the asterisk before the exponent" in {
-    val x = Number.parse("8.8541878128(13)E-12").get
+    val x = Number(8.8541878128E-12)
     x.render shouldBe "8.8541878128*E-12"
     Number.parse(x.render).get.fuzz shouldBe Number.parse("8.8541878128E-12*").get.fuzz
+  }
+
+  // DERIVED: the vacuum permittivity's uncertainty, 1.3E-21, is a relative 1.5E-10, far above a
+  // Double's noise, so it is stated, in its own last places, before the exponent. Until #591 it
+  // was compared with an absolute 1E-16 and marked instead.
+  it should "state a small value's uncertainty when it is more than noise (#591)" in {
+    Number.parse("8.8541878128(13)E-12").get.render shouldBe "8.8541878128(13)E-12"
   }
 
   it should "place an asterisk after the digits, not the exponent (#851)" in {
     Notation.withAsterisk("1.5") shouldBe "1.5*"
     Notation.withAsterisk("8.8541878128E-12") shouldBe "8.8541878128*E-12"
     Notation.withAsterisk("6.02214076E+23") shouldBe "6.02214076*E+23"
+  }
+
+  // DERIVED: scientific outside [0.001, 10000), and never for zero (#857).
+  it should "use scientific notation outside [0.001, 10000)" in {
+    Notation.useScientific(0.001) shouldBe false
+    Notation.useScientific(0.000999) shouldBe true
+    Notation.useScientific(9999.9) shouldBe false
+    Notation.useScientific(10000) shouldBe true
+    Notation.useScientific(-1E-17) shouldBe true
+    Notation.useScientific(0) shouldBe false
+    Notation.exponentSuffix(4) shouldBe "E+04"
+    Notation.exponentSuffix(-17) shouldBe "E-17"
+    Notation.exponentSuffix(123) shouldBe "E+123"
+    Notation.exponentSuffix(0) shouldBe ""
+  }
+
+  // DERIVED: the last place is kept, whether the value is written positionally or as a mantissa;
+  // 9.9996E-5 to 7 places rounds to 0.0001000, which carries into the next decade (#857).
+  it should "write a decimal to its places, in scientific notation where it should be" in {
+    def bd(s: String) = new java.math.BigDecimal(s)
+    Notation.renderToPlaces(bd("2.5"), 3) shouldBe "2.500"
+    Notation.renderToPlaces(bd("0.000000000000000011126500560535700531136"), 39) shouldBe "1.1126500560535700531136E-17"
+    Notation.renderToPlaces(bd("12345678901234567890123.4567"), 4) shouldBe "1.23456789012345678901234567E+22"
+    Notation.renderToPlaces(bd("12345.678912345678"), 12) shouldBe "1.2345678912345678E+04"
+    Notation.renderToPlaces(bd("0.000099996"), 7) shouldBe "1.000E-04"
+  }
+
+  // DERIVED: a marked value is written the way a stated value of its size is (#857). It was
+  // "12345.678912345678*", where "12345.6(5)" renders "1.234560(50)E+04".
+  it should "write a large marked value in scientific notation" in {
+    Number(12345.678912345678).render shouldBe "1.2345678912345678*E+04"
   }
 
   // ---------------------------------------------------------------------------

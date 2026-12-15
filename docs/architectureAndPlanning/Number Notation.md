@@ -104,10 +104,14 @@ If no pattern is found or denominator is too large:
 
 ### Fuzziness Rendering
 
-Fuzzy numbers always render with `*` suffix:
+A fuzzy number renders with `*` when its fuzz is exactly ±½ unit in the last place, as a Box, or when it is no more
+than double-precision noise (#591). In the second case the value is written to the places the fuzz states, so the `*`
+still means ±½ unit in the last place, to the nearest decade. Any other fuzz is stated, as in `2.5[2]` or
+`8.8541878128(13)E-12`. The `*` goes after the last digit and before any exponent (#851). See `Notation.Asterisk`.
 
 ```scala
 FuzzyNumber(2.5, fuzz = Some(Box(0.05)))  → "2.5*"
+Number(math.sqrt(2))                      → "1.4142135623730951*"
 ```
 
 If the underlying value would render with `...` (large denominator), the ellipsis is **removed** and replaced with `*`:

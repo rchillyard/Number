@@ -390,6 +390,8 @@ sealed trait Logarithmic extends Representation {
       Some(sFourthRootSign + base)
     case Right(x) =>
       Some(base + sPower + x)
+    case Left(Right(_)) =>
+      Some(base + sPower + Value.valueToString(v, skipOne = false))
     case _ =>
       None
   }

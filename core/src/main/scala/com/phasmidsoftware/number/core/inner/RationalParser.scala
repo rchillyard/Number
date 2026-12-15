@@ -128,7 +128,7 @@ abstract class BaseRationalParser extends SignificantSpaceParsers {
     def components: (Boolean, String, Option[String], Option[String]) = (sign, integerPart, maybeFractionalPart, exponent)
   }
 
-  def rationalNumber: Parser[ValuableNumber] = (vulgarFraction | repeatingDecimal | realNumber | ratioNumber) :| "rationalNumber"
+  def rationalNumber: Parser[ValuableNumber] = (signedVulgarFraction | repeatingDecimal | realNumber | ratioNumber) :| "rationalNumber"
 
   /**
     * Parser for vulgar (Unicode) fractions like ⅓, ½, ¼, etc.
@@ -139,6 +139,17 @@ abstract class BaseRationalParser extends SignificantSpaceParsers {
     val fractionChars = VulgarFraction.reverseMapping.keys.mkString("|")
     val fractionRegex = s"($fractionChars)".r
     fractionRegex :| "vulgarFraction" ^^ { f => VulgarFractionNumber(f) }
+  }
+
+  /**
+    * Parser for a vulgar fraction with an optional minus sign, such as -½,
+    * which is how a negative such fraction renders (#855).
+    */
+  def signedVulgarFraction: Parser[ValuableNumber] = (opt("-") ~ vulgarFraction) :| "signedVulgarFraction" ^^ {
+    case None ~ f => f
+    case Some(_) ~ f => new ValuableNumber {
+      def value: Try[Rational] = f.value.map(_.applySign(true))
+    }
   }
 
   def repeatingDecimal: Parser[RepeatingDecimal] =
