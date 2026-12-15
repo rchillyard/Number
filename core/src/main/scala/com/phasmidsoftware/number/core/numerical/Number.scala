@@ -1596,7 +1596,7 @@ object Number {
   /**
     * Calculates the arctangent of the angle specified by the ratio of y to x.
     * The result is an angle expressed in radians.
-    * CONSIDER checking here for x being zero. (#357)
+    * NOTE x being zero needs no check here: y/x is then ±∞, which MonadicOperationAtan maps exactly to ±½π (#357).
     *
     * @param x the horizontal coordinate of the point
     * @param y the vertical coordinate of the point

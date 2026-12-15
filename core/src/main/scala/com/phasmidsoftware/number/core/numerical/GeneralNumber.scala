@@ -89,9 +89,11 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
 
   /**
     * Method to get the nominalValue of this Number as an (optional) BigDecimal.
-    * This will return Some(x) only if this is an Int, or a Rational with unit denominator.
+    * This returns Some(x) for an Int, for a Rational whose decimal expansion terminates, and for a
+    * Double; None for a Rational that repeats, such as 1/3, and for no value at all.
     *
-    * TESTME (#336)
+    * NOTE this used to say "only if this is an Int, or a Rational with unit denominator", which
+    * the code had stopped doing; GeneralNumberSpec tests what it does (#336).
     *
     * @return an Option of BigDecimal.
     */
@@ -428,8 +430,6 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
     * Make a copy of this Number, given the same degree of fuzziness as the original.
     * Only the value and representation will change.
     * This method should be followed by a call to specialize.
-    *
-    * TESTME (#338)
     *
     * @param x the value (a Double).
     * @param rep Representation.

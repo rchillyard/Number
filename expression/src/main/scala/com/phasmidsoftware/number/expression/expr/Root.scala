@@ -262,6 +262,17 @@ sealed abstract class AbstractRoot(equ: Equation, branch: Int, @unused maybeName
             em.Miss("Root.simplifyAtomic: square root is not exact", this)
         }
 
+      case QuadraticRoot(e@QuadraticEquation(p, _), branch, _) if e.discriminant >= Rational.zero =>
+        // The roots are -p/2 ± √(D/4). When D/4 is the square of a rational (zero included,
+        // the double root), the root itself is rational, as for φ + ψ, a root of (x - 1)² (#849).
+        (e.discriminant / 4).root(2) match {
+          case Some(s) =>
+            val root = -p / 2 + s * Solution.quadraticOffsetCoefficient(branch, 2)
+            em.Match(Literal(RationalNumber(root))) `flatMap` matchSimpler
+          case None =>
+            em.Miss("Root.simplifyAtomic: root is irrational", this)
+        }
+
       case _ =>
         // Keep algebraic constants (like φ) symbolic
         em.Miss("Root.simplifyAtomic: not a simple square root", this)

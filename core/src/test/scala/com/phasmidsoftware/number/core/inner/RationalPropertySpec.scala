@@ -72,7 +72,8 @@ class RationalPropertySpec extends AnyFunSuite with Checkers {
       // and there is no Rational to compare against -- which used to surface as a NumberFormatException
       // from createExact and an intermittent build failure (#601).
       (x != 0.0 && (1.0 / x).isFinite) ==> {
-        // CONSIDER check this is OK. Might need to be Rational(BigDecimal.valueOf(x)) (#377)
+        // NOTE createExact already goes through BigDecimal.valueOf(x), the shortest decimal that
+        // reads back as x, and fails unless the Rational it builds converts back to x (#377).
         val ry = Rational.createExact(x)
         val sy = Rational.createExact(1.0 / x)
         (for (r <- ry; s <- sy) yield r * s) match {

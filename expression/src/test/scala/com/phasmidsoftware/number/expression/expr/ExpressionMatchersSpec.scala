@@ -801,8 +801,8 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     literalAngleZero shouldBe Literal(Angle.zero)
     literalAngleZero.materialize shouldBe Angle.zero
 
-    // TODO: this part of the test is not working yet (it appears to be unique to Aggregate). (#493)
-    // It must be in the complementary terms evaluator.
+    // NOTE this part was marked "not working yet" (#493), but it runs and passes: the complementary
+    // terms evaluator now cancels Pi against -Pi in an Aggregate as it does in a BiFunction.
     val target: Expression = Aggregate(Sum, Seq(Pi, -Pi))
     val simplify = target.simplify
     simplify shouldBe Literal(Angle.zero)

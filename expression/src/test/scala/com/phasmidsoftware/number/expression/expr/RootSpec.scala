@@ -670,9 +670,29 @@ class RootSpec extends AnyFlatSpec with Matchers {
 
   it should "evaluate phi + psi" in {
     val expression: Expression = phi :+ psi
-    //    expression.simplify shouldBe One // TODO implement root cancellation in simplify (#398)
     val materialized = expression.materialize
     materialized.eqv(Eager.one).get shouldBe true
+    // NOTE restored from a commented-out TODO (#398). φ + ψ combines to a root of
+    // x² - 2x + 1 = (x - 1)², a double root, which simplify now reduces to 1 (#849).
+    expression.simplify shouldBe One
+  }
+
+  // DERIVED: x² - 2x + 1 = (x - 1)², so both branches are 1.
+  it should "simplify both branches of a double root to the rational root (#849)" in {
+    QuadraticRoot(QuadraticEquation(Rational(-2), Rational.one), 0).simplify shouldBe One
+    QuadraticRoot(QuadraticEquation(Rational(-2), Rational.one), 1).simplify shouldBe One
+  }
+
+  // DERIVED: x² - 3x + 2 = (x - 1)(x - 2); branch 0 takes +√(D/4), so it is 2, branch 1 is 1.
+  it should "simplify the roots of a quadratic with a square discriminant to rationals (#849)" in {
+    QuadraticRoot(QuadraticEquation(Rational(-3), Rational(2)), 0).simplify shouldBe Two
+    QuadraticRoot(QuadraticEquation(Rational(-3), Rational(2)), 1).simplify shouldBe One
+  }
+
+  // DERIVED: x² - x - 1 has D = 5, not a square, so its roots (φ, ψ) stay symbolic.
+  it should "leave a root with a non-square discriminant alone (#849)" in {
+    val root = QuadraticRoot(QuadraticEquation(Rational.negOne, Rational.negOne), 0)
+    root.simplify shouldBe root
   }
 
   behavior of "Root.simplify"

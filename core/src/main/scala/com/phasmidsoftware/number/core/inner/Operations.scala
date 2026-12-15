@@ -419,6 +419,8 @@ case class MonadicOperationAtan(xSign: Int, ySign: Int) extends MonadicOperation
     case Rational.zero => Success(quadrantAdjust(Rational.zero))
     case Rational.one => Success(quadrantAdjust(Rational(1, 4)))
     case Rational.infinity => Success(quadrantAdjust(Rational.half))
+    // NOTE y/x is -∞ when x is zero and y is negative; without this case it fell through to atanDouble and came back fuzzy (#357).
+    case Rational.negInfinity => Success(quadrantAdjust(Rational.half.negate))
     case _ => Failure(OperationsException("atan cannot be Rational"))
   }
 
