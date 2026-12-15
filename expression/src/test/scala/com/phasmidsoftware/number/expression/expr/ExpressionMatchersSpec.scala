@@ -891,7 +891,7 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     // NOTE (#706) narrows from [14] to [12]: Rule 1 combines in quadrature rather than applying
     // sqrt(2) to the larger magnitude whatever the ratio. The product's own rounding is still in
     // the figure -- it is the rule above it that stopped inflating.
-    (Literal(Eager.e) * 2).materialize.render shouldBe "5.43656365691809*" // #591: noise is marked, not stated; was "5.4365636569180900[12]"
+    (Literal(Eager.e) * 2).materialize.render shouldBe "5.436563656918090*" // #591: noise is marked to the places its fuzz states; was "5.4365636569180900[12]"
   }
 
   behavior of "simplifyTerms"

@@ -23,6 +23,22 @@ object Notation {
 
   /**
     * Written after a value whose last digit is uncertain by half a unit: "1.100*".
+    *
+    * Parsed, it is a Box fuzz of ±½ unit in the last place shown (`Fuzziness.halfLastPlace`): "2.5*"
+    * is 2.5 ± 0.05, and "1.23*E-06" is ±5E-09. As with any fuzz, it is never finer than half an
+    * ULP of the value (#666).
+    *
+    * Rendered, it means the same. `FuzzyNumber.render` writes it in two cases:
+    *  - the fuzz is exactly ±½ unit in the last place, as parsing "2.5*" produces;
+    *  - the fuzz is no more than double-precision noise (#591). The value is then written to the
+    *    places the fuzz states (`Fuzziness.decimalPlaces`), so the asterisk gives the fuzz to the
+    *    nearest decade: 2.5 + 2.5 with a fuzz of 8E-16 renders "5.000000000000000*", ±5E-16.
+    * Any other fuzz is stated in brackets, as "8.8541878128(13)E-12".
+    *
+    * Parsing a rendered value and rendering it again gives the same string. The fuzz comes back
+    * within a factor of √10, which is as close as one digit's place can state it.
+    *
+    * The asterisk follows the last digit and precedes any exponent: "8.8541878128*E-12" (#851).
     */
   val Asterisk: String = "*"
 

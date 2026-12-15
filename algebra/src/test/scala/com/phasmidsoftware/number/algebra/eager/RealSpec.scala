@@ -322,7 +322,7 @@ class RealSpec extends AnyFlatSpec with Matchers {
     // and that is coarse enough for FuzzyNumber to state rather than mark, as 23 in the last two
     // places of seventeen: a Box's half-width is rounded up (#203). Wolfram: ULP(2.5) is 2^-51 = 4.4408920985006262E-16, half of it 2^-52 = 2.2204460492503131E-16.
     val fine = Real(Rational(5, 2), Some(AbsoluteFuzz(5.0E-30, Box)))()
-    fine.render shouldBe "2.5*" // #591: noise is marked, not stated; was "2.50000000000000000[23]"
+    fine.render shouldBe "2.500000000000000*" // #591: noise is marked to the places its fuzz states; was "2.50000000000000000[23]"
     fine.render.length should be < 25 // i.e. nowhere near the thirty places the fuzz claimed
   }
 

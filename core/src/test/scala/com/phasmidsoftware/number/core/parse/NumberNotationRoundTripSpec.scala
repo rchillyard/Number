@@ -41,6 +41,24 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     parsed.render shouldBe original
   }
 
+  // NOTE a value whose fuzz is only double-precision noise is marked too, written to the places its
+  // fuzz states (#591), so the asterisk means what it means on input: ±½ unit in the last place.
+  // DERIVED: a single place can state a fuzz only to the nearest decade, so the fuzz read back is
+  // within √10 of the original. 1 + π has a fuzz of 6.8E-16 and renders to fifteen places, ±5E-16.
+  it should "round-trip the render of a value whose fuzz is noise" in {
+    def halfWidth(n: numerical.Number): Double =
+      n.fuzz.flatMap(_.normalize(n.toNominalDouble.get, relative = false)).collect { case AbsoluteFuzz(m: Double, _) => m }.get
+    val onePlusPi = numerical.Number.pi doAdd numerical.Number.one
+    for (x <- Seq(numerical.Number(math.sqrt(2)), onePlusPi, numerical.Number(0.1 + 0.2), numerical.Number(math.E * 2))) {
+      val rendered = x.render
+      rendered should include("*")
+      val back = numerical.Number.parse(rendered).get
+      back.render shouldBe rendered
+      halfWidth(back) / halfWidth(x) should (be >= 1 / math.sqrt(10) and be <= math.sqrt(10))
+    }
+    onePlusPi.render shouldBe "4.141592653589793*"
+  }
+
   it should "round-trip simple repeating decimals" in {
     val original = "0.<3>"
     val parsed = numerical.Number.parse(original).get

@@ -220,6 +220,38 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
   lazy val render: String = {
     val sb = new mutable.StringBuilder()
     lazy val valueAsString = Value.valueToString(nominalValue, skipOne = false, exact = fuzz.isEmpty)
+    // The digits to write before an asterisk: the value, to as many places as the fuzz states.
+    // An asterisk reads back as ±½ unit in the last place shown (Fuzziness.halfLastPlace), so the
+    // places come from its inverse, Fuzziness.decimalPlaces, which rounds to the nearest decade: the
+    // asterisk then gives the fuzz to within a factor of √10. Where the value is written in E
+    // notation, as a Double writes one below 1E-3 or from 1E7, the mantissa is rounded instead and
+    // the exponent kept as it was written. None where the fuzz has no absolute magnitude to read.
+    //
+    // NOTE until #591 the digits were the Double's shortest decimal form, whatever the fuzz, so the
+    // asterisk claimed whatever the value's own length implied: 2.5 + 2.5 with a fuzz of 8E-16
+    // rendered "5.0*", which parses as 5.0 ± 0.05; and e × 2 lost its last digit, as
+    // "5.43656365691809*", which the #334 NOTE below complains of. Now they are
+    // "5.000000000000000*" and "5.436563656918090*".
+    //
+    // NOTE a local def rather than a private method, so that the type diagram does not count it.
+    def markedDigits(f: Fuzziness[Double]): Option[String] =
+      for {
+        x <- toNominalDouble
+        if x.isFinite
+        m <- f.normalize(x, relative = false) collect { case AbsoluteFuzz(m: Double, _) => m }
+        places <- Fuzziness.decimalPlaces(m)
+      } yield {
+        val exact = new java.math.BigDecimal(x)
+        valueAsString.indexOf('E') match {
+          case -1 =>
+            exact.setScale(math.max(places, 0), java.math.RoundingMode.HALF_EVEN).toPlainString
+          case i =>
+            val exponent = valueAsString.substring(i + 1).toInt
+            val mantissa = exact.movePointLeft(exponent).setScale(math.max(places + exponent, 1), java.math.RoundingMode.HALF_EVEN)
+            mantissa.toPlainString + valueAsString.substring(i)
+        }
+      }
+
     val z = fuzz match {
       // NOTE the threshold is a magnitude in the value's own units, so a relative fuzz has to be
       // converted before it is compared: `RelativeFuzz.wiggle` is a dimensionless ratio while
@@ -229,8 +261,8 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
       // "5.436563656918090(1)", the same number with its last digit thrown away.
       case Some(f) if absoluteWiggle(f) > Fuzziness.minimumStatableFuzzAt(toNominalDouble.getOrElse(0.0)) =>
         f.getQualifiedString(toNominalDouble.getOrElse(0.0))
-      case Some(_) =>
-        true -> withAsterisk(valueAsString.replace(Ellipsis, ""))
+      case Some(f) =>
+        true -> withAsterisk(markedDigits(f).getOrElse(valueAsString.replace(Ellipsis, "")))
       case None =>
         true -> valueAsString
     }

@@ -410,6 +410,12 @@ You can always override this behavior by adding "*" or "..." to the end of a num
 or by adding two 0s to the end of a number with more than 14 decimal places.
 * RealField("1.100*")" fuzzy
 
+The asterisk means the last digit shown is uncertain by half a unit: "2.5\*" is 2.5 ± 0.05, as a Box
+(uniform) distribution, and "1.23\*E-06" is ±5E-09. It goes after the last digit, before any exponent.
+A rendered value carries an asterisk with the same meaning, so a value whose fuzz is only double-precision noise
+is written to as many places as that noise allows: "5.000000000000000\*", not "5.0\*".
+Parsing a rendered value and rendering it again gives back the same string.
+
 See _RealWorksheet.sc_
 
 The rules are a little different if you define a number using a floating-point literal such as _Number(1.23400)_,

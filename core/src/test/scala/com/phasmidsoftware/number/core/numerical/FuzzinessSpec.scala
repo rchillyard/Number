@@ -611,7 +611,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.0000000000000004E-16, Box)
     val sum = RealField(fuzzy).add(RealField(fuzzy))
     fuzzOf(sum) should matchPattern { case Some(AbsoluteFuzz(_, Box)) => }
-    sum.render shouldBe "5.0*" // #591: noise is marked, not stated; was "5.0000000000000000[8]"
+    sum.render shouldBe "5.000000000000000*" // #591: noise is marked to the places its fuzz states; was "5.0000000000000000[8]"
   }
 
   // NOTE 3.0 behaves the same way, and until #750 it did not: its 4.8E-16 cleared the fixed gate
@@ -623,7 +623,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.8E-16, Box)
     val sum = RealField(fuzzy).add(RealField(fuzzy))
     fuzzOf(sum) should matchPattern { case Some(AbsoluteFuzz(_, Box)) => }
-    sum.render shouldBe "6.0*" // #591: noise is marked, not stated; was "6.00000000000000000[96]"
+    sum.render shouldBe "6.000000000000000*" // #591: noise is marked to the places its fuzz states; was "6.00000000000000000[96]"
   }
 
   // NOTE the complement, and the one that proves Rule 3 still exists: a fuzz that is a GENUINE
