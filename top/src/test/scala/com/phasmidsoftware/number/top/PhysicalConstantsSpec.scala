@@ -24,7 +24,8 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
     h.value.isExact shouldBe true
     h.unit shouldBe (Joule * Second)
     h.unit.dimensionWitness shouldBe DimensionWitness.energy * DimensionWitness.time
-    h.renderLaTeX shouldBe """6.62607015E-34\,\text{J}\cdot\text{s}"""
+    // NOTE was 6.62607015E-34, Java's notation, which LaTeX sets as an italic E (#769).
+    h.renderLaTeX shouldBe """6.62607015 \times 10^{-34}\,\text{J}\cdot\text{s}"""
   }
 
   it should "have exact elementary charge" in {

@@ -48,6 +48,15 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
     Rational(-1, 6).toLatex shouldBe "-\\tfrac{1}{6}"
   }
 
+  // Planck's and Boltzmann's constants as fixed by the 2019 SI. Until #769 these came out in Java's
+  // notation, 6.62607015E-34, which LaTeX sets as an italic E.
+  it should "render a small terminating decimal as a power of ten (#769)" in {
+    Rational(BigDecimal("6.62607015E-34")).renderLossless shouldBe "6.62607015E-34"
+    Rational(BigDecimal("6.62607015E-34")).toLatex shouldBe "6.62607015 \\times 10^{-34}"
+    Rational(BigDecimal("1.380649E-23")).toLatex shouldBe "1.380649 \\times 10^{-23}"
+    Rational(BigDecimal("-1.380649E-23")).toLatex shouldBe "-1.380649 \\times 10^{-23}"
+  }
+
   behavior of "RationalNumber LatexRenderer"
 
   it should "delegate to Rational renderer" in {
