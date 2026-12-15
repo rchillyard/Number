@@ -25,7 +25,11 @@ import scala.util.{Failure, Success, Try}
   *
   * `Number` is a trait that extends the `Scalar` trait, adding functionality for ordered comparison.
   *
-  * CONSIDER why does it not extend Ordered[Number]? (#556)
+  * NOTE it extends `Ordered[Scalar]`, not `Ordered[Number]`, and that is the wider of the two: a
+  * `Number` compares with any `Number` and also with a `Radians`, which `compare(Scalar)`
+  * converts first (#556). Nor does it conflict with #253 and #359, which keep `Field` and
+  * `NumberLike` unordered because the complex numbers have no order compatible with their
+  * arithmetic. A `Number` here is a real scalar, and the reals do have one.
   */
 trait Number extends Scalar with Unitary with Ordered[Scalar] {
 

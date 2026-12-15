@@ -142,8 +142,15 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
   /**
     * Compares the current `Angle` instance with another `Number` to determine their exact order.
     *
-    * If the provided `Number` is an `Angle`, this method compares their underlying radian values.
+    * If the provided `Number` is an `Angle`, this method compares their normalized radian values.
     * If the provided `Number` is not an `Angle`, the comparison cannot be performed, and `None` is returned.
+    *
+    * NOTE both sides are normalized first, into (-𝛑, 𝛑], so equality means the same direction:
+    * 0 and 2𝛑 compare equal, as do -𝛑 and 𝛑 (#532). A circle has no order compatible with its
+    * arithmetic, so the ordering this gives is the order within that principal range: 3𝛑/2 is
+    * -𝛑/2 and comes below 𝛑, and its `signum`, which is defined by this method, is -1.
+    * `compare(Functional)` still goes by the representative (#670), so for 2𝛑 against 0 the two
+    * methods now disagree.
     *
     * @param that the `Number` instance to compare with the current `Angle` instance
     * @return an `Option[Int]`, where `Some(-1)` indicates that the current `Angle` is less than the provided `Angle`,
@@ -151,9 +158,8 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     *         and `None` is returned if the comparison cannot be made
     */
   def compareExact(that: Scalar): Option[Int] = that match {
-    case Angle(r, _) =>
-      // TODO normalize before comparison (#532)
-      Some(number.compare(r))
+    case a: Angle =>
+      Some(normalize.number.compare(a.normalize.number))
     case _ =>
       None
   }

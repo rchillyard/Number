@@ -157,6 +157,12 @@ sealed abstract class AbstractTranscendental(val name: String, val expression: E
     * that says little: it takes the debugger and the log line down with it. On either failure this
     * falls back to the name, which is what it used to be.
     *
+    * NOTE the throwing branch of that guard has no test, deliberately (#741). The class is
+    * `sealed`, every subclass approximates successfully, and `ln` of a negative, the one natural
+    * candidate, has returned cleanly since #739. Testing it would take a throwing subclass in main
+    * or an unsealed class, which bends production code to suit a test. The guard is not
+    * hypothetical: `Aggregate.approximation` threw a `ClassCastException` until #731.
+    *
     * @return a String of the form `ln(2) ≈ 0.69314718055994530[89]`
     */
   override def toString: String =
