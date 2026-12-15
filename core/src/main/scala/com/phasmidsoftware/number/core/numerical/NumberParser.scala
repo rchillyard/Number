@@ -71,7 +71,7 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
         })
     }
 
-    // CONSIDER making this a method and having two places call it (#376)
+    // NOTE this is the method #376 asked for, and all three places call it.
     private def getExponent =
       maybeExponent.getOrElse("0").toInt
   }
