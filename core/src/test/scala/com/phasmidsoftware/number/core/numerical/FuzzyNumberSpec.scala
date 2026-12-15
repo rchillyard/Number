@@ -607,8 +607,11 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   behavior of "make(Fuzziness)"
   it should "work" in {
     val fuzz = RelativeFuzz(1E-15, Box)
-    // TODO do this through pattern matching (#244)
-    val n: FuzzyNumber = FuzzyNumber(Value.fromInt(1), PureNumber, None).addFuzz(fuzz).asInstanceOf[FuzzyNumber]
+    // NOTE a match rather than asInstanceOf (#244), so a wrong type fails with its value.
+    val n: FuzzyNumber = FuzzyNumber(Value.fromInt(1), PureNumber, None).addFuzz(fuzz) match {
+      case f: FuzzyNumber => f
+      case other => fail(s"addFuzz did not give a FuzzyNumber: $other")
+    }
     val op = MonadicOperationExp
     val r: Option[Value] = Operations.doTransformValueMonadic(n.nominalValue)(op.functions)
     r.isDefined shouldBe true

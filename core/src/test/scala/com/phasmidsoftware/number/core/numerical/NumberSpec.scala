@@ -405,9 +405,11 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     xy.isSuccess shouldBe true
     val x = xy.get
     x.isExact shouldBe false
-    // TODO do this through pattern matching (#244)
-    val fuzzyX = x.asInstanceOf[FuzzyNumber]
-    fuzzyX.fuzz shouldBe Some(AbsoluteFuzz(1.5E-15, Gaussian))
+    // NOTE a match rather than asInstanceOf (#244), so a wrong type fails with its value.
+    x match {
+      case f: FuzzyNumber => f.fuzz shouldBe Some(AbsoluteFuzz(1.5E-15, Gaussian))
+      case other => fail(s"not a FuzzyNumber: $other")
+    }
     RealField(x) shouldEqual Constants.G // "6.67430(15)E-11"
     x.render shouldBe "6.67430(15)E-11"
   }
