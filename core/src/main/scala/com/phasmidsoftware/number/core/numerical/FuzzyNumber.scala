@@ -9,7 +9,7 @@ import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.withinWiggleRoom
 import com.phasmidsoftware.number.core.numerical.Number.prepareWithSpecialize
-import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis, sPlusMinus}
+import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis, sPlusMinus, withAsterisk}
 
 import scala.collection.mutable
 
@@ -230,7 +230,7 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
       case Some(f) if absoluteWiggle(f) > Fuzziness.MinimumStatableAbsoluteFuzz =>
         f.getQualifiedString(toNominalDouble.getOrElse(0.0))
       case Some(_) =>
-        true -> (valueAsString.replace(Ellipsis, "") + Asterisk)
+        true -> withAsterisk(valueAsString.replace(Ellipsis, ""))
       case None =>
         true -> valueAsString
     }

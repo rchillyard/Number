@@ -4,6 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
+import com.phasmidsoftware.number.core.inner.Notation
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -94,6 +95,21 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
 
   it should "use scientific notation for very small values" in {
     Number.parse("1.0E-04*").get.render should include("E")
+  }
+
+  // DERIVED: the asterisk marks the last digit shown, so it goes before the exponent, where a
+  // stated uncertainty already goes (#851). The uncertainty 1.3E-21 is below
+  // MinimumStatableAbsoluteFuzz, so this value is marked rather than stated (#591).
+  it should "put the asterisk before the exponent" in {
+    val x = Number.parse("8.8541878128(13)E-12").get
+    x.render shouldBe "8.8541878128*E-12"
+    Number.parse(x.render).get.fuzz shouldBe Number.parse("8.8541878128E-12*").get.fuzz
+  }
+
+  it should "place an asterisk after the digits, not the exponent (#851)" in {
+    Notation.withAsterisk("1.5") shouldBe "1.5*"
+    Notation.withAsterisk("8.8541878128E-12") shouldBe "8.8541878128*E-12"
+    Notation.withAsterisk("6.02214076E+23") shouldBe "6.02214076*E+23"
   }
 
   // ---------------------------------------------------------------------------

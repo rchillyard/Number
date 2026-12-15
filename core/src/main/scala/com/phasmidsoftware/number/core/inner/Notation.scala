@@ -27,6 +27,20 @@ object Notation {
   val Asterisk: String = "*"
 
   /**
+    * Marks a rendered value with `Asterisk`, which belongs to the last digit shown and so goes
+    * before any exponent: "8.8541878128*E-12", where a stated uncertainty already goes, as in
+    * "1.25663706212(19)E-06". `NumberParser` reads the fuzz before the exponent too (it also
+    * accepts the asterisk at the end, as some values used to be written).
+    *
+    * @param w a rendered value, possibly in E notation.
+    * @return w with an asterisk after its last digit.
+    */
+  def withAsterisk(w: String): String = w.indexOf('E') match {
+    case -1 => w + Asterisk
+    case i => w.substring(0, i) + Asterisk + w.substring(i)
+  }
+
+  /**
     * Written after a value that continues beyond the digits shown: "1.100...".
     */
   val Ellipsis: String = "..."

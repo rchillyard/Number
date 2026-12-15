@@ -365,7 +365,7 @@ object Value {
     case ((x, _), false) =>
       x
     case ((x, _), _) =>
-      x + Notation.Asterisk
+      Notation.withAsterisk(x)
   }
 
   /**

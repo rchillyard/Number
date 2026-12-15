@@ -13,7 +13,7 @@ import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, sInfinity, sPlusMinus}
+import com.phasmidsoftware.number.core.inner.Notation.{sInfinity, sPlusMinus, withAsterisk}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, IEEE754, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.gammaDigits
@@ -392,7 +392,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
       places <- Fuzziness.decimalPlaces(magnitude)
       if places > 0
       w <- value.renderToPlaces(math.min(places, exact.scale))
-    } yield w + Asterisk
+    } yield withAsterisk(w)
 
   /**
     * NOTE gated on exactness exactly as `render` is (#738). `show` keeps its own copy of that line
