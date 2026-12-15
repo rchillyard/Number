@@ -28,10 +28,11 @@ case class Quantity[D <: Dimension](value: Valuable, unit: PhysicalUnit[D]) exte
     * and the unit's symbol.
     *
     * @return a string consisting of the value's rendered representation followed
-    *         by the unit's symbol, separated by a space
+    *         by the unit's symbol, separated by a space; with no symbol (Dimensionless), the value alone
     */
   lazy val render: String =
-    s"${value.render} ${unit.symbol}"
+    // NOTE until #853 the space was written regardless, so a dimensionless quantity ended in one.
+    if (unit.symbol.isEmpty) value.render else s"${value.render} ${unit.symbol}"
 
   /**
     * Convenience method for LaTeX rendering.
