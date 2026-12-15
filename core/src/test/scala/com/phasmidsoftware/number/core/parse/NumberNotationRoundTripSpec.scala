@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.core.parse
 
-import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.core.inner.{NatLog, Rational}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.AbsoluteFuzz
 import com.phasmidsoftware.number.core.numerical.Number.NumberIsFractional.mkNumericOps
@@ -162,6 +162,48 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     val original = "2𝛑"
     val parsed = numerical.Number.parse(original).get
     parsed.render shouldBe original
+  }
+
+  // NOTE every form in which a power of e renders must parse back to the same value (#855).
+  it should "round-trip every rendered power of e" in {
+    val cases = Seq(
+      numerical.Number(1, NatLog) -> "𝜀",
+      numerical.Number(2, NatLog) -> "𝜀²",
+      numerical.Number(5, NatLog) -> "𝜀⁵",
+      numerical.Number(12, NatLog) -> "𝜀∧12",
+      numerical.Number(-1, NatLog) -> "𝜀∧-1",
+      numerical.Number(0, NatLog) -> "𝜀∧0",
+      numerical.Number(Rational.half, NatLog) -> "√𝜀",
+      numerical.Number(Rational(1, 3), NatLog) -> "∛𝜀",
+      numerical.Number(Rational(1, 4), NatLog) -> "∜𝜀",
+      numerical.Number(Rational(2, 3), NatLog) -> "𝜀∧⅔",
+      numerical.Number(Rational(-1, 2), NatLog) -> "𝜀∧-½"
+    )
+    cases.foreach { case (x, expected) =>
+      x.render shouldBe expected
+      val back = numerical.Number.parse(expected).get
+      back shouldBe x
+      back.render shouldBe expected
+    }
+  }
+
+  it should "round-trip a negative vulgar fraction" in {
+    for ((r, expected) <- Seq(Rational(-1, 2) -> "-½", Rational(-2, 3) -> "-⅔")) {
+      val x = numerical.Number(r)
+      x.render shouldBe expected
+      numerical.Number.parse(expected).get shouldBe x
+    }
+  }
+
+  it should "round-trip a fuzzy power of e" in {
+    for (x <- Seq(numerical.Number.e doMultiply numerical.Number.two, numerical.Number.parse("1.5*𝜀").get)) {
+      val rendered = x.render
+      rendered should startWith("𝜀∧")
+      rendered should include("*")
+      val back = numerical.Number.parse(rendered).get
+      back.rep shouldBe NatLog
+      back.render shouldBe rendered
+    }
   }
 
   // ========== ACCEPTABLE NON-ROUND-TRIPS ==========

@@ -6,8 +6,8 @@ package com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.{BaseRationalParser, ValuableNumber}
 import com.phasmidsoftware.number.core.parse.{SignificantSpaceParserException, Spellings}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, WithFuzziness}
-import com.phasmidsoftware.number.core.inner.{CubeRoot, PureNumber, Rational, Representation, SquareRoot}
-import com.phasmidsoftware.number.core.inner.Notation.{sCubeRootSign, sSquareRoot}
+import com.phasmidsoftware.number.core.inner.{CubeRoot, NatLog, PureNumber, Rational, Representation, SquareRoot}
+import com.phasmidsoftware.number.core.inner.Notation.{sCubeRootSign, sCubed, sE, sFourthRootSign, sPower, sSquareRoot, sSquared, sSuperscriptZero}
 import com.phasmidsoftware.number.core.numerical.*
 import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
 
@@ -85,7 +85,7 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     *         identify a concrete number, it defaults to a FuzzyNumber.
     */
   def number: Parser[Number] =
-    (rootNumber | maybeNumber ^^ { no => no.getOrElse(FuzzyNumber()) }) :| "number"
+    (natLogNumber | rootNumber | maybeNumber ^^ { no => no.getOrElse(FuzzyNumber()) }) :| "number"
 
   /**
     * Parses a root the way a root renders: a root sign followed by its radicand, "√2" or "∛5" (#827).
@@ -109,6 +109,34 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     */
   def rootSign: Parser[Representation] =
     (sSquareRoot ^^^ SquareRoot | (sCubeRootSign | "³√") ^^^ CubeRoot) :| "rootSign"
+
+  /**
+    * Parses a number in natural-log representation the way it renders (#855), as `Logarithmic.asPower`
+    * writes it, for e to the power x:
+    *  - "𝜀∧x" for any x, fuzzy or exact, as "𝜀∧-1", "𝜀∧⅔" or "𝜀∧1.5*";
+    *  - "𝜀²" to "𝜀⁹" for the small whole powers;
+    *  - "√𝜀", "∛𝜀" and "∜𝜀" for ½, ⅓ and ¼.
+    * A bare "𝜀" is e itself, and so is "1𝜀": the representation as a suffix, read by `maybeNumber`.
+    *
+    * NOTE like `rootNumber`, an alternative in `number` rather than in `maybeNumber` (#827).
+    *
+    * @return a Parser of the `Number` with a `NatLog` representation.
+    */
+  def natLogNumber: Parser[Number] = {
+    val power: Parser[Number] =
+      (sE ~> sPower ~> generalNumber) >> { r =>
+        optionalNumber(Some(r), Some(NatLog)).fold(failure(s"natLogNumber: no value for $r"))(success)
+      }
+    // The superscripts Logarithmic.asPower writes after the base for a whole power from 2 to 9:
+    // ² and ³ have their own code points; ⁴ to ⁹ run on from ⁰, U+2070.
+    val superscripts: Map[String, Int] =
+      Map(sSquared -> 2, sCubed -> 3) ++ (4 to 9).map(i => (sSuperscriptZero.head + i).toChar.toString -> i)
+    val superscript: Parser[Number] =
+      sE ~> (superscripts.keys.toList.map(literal).reduce(_ | _)) ^^ { s => Number(superscripts(s), NatLog) }
+    val root: Parser[Number] =
+      ((sSquareRoot ^^^ 2 | sCubeRootSign ^^^ 3 | sFourthRootSign ^^^ 4) <~ sE) ^^ { n => Number(Rational(1, n), NatLog) }
+    (power | superscript | root) :| "natLogNumber"
+  }
 
   /**
     * This method defines a parser that attempts to parse an optional numerical value.
@@ -244,7 +272,7 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     Some(Fuzziness.halfLastPlace(decimalPlaces, exponent))
 
   import Representation.*
-  import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sE}
+  import com.phasmidsoftware.number.core.inner.Notation.sDegree
 
   /**
     * Parses a representation from the input. A representation can represent specific mathematical constants,
