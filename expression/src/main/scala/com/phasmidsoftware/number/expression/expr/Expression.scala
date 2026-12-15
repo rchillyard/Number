@@ -940,9 +940,6 @@ object Expression {
             em.Miss("Expression.simplifyByEvaluation: cannot evaluate", c)
         }
 
-      case a: AtomicExpression => // TODO there is no reason for this case! (#433)
-        em.Miss("Expression.simplifyByEvaluation: atomic expression already simplified", a)
-
       case e =>
         em.Miss("Expression.simplifyByEvaluation: cannot simplify", e)
     }
