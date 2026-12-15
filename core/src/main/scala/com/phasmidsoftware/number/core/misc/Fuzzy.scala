@@ -327,8 +327,8 @@ object Fuzzy {
       case Exact(q) => Exact(p + q);
       case _ => sum(y, x)
     }
-    // CONSIDER try to eliminate the following cast (#303)
-    case _ => x.asInstanceOf[FuzzyBase].combine(y, _ + _, (_, _) => 1, (_, _) => 1)
+    // NOTE Fuzzy is sealed and FuzzyBase is its only direct subclass, so this match is exhaustive (#303).
+    case f: FuzzyBase => f.combine(y, _ + _, (_, _) => 1, (_, _) => 1)
   }
 
   def invert(x: Fuzzy): Fuzzy = x.map(Inverse)
