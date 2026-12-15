@@ -38,6 +38,40 @@ class FuzzyDoubleSpec extends AnyFlatSpec with Matchers {
     List(FuzzyDouble(3), FuzzyDouble(1), FuzzyDouble(2)).sorted shouldBe List(FuzzyDouble(1), FuzzyDouble(2), FuzzyDouble(3))
   }
 
+  behavior of "FuzzyDouble arithmetic"
+
+  /** The absolute half-width of a FuzzyDouble's fuzz, whichever style it is held in. */
+  private def absoluteFuzz(f: FuzzyDouble): Option[Double] =
+    f.fuzz.flatMap(_.normalize(f.x, relative = false)) collect { case AbsoluteFuzz(m: Double, _) => m }
+
+  // DERIVED: an exact 2 carries only double-precision fuzz, about 4E-16, so the sum keeps the
+  // 0.5. Until #847 this threw "incompatible styles".
+  it should "add an exact value to one with an absolute fuzz" in {
+    val x = FuzzyDouble(1.0, Some(AbsoluteFuzz(0.5, Gaussian)))
+    val z = FuzzyDoubleIsNumeric.plus(x, FuzzyDouble(2))
+    z.x shouldBe 3.0
+    absoluteFuzz(z).get shouldBe 0.5 +- 1E-9
+  }
+
+  // DERIVED: GUM §5.1.2, a sum's absolute uncertainties combine in quadrature: √(0.3² + 0.4²) = 0.5.
+  it should "add two absolute fuzzes in quadrature" in {
+    val x = FuzzyDouble(1.0, Some(AbsoluteFuzz(0.3, Gaussian)))
+    val y = FuzzyDouble(2.0, Some(AbsoluteFuzz(0.4, Gaussian)))
+    absoluteFuzz(FuzzyDoubleIsNumeric.plus(x, y)).get shouldBe 0.5 +- 1E-9
+    absoluteFuzz(FuzzyDoubleIsNumeric.minus(x, y)).get shouldBe 0.5 +- 1E-9
+  }
+
+  // DERIVED: GUM §5.1.2 and its note on higher-order terms: for a product of independent values
+  // the relative variance is r₁² + r₂² + r₁²r₂². 10 ± 0.5 and 2 ± 0.1 are both 5%, so 20 has
+  // √(0.0025 + 0.0025 + 0.00000625) = 7.0755%, which is ± 1.41510.
+  it should "multiply two absolute fuzzes as relative ones" in {
+    val x = FuzzyDouble(10.0, Some(AbsoluteFuzz(0.5, Gaussian)))
+    val y = FuzzyDouble(2.0, Some(AbsoluteFuzz(0.1, Gaussian)))
+    val z = FuzzyDoubleIsNumeric.times(x, y)
+    z.x shouldBe 20.0
+    absoluteFuzz(z).get shouldBe 20 * math.sqrt(0.0025 + 0.0025 + 0.0025 * 0.0025) +- 1E-9
+  }
+
   behavior of "FuzzyDouble.addFuzz"
 
   // DERIVED: an exact value given a fuzz has that fuzz and no other (#327).

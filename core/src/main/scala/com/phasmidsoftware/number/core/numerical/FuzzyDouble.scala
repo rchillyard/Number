@@ -38,19 +38,20 @@ object FuzzyDouble {
   implicit def int2FuzzyDouble(x: Int): FuzzyDouble = FuzzyDouble(x)
 
   trait FuzzyDoubleIsNumeric extends Numeric[FuzzyDouble] {
-    // NOTE each passes the RESULT's magnitude, which is the value the combined fuzz describes and
-    // what Rule 1's floor is scaled by (#750). Both default to `doublePrecision`, a relative fuzz,
-    // so today neither reaches the side that reads it -- but a fuzz supplied by the caller may be
-    // absolute, and then it does.
-    def plus(x: FuzzyDouble, y: FuzzyDouble): FuzzyDouble = {
-      val z = x.x + y.x
-      new FuzzyDouble(z, Some(x.fuzz.getOrElse(Fuzziness.doublePrecision).*(y.fuzz.getOrElse(Fuzziness.doublePrecision), independent = true, z)))
-    }
+    // NOTE both go through Fuzziness.combine, which first puts the two fuzzes in one style: absolute
+    // for a sum, relative for a product, as GUM 5.1.2 composes them. Until #847 each called
+    // Fuzziness.* on the two fuzzes as they came, so an absolute fuzz beside a relative one (the
+    // doublePrecision default for an operand without fuzz) threw "incompatible styles", and two
+    // relative fuzzes were added as if relative uncertainties of a sum composed.
+    def plus(x: FuzzyDouble, y: FuzzyDouble): FuzzyDouble =
+      FuzzyDouble(x.x + y.x, combineFuzz(x, y, relative = false))
 
-    def times(x: FuzzyDouble, y: FuzzyDouble): FuzzyDouble = {
-      val z = x.x * y.x
-      new FuzzyDouble(z, Some(x.fuzz.getOrElse(Fuzziness.doublePrecision).*(y.fuzz.getOrElse(Fuzziness.doublePrecision), independent = true, z)))
-    }
+    def times(x: FuzzyDouble, y: FuzzyDouble): FuzzyDouble =
+      FuzzyDouble(x.x * y.x, combineFuzz(x, y, relative = true))
+
+    private def combineFuzz(x: FuzzyDouble, y: FuzzyDouble, relative: Boolean): Option[Fuzziness[Double]] =
+      Fuzziness.combine(x.x, y.x, relative, independent = true)(
+        (x.fuzz orElse Some(Fuzziness.doublePrecision), y.fuzz orElse Some(Fuzziness.doublePrecision)))
 
     def negate(x: FuzzyDouble): FuzzyDouble = FuzzyDouble(-x.x, x.fuzz)
 
@@ -73,8 +74,9 @@ object FuzzyDouble {
       * difference is negative, so every x < y compared EQUAL while x > y gave 1. The fuzz was
       * computed and never read.
       *
-      * NOTE the difference is taken directly rather than through `minus`, which goes through `plus`,
-      * and `plus` throws when one operand's fuzz is absolute and the other's relative (#847).
+      * NOTE the difference is taken directly rather than through `minus`: compare needs only each
+      * operand's one-sigma width, not a combined fuzz. (Until #847, `plus` also threw when one
+      * operand's fuzz was absolute and the other's relative.)
       */
     def compare(x: FuzzyDouble, y: FuzzyDouble): Int =
       def sigma(f: FuzzyDouble): Double =
