@@ -22,7 +22,6 @@ case class FuzzyDouble(x: Double, fuzz: Option[Fuzziness[Double]]) extends Fuzz[
   /**
     * Adds the provided fuzziness to the current `Fuzz[T]` and returns the resulting value.
     * This method may utilize the fuzziness parameter for calculations where applicable.
-    * TESTME (#327)
     *
     * @param f the fuzziness to add, represented as a Fuzziness[T].
     * @return a Number that represents the result of adding the provided fuzziness.
@@ -65,10 +64,23 @@ object FuzzyDouble {
 
     def toDouble(x: FuzzyDouble): Double = x.x
 
-    def compare(x: FuzzyDouble, y: FuzzyDouble): Int = // TEST (#328)
-      val diff = plus(x, negate(y))
-      val difference = math.abs(diff.x)
-      if (diff.x < difference) 0 else diff.x.sign.toInt
+    /**
+      * Compares two `FuzzyDouble`s: 0 when their difference lies within one sigma of the two fuzzes
+      * combined in quadrature, as `FuzzyNumber.compare` decides it, otherwise the sign of the
+      * difference. Two exact values are compared exactly.
+      *
+      * NOTE until #328 this tested `diff.x < math.abs(diff.x)`, which holds exactly when the
+      * difference is negative, so every x < y compared EQUAL while x > y gave 1. The fuzz was
+      * computed and never read.
+      *
+      * NOTE the difference is taken directly rather than through `minus`, which goes through `plus`,
+      * and `plus` throws when one operand's fuzz is absolute and the other's relative (#847).
+      */
+    def compare(x: FuzzyDouble, y: FuzzyDouble): Int =
+      def sigma(f: FuzzyDouble): Double =
+        f.fuzz.flatMap(_.normalize(f.x, relative = false)).map(_.wiggle(Fuzziness.oneSigma)).getOrElse(0.0)
+      val diff = x.x - y.x
+      if (math.abs(diff) <= math.hypot(sigma(x), sigma(y))) 0 else diff.sign.toInt
 
     def minus(x: FuzzyDouble, y: FuzzyDouble): FuzzyDouble =
       plus(x, negate(y))
