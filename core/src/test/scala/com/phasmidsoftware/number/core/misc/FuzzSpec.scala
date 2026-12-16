@@ -126,6 +126,11 @@ class FuzzSpec extends flatspec.AnyFlatSpec with should.Matchers {
       case f@_ => fail(s"should be Exact but is $f")
     }
   }
+  // NOTE FuzzyParser skips white space, which is why Fuzzy.parse does not use SignificantSpaceParsers (#302).
+  it should "skip white space" in {
+    Fuzzy.parse(" 1") should matchPattern { case Success(Exact(1)) => }
+    Fuzzy.parse("3.1415927 (01)") should matchPattern { case Success(Gaussian(_, _)) => }
+  }
 
   // The bracketed digits are the standard deviation in units of the last decimal place (#802).
   "Gaussian.parseString" should "keep the fraction: 1.5(2)" in {

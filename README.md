@@ -1276,6 +1276,7 @@ This module includes:
     - `RationalWorksheet.sc` - Basics of rational numbers
     - `Foucault.sc` - Physics calculations (Foucault pendulum)
     - `Newton.sc` - Numerical approximation methods
+    - `TaylorSeries.sc` - A Taylor series for sine, and how its sum compares with the function
     - `RealWorksheet.sc` - Working with fuzzy/uncertain numbers
     - `ContinuedFractions.sc` - Continued fraction demonstrations
     - `Complex.sc` - Complex number examples

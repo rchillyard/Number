@@ -301,6 +301,11 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     val target = Number("1")
     target.nominalValue shouldBe Right(1)
   }
+  // NOTE apply(String) keeps the string's own representation, which apply(String, Representation) cannot (#349).
+  it should """keep the representation of "2𝛑", which apply(String, PureNumber) would relabel""" in {
+    Number("2𝛑") shouldBe Number(2, Radian)
+    Number("2𝛑", PureNumber) shouldBe Number(2)
+  }
   it should """work for "2147483648"""" in {
     val target = Number("2147483648")
     target.isExact shouldBe true

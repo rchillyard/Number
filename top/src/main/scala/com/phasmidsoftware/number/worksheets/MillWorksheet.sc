@@ -20,3 +20,4 @@ val r1 = maybeMill1.flatMap(_.evaluate(using PlainRendering)).map(_.text)
 val maybeMill2: Option[Mill] = Mill.parseInfix("12 + 34  +  56  -  78  +  90  -  12").toOption
 val maybeExpression2: Option[Expression] = maybeMill2.flatMap(_.evaluate[Expression])
 val x2 = maybeExpression2.map(_.materialize)
+x2.get

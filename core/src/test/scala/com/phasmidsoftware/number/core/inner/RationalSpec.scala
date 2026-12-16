@@ -18,7 +18,6 @@ import scala.util.{Failure, Success, Try}
 class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with PrivateMethodTester {
 
   private val zeroSymbol = Symbol("zero")
-  private val toBigIntSymbol = Symbol("toBigInt")
   private val wholeSymbol = Symbol("whole")
   private val infinitySymbol = Symbol("infinite")
   private val unitySymbol = Symbol("unity")
@@ -121,8 +120,7 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   }
   it should "fail to convert to BigInt" in {
     val r = Rational(-1, 0)
-    val decorateToBigInt = PrivateMethod[Try[BigInt]](toBigIntSymbol)
-    val z: Try[BigInt] = Rational invokePrivate decorateToBigInt(r)
+    val z: Try[BigInt] = Rational.toBigInt(r)
     a[RationalException] should be thrownBy z.get
   }
 
@@ -260,6 +258,13 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
   it should "work for Long.MaxValue" in {
     val r = Rational(Long.MaxValue)
     r.toBigInt shouldBe BigInt(Long.MaxValue)
+  }
+  // NOTE the companion's toBigInt is public, as the instance method's scaladoc recommends it (#275).
+  it should "return a Try from the companion's toBigInt" in {
+    Rational.toBigInt(Rational(BigInt(Long.MaxValue) * 3)) shouldBe Success(BigInt(Long.MaxValue) * 3)
+    Rational.toBigInt(Rational(-7)) shouldBe Success(BigInt(-7))
+    Rational.toBigInt(half).isFailure shouldBe true
+    Rational.toBigInt(Rational.infinity).isFailure shouldBe true
   }
 
   behavior of "maybeLong"

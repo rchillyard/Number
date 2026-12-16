@@ -4,6 +4,8 @@
 
 package com.phasmidsoftware.number.core.numerical
 
+import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.core.misc.Factorial
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 import scala.language.implicitConversions
@@ -41,5 +43,18 @@ class PowerSeriesSpec extends AnyFlatSpec with should.Matchers {
     // it is actually computing, the series is right to far better than the stated fuzz.
     val difference = result.get.doSubtract(piOver100.sin)
     difference.isProbablyZero(0.25) shouldBe true
+  }
+
+  // NOTE the terms are now built from a running product rather than a factorial per term (#366);
+  // this checks them against the factorial formula they replaced.
+  it should "have the terms c(i)/i!" in {
+    val taylorSeries: TaylorSeries = TaylorSeries.createSine(Number.zeroR)
+    val n = 15
+    val expected = taylorSeries.coefficients.take(n).toList.zipWithIndex.map {
+      case (c, i) => c `doMultiple` Rational(Factorial(i)).invert
+    }
+    taylorSeries.terms.take(n).toList shouldBe expected
+    // DERIVED: the x⁵ term of sine is +1/5! = 1/120.
+    taylorSeries.terms(5) shouldBe Number(Rational(1, 120))
   }
 }

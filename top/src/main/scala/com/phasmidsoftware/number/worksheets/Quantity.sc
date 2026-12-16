@@ -27,6 +27,7 @@ Quantity(1, C).in(FurlongPerFortnight) match {
   case Some(q@Quantity[Velocity] (RationalNumber (x, false), units) ) =>
     println (q.renderLaTeX) // the value cannot be rendered exactly using decimal notation.
     println (x.toDouble) // should be 1.8026E12 according to Wikipedia
+    println (units.symbol)
   case _ =>
     println("No speed of light found.")
 }
