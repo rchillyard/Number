@@ -2,9 +2,9 @@
 
 ThisBuild / organization := "com.phasmidsoftware"
 
-// NOTE a patch version after a release: under pvp a patch must be binary compatible, which MiMa
-// checks against previousRelease, so a break has to be a deliberate move to 1.14.0.
-ThisBuild / version := "1.13.6"
+// NOTE 1.14.0 is a breaking release (#865): under pvp a minor version may break binary
+// compatibility with previousRelease, and each deliberate break carries a filter in `mimaSettings`.
+ThisBuild / version := "1.14.0"
 
 val scalaVersionNumber = "3.9.0" // the current LTS
 val catsVersion = "2.13.0"
