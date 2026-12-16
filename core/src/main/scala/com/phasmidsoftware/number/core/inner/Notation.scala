@@ -4,6 +4,7 @@
 
 package com.phasmidsoftware.number.core.inner
 
+import com.typesafe.config.ConfigFactory
 import scala.util.matching.Regex
 
 /**
@@ -33,7 +34,9 @@ object Notation {
     *  - the fuzz is no more than double-precision noise (#591). The value is then written to the
     *    places the fuzz states (`Fuzziness.decimalPlaces`), so the asterisk gives the fuzz to the
     *    nearest decade: 2.5 + 2.5 with a fuzz of 8E-16 renders "5.000000000000000*", ±5E-16.
-    * Any other fuzz is stated in brackets, as "8.8541878128(13)E-12".
+    * Any other fuzz is stated in brackets, as "8.8541878128(13)E-12". Under the strict-GUM setting
+    * (`strictGum`, #856) it is never written: every fuzz is stated, and "2.5*" renders "2.50[5]".
+    * It is always accepted when parsed.
     *
     * Parsing a rendered value and rendering it again gives the same string. The fuzz comes back
     * within a factor of √10, which is as close as one digit's place can state it.
@@ -54,6 +57,56 @@ object Notation {
   def withAsterisk(w: String): String = w.indexOf('E') match {
     case -1 => w + Asterisk
     case i => w.substring(0, i) + Asterisk + w.substring(i)
+  }
+
+  /**
+    * Whether a fuzz is always stated and never marked with `Asterisk` (#856).
+    *
+    * It is the setting `number.render.strict-gum`, false in core's reference.conf, and it is read
+    * once. Off, a fuzz too fine to state is marked, as described at `Asterisk`. On, every fuzz is
+    * stated in brackets, as the GUM does (JCGM 100:2008, 7.2.2). The GUM has no asterisk, and an
+    * asterisk is exact only where the fuzz is exactly half a unit in the last place.
+    *
+    * Parsing is not affected: an asterisk is always accepted on input.
+    *
+    * NOTE the renderers take the setting as a parameter and read this only for their default, so
+    * that a spec can render both ways in one JVM. A `lazy val` render caches its first result, so
+    * a setting that could change while the program runs would leave values rendered both ways.
+    */
+  lazy val strictGum: Boolean =
+    ConfigFactory.load().getBoolean("number.render.strict-gum")
+
+  /**
+    * Marks a rendered value as known to ±½ unit in its last place.
+    *
+    * Not strict, that is `withAsterisk`. Strict, the same fuzz is stated as a Box: one place
+    * further, holding 5, so "2.5*" is "2.50[5]" and "2*" is "2.0[5]", both of which parse back to
+    * the same value and fuzz. As with the asterisk, it goes before any exponent.
+    *
+    * @param w      a rendered value, possibly in E notation.
+    * @param strict whether to state the fuzz rather than mark it (see `strictGum`).
+    * @return w marked or stated.
+    */
+  def markHalfLastPlace(w: String, strict: Boolean = strictGum): String =
+    if !strict then withAsterisk(w)
+    else
+      val mantissa = w.indexOf('E') match {
+        case -1 => w
+        case i => w.substring(0, i)
+      }
+      withStatedFuzz(w, (if mantissa.contains('.') then "0" else ".0") + "[5]")
+
+  /**
+    * Writes a stated fuzz, such as "(13)" or "[5]", after the last digit of a rendered value and so
+    * before any exponent, as `withAsterisk` writes the asterisk: "8.8541878128(13)E-12".
+    *
+    * @param w    a rendered value, possibly in E notation.
+    * @param fuzz the fuzz as it is to be written, with its brackets.
+    * @return w with the fuzz after its last digit.
+    */
+  def withStatedFuzz(w: String, fuzz: String): String = w.indexOf('E') match {
+    case -1 => w + fuzz
+    case i => w.substring(0, i) + fuzz + w.substring(i)
   }
 
   /**

@@ -416,6 +416,12 @@ A rendered value carries an asterisk with the same meaning, so a value whose fuz
 is written to as many places as that noise allows: "5.000000000000000\*", not "5.0\*".
 Parsing a rendered value and rendering it again gives back the same string.
 
+The asterisk is a convenience of this library, not part of the GUM (JCGM 100:2008), which always states
+the uncertainty. To render that way, set `number.render.strict-gum = true` in your `application.conf`, or
+pass `-Dnumber.render.strict-gum=true`. Every fuzz is then stated in brackets: "2.5\*" renders "2.50[5]"
+(±5 in the last place shown, which is ±0.05 again), and "5.000000000000000\*" renders "5.0000000000000000[8]".
+The setting changes only rendering; an asterisk is always accepted on input.
+
 See _RealWorksheet.sc_
 
 The rules are a little different if you define a number using a floating-point literal such as _Number(1.23400)_,
