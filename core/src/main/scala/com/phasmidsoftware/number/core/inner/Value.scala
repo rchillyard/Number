@@ -357,7 +357,26 @@ object Value {
     *                or adjusted with additional formatting (e.g., appending a "*").
     * @return a `String` representing the `Value`, formatted according to the given parameters.
     */
-  def valueToString(v: Value, skipOne: Boolean, exact: Boolean = true): String = (renderValue(v, exact), exact) match {
+  def valueToString(v: Value, skipOne: Boolean, exact: Boolean = true): String =
+    valueToString(v, skipOne, exact, Notation.strictGum)
+
+  /**
+    * As `valueToString` above, with the strict-GUM setting given rather than read (#856).
+    *
+    * A value that is meant to be exact but can only be rendered inexactly -- a `Double` -- is
+    * marked as known to half a unit in its last place: with an asterisk, or, strict, with that
+    * fuzz stated, as `Notation.markHalfLastPlace` does.
+    *
+    * NOTE an overload rather than a fourth parameter with a default, which would change the
+    * published signature of the method above.
+    *
+    * @param v       the `Value` to be converted into a string.
+    * @param skipOne whether to render the value 1 as the empty string (only when `exact` is true).
+    * @param exact   whether the rendering is meant to be exact.
+    * @param strict  whether to state a fuzz rather than mark it (see `Notation.strictGum`).
+    * @return a `String` representing the `Value`.
+    */
+  def valueToString(v: Value, skipOne: Boolean, exact: Boolean, strict: Boolean): String = (renderValue(v, exact), exact) match {
     case (("1", true), _) if skipOne =>
       ""
     case ((x, true), _) =>
@@ -365,7 +384,7 @@ object Value {
     case ((x, _), false) =>
       x
     case ((x, _), _) =>
-      Notation.withAsterisk(x)
+      Notation.markHalfLastPlace(x, strict)
   }
 
   /**

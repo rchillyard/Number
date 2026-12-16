@@ -9,7 +9,7 @@ import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.algebra.core.Convertible
 import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real, WholeNumber}
 import cats.kernel.Eq
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, PureNumber, Rational, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, PureNumber, Rational, RelativeFuzz}
 import scala.util.Success
 import com.phasmidsoftware.number.core.numerical.Constants.gammaDigits
 import com.phasmidsoftware.number.core.numerical.Number as CoreNumber
@@ -334,6 +334,40 @@ class RealSpec extends AnyFlatSpec with Matchers {
     val fine = Real(Rational(5, 2), Some(AbsoluteFuzz(5.0E-30, Box)))()
     fine.render shouldBe "2.500000000000000*" // #591: noise is marked to the places its fuzz states; was "2.50000000000000000[23]"
     fine.render.length should be < 25 // i.e. nowhere near the thirty places the fuzz claimed
+  }
+
+  behavior of "render of a fuzzy Real under the strict-gum setting (#856)"
+
+  // DERIVED: strict, the value goes one place beyond the last the fuzz allows, and that place
+  // holds the fuzz's own digits: AbsoluteFuzz(5E-51) on gamma's fifty places is [5] in the
+  // fifty-first, which is ±5E-51 again. Not strict, these are the renders the specs above expect.
+  it should "state a fine fuzz on a Real finer than a Double, rather than mark it" in {
+    Real.`𝛾`.renderWith(false) shouldBe "0.57721566490153286060651209008240243104215933593992*"
+    Real.`𝛾`.renderWith(true) shouldBe "0.577215664901532860606512090082402431042159335939920[5]"
+    // Wolfram: Round[N[EulerGamma, 60], 10^-21] = 0.577215664901532860607
+    Real(Real.`𝛾`.value, Some(Fuzziness.halfLastPlace(20)))().renderWith(true) shouldBe "0.577215664901532860607[5]"
+  }
+
+  it should "state a Gaussian fuzz in parentheses, to two digits" in {
+    // DERIVED: decimalPlaces(1.3E-30) is 30, so 13 goes in the 31st place.
+    // Wolfram: Round[N[EulerGamma, 60], 10^-31] = 0.5772156649015328606065120900824
+    Real(Real.`𝛾`.value, Some(AbsoluteFuzz(1.3E-30, Gaussian)))().renderWith(true) shouldBe "0.5772156649015328606065120900824(13)"
+  }
+
+  it should "state the fuzz before the exponent in scientific notation" in {
+    val tiny = Rational(BigInt("11126500560535700531136"), BigInt(10).pow(39))
+    Real(tiny, Some(AbsoluteFuzz(5.0E-40, Box)))().renderWith(true) shouldBe "1.11265005605357005311360[5]E-17"
+  }
+
+  it should "state what an asterisk on input meant" in {
+    Real("2.5*").renderWith(true) shouldBe "2.50[5]"
+    // DERIVED: half an ULP of 2.5 is 2.22E-16, which a Box rounds up to 23 (#203); see above.
+    Real(Rational(5, 2), Some(AbsoluteFuzz(5.0E-30, Box)))().renderWith(true) shouldBe "2.50000000000000000[23]"
+  }
+
+  it should "leave an exact Real and a coarse fuzz as they are" in {
+    Real(2.5).renderWith(true) shouldBe "2.5"
+    Real("1.00(5)").renderWith(true) shouldBe "1.000(50)"
   }
 
   it should "agree with show, and with a named constant" in {

@@ -15,7 +15,7 @@ import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.Notation.{sInfinity, sPlusMinus, withAsterisk}
 import com.phasmidsoftware.number.core.inner.Notation
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, IEEE754, PureNumber, Rational, Representation, Value}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, Gaussian, IEEE754, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.gammaDigits
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
@@ -342,10 +342,19 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * exact `Real(2.5)` rendered IDENTICALLY to fuzzy `Real("2.5*")`, so the mark distinguished
     * nothing. Only a `Real` that really carries fuzz is rendered as fuzzy now.
     */
-  lazy val render: String =
+  lazy val render: String = renderWith(Notation.strictGum)
+
+  /**
+    * Render this `Real`, with the strict-GUM setting given rather than read (#856). See `render`,
+    * and `Notation.strictGum` for the setting.
+    *
+    * @param strict whether to state every fuzz rather than mark a fine one.
+    * @return a string representation of this `Real`.
+    */
+  private[number] def renderWith(strict: Boolean): String =
     maybeName getOrElse (
         if fuzz.isEmpty then value.renderLossless
-        else renderToStatedPrecision getOrElse toFuzzyNumber(PureNumber).render)
+        else renderToStatedPrecision(strict) getOrElse toFuzzyNumber(PureNumber).renderWith(strict))
 
   /**
     * The digits a fuzzy `Real` is entitled to show, where a `Double` cannot show them (#689).
@@ -369,10 +378,16 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * the expansion actually has. For gamma those are both fifty, so `Real(gammaDigits).render` is
     * `gammaDigits` again -- the constant round-trips, which it could not before.
     *
+    * Strict (#856), the fuzz is stated rather than marked: the value goes to one place beyond the
+    * last the fuzz allows, and that place holds the fuzz's own one or two digits, rounded as the GUM
+    * asks. `decimalPlaces` rounds to the nearest decade, so they lie between 2 and 16:
+    * `AbsoluteFuzz(5.0E-51)` states "[5]" in the fifty-first place.
+    *
+    * @param strict whether to state the fuzz rather than mark it.
     * @return `Some(s)` where this is a fuzzy `Real` holding more precision than a `Double`, else
     *         `None`, meaning "nothing was lost; render it the usual way".
     */
-  private lazy val renderToStatedPrecision: Option[String] =
+  private def renderToStatedPrecision(strict: Boolean): Option[String] =
     for {
       f <- fuzz
       absolute <- f.normalize(value.toDouble, relative = false)
@@ -395,7 +410,13 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
       if places > 0
       // NOTE Notation.renderToPlaces, not Rational.renderToPlaces, which is always positional: this
       // wrote 1.11E-17 with sixteen zeros before its digits (#857).
-    } yield withAsterisk(Notation.renderToPlaces(exact.bigDecimal, math.min(places, exact.scale)))
+    } yield
+      if !strict then withAsterisk(Notation.renderToPlaces(exact.bigDecimal, math.min(places, exact.scale)))
+      else
+        val statedPlace = places + 1
+        val digits = math.round(magnitude * math.pow(10, statedPlace))
+        val (open, close) = if absolute.shape == Gaussian then ("(", ")") else ("[", "]")
+        Notation.withStatedFuzz(Notation.renderToPlaces(exact.bigDecimal, statedPlace), s"$open$digits$close")
 
   /**
     * NOTE gated on exactness exactly as `render` is (#738). `show` keeps its own copy of that line
@@ -406,7 +427,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   override lazy val show: String =
     maybeName getOrElse (
         if fuzz.isEmpty then value.renderLossless
-        else renderToStatedPrecision getOrElse toFuzzyNumber(PureNumber).show)
+        else renderToStatedPrecision(Notation.strictGum) getOrElse toFuzzyNumber(PureNumber).show)
 
   /**
     * NOTE `value.renderLossless`, not `value`. A `Real` is a real number that happens to be HELD as a

@@ -213,13 +213,25 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     }
 
   /**
-    * Render this FuzzyNumber as a String representation.
+    * Render this FuzzyNumber as a String representation, as the strict-GUM setting says
+    * (`Notation.strictGum`, #856).
     *
     * @return a String representation of this FuzzyNumber.
     */
-  lazy val render: String = {
+  lazy val render: String = renderWith(Notation.strictGum)
+
+  /**
+    * Render this FuzzyNumber, with the strict-GUM setting given rather than read (#856).
+    *
+    * Not strict, a fuzz too fine to state is marked with an asterisk. Strict, every fuzz is stated,
+    * as the GUM does, and there is no asterisk.
+    *
+    * @param strict whether to state every fuzz rather than mark a fine one (see `Notation.strictGum`).
+    * @return a String representation of this FuzzyNumber.
+    */
+  private[number] def renderWith(strict: Boolean): String = {
     val sb = new mutable.StringBuilder()
-    lazy val valueAsString = Value.valueToString(nominalValue, skipOne = false, exact = fuzz.isEmpty)
+    lazy val valueAsString = Value.valueToString(nominalValue, skipOne = false, exact = fuzz.isEmpty, strict)
     // The digits to write before an asterisk: the value, to as many places as the fuzz states.
     // An asterisk reads back as ±½ unit in the last place shown (Fuzziness.halfLastPlace), so the
     // places come from its inverse, Fuzziness.decimalPlaces, which rounds to the nearest decade: the
@@ -250,7 +262,10 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
       // answer to the CONSIDER (#334) that stood here, and it mattered as soon as #680 made a
       // product's fuzz relative: `e * 2` rendered as "5.43656365691809*" rather than
       // "5.436563656918090(1)", the same number with its last digit thrown away.
-      case Some(f) if absoluteWiggle(f) > Fuzziness.minimumStatableFuzzAt(toNominalDouble.getOrElse(0.0)) =>
+      //
+      // NOTE strict, there is no threshold: the fuzz is stated however fine it is, so 1 + π shows its
+      // rounding noise, as 4.14159265358979300[68], rather than hiding it behind an asterisk (#856).
+      case Some(f) if strict || absoluteWiggle(f) > Fuzziness.minimumStatableFuzzAt(toNominalDouble.getOrElse(0.0)) =>
         f.getQualifiedString(toNominalDouble.getOrElse(0.0))
       case Some(f) =>
         true -> withAsterisk(markedDigits(f).getOrElse(valueAsString.replace(Ellipsis, "")))
@@ -265,7 +280,8 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     }
     // TODO Improve this. (#335)
     //  Currently, this is a hack but other places essentially do this same thing but I'm having a hard time merging the appropriate code.
-    val w = ww.replaceAll("""0\[5]""", Asterisk)
+    // NOTE strict, a stated "0[5]" stays as it is: it is the asterisk this would make (#856).
+    val w = if strict then ww else ww.replaceAll("""0\[5]""", Asterisk)
 
     rep match {
       case Logarithmic(_) =>
