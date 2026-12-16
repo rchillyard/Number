@@ -4,7 +4,7 @@ ThisBuild / organization := "com.phasmidsoftware"
 
 // NOTE a patch version after a release: under pvp a patch must be binary compatible, which MiMa
 // checks against previousRelease, so a break has to be a deliberate move to 1.14.0.
-ThisBuild / version := "1.13.5"
+ThisBuild / version := "1.13.6"
 
 val scalaVersionNumber = "3.9.0" // the current LTS
 val catsVersion = "2.13.0"
@@ -22,7 +22,7 @@ val jupiterInterfaceVersion = "0.20.0"
 
 // The last version published to Maven Central, which MiMa checks each publishable module against.
 // Move it on after each release.
-val previousRelease = "1.13.4"
+val previousRelease = "1.13.5"
 
 ThisBuild / libraryDependencies ++= Seq(
   "org.scalatest" %% "scalatest" % scalaTestVersion % Test,
