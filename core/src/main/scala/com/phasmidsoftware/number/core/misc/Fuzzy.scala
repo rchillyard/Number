@@ -300,7 +300,10 @@ object Fuzzy {
   }
 
   def parse(s: String): Try[Fuzzy] = {
-    // CONSIDER using stringParser in SignificantSpaceParsers (#302)
+    // NOTE this does not use stringParser from SignificantSpaceParsers, which would mean FuzzyParser
+    // extending that class instead of JavaTokenParsers. SignificantSpaceParsers turns off whitespace
+    // skipping, so "3.1415927 (01)" and " 1", which parse here, would no longer parse; and misc would
+    // depend on parse, which it does not (#302).
     parser.parseAll(parser.fuzzy, s) match {
       case parser.Success(x: Fuzzy, _) => Success(x)
       case parser.Failure(_, z) => Failure(new RuntimeException(s"parser failure: $z"))
