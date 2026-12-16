@@ -7,8 +7,8 @@ package com.phasmidsoftware.number.core.applications
 import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.NumberIsFuzzy
-import com.phasmidsoftware.number.core.numerical.Number.{createFromDouble, negate}
-import com.phasmidsoftware.number.core.numerical.{Number, RealField}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{createFromDouble, negate}
+import com.phasmidsoftware.number.core.numerical.{FuzzyNumber, RealField}
 
 import scala.annotation.tailrec
 import scala.util.{Failure, Success, Try}
@@ -28,7 +28,7 @@ object Approximation {
     *
     * @param functions the derivatives of the function, starting with the 0th, i.e., the function itself.
     */
-  def iterate(functions: (Double => Double)*): Number => Try[Number] = {
+  def iterate(functions: (Double => Double)*): FuzzyNumber => Try[FuzzyNumber] = {
     x =>
       val f = functions(0)
       val dfByDx = functions(1)
@@ -51,7 +51,7 @@ object Approximation {
     * @param x      a Number which will be compared with zero.
     * @return a Try[Boolean].
     */
-  def converged(f: Double => Double, dfByDx: Double => Double)(confidence: Double)(x: Number, target: Number): Try[Boolean] =
+  def converged(f: Double => Double, dfByDx: Double => Double)(confidence: Double)(x: FuzzyNumber, target: FuzzyNumber): Try[Boolean] =
     evaluate(f, dfByDx)(x) map (n => NumberIsFuzzy.same(confidence)(n, target))
 
   /**
@@ -63,7 +63,7 @@ object Approximation {
     * @param x the value to pass into f.
     * @return the function's value at x.
     */
-  def evaluateWithoutDerivative(f: Double => Double)(x: Number): Try[Number] = evaluate(f, _ => 0)(x)
+  def evaluateWithoutDerivative(f: Double => Double)(x: FuzzyNumber): Try[FuzzyNumber] = evaluate(f, _ => 0)(x)
 
   /**
     * Method to evaluate function f at value x.
@@ -73,7 +73,7 @@ object Approximation {
     * @param x      the value to pass into f.
     * @return the function's value at x.
     */
-  def evaluate(f: Double => Double, dfByDx: Double => Double)(x: Number): Try[Number] =
+  def evaluate(f: Double => Double, dfByDx: Double => Double)(x: FuzzyNumber): Try[FuzzyNumber] =
     x.applyFunc(f, dfByDx)
 
   /**
@@ -89,14 +89,14 @@ object Approximation {
     * @param x0          the initial guess.
     * @param target      the target value, by default, this will be a fuzzy version of (Double) zero.
     */
-  def solve(confidence: Double, functions: (Double => Double)*)(x0: Number, target: Number = createFromDouble(0)): Try[Number] = {
+  def solve(confidence: Double, functions: (Double => Double)*)(x0: FuzzyNumber, target: FuzzyNumber = createFromDouble(0)): Try[FuzzyNumber] = {
     require(functions.size > 1, "solve: insufficient functions provided")
 
-    val tester: Number => Try[Boolean] = converged(functions(0), functions(1))(confidence)(_, target)
-    val iterator: Number => Try[Number] = iterate(functions *)
+    val tester: FuzzyNumber => Try[Boolean] = converged(functions(0), functions(1))(confidence)(_, target)
+    val iterator: FuzzyNumber => Try[FuzzyNumber] = iterate(functions *)
 
     @tailrec
-    def inner(xy: Try[Number]): Try[Number] = xy match {
+    def inner(xy: Try[FuzzyNumber]): Try[FuzzyNumber] = xy match {
       case Success(x) => tester(x) match {
         case Success(b) if b => Success(x)
         case Success(_) => inner(iterator(x))
@@ -118,13 +118,13 @@ object Approximation {
     * @param fs    the list of derivative functions: `f`, `f'`, `f&#39;&#39;`, etc. (the first two are ignored here).
     * @return the correction term.
     */
-  private def correction(fDash: Number, x: Number, h: Number, fs: Seq[Double => Double]) = fs.length match {
+  private def correction(fDash: FuzzyNumber, x: FuzzyNumber, h: FuzzyNumber, fs: Seq[Double => Double]) = fs.length match {
     case n if n < 3 =>
       Success(h)
     case 3 => // Halley's method
       for {
         fDashDash <- evaluateWithoutDerivative(fs(2))(x)
-        correction = fDashDash `doDivide` fDash `doMultiply` h `doDivide` Number.two `doAdd` Number.one
+        correction = fDashDash `doDivide` fDash `doMultiply` h `doDivide` FuzzyNumber.two `doAdd` FuzzyNumber.one
       } yield h `doDivide` correction
     case n =>
       Failure(CoreException(s"Approximation.iterate: does not implement correction with $n functions"))

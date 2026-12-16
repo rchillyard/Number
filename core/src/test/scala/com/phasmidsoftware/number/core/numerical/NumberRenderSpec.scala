@@ -40,25 +40,25 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
   behavior of "FuzzyNumber.render (* notation)"
 
   it should "render 0.1* as 0.1*" in {
-    Number.parse("0.1*").get.render shouldBe "0.1*"
+    FuzzyNumber.parse("0.1*").get.render shouldBe "0.1*"
   }
 
   it should "render 0.10* as 0.10*" in {
-    Number.parse("0.10*").get.render shouldBe "0.10*"
+    FuzzyNumber.parse("0.10*").get.render shouldBe "0.10*"
   }
 
   it should "render 9.81* as 9.81*" in {
-    Number.parse("9.81*").get.render shouldBe "9.81*"
+    FuzzyNumber.parse("9.81*").get.render shouldBe "9.81*"
   }
 
   it should "render 100.* as 100.*" in {
-    Number.parse("100.*").get.render shouldBe "100.*"
+    FuzzyNumber.parse("100.*").get.render shouldBe "100.*"
   }
 
   it should "not use scientific notation for normal-range values" in {
-    Number.parse("0.1*").get.render should not include "E"
-    Number.parse("9.81*").get.render should not include "E"
-    Number.parse("100.*").get.render should not include "E"
+    FuzzyNumber.parse("0.1*").get.render should not include "E"
+    FuzzyNumber.parse("9.81*").get.render should not include "E"
+    FuzzyNumber.parse("100.*").get.render should not include "E"
   }
 
   // ---------------------------------------------------------------------------
@@ -70,19 +70,19 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
 
   // DERIVED: ±0.01 is more than half a unit in the second place, 0.005, so the first place, ±0.05.
   it should "render 9.81[1] as 9.8*" in {
-    Number.parse("9.81[1]").get.render shouldBe "9.8*" // #874: was "9.81[1]"
+    FuzzyNumber.parse("9.81[1]").get.render shouldBe "9.8*" // #874: was "9.81[1]"
   }
 
   it should "render 2.50[5] as 2.50[5]" in {
-    Number.parse("2.50[5]").get.render shouldBe "2.5*"
+    FuzzyNumber.parse("2.50[5]").get.render shouldBe "2.5*"
   }
 
   it should "render 1836.15267343(11) as 1836.15267343(11)" in {
-    Number.parse("1836.15267343(11)").get.render shouldBe "1836.15267343(11)"
+    FuzzyNumber.parse("1836.15267343(11)").get.render shouldBe "1836.15267343(11)"
   }
 
   it should "render 1.2345(67) as 1.2345(67)" in {
-    Number.parse("1.2345(67)").get.render shouldBe "1.2345(67)"
+    FuzzyNumber.parse("1.2345(67)").get.render shouldBe "1.2345(67)"
   }
 
   // ---------------------------------------------------------------------------
@@ -92,27 +92,27 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
   behavior of "FuzzyNumber.render (scientific notation outside normal range)"
 
   it should "use scientific notation for very large values" in {
-    Number.parse("1.0E+06*").get.render should include("E")
+    FuzzyNumber.parse("1.0E+06*").get.render should include("E")
   }
 
   it should "use scientific notation for very small values" in {
-    Number.parse("1.0E-04*").get.render should include("E")
+    FuzzyNumber.parse("1.0E-04*").get.render should include("E")
   }
 
   // DERIVED: the asterisk marks the last digit shown, so it goes before the exponent, where a
   // stated uncertainty already goes (#851). A Double carries only double-precision noise, so it
   // is marked rather than stated (#591).
   it should "put the asterisk before the exponent" in {
-    val x = Number(8.8541878128E-12)
+    val x = FuzzyNumber(8.8541878128E-12)
     x.render shouldBe "8.8541878128*E-12"
-    Number.parse(x.render).get.fuzz shouldBe Number.parse("8.8541878128E-12*").get.fuzz
+    FuzzyNumber.parse(x.render).get.fuzz shouldBe FuzzyNumber.parse("8.8541878128E-12*").get.fuzz
   }
 
   // DERIVED: the vacuum permittivity's uncertainty, 1.3E-21, is a relative 1.5E-10, far above a
   // Double's noise, so it is stated, in its own last places, before the exponent. Until #591 it
   // was compared with an absolute 1E-16 and marked instead.
   it should "state a small value's uncertainty when it is more than noise (#591)" in {
-    Number.parse("8.8541878128(13)E-12").get.render shouldBe "8.8541878128(13)E-12"
+    FuzzyNumber.parse("8.8541878128(13)E-12").get.render shouldBe "8.8541878128(13)E-12"
   }
 
   // DERIVED: the README's table (#874). A Gaussian is always stated, its σ in the last two places. A
@@ -164,11 +164,11 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
   // follow the exponent; a fuzz needs a decimal point; and a core Number floors a fuzz at half an
   // ULP (#666): ULP(1.0) is 2^-52, so half of it is 2^-53 ~ 1.11E-16.
   it should "read an asterisk as the README says" in {
-    Number.parse("2.5...").get.fuzz shouldBe Number.parse("2.5*").get.fuzz
-    Number.parse("1.23E-06*").get.fuzz shouldBe Number.parse("1.23*E-06").get.fuzz
-    Number.parse("100*").isFailure shouldBe true
-    Number.parse("100.*").get.fuzz shouldBe Some(AbsoluteFuzz(0.5, Box))
-    Number.parse("1.00000000000000000000*").get.fuzz shouldBe Some(AbsoluteFuzz(math.pow(2, -53), Box))
+    FuzzyNumber.parse("2.5...").get.fuzz shouldBe FuzzyNumber.parse("2.5*").get.fuzz
+    FuzzyNumber.parse("1.23E-06*").get.fuzz shouldBe FuzzyNumber.parse("1.23*E-06").get.fuzz
+    FuzzyNumber.parse("100*").isFailure shouldBe true
+    FuzzyNumber.parse("100.*").get.fuzz shouldBe Some(AbsoluteFuzz(0.5, Box))
+    FuzzyNumber.parse("1.00000000000000000000*").get.fuzz shouldBe Some(AbsoluteFuzz(math.pow(2, -53), Box))
   }
 
   it should "place an asterisk after the digits, not the exponent (#851)" in {
@@ -205,7 +205,7 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
   // DERIVED: a marked value is written the way a stated value of its size is (#857). It was
   // "12345.678912345678*", where "12345.6(5)" renders "1.234560(50)E+04".
   it should "write a large marked value in scientific notation" in {
-    Number(12345.678912345678).render shouldBe "1.234567891234568*E+04" // #874: was "1.2345678912345678*E+04"
+    FuzzyNumber(12345.678912345678).render shouldBe "1.234567891234568*E+04" // #874: was "1.2345678912345678*E+04"
   }
 
   // ---------------------------------------------------------------------------
@@ -215,8 +215,8 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
   behavior of "FuzzyNumber round-trips"
 
   it should "round-trip 0.1*" in {
-    val original = Number.parse("0.1*").get
-    val reparsed = Number.parse(original.render).get
+    val original = FuzzyNumber.parse("0.1*").get
+    val reparsed = FuzzyNumber.parse(original.render).get
     reparsed.nominalValue shouldBe original.nominalValue
     reparsed.fuzz shouldBe original.fuzz
   }
@@ -224,30 +224,30 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
   // NOTE since #874 a stated Box is marked, so 9.81[1] renders "9.8*", which reads back as 9.8 ± 0.05:
   // a coarser fuzz than ±0.01, never a finer one. That string then round-trips exactly.
   it should "round-trip 9.81[1] through its marked form" in {
-    val original = Number.parse("9.81[1]").get
-    val reparsed = Number.parse(original.render).get
+    val original = FuzzyNumber.parse("9.81[1]").get
+    val reparsed = FuzzyNumber.parse(original.render).get
     reparsed.render shouldBe original.render
-    reparsed.fuzz shouldBe Number.parse("9.8*").get.fuzz
-    Number.parse(reparsed.render).get shouldBe reparsed
+    reparsed.fuzz shouldBe FuzzyNumber.parse("9.8*").get.fuzz
+    FuzzyNumber.parse(reparsed.render).get shouldBe reparsed
   }
 
   it should "round-trip 2.50[5]" in {
-    val original = Number.parse("2.50[5]").get
-    val reparsed = Number.parse(original.render).get
+    val original = FuzzyNumber.parse("2.50[5]").get
+    val reparsed = FuzzyNumber.parse(original.render).get
     reparsed.nominalValue shouldBe original.nominalValue
     reparsed.fuzz shouldBe original.fuzz
   }
 
   it should "round-trip 1836.15267343(11)" in {
-    val original = Number.parse("1836.15267343(11)").get
-    val reparsed = Number.parse(original.render).get
+    val original = FuzzyNumber.parse("1836.15267343(11)").get
+    val reparsed = FuzzyNumber.parse(original.render).get
     reparsed.nominalValue shouldBe original.nominalValue
     reparsed.fuzz shouldBe original.fuzz
   }
 
   it should "round-trip 1.2345(67)" in {
-    val original = Number.parse("1.2345(67)").get
-    val reparsed = Number.parse(original.render).get
+    val original = FuzzyNumber.parse("1.2345(67)").get
+    val reparsed = FuzzyNumber.parse(original.render).get
     reparsed.nominalValue shouldBe original.nominalValue
     reparsed.fuzz shouldBe original.fuzz
   }
@@ -259,14 +259,14 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
   behavior of "ExactNumber.render (unaffected by Phase 2)"
 
   it should "render exact integer 42 as \"42\"" in {
-    Number(42).render shouldBe "42"
+    FuzzyNumber(42).render shouldBe "42"
   }
 
   it should "render exact rational 1/3 with repeating decimal notation" in {
-    Number.parse("0.<3>").get.render shouldBe "⅓"
+    FuzzyNumber.parse("0.<3>").get.render shouldBe "⅓"
   }
 
   it should "render pi as pi symbol" in {
-    Number.pi.render shouldBe Number.pi.render // stable, whatever canonical form it takes
+    FuzzyNumber.pi.render shouldBe FuzzyNumber.pi.render // stable, whatever canonical form it takes
   }
 }

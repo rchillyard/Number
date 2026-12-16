@@ -11,7 +11,7 @@ import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.{Rational, SquareRoot, Value}
 import com.phasmidsoftware.number.core.inner.Notation.sPower
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ExactNumber, Field}
+import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, FuzzyNumber, Field}
 import com.phasmidsoftware.number.expression.expr.{Expression, ExpressionException, Literal}
 
 /**
@@ -410,7 +410,7 @@ object QuadraticEquation {
           ExpressionException(s"Quadratic equation has bad complex roots: $equation")
         )
       case InversePower(2, q: Q) => // CONSIDER replacing this case (and logic) with SquareRoot(z) keeping in mind that q = z^2. (#405)
-        val imag = ExactNumber(Value.fromRational(q.toRational), SquareRoot).doMultiple(coefficient)
+        val imag = FuzzyNumber(Value.fromRational(q.toRational), SquareRoot, None).doMultiple(coefficient)
         FP.recover(
           for (x <- realPart) yield ComplexCartesian(x, imag))(
           ExpressionException(s"Quadratic equation has bad complex roots: $equation")

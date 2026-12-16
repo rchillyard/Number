@@ -46,7 +46,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "number"
   it should "" in {
-    val z: p.ParseResult[Number] = p.parseAll(p.number, gDigits)
+    val z: p.ParseResult[FuzzyNumber] = p.parseAll(p.number, gDigits)
     z.get.isExact shouldBe false
     z.get.fuzz.get shouldBe AbsoluteFuzz(1.5E-15, Gaussian)
   }
@@ -54,7 +54,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   behavior of "StringParser"
   it should "" in {
     val x = NumberParser
-    val q: Try[Number] = x.parseNumber(gDigits)
+    val q: Try[FuzzyNumber] = x.parseNumber(gDigits)
     q.get.isExact shouldBe false
     q.get.fuzz.get shouldBe AbsoluteFuzz(1.5E-15, Gaussian)
   }
@@ -88,7 +88,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "the ~ operator on Double"
   it should "understand ..." in {
-    import Number.~
+    import FuzzyNumber.~
     val x = 3.1415927 ~ 12
     x.isExact shouldBe false
     x.toString shouldBe "FuzzyNumber(Left(Left(Some(3.1415927))),,Some(AbsoluteFuzz(1.2E-6,Gaussian)))"
@@ -150,20 +150,20 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     target.getQualifiedString(6.02214076E23) shouldBe(true, "6.02214076(50)E+23") // #203: was "6.0221407(5)E+23"
   }
   it should "work for 3.1415927*" in {
-    val xy: Try[Number] = Number.parse("3.1415927*")
+    val xy: Try[FuzzyNumber] = FuzzyNumber.parse("3.1415927*")
     xy.get.isExact shouldBe false
-    val z: Number = xy.get
+    val z: FuzzyNumber = xy.get
     val q: Option[String] = z.fuzz.map(f => f.getQualifiedString(3.1415927)._2)
     q should matchPattern { case Some("3.14159270[5]") => }
   }
   it should "work for 3.1416" in {
-    val target = Number("3.1416")
+    val target = FuzzyNumber("3.1416")
     target.toString shouldBe "3.1416"
   }
 
   behavior of "parse"
   it should "work for 2.*" in {
-    val xy = Number.parse("2.*")
+    val xy = FuzzyNumber.parse("2.*")
     xy.get.fuzz should matchPattern { case Some(AbsoluteFuzz(0.5, Box)) => }
     xy.get.fuzz.get.normalizeShape should matchPattern { case AbsoluteFuzz(0.2886751345948129, Gaussian) => }
   }
@@ -196,9 +196,9 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "Box.wiggle"
   it should "be likely for 1.251*" in {
-    val xy = Number.parse("1.251*")
+    val xy = FuzzyNumber.parse("1.251*")
     xy.isSuccess shouldBe true
-    val x: Number = xy.get
+    val x: FuzzyNumber = xy.get
     val z: Option[Fuzziness[Double]] = x.fuzz
     z.isDefined shouldBe true
     val q: Fuzziness[Double] = z.get
@@ -211,9 +211,9 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "Fuzziness.wiggle"
   it should "be likely for 1.251* (box)" in {
-    val xy = Number.parse("1.251*")
+    val xy = FuzzyNumber.parse("1.251*")
     xy.isSuccess shouldBe true
-    val x: Number = xy.get
+    val x: FuzzyNumber = xy.get
     val z: Option[Fuzziness[Double]] = x.fuzz
     z.isEmpty shouldBe false
     val q: Fuzziness[Double] = z.get
@@ -237,13 +237,13 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   // is what a Trapezoid is, and the half-widths sum to the tolerance: 3.9968E-4 + 0.00125 =
   // 0.00164968.
   it should "be likely for 5.0040" in {
-    val xy: Option[Number] = for {
-      a <- Number.parse("1.251").toOption
-      b <- Number.parse("4.00*").toOption
+    val xy: Option[FuzzyNumber] = for {
+      a <- FuzzyNumber.parse("1.251").toOption
+      b <- FuzzyNumber.parse("4.00*").toOption
       x <- (a doMultiply  b).asNumber
     } yield x
     xy.isDefined shouldBe true
-    val x: Number = xy.get
+    val x: FuzzyNumber = xy.get
     val z: Option[Fuzziness[Double]] = x.fuzz
     z.isDefined shouldBe true
     val q: Fuzziness[Double] = z.get
@@ -368,11 +368,11 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     (f1 * (f2, true, 1.0)) shouldBe (f2 * (f1, true, 1.0))
   }
   it should "combine two Boxes as a Trapezoid" in {
-    import com.phasmidsoftware.number.core.numerical.Number
+    import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 
     // proton-electron mass ratio
-    val ratio = Number(1836.15267343)
-    val ratioEstimate = Number(1836.1526734)
+    val ratio = FuzzyNumber(1836.15267343)
+    val ratioEstimate = FuzzyNumber(1836.1526734)
 
     // This is supposed to generate a fuzzy number with Trapezoid-type fuzziness.
     val ratioError = ratio `doSubtract` ratioEstimate
@@ -416,9 +416,9 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "Gaussian.wiggle"
   it should "be likely for 5.0040" in {
-    val xy: Option[Number] = for (a <- Number.parse("1.250(2)").toOption; b <- Number.parse("4.00*").toOption; x <- (a doMultiply b).asNumber) yield x
+    val xy: Option[FuzzyNumber] = for (a <- FuzzyNumber.parse("1.250(2)").toOption; b <- FuzzyNumber.parse("4.00*").toOption; x <- (a doMultiply b).asNumber) yield x
     xy.isDefined shouldBe true
-    val x: Number = xy.get
+    val x: FuzzyNumber = xy.get
     val z: Option[Fuzziness[Double]] = for (y <- x.fuzz; w <- x.toNominalDouble; v <- y.normalize(w, relative = true)) yield v
     //    x.fuzz flatMap (_.normalize(x.toDouble, true))
     z.isDefined shouldBe true
@@ -448,7 +448,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     q.shape.wiggle(r, 1) shouldBe 0
   }
   it should "define the following ranges" in {
-    val x = Number.zero
+    val x = FuzzyNumber.zero
     x.addFuzz(AbsoluteFuzz(1, Gaussian)).fuzz.get.wiggle(0.5) shouldBe 0.6744897501960815
     x.addFuzz(AbsoluteFuzz(1, Gaussian)).fuzz.get.wiggle(0.75) shouldBe 0.3186393639643751
     x.addFuzz(AbsoluteFuzz(1, Gaussian)).fuzz.get.wiggle(0.25) shouldBe 1.1503493803760079
@@ -458,13 +458,13 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     x.addFuzz(AbsoluteFuzz(1, Gaussian)).fuzz.get.wiggle(0.0001) shouldBe 3.8905918864131213
   }
   it should "be likely." in {
-    val x = Number.zero
+    val x = FuzzyNumber.zero
     x.addFuzz(AbsoluteFuzz(1, Gaussian)).fuzz.get.wiggle(1 - 0.6827) shouldBe 1.0000217133229987
     x.addFuzz(AbsoluteFuzz(1, Gaussian)).fuzz.get.wiggle(1 - 0.95) shouldBe 1.9599639845400538
     x.addFuzz(AbsoluteFuzz(1, Gaussian)).fuzz.get.wiggle(1 - 0.997) shouldBe 2.9677379253417824
   }
   it should "pass the sanity check for converting from Box to Gaussian" in {
-    val x = Number.zero
+    val x = FuzzyNumber.zero
     val y = x.addFuzz(AbsoluteFuzz(1, Box))
     y.fuzz.get.wiggle() shouldBe 0.5
     val fuzz = y.fuzz
@@ -475,14 +475,14 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "probability"
   it should "work for a box" in {
-    val fuzz = Number.zero.addFuzz(AbsoluteFuzz(1, Box)).fuzz.get
+    val fuzz = FuzzyNumber.zero.addFuzz(AbsoluteFuzz(1, Box)).fuzz.get
     fuzz.probability(1.0, 0.0) shouldBe 0.0
     fuzz.probability(1.0, 0.25) shouldBe 0.25
     fuzz.probability(1.0, 0.5) shouldBe 0.5
     fuzz.probability(1.0, 1.0) shouldBe 1.0
   }
   it should "work for a Gaussian" in {
-    val fuzz: Fuzziness[Double] = Number.zero.addFuzz(AbsoluteFuzz(1, Gaussian)).fuzz.get
+    val fuzz: Fuzziness[Double] = FuzzyNumber.zero.addFuzz(AbsoluteFuzz(1, Gaussian)).fuzz.get
     fuzz.probability(1.0, 0.6744897501960815) shouldBe 0.5 +- 1E-6
     fuzz.probability(1.0, 0.3186393639643751) shouldBe 0.25 +- 1E-6
     fuzz.probability(1.0, 1.1503493803760079) shouldBe 0.75 +- 1E-6
@@ -497,8 +497,9 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     val fuzz = RelativeFuzz(1E-15, Box)
     // NOTE a match rather than asInstanceOf (#244), so a wrong type fails with its value.
     val n: FuzzyNumber = FuzzyNumber(Value.fromInt(1), PureNumber, None).addFuzz(fuzz) match {
-      case f: FuzzyNumber => f
-      case other => fail(s"addFuzz did not give a FuzzyNumber: $other")
+      // NOTE since #330 every Number is a FuzzyNumber: what the type test meant is that it has a fuzz.
+      case f if f.fuzz.isDefined => f
+      case other => fail(s"addFuzz did not give a fuzzy number: $other")
     }
     val op = MonadicOperationExp
     val r: Option[Value] = Operations.doTransformValueMonadic(n.nominalValue)(op.functions)
@@ -514,10 +515,10 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   behavior of "power"
   it should "work for e∧x" in {
     //    pending // WI14 (Issue #197)
-    val two = Number("2.00[2]")
+    val two = FuzzyNumber("2.00[2]")
     val nominalValueOfTwo = 2
     val relativeErrorOfTwo = 0.01
-    val z: Number = Number.exp(two).scale(PureNumber)
+    val z: FuzzyNumber = FuzzyNumber.exp(two).scale(PureNumber)
     z.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe (nominalValueOfTwo * relativeErrorOfTwo) +- 1.0E-10
   }
 

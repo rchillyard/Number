@@ -436,7 +436,7 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
         em.Match(a.reciprocal)
       case (_, Infinity) | (_, ValueExpression(IsInfinite(_), _)) =>
         em.Match(Infinity)
-      case (E, ValueExpression(Complex(c), _)) if c.isImaginary && c.modulus == numerical.Number.pi =>
+      case (E, ValueExpression(Complex(c), _)) if c.isImaginary && c.modulus == numerical.FuzzyNumber.pi =>
         em.Match(MinusOne)
       case (E, ValueExpression(v: eager.Number, _)) =>
         em.Match(UniFunction(v, Exp))

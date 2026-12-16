@@ -90,8 +90,8 @@ case class FinitePowerSeries[X: Numeric, Y: Numeric](coefficients: Seq[Y])(f: X 
   val yn: Numeric[Y] = summon[Numeric[Y]]
 }
 
-case class SeriesFunction(f: Number => Number, name: String) extends (Number => Number) {
-  def apply(x: Number): Number = f(x)
+case class SeriesFunction(f: FuzzyNumber => FuzzyNumber, name: String) extends (FuzzyNumber => FuzzyNumber) {
+  def apply(x: FuzzyNumber): FuzzyNumber = f(x)
 
   override lazy val toString: String = name
 }
@@ -109,14 +109,14 @@ case class SeriesFunction(f: Number => Number, name: String) extends (Number => 
   * @param convergence   How fast the series converges, used to bound the truncation error. NOTE
   *                      this was a bare `Double` until 1.12.0; see [[Convergence]] and #657.
   */
-case class TaylorSeries(point: Number, startFunction: SeriesFunction, derivative: SeriesFunction => SeriesFunction, convergence: Convergence) extends PowerSeries[Number, Number] {
+case class TaylorSeries(point: FuzzyNumber, startFunction: SeriesFunction, derivative: SeriesFunction => SeriesFunction, convergence: Convergence) extends PowerSeries[FuzzyNumber, FuzzyNumber] {
 
   lazy val functions: LazyList[SeriesFunction] =
     LazyList.iterate(startFunction) { f => derivative(f) }
-  lazy val coefficients: LazyList[Number] = functions.map(f => f(point))
+  lazy val coefficients: LazyList[FuzzyNumber] = functions.map(f => f(point))
   // NOTE 1/i! is a running product, each divided by the next index, rather than a factorial
   // recomputed from scratch for every term (#366). The arithmetic is exact, so the terms are the same.
-  lazy val terms: LazyList[Number] = {
+  lazy val terms: LazyList[FuzzyNumber] = {
     val reciprocalFactorials: LazyList[Rational] = LazyList.from(1).scanLeft(Rational.one)((r, i) => r / Rational(i))
     coefficients.zip(reciprocalFactorials).map { case (c, r) => c `doMultiple` r }
   }
@@ -128,8 +128,8 @@ case class TaylorSeries(point: Number, startFunction: SeriesFunction, derivative
     * @param x the input value of type `Number` for which the series is evaluated
     * @return a new series of type `Series[Number]` representing the evaluated infinite Taylor series
     */
-  def apply(x: Number): Series[Number] = {
-    val ys = terms zip LazyList.iterate(Number.one)(y => y.doMultiply(x))
+  def apply(x: FuzzyNumber): Series[FuzzyNumber] = {
+    val ys = terms zip LazyList.iterate(FuzzyNumber.one)(y => y.doMultiply(x))
     val xs = ys.map { case (a, b) => a.doMultiply(b) }
     InfiniteSeries(xs, convergence)
   }
@@ -146,7 +146,7 @@ object TaylorSeries {
     * @param point the x-coordinate at which the Taylor series is centered
     * @return an instance of `TaylorSeries` representing the sine function
     */
-  def createSine(point: Number): TaylorSeries = {
+  def createSine(point: FuzzyNumber): TaylorSeries = {
     val sine: SeriesFunction =
       SeriesFunction(x => x.sin, "sine")
     val cosine: SeriesFunction =

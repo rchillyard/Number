@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.algebra.eager
 
-import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.rationalToNumber
 
 import algebra.ring.{AdditiveCommutativeGroup, Field}
 import cats.kernel.Eq

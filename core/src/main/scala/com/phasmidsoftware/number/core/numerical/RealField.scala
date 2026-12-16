@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.{Rational, Representation, Value}
 import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.misc.FP.recover
-import com.phasmidsoftware.number.core.numerical.Number.{NumberIsFractional, NumberIsOrdering}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{NumberIsFractional, NumberIsOrdering}
 import com.phasmidsoftware.number.core.numerical.RealField.fromField
 
 import scala.language.implicitConversions
@@ -20,7 +20,7 @@ import scala.util.Try
   *
   * @param x a Number which represents the value of this RealField.
   */
-case class RealField(x: Number) extends Field {
+case class RealField(x: FuzzyNumber) extends Field {
   /**
     * @return false.
     */
@@ -91,10 +91,10 @@ case class RealField(x: Number) extends Field {
     * @return true if they are the same, otherwise false.
     */
   def isSame(f: Numerical, confidence: Double): Boolean = f match {
-    case RealField(n@ExactNumber(_, _)) => n.isSame(x, confidence)
+    case RealField(n@FuzzyNumber(_, _, None)) => n.isSame(x, confidence)
     case RealField(y) => (x `doSubtract` y).isProbablyZero(confidence)
     case c: Complex => c.isSame(this, confidence)
-    case n: Number => isSame(RealField(n), confidence)
+    case n: FuzzyNumber => isSame(RealField(n), confidence)
     case _ => throw CoreException(s"RealField.isSame: cannot compare RealField with $f")
   }
 
@@ -159,10 +159,10 @@ case class RealField(x: Number) extends Field {
     * @param p a Number.
     * @return this RealField raised to power p.
     */
-  def power(p: Number): Field = p match {
-    case y@ExactNumber(Value(_), _) =>
+  def power(p: FuzzyNumber): Field = p match {
+    case y@FuzzyNumber(Value(_), _, None) =>
       x.power(RealField(y))
-    case ExactNumber(Value(_, _: Rational), _) =>
+    case FuzzyNumber(Value(_, _: Rational), _, None) =>
       asComplex.power(p)
     case n =>
       asComplex.power(n)
@@ -290,8 +290,8 @@ case class RealField(x: Number) extends Field {
     */
   lazy val normalize: Field =
     x match {
-      case Number.i =>
-        ComplexCartesian(Number.zero, Number.one)
+      case FuzzyNumber.i =>
+        ComplexCartesian(FuzzyNumber.zero, FuzzyNumber.one)
       case _ =>
         fromField(this)
     }
@@ -301,7 +301,7 @@ case class RealField(x: Number) extends Field {
     *
     * @return Some(x).
     */
-  lazy val asNumber: Option[Number] = Some(x)
+  lazy val asNumber: Option[FuzzyNumber] = Some(x)
 
   /**
     * Method to return this RealField as an Option[RealField]..
@@ -370,7 +370,7 @@ object RealField {
     * @return a new RealField instance representing the parsed number.
     */
   def apply(w: String): RealField =
-    RealField(Number(w))
+    RealField(FuzzyNumber(w))
 
   /**
     * Constructs a `RealField` object from an integer value.
@@ -379,7 +379,7 @@ object RealField {
     * @return a `RealField` instance representing the supplied integer.
     */
   def apply(x: Int): RealField =
-    RealField(Number(x))
+    RealField(FuzzyNumber(x))
 
   /**
     * Converts a double value into a RealField object.
@@ -388,7 +388,7 @@ object RealField {
     * @return a RealField object representing the provided double value
     */
   def apply(d: Double): RealField =
-    RealField(Number(d))
+    RealField(FuzzyNumber(d))
 
   /**
     * Converts a given Rational number into a RealField number.
@@ -397,7 +397,7 @@ object RealField {
     * @return the corresponding RealField number representation of the input Rational.
     */
   def apply(r: Rational): RealField =
-    RealField(Number(r))
+    RealField(FuzzyNumber(r))
 
   /**
     * Converts a `NumberLike` instance into a `RealField`.
@@ -418,7 +418,7 @@ object RealField {
   def apply(n: NumberLike): RealField = n match {
     case x: RealField =>
       x
-    case x: Number =>
+    case x: FuzzyNumber =>
       apply(x)
     case _ =>
       throw CoreException(s"RealField.apply: cannot convert $n to a RealField")
@@ -437,10 +437,10 @@ object RealField {
     * @return a `RealField` value representing the arctangent of the arguments, or `NaN` if the inputs are not valid numbers.
     */
   def atan(x: Field, y: Field): RealField =
-    (for (a <- x.asNumber; b <- y.asNumber) yield RealField(a `atan` b)).getOrElse(RealField(Number.NaN))
+    (for (a <- x.asNumber; b <- y.asNumber) yield RealField(a `atan` b)).getOrElse(RealField(FuzzyNumber.NaN))
 
   def log(x: Field, y: Field): RealField =
-    (for (a <- x.asNumber; b <- y.asNumber) yield RealField(a `log` b)).getOrElse(RealField(Number.NaN))
+    (for (a <- x.asNumber; b <- y.asNumber) yield RealField(a `log` b)).getOrElse(RealField(FuzzyNumber.NaN))
 
   //  val atanFunction: (Field, Field) => RealField = atan
 
@@ -478,7 +478,7 @@ object RealField {
     * @return a Number.
     */
   def parse(w: String): Try[RealField] =
-    Number.parse(w) map (RealField(_))
+    FuzzyNumber.parse(w) map (RealField(_))
 
   /**
     * Implicit class to operate on Numbers introduced as integers.
@@ -605,7 +605,7 @@ object RealField {
       * @return an `Option[RealField]` representing the parsed value if successful, or `None` if the parsing fails
       */
     def parseString(str: String): Option[RealField] =
-      Number.parse(str).map(RealField(_)).toOption
+      FuzzyNumber.parse(str).map(RealField(_)).toOption
 
     /**
       * Converts a RealField number to an Int by first converting it to a Long,
@@ -682,5 +682,5 @@ object RealField {
     * specific methods and operations involving NaN may yield NaN or
     * other behavior consistent with the IEEE 754 standard for floating-point arithmetic.
     */
-  object NaN extends RealField(Number.NaN)
+  object NaN extends RealField(FuzzyNumber.NaN)
 }

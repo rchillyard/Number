@@ -12,7 +12,7 @@ import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.{Rational, Representation}
-import com.phasmidsoftware.number.core.numerical.{ExactNumber, FuzzyNumber}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import com.phasmidsoftware.number.core.inner.Fuzziness
 import com.phasmidsoftware.number.core.{inner, numerical}
 
@@ -212,8 +212,8 @@ object Scalar {
     * @return the resulting `Scalar` based on the input number's properties, which
     *         encapsulates its exact value, representation, and optional fuzziness.
     */
-  def apply(x: numerical.Number): Structure = x match {
-    case ExactNumber(value, representation) =>
+  def apply(x: numerical.FuzzyNumber): Structure = x match {
+    case FuzzyNumber(value, representation, None) =>
       createScalar(value, representation, None)
     case FuzzyNumber(value, representation, fuzz) =>
       createScalar(value, representation, fuzz)

@@ -9,7 +9,7 @@ import com.phasmidsoftware.number.core.inner.Operations.doTransformValueMonadic
 import com.phasmidsoftware.number.core.inner.Rational.toInts
 import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core.numerical.Number.prepareWithSpecialize
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.prepareWithSpecialize
 
 import scala.annotation.tailrec
 import scala.util.*
@@ -77,9 +77,9 @@ object GeneralNumber {
     * @param x      The input number on which the function `rep` and its derivative are to be applied.
     * @return A Try containing the resulting Number if the operation succeeds, or a failure if an error occurs.
     */
-  def applyFunc(f: Double => Double, dfByDx: Double => Double)(x: Number): Try[Number] = {
+  def applyFunc(f: Double => Double, dfByDx: Double => Double)(x: FuzzyNumber): Try[FuzzyNumber] = {
     val op: MonadicOperation = MonadicOperationFunc(f, dfByDx)
-    val no: Option[Number] = Operations.doTransformValueMonadic(x.nominalValue)(op.functions) flatMap {
+    val no: Option[FuzzyNumber] = Operations.doTransformValueMonadic(x.nominalValue)(op.functions) flatMap {
       v =>
         x.make(v, PureNumber) match {
           case n: FuzzyNumber =>
@@ -95,7 +95,7 @@ object GeneralNumber {
     * @param x the number to check.
     * @return true if the number is zero, otherwise false.
     */
-  def isZero(x: Number): Boolean = x.query(QueryOperationIsZero, false)
+  def isZero(x: FuzzyNumber): Boolean = x.query(QueryOperationIsZero, false)
 
   /**
     * Checks if the given number is infinite.
@@ -103,7 +103,7 @@ object GeneralNumber {
     * @param x the number to be checked for infinity.
     * @return true if the number is infinite, otherwise false.
     */
-  def isInfinite(x: Number): Boolean = x.query(QueryOperationIsInfinite, false)
+  def isInfinite(x: FuzzyNumber): Boolean = x.query(QueryOperationIsInfinite, false)
 
   /**
     * Performs the addition operation between two numbers, combining them
@@ -114,11 +114,11 @@ object GeneralNumber {
     * @param y the second number to be added
     * @return the result of adding the two given numbers
     */
-  def plus(x: Number, y: Number): Number = x match {
-    case ExactNumber(Right(0), PureNumber) =>
+  def plus(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber = x match {
+    case FuzzyNumber(Right(0), PureNumber, None) =>
       y
     case z: FuzzyNumber =>
-      if (y == ExactNumber(Right(0), PureNumber)) x
+      if (y == FuzzyNumber(Right(0), PureNumber, None)) x
       else {
         val (a, b) = z.alignRepresentations(y)
         a.rep match {
@@ -140,16 +140,16 @@ object GeneralNumber {
     * @return the result of multiplying x and y, represented as a Number instance
     */
   @tailrec
-  def times(x: Number, y: Number): Number = x match {
-    case Number.zero =>
-      Number.zero
-    case Number.one =>
+  def times(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber = x match {
+    case FuzzyNumber.zero =>
+      FuzzyNumber.zero
+    case FuzzyNumber.one =>
       y
     case a: FuzzyNumber =>
       y match {
-        case Number.zero =>
-          Number.zero
-        case Number.one =>
+        case FuzzyNumber.zero =>
+          FuzzyNumber.zero
+        case FuzzyNumber.one =>
           x
         // NOTE this tested the class, which meant "has fuzz" until #330.
         case n@FuzzyNumber(_, _, Some(_)) =>
@@ -200,7 +200,7 @@ object GeneralNumber {
     * @param y the power (may not be exact).
     * @return x raised to the power of y.
     */
-  def power(x: Number, y: Number): Number = {
+  def power(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber = {
     val z = y.scale(PureNumber)
     z.toNominalRational match {
       case Some(r) =>
@@ -218,7 +218,7 @@ object GeneralNumber {
     * @return A new `Number` instance created by the `make` method of the provided `Number`,
     *         using elements of the given `ProtoNumber`.
     */
-  val protoNumberFunction: Number => ProtoNumber => Number = number => protoNumber => number.make(protoNumber._1, protoNumber._2)
+  val protoNumberFunction: FuzzyNumber => ProtoNumber => FuzzyNumber = number => protoNumber => number.make(protoNumber._1, protoNumber._2)
 
   /**
     * Computes the product of two `Number` instances, taking into account scaling and multiplication 
@@ -230,7 +230,7 @@ object GeneralNumber {
     * @param q  the second operand, represented as a `Number` instance
     * @param rep2    the second representation to be applied to the multiplication operation
     */
-  private def product4(rep1: Representation, p: Number, q: Number, rep2: Representation) =
+  private def product4(rep1: Representation, p: FuzzyNumber, q: FuzzyNumber, rep2: Representation) =
     rep1.multiply(p.nominalValue, q.nominalValue, rep2) match {
       case Some((v, f, _)) =>
         p.make(v, f)
@@ -247,9 +247,9 @@ object GeneralNumber {
     * @param r the power.
     * @return an exact Number (CHECK is that correct?)
     */
-  private def power(x: Number, r: Rational): Number =
-    if (r.isZero) Number.one
-    else if (r.isUnity || x == Number.one) x
+  private def power(x: FuzzyNumber, r: Rational): FuzzyNumber =
+    if (r.isZero) FuzzyNumber.one
+    else if (r.isUnity || x == FuzzyNumber.one) x
     else {
       x.rep.raise(x.nominalValue, Value.fromRational(r), PureNumber) map protoNumberFunction(x) getOrElse {
         x.rep match {
@@ -269,7 +269,7 @@ object GeneralNumber {
                   case Some(q) =>
                     q.simplify
                   case None =>
-                    Number(r.toDouble)
+                    FuzzyNumber(r.toDouble)
                 }
               case _ =>
                 throw CoreException("rational power cannot be represented as two Ints")
@@ -290,7 +290,7 @@ object GeneralNumber {
     * @param i the ordinal of the root (2: square root, etc.).
     * @return the root.
     */
-  private def root(n: Number, i: Int): Option[Number] = i match {
+  private def root(n: FuzzyNumber, i: Int): Option[FuzzyNumber] = i match {
     case 0 =>
       throw CoreException(s"root: logic error: cannot take ${i}th root")
     case 1 =>
@@ -315,11 +315,11 @@ object GeneralNumber {
     *          raising the base to the absolute value of i.
     * @return the computed result as a Number.
     */
-  private def power(n: Number, i: Int) = i match {
+  private def power(n: FuzzyNumber, i: Int) = i match {
     case x if x > 0 =>
       LazyList.continually(n).take(x).product
     case x =>
-      LazyList.continually(Number.inverse(n)).take(-x).product
+      LazyList.continually(FuzzyNumber.inverse(n)).take(-x).product
   }
 
   /**
@@ -330,7 +330,7 @@ object GeneralNumber {
     * @param rep    an instance of Representation representing specific configuration or scaling rules for the operation
     * @return the result of multiplying the two numbers, represented as a Number
     */
-  def doTimes(p: Number, q: Number, rep: Representation): Number = {
+  def doTimes(p: FuzzyNumber, q: FuzzyNumber, rep: Representation): FuzzyNumber = {
 
     p.rep.multiply(p.nominalValue, q.nominalValue, q.rep).map(protoNumberFunction(p)) getOrElse
       prepareWithSpecialize(p.composeDyadic(q, rep)(DyadicOperationTimes))
@@ -345,24 +345,19 @@ object GeneralNumber {
     * @param y the second number to be aligned and added
     * @return the result of adding the two aligned numbers
     */
-  private def plusAligned(x: Number, y: Number): Number = (x, y) match {
-    case (a: FuzzyNumber, b: FuzzyNumber) =>
-      (x, y) match {
-        // NOTE these tested the class, which meant "has fuzz" until #330.
-        case (n@FuzzyNumber(_, _, Some(_)), _) =>
-          n `doAdd` y
-        case (_, n@FuzzyNumber(_, _, Some(_))) =>
-          n `doAdd` x
-        case _ =>
-          val (p, q) = a.alignValueTypes(b)
-          prepareWithSpecialize(p.composeDyadic(q, p.rep)(DyadicOperationPlus))
-      }
+  private def plusAligned(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber = (x, y) match {
+    // NOTE these tested the class, which meant "has fuzz" until #330.
+    case (n@FuzzyNumber(_, _, Some(_)), _) =>
+      n `doAdd` y
+    case (_, n@FuzzyNumber(_, _, Some(_))) =>
+      n `doAdd` x
     case _ =>
-      throw CoreException(s"plusAligned: logic error: cannot add $x and $y")
+      val (p, q) = x.alignValueTypes(y)
+      prepareWithSpecialize(p.composeDyadic(q, p.rep)(DyadicOperationPlus))
   }
 
-  private[numerical] def normalizeRoot(x: Number): Field = {
-    val result: Number = x.scale(PureNumber)
+  private[numerical] def normalizeRoot(x: FuzzyNumber): Field = {
+    val result: FuzzyNumber = x.scale(PureNumber)
     RealField(result)
   }
 }

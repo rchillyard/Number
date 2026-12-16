@@ -2,7 +2,7 @@ package com.phasmidsoftware.number.algebra.grammar.mill
 
 import com.phasmidsoftware.number.algebra.grammar.mill.Mill.parseInfix
 import com.phasmidsoftware.number.algebra.grammar.{MathAlgebra, PlainRendering}
-import com.phasmidsoftware.number.core.numerical.Number
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import org.scalatest.Assertion
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
@@ -26,10 +26,10 @@ class MillSpec extends AnyFlatSpec with should.Matchers {
     mill.pop should matchPattern { case (None, Empty) => }
   }
   it should "push" in {
-    val mill = Mill.empty.push(Operand(Number.one))
+    val mill = Mill.empty.push(Operand(FuzzyNumber.one))
     mill.pop match {
       case (None, _) => fail("logic error")
-      case (Some(x), _) => x shouldBe Operand(Number.one)
+      case (Some(x), _) => x shouldBe Operand(FuzzyNumber.one)
     }
   }
   private val one: Item = Item("1")
@@ -60,12 +60,12 @@ class MillSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "create a Mill from list of Items: 42, 37, +" in {
     val target = Mill.create(List("42", "37", "+").map(Item(_)))
-    val items: List[Item] = List(Add, Operand(Number(37)), Operand(Number(42)))
+    val items: List[Item] = List(Add, Operand(FuzzyNumber(37)), Operand(FuzzyNumber(42)))
     target shouldBe ListMill(items)
   }
   it should "accept list of Items: 42, 37, +" in {
     val target = Mill.apply(List("42", "37", "+").map(Item(_)) *)
-    val items: List[Item] = List(Add, Operand(Number(37)), Operand(Number(42)))
+    val items: List[Item] = List(Add, Operand(FuzzyNumber(37)), Operand(FuzzyNumber(42)))
     target shouldBe ListMill(items)
   }
   it should "process list of Items: 42, 37, +" in {

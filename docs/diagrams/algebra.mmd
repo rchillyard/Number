@@ -120,7 +120,7 @@ classDiagram
     -def *(factor:Rational) Solution
     -def +(other:Solution) Solution
     -def approximation(force:Boolean) Option~Real~
-    -def argument Number
+    -def argument FuzzyNumber
     -def branches Int
     -def conjugate Solution
     -def doAdd(other:Complex) Complex
@@ -383,7 +383,7 @@ classDiagram
     +def maybeDouble Option~Double~
   }
   class Operand {
-    -val x Number
+    -val x FuzzyNumber
   }
   class PlainGrammar {
     -def atom Parser~E~

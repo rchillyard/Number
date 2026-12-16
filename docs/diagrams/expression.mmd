@@ -104,7 +104,7 @@ classDiagram
   }
   class Euler {
     -def approximation(force:Boolean) Option~Real~
-    -def ensureRadian(n:Number) Number
+    -def ensureRadian(n:FuzzyNumber) FuzzyNumber
     -def evaluate(context:Context) Option~Eager~
     -def maybeRep(context:Context) Option~Representation~
     -val depth Int
@@ -126,7 +126,7 @@ classDiagram
     -def unit(x:Eager) Lazy
     -val approximation Option~Real~
     -val approximationComplex Option~Eager~
-    -val asCoreNumber Option~Number~
+    -val asCoreNumber Option~FuzzyNumber~
     ...(7 more)
   }
   class ExpressionBiFunction {

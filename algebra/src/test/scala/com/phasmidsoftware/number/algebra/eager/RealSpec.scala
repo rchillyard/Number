@@ -12,7 +12,7 @@ import cats.kernel.Eq
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, PureNumber, Rational, RelativeFuzz}
 import scala.util.Success
 import com.phasmidsoftware.number.core.numerical.Constants.gammaDigits
-import com.phasmidsoftware.number.core.numerical.Number as CoreNumber
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber as CoreNumber
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 

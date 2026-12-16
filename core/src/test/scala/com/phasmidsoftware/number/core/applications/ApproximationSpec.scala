@@ -6,8 +6,8 @@ package com.phasmidsoftware.number.core.applications
 
 import com.phasmidsoftware.number.core.applications.Approximation
 import com.phasmidsoftware.number.core.applications.Approximation.evaluateWithoutDerivative
-import com.phasmidsoftware.number.core.numerical.Number.negate
-import com.phasmidsoftware.number.core.numerical.{FuzzyEquality, Number}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.negate
+import com.phasmidsoftware.number.core.numerical.{FuzzyEquality, FuzzyNumber}
 import org.scalatest.PrivateMethodTester
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
@@ -30,17 +30,17 @@ class ApproximationSpec extends AnyFlatSpec with should.Matchers with PrivateMet
     val result = Approximation.solve(0.99,
       newtonsPolynomial,
       newtonsDerivative
-    )(Number.ten.getInverse)
+    )(FuzzyNumber.ten.getInverse)
     result.isSuccess shouldBe true
-    result.get should ===(Number(0.0945514815423266))
+    result.get should ===(FuzzyNumber(0.0945514815423266))
   }
   it should "solve cosine problem" in {
     val result = Approximation.solve(0.9,
       cosineFunction,
       cosineDerivative
-    )(Number.half)
+    )(FuzzyNumber.half)
     result.isSuccess shouldBe true
-    val expected = Number.parse("0.73908513321516070(49)").get
+    val expected = FuzzyNumber.parse("0.73908513321516070(49)").get
     result.get should ===(expected)
   }
   it should "solve cosine problem using Halley's method" in {
@@ -48,9 +48,9 @@ class ApproximationSpec extends AnyFlatSpec with should.Matchers with PrivateMet
       cosineFunction,
       cosineDerivative,
       cosineSecondDerivative
-    )(Number.half)
+    )(FuzzyNumber.half)
     result.isSuccess shouldBe true
-    val expected = Number.parse("0.73908513321516070(44)").get
+    val expected = FuzzyNumber.parse("0.73908513321516070(44)").get
     result.get should ===(expected)
   }
   // NOTE: the iteration values are not exactly the same as in Wikipedia
@@ -59,9 +59,9 @@ class ApproximationSpec extends AnyFlatSpec with should.Matchers with PrivateMet
       newtonsPolynomial,
       newtonsDerivative,
       newtonsSecondDerivative,
-    )(Number.ten.getInverse)
+    )(FuzzyNumber.ten.getInverse)
     result.isSuccess shouldBe true
-    val expected = Number.parse("0.0945514815423266*").get
+    val expected = FuzzyNumber.parse("0.0945514815423266*").get
     result.get should ===(expected)
   }
   it should "solve Wikipedia example using Halley's method" in {
@@ -69,7 +69,7 @@ class ApproximationSpec extends AnyFlatSpec with should.Matchers with PrivateMet
       newtonsPolynomial,
       newtonsDerivative,
       newtonsSecondDerivative,
-    )(Number.zero)
+    )(FuzzyNumber.zero)
     result.isSuccess shouldBe true
   }
   it should "solve the inverse square root problem for 0.15625" in {
@@ -77,7 +77,7 @@ class ApproximationSpec extends AnyFlatSpec with should.Matchers with PrivateMet
     val inverseSquareRoot: Double => Double = y => y * y - 1.0 / x
     val inverseDerivative: Double => Double = y => 2 * y
 
-    val result = Approximation.solve(0.2, inverseSquareRoot, inverseDerivative)(Number(2.5))
+    val result = Approximation.solve(0.2, inverseSquareRoot, inverseDerivative)(FuzzyNumber(2.5))
     result.isSuccess shouldBe true
   }
   it should "evaluate newtonsPolynomial" in {
@@ -101,38 +101,38 @@ class ApproximationSpec extends AnyFlatSpec with should.Matchers with PrivateMet
     0.09455 - newtonsPolynomial(0.09455) / newtonsDerivative(0.09455) shouldBe 0.0945514815435623
   }
   it should "converged" in {
-    Approximation.converged(newtonsPolynomial, newtonsDerivative)(0.9)(Number(0.0945514815423266), Number.zero) shouldBe Success(true)
+    Approximation.converged(newtonsPolynomial, newtonsDerivative)(0.9)(FuzzyNumber(0.0945514815423266), FuzzyNumber.zero) shouldBe Success(true)
   }
   it should "iterate" in {
-    val iterate: Number => Try[Number] = Approximation.iterate(newtonsPolynomial, newtonsDerivative)
-    val zy = iterate(Number(0.1))
+    val iterate: FuzzyNumber => Try[FuzzyNumber] = Approximation.iterate(newtonsPolynomial, newtonsDerivative)
+    val zy = iterate(FuzzyNumber(0.1))
     zy.isSuccess shouldBe true
   }
   it should "delta" in {
-    val zy = Approximation.evaluate(newtonsPolynomial, newtonsDerivative)(Number(0.09456812110))
+    val zy = Approximation.evaluate(newtonsPolynomial, newtonsDerivative)(FuzzyNumber(0.09456812110))
     zy.isSuccess shouldBe true
 
   }
   it should "do correction for Newton's polynomial" in {
     val correctionSymbol = Symbol("correction")
-    val z = PrivateMethod[Try[Number]](correctionSymbol)
-    val x = Number(0.1)
+    val z = PrivateMethod[Try[FuzzyNumber]](correctionSymbol)
+    val x = FuzzyNumber(0.1)
     val py = evaluateWithoutDerivative(newtonsPolynomial)(x) // x∧3 + 6x∧2 + 10x - 1
     val qy = evaluateWithoutDerivative(newtonsDerivative)(x) // 3x∧2 + 12x + 10
     val ry = for (p <- py; q <- qy) yield p `doDivide` q
-    val cy: Try[Number] = Approximation invokePrivate z(qy.get, x, negate(ry.get), Seq(newtonsPolynomial, newtonsDerivative, newtonsSecondDerivative))
+    val cy: Try[FuzzyNumber] = Approximation invokePrivate z(qy.get, x, negate(ry.get), Seq(newtonsPolynomial, newtonsDerivative, newtonsSecondDerivative))
     cy.isSuccess shouldBe true
     cy.get.toNominalDouble.isDefined shouldBe true
     cy.get.toNominalDouble.get shouldBe -0.00544848 +- 1E-7
   }
   it should "do correction for cosine problem" in {
     val correctionSymbol = Symbol("correction")
-    val z = PrivateMethod[Try[Number]](correctionSymbol)
-    val x = Number.half
+    val z = PrivateMethod[Try[FuzzyNumber]](correctionSymbol)
+    val x = FuzzyNumber.half
     val py = evaluateWithoutDerivative(cosineFunction)(x) // cos(x) - x
     val qy = evaluateWithoutDerivative(cosineDerivative)(x) // -sin(x) - 1
     val ry = for (p <- py; q <- qy) yield p `doDivide` q
-    val cy: Try[Number] = Approximation invokePrivate z(qy.get, x, negate(ry.get), Seq(cosineFunction, cosineDerivative, cosineSecondDerivative))
+    val cy: Try[FuzzyNumber] = Approximation invokePrivate z(qy.get, x, negate(ry.get), Seq(cosineFunction, cosineDerivative, cosineSecondDerivative))
     cy.isSuccess shouldBe true
     cy.get.toNominalDouble.isDefined shouldBe true
     cy.get.toNominalDouble.get shouldBe 0.23726217439 +- 1E-7

@@ -6,7 +6,7 @@
 import com.phasmidsoftware.number.core.inner.Rational.r
 import com.phasmidsoftware.number.core.numerical.Constants.one
 import com.phasmidsoftware.number.core.numerical.RealField.RealFieldOps
-import com.phasmidsoftware.number.core.numerical.{Constants, Field, Fuzzy, Number, RealField}
+import com.phasmidsoftware.number.core.numerical.{Constants, Field, Fuzzy, FuzzyNumber, RealField}
 
 val three: Field = 2 + one
 
@@ -25,7 +25,7 @@ val halfToo = 1 :/ 2
 val infinity = 1 :/ 0 // should be infinity
 
 // NOTE Demonstrate that sin(π/4) is an exact number, viz. 1 over root 2.
-val piBy4 = Number.pi doDivide 4
+val piBy4 = FuzzyNumber.pi doDivide 4
 val sinePiBy4 = piBy4.sin
 val oneHalf = (sinePiBy4 doMultiply sinePiBy4).normalize
 

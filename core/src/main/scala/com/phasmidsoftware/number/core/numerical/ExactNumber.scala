@@ -15,12 +15,10 @@ import com.phasmidsoftware.number.core.inner.Notation.{sELatin, sI, sPi, sPower}
   * so that the library had three ways to hold a number: an `ExactNumber`, a `FuzzyNumber` with fuzz, and
   * a `FuzzyNumber` without, which disagreed with an `ExactNumber` of the same value (#824). There is now
   * one class, `FuzzyNumber`, and exactness is `fuzz.isEmpty`. This object keeps the constructors and adds
-  * an extractor, so `ExactNumber(2)` and `case ExactNumber(v, rep)` still work, and it holds the
-  * behaviour that the exact class used to give, which `FuzzyNumber` calls on when it has no fuzz.
-  * Each of those is to be unified with its fuzzy counterpart, one at a time (#330).
-  *
-  * TODO implement scientific notation by having representations such os 10∧3, 10∧6, etc. (alternatively, add a separate parameter) (#316)
+  * an extractor, so `ExactNumber(2)` and `case ExactNumber(v, rep)` still work through 1.14.x; write
+  * `FuzzyNumber(2)` and `case FuzzyNumber(v, rep, None)` instead.
   */
+@deprecated("use FuzzyNumber, which is exact when its fuzz is None", "1.14.0")
 object ExactNumber {
 
   /**
@@ -69,6 +67,25 @@ object ExactNumber {
   }
 
   /**
+    * Calculates the logarithm of a given exact number `x` with base `b`, if it is an integer from -10 to 10.
+    *
+    * @param x the number for which the logarithm is to be calculated.
+    * @param b the base of the logarithm.
+    * @return the logarithm, if it is such an integer.
+    */
+  def log(x: Number, b: Number): Option[Number] =
+    NoFuzz.log(x, b)
+}
+
+/**
+  * The behaviour that the class `ExactNumber` used to give, which `FuzzyNumber` calls on when it has no
+  * fuzz. Each of these is to be unified with its fuzzy counterpart, one at a time (#330).
+  *
+  * TODO implement scientific notation by having representations such os 10∧3, 10∧6, etc. (alternatively, add a separate parameter) (#316)
+  */
+private[numerical] object NoFuzz {
+
+  /**
     * Calculates the logarithm of a given exact number `x` with base `b`.
     * The method searches for an integer value `i` in the range -10 to 10 such that
     * raising `b` to the power of `i` equals `x`. If such an `i` is found, it is
@@ -79,11 +96,11 @@ object ExactNumber {
     * @return an `Option` containing the logarithm result as a `Number` if
     *         an integer solution exists within the searched range, or `None` otherwise.
     */
-  def log(x: Number, b: Number): Option[Number] =
+  def log(x: FuzzyNumber, b: FuzzyNumber): Option[FuzzyNumber] =
     (for {
       i <- -10 to 10
       z <- Option.when((b `power` i) == x)(i)
-    } yield z).headOption.map(Number(_)) // TODO we can improve on this, I think (#318)
+    } yield z).headOption.map(FuzzyNumber(_)) // TODO we can improve on this, I think (#318)
 
   /**
     * Whether an exact number is equivalent to another `Numerical`.
@@ -98,7 +115,7 @@ object ExactNumber {
       n.isSame(m, confidence)
     case m: FuzzyNumber if m.fuzz.isDefined =>
       m.isSame(n, confidence)
-    case m@ExactNumber(v, f) =>
+    case m@FuzzyNumber(v, f, None) =>
       Value.isEqual(n.nominalValue, v) && n.rep == f || n.doSubtract(m).isZero
     case c: Complex =>
       c.isSame(RealField(n), confidence)
@@ -112,17 +129,17 @@ object ExactNumber {
     * @param n an exact number.
     * @return either n or a simplified Number.
     */
-  private[numerical] def simplify(n: FuzzyNumber): Number = (n.rep, n.nominalValue) match {
+  private[numerical] def simplify(n: FuzzyNumber): FuzzyNumber = (n.rep, n.nominalValue) match {
     case (Logarithmic(_), Right(0)) =>
-      Number.one
+      FuzzyNumber.one
     case (Logarithmic(_), Left(Right(Rational.negInfinity))) =>
-      Number.zero
+      FuzzyNumber.zero
     case (Logarithmic(_), Left(Right(Rational.infinity))) =>
-      ExactNumber(Value.fromRational(Rational.infinity), PureNumber)
+      FuzzyNumber(Value.fromRational(Rational.infinity), PureNumber, None)
     case (Euler, Right(1)) => // this is `e∧i𝛑`, which equals `-1` by Euler's Identity
-      Number(-1)
+      FuzzyNumber(-1)
     case (Euler, Left(Right(Rational.half))) => // this is `e∧i𝛑/2`, which equals `i` by Euler's Identity
-      Number.i
+      FuzzyNumber.i
     // NOTE this handles all roots (of which there are currently only SquareRoot and CubeRoot)
     case (NthRoot(k), v) =>
       v match {
@@ -131,7 +148,7 @@ object ExactNumber {
         case Left(Right(r)) =>
           r.root(k) match {
             case Some(x) =>
-              ExactNumber(Value.fromRational(x), PureNumber)
+              FuzzyNumber(Value.fromRational(x), PureNumber, None)
             case _ =>
               n
           }
@@ -182,9 +199,9 @@ object ExactNumber {
     * @return a String.
     */
   private[numerical] def toString(n: FuzzyNumber): String = n.modulate match {
-    case Number.pi =>
+    case FuzzyNumber.pi =>
       Radian.toString
-    case ExactNumber(Right(-1), Radian) =>
+    case FuzzyNumber(Right(-1), Radian, None) =>
       "-" + Radian.toString
     case _ =>
       val sb = new StringBuilder()

@@ -31,7 +31,7 @@ trait FuzzyEquality {
     def areEqual(a: NumberLike, b: Any): Boolean = a match {
       case f: Field =>
         FieldEquality.areEqual(f, b)
-      case n: Number =>
+      case n: FuzzyNumber =>
         NumberEquality.areEqual(n, b)
     }
   }
@@ -92,17 +92,17 @@ trait FuzzyEquality {
     * Defines custom equality behavior for `Number` objects in comparison to various types,
     * including `Expression`, primitives (`Int`, `Double`), `Rational`, and `NumberLike`.
     */
-  implicit object NumberEquality extends Equality[Number] {
+  implicit object NumberEquality extends Equality[FuzzyNumber] {
 
-    def areEqual(a: Number, b: Any): Boolean = b match {
-      case n: Number =>
+    def areEqual(a: FuzzyNumber, b: Any): Boolean = b match {
+      case n: FuzzyNumber =>
         a.isSame(n)
       case x: Int =>
-        a.isSame(Number(x))
+        a.isSame(FuzzyNumber(x))
       case x: Rational =>
-        a.isSame(Number(x))
+        a.isSame(FuzzyNumber(x))
       case x: Double =>
-        a.isSame(Number(x))
+        a.isSame(FuzzyNumber(x))
       case n: NumberLike =>
         NumberLikeEquality.areEqual(n, a)
     }

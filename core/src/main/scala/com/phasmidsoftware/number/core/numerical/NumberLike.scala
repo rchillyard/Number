@@ -59,7 +59,7 @@ trait NumberLike {
     *
     * @return a Some(x) if this is a Number; otherwise return None.
     */
-  def asNumber: Option[Number]
+  def asNumber: Option[FuzzyNumber]
 
   /**
     * Converts this `NumberLike` object into an optional `java.lang.Number` provided that the conversion can be
@@ -78,7 +78,7 @@ trait NumberLike {
     */
   def asJavaNumber: Option[java.lang.Number] =
     asNumber match {
-      case Some(ExactNumber(x, PureNumber)) =>
+      case Some(FuzzyNumber(x, PureNumber, None)) =>
         Value.asJavaNumber(x)
       // #361: the threshold is a RATIO, and `wiggle` is a ratio on a relative fuzz but a
       // half-width in the value's own units on an absolute one -- so this test used to compare
@@ -102,7 +102,7 @@ trait NumberLike {
     * @return true if the fuzz is negligible in relative terms; false if it is not, and false if
     *         it has no relative form at all.
     */
-  private def isRelativelyExact(n: Number, z: Fuzziness[Double]): Boolean =
+  private def isRelativelyExact(n: FuzzyNumber, z: Fuzziness[Double]): Boolean =
     n.toNominalDouble
             .flatMap(v => z.relativeWiggleAt(v))
             .exists(_ < Fuzziness.AssumedRelativeUlp)

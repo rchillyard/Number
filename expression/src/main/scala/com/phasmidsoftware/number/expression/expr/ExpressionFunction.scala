@@ -506,14 +506,14 @@ case object Log extends ExpressionBiFunction(Notation.sLog, lift2(RealField.log)
         None // CONSIDER throwing an exception here instead (#443)
       case (Eager.one, _) =>
         Some(Eager.zero)
-      case (RealField(x@ExactNumber(_, Log2)), Eager.two) =>
+      case (RealField(x@FuzzyNumber(_, Log2, None)), Eager.two) =>
         Some(Eager(RealField(x.make(PureNumber))))
-      case (RealField(x@ExactNumber(_, Log10)), Eager.ten) =>
+      case (RealField(x@FuzzyNumber(_, Log10, None)), Eager.ten) =>
         Some(Eager(RealField(x.make(PureNumber))))
-      case (RealField(x@ExactNumber(_, NatLog)), Eager.e) => // ASIDE not strictly necessary as this will be handled by the default case
+      case (RealField(x@FuzzyNumber(_, NatLog, None)), Eager.e) => // ASIDE not strictly necessary as this will be handled by the default case
         Some(Eager(RealField(x.make(PureNumber))))
-      case (RealField(x@ExactNumber(_, Euler)), Eager.e) =>
-        Some(Eager(ComplexPolar(numerical.Number.one, x.make(Radian).simplify)))
+      case (RealField(x@FuzzyNumber(_, Euler, None)), Eager.e) =>
+        Some(Eager(ComplexPolar(numerical.FuzzyNumber.one, x.make(Radian).simplify)))
       case _ if a == b =>
         Some(Eager.one)
       case _ =>
@@ -558,7 +558,7 @@ case object Ln extends ExpressionMonoFunction(Notation.sLn, lift1(x => x.ln), Pa
     case Eager.infinity =>
       Some(x)
     case Eager.minusOne =>
-      Some(Eager(-ComplexPolar(numerical.Number.pi, numerical.Number.piBy2)))
+      Some(Eager(-ComplexPolar(numerical.FuzzyNumber.pi, numerical.FuzzyNumber.piBy2)))
     case _ =>
       None
   }
@@ -598,7 +598,7 @@ case object Exp extends ExpressionMonoFunction(Notation.sExp, lift1(x => x.exp),
     case Eager.one =>
       Some(Eager.e)
     case Eager.i =>
-      Some(algebra.eager.Complex(ComplexCartesian(numerical.Number.one.cos, numerical.Number.one.sin)))
+      Some(algebra.eager.Complex(ComplexCartesian(numerical.FuzzyNumber.one.cos, numerical.FuzzyNumber.one.sin)))
     case _ =>
       None
   }
@@ -634,10 +634,10 @@ case object Negate extends ExpressionMonoFunction("-", lift1(x => -x), Parity.Od
     *         otherwise `None`.
     */
   def applyExact(x: Eager): Option[Eager] = x match {
-    case Valuable(RealField(ExactNumber(v, f@PureNumber))) =>
-      Some(Eager(RealField(ExactNumber(Value.negate(v), f))))
-    case Valuable(RealField(ExactNumber(v, f@Radian))) =>
-      Some(Eager(RealField(ExactNumber(Value.negate(v), f))))
+    case Valuable(RealField(FuzzyNumber(v, f@PureNumber, None))) =>
+      Some(Eager(RealField(FuzzyNumber(Value.negate(v), f, None))))
+    case Valuable(RealField(FuzzyNumber(v, f@Radian, None))) =>
+      Some(Eager(RealField(FuzzyNumber(Value.negate(v), f, None))))
     case _ =>
       None
   }
@@ -662,18 +662,18 @@ case object Reciprocal extends ExpressionMonoFunction(Notation.sReciprocal, lift
     * @return an `Option[Valuable]` containing the exact reciprocal if it can be computed, otherwise `None`.
     */
   def applyExact(x: Eager): Option[Eager] = x match {
-    case Valuable(RealField(ExactNumber(v, f@PureNumber))) =>
+    case Valuable(RealField(FuzzyNumber(v, f@PureNumber, None))) =>
       Value.inverse(v).map(x =>
         // NOTE: experimental code. If it works well, we could use it elsewhere. {
         val real: RealField = Constants.pureConstants.getOrElse(x,
-          RealField(ExactNumber(x, f)))
+          RealField(FuzzyNumber(x, f, None)))
         Eager(real)
       )
-    case Valuable(RealField(ExactNumber(v, f@inner.Logarithmic(_)))) =>
-      Some(Eager(RealField(ExactNumber(Value.negate(v), f))))
-    case Valuable(RealField(ExactNumber(v, f@inner.NthRoot(_)))) =>
+    case Valuable(RealField(FuzzyNumber(v, f@inner.Logarithmic(_), None))) =>
+      Some(Eager(RealField(FuzzyNumber(Value.negate(v), f, None))))
+    case Valuable(RealField(FuzzyNumber(v, f@inner.NthRoot(_), None))) =>
       Value.inverse(v).map(x =>
-        Eager(RealField(ExactNumber(x, f))))
+        Eager(RealField(FuzzyNumber(x, f, None))))
     case _ =>
       None
   }

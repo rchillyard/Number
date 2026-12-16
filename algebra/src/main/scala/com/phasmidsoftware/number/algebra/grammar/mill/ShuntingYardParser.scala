@@ -78,7 +78,7 @@ object ShuntingYardParser extends BaseMillParser {
         scala.util.Failure(MillException(s"toMill: logic error with switch value (usually mis-matched parentheses): $x"))
     }
 
-    private def :+(number: Number) =
+    private def :+(number: FuzzyNumber) =
       ShuntingYard(values :+ Operand(number), operators)
 
     @tailrec
@@ -158,7 +158,7 @@ object ShuntingYardParser extends BaseMillParser {
     * This prevents signed numbers from being parsed, forcing minus signs
     * to be treated as operators.
     */
-  def unsignedMaybeNumber: Parser[Option[Number]] =
+  def unsignedMaybeNumber: Parser[Option[FuzzyNumber]] =
     (opt(unsignedGeneralNumber) ~ opt(representation)) :| "unsignedMaybeNumber" ^^ {
       case no ~ fo => optionalNumber(no, fo)
     }

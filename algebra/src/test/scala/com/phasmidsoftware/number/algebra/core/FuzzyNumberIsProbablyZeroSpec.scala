@@ -8,7 +8,7 @@ import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber, Real, Sc
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
-import com.phasmidsoftware.number.core.numerical.{FuzzyNumber, Number}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -63,7 +63,7 @@ class FuzzyNumberIsProbablyZeroSpec extends AnyFlatSpec with Matchers with Table
 
   it should "return correct results for exact numbers" in {
     forAll(exactNumberCases) { (description, value, probability, expected) =>
-      val number = Number(value)
+      val number = FuzzyNumber(value)
 
       withClue(s"$description: ") {
         println(s"isProbablyZero($number, $probability) = $expected")
@@ -133,7 +133,7 @@ class FuzzyNumberIsProbablyZeroSpec extends AnyFlatSpec with Matchers with Table
   it should "handle fuzzy numbers with uncertainty correctly" in {
     forAll(fuzzyNumberCases) { (description, value, absoluteFuzz, probability, expected) =>
       val fuzz = AbsoluteFuzz(absoluteFuzz, Box)
-      val number = FuzzyNumber.addFuzz(Number(value), fuzz)
+      val number = FuzzyNumber.addFuzz(FuzzyNumber(value), fuzz)
 
       withClue(s"$description: ") {
         number.isProbablyZero(probability) shouldBe expected
@@ -166,9 +166,9 @@ class FuzzyNumberIsProbablyZeroSpec extends AnyFlatSpec with Matchers with Table
   it should "handle extreme probability thresholds correctly" in {
     forAll(extremeProbabilityCases) { (description, value, absoluteFuzz, probability, expected) =>
       val number = if (absoluteFuzz == 0.0) {
-        Number(value)
+        FuzzyNumber(value)
       } else {
-        FuzzyNumber.addFuzz(Number(value), AbsoluteFuzz(absoluteFuzz, Box))
+        FuzzyNumber.addFuzz(FuzzyNumber(value), AbsoluteFuzz(absoluteFuzz, Box))
       }
 
       withClue(s"$description: ") {
@@ -244,9 +244,9 @@ class FuzzyNumberIsProbablyZeroSpec extends AnyFlatSpec with Matchers with Table
 
   it should "handle fuzzy Real numbers correctly" in {
     forAll(fuzzyRealCases) { (description, value, maybeFuzz, probability, expected) =>
-      val real: Number = (maybeFuzz: Option[Double]) match {
-        case Some(fuzz) => Number(value).make(Some(AbsoluteFuzz(fuzz, Box)))
-        case None => Number(value)
+      val real: FuzzyNumber = (maybeFuzz: Option[Double]) match {
+        case Some(fuzz) => FuzzyNumber(value).make(Some(AbsoluteFuzz(fuzz, Box)))
+        case None => FuzzyNumber(value)
       }
 
       withClue(s"$description: ") {
@@ -291,7 +291,7 @@ class FuzzyNumberIsProbablyZeroSpec extends AnyFlatSpec with Matchers with Table
 
   it should "show consistent threshold sensitivity" in {
     forAll(thresholdSensitivityCases) { (description, value, fuzzValue, probabilities, expectations) =>
-      val number = FuzzyNumber.addFuzz(Number(value), AbsoluteFuzz(fuzzValue, Box))
+      val number = FuzzyNumber.addFuzz(FuzzyNumber(value), AbsoluteFuzz(fuzzValue, Box))
 
       probabilities.zip(expectations).foreach { case (prob, expected) =>
         withClue(s"$description at confidence=$prob: ") {
@@ -316,7 +316,7 @@ class FuzzyNumberIsProbablyZeroSpec extends AnyFlatSpec with Matchers with Table
     )
 
     testValues.foreach { case (value, fuzzValue) =>
-      val number = FuzzyNumber.addFuzz(Number(value), AbsoluteFuzz(fuzzValue, Box))
+      val number = FuzzyNumber.addFuzz(FuzzyNumber(value), AbsoluteFuzz(fuzzValue, Box))
 
       // Check monotonicity across probability range
       val probabilities = List(0.1, 0.3, 0.5, 0.7, 0.9, 0.99)
@@ -341,8 +341,8 @@ class FuzzyNumberIsProbablyZeroSpec extends AnyFlatSpec with Matchers with Table
     */
   it should "treat exact zero consistently across all representations" in {
     val zeros = List(
-      Number(0.0),
-      Number.zero,
+      FuzzyNumber(0.0),
+      FuzzyNumber.zero,
       convertToNumber(Eager.eagerToField(WholeNumber(0))),
       convertToNumber(Eager.eagerToField(RationalNumber(Rational.zero)))
     )
@@ -371,9 +371,9 @@ class FuzzyNumberIsProbablyZeroSpec extends AnyFlatSpec with Matchers with Table
 
     testCases.foreach { case (value, fuzzValue) =>
       val number = if (fuzzValue == 0.0) {
-        Number(value)
+        FuzzyNumber(value)
       } else {
-        FuzzyNumber.addFuzz(Number(value), AbsoluteFuzz(fuzzValue, Box))
+        FuzzyNumber.addFuzz(FuzzyNumber(value), AbsoluteFuzz(fuzzValue, Box))
       }
 
       withClue(s"value=$value, fuzz=$fuzzValue: ") {

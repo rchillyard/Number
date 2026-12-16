@@ -3,7 +3,7 @@ package com.phasmidsoftware.number.core.parse
 import com.phasmidsoftware.number.core.inner.{NatLog, Rational}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.AbsoluteFuzz
-import com.phasmidsoftware.number.core.numerical.Number.NumberIsFractional.mkNumericOps
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.NumberIsFractional.mkNumericOps
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -21,7 +21,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
 
   it should "round-trip simple fuzzy numbers with asterisk" in {
     val original = "2.0*"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.fuzz shouldBe defined
     parsed.render shouldBe original
   }
@@ -30,14 +30,14 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     @unused val casesForLater = Seq("0.1*", "100.0*", "0.001*")
     val cases = Seq("2.5*", "3.14159*")
     cases.foreach { original =>
-      val parsed = numerical.Number.parse(original).get
+      val parsed = numerical.FuzzyNumber.parse(original).get
       parsed.render shouldBe original
     }
   }
 
   it should "round-trip negative fuzzy numbers" in {
     val original = "-2.5*"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.render shouldBe original
   }
 
@@ -47,13 +47,13 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   // never less than the original and less than ten times it. 1 + π has a fuzz of 6.8E-16, more than
   // half a unit in the fifteenth place, so it renders to fourteen places, ±5E-15.
   it should "round-trip the render of a value whose fuzz is noise" in {
-    def halfWidth(n: numerical.Number): Double =
+    def halfWidth(n: numerical.FuzzyNumber): Double =
       n.fuzz.flatMap(_.normalize(n.toNominalDouble.get, relative = false)).collect { case AbsoluteFuzz(m: Double, _) => m }.get
-    val onePlusPi = numerical.Number.pi doAdd numerical.Number.one
-    for (x <- Seq(numerical.Number(math.sqrt(2)), onePlusPi, numerical.Number(0.1 + 0.2), numerical.Number(math.E * 2))) {
+    val onePlusPi = numerical.FuzzyNumber.pi doAdd numerical.FuzzyNumber.one
+    for (x <- Seq(numerical.FuzzyNumber(math.sqrt(2)), onePlusPi, numerical.FuzzyNumber(0.1 + 0.2), numerical.FuzzyNumber(math.E * 2))) {
       val rendered = x.render
       rendered should include("*")
-      val back = numerical.Number.parse(rendered).get
+      val back = numerical.FuzzyNumber.parse(rendered).get
       back.render shouldBe rendered
       halfWidth(back) / halfWidth(x) should (be >= 1.0 and be < 10.0)
     }
@@ -62,12 +62,12 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
 
   it should "round-trip simple repeating decimals" in {
     val original = "0.<3>"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.fuzz shouldBe None
     parsed.toNominalRational shouldBe Some(Rational(1, 3))
     val result = parsed.render
     result shouldBe "⅓"
-    numerical.Number.parse(result).get shouldBe parsed
+    numerical.FuzzyNumber.parse(result).get shouldBe parsed
   }
 
   it should "round-trip repeating decimals with integer parts" in {
@@ -76,7 +76,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
       "2.<6>" -> Rational(8, 3)
     )
     cases.foreach { case (original, expectedRational) =>
-      val parsed = numerical.Number.parse(original).get
+      val parsed = numerical.FuzzyNumber.parse(original).get
       parsed.toNominalRational shouldBe Some(expectedRational)
       parsed.render shouldBe original
     }
@@ -84,7 +84,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
 
   it should "simplify repeating zeros to integers" in {
     val original = "5.<0>"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.toNominalRational shouldBe Some(Rational(5, 1))
     parsed.render shouldBe "5" // Simplifies to integer form
   }
@@ -96,7 +96,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
       ("0.5<0>", Rational(1, 2), "½")
     )
     cases.foreach { case (original, expectedRational, expectedRender) =>
-      val parsed = numerical.Number.parse(original).get
+      val parsed = numerical.FuzzyNumber.parse(original).get
       parsed.toNominalRational shouldBe Some(expectedRational)
       parsed.render shouldBe expectedRender
     }
@@ -104,7 +104,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
 
   it should "round-trip complex repeating decimals" in {
     val original = "0.<142857>"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.toNominalRational shouldBe Some(Rational(1, 7))
     parsed.render shouldBe "⅐"
   }
@@ -115,7 +115,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
       "0.<09>" -> Rational(1, 11)
     )
     cases.foreach { case (original, expectedRational) =>
-      val parsed = numerical.Number.parse(original).get
+      val parsed = numerical.FuzzyNumber.parse(original).get
       parsed.toNominalRational shouldBe Some(expectedRational)
       parsed.render shouldBe original
     }
@@ -123,17 +123,17 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
 
   it should "round-trip explicit box fuzziness notation" in {
     val original = "2.5[2]"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.fuzz shouldBe defined
     // NOTE since #874 a Box is marked rather than stated: ±0.2 needs the units, ±0.5, and 2.5 rounds
     // half-even to 2. The marked form then round-trips exactly.
     parsed.render shouldBe "2.*"
-    numerical.Number.parse(parsed.render).get.render shouldBe "2.*"
+    numerical.FuzzyNumber.parse(parsed.render).get.render shouldBe "2.*"
   }
 
   it should "round-trip explicit gaussian fuzziness notation" in {
     val original = "2.5(2)"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.fuzz shouldBe defined
     // NOTE: The exact round-trip may depend on how explicit fuzz is rendered
     // This test verifies that explicit fuzz is preserved in some form
@@ -143,7 +143,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   it should "round-trip exact integers" in {
     val cases = Seq("0", "1", "42", "-5", "1000")
     cases.foreach { original =>
-      val parsed = numerical.Number.parse(original).get
+      val parsed = numerical.FuzzyNumber.parse(original).get
       parsed.fuzz shouldBe None
       parsed.render shouldBe original
     }
@@ -152,7 +152,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   it should "round-trip exact decimals" in {
     val cases = Seq("2.0", "3.5", "0.25", "10.125")
     cases.foreach { original =>
-      val parsed = numerical.Number.parse(original).get
+      val parsed = numerical.FuzzyNumber.parse(original).get
       parsed.fuzz shouldBe None
       // NOTE: Some exact decimals may be simplified (e.g., "2.0" -> "2")
       // We verify the value is correct, rendering may vary
@@ -162,28 +162,28 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
 
   it should "round-trip numbers with representations" in {
     val original = "2𝛑"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.render shouldBe original
   }
 
   // NOTE every form in which a power of e renders must parse back to the same value (#855).
   it should "round-trip every rendered power of e" in {
     val cases = Seq(
-      numerical.Number(1, NatLog) -> "𝜀",
-      numerical.Number(2, NatLog) -> "𝜀²",
-      numerical.Number(5, NatLog) -> "𝜀⁵",
-      numerical.Number(12, NatLog) -> "𝜀∧12",
-      numerical.Number(-1, NatLog) -> "𝜀∧-1",
-      numerical.Number(0, NatLog) -> "𝜀∧0",
-      numerical.Number(Rational.half, NatLog) -> "√𝜀",
-      numerical.Number(Rational(1, 3), NatLog) -> "∛𝜀",
-      numerical.Number(Rational(1, 4), NatLog) -> "∜𝜀",
-      numerical.Number(Rational(2, 3), NatLog) -> "𝜀∧⅔",
-      numerical.Number(Rational(-1, 2), NatLog) -> "𝜀∧-½"
+      numerical.FuzzyNumber(1, NatLog) -> "𝜀",
+      numerical.FuzzyNumber(2, NatLog) -> "𝜀²",
+      numerical.FuzzyNumber(5, NatLog) -> "𝜀⁵",
+      numerical.FuzzyNumber(12, NatLog) -> "𝜀∧12",
+      numerical.FuzzyNumber(-1, NatLog) -> "𝜀∧-1",
+      numerical.FuzzyNumber(0, NatLog) -> "𝜀∧0",
+      numerical.FuzzyNumber(Rational.half, NatLog) -> "√𝜀",
+      numerical.FuzzyNumber(Rational(1, 3), NatLog) -> "∛𝜀",
+      numerical.FuzzyNumber(Rational(1, 4), NatLog) -> "∜𝜀",
+      numerical.FuzzyNumber(Rational(2, 3), NatLog) -> "𝜀∧⅔",
+      numerical.FuzzyNumber(Rational(-1, 2), NatLog) -> "𝜀∧-½"
     )
     cases.foreach { case (x, expected) =>
       x.render shouldBe expected
-      val back = numerical.Number.parse(expected).get
+      val back = numerical.FuzzyNumber.parse(expected).get
       back shouldBe x
       back.render shouldBe expected
     }
@@ -191,18 +191,18 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
 
   it should "round-trip a negative vulgar fraction" in {
     for ((r, expected) <- Seq(Rational(-1, 2) -> "-½", Rational(-2, 3) -> "-⅔")) {
-      val x = numerical.Number(r)
+      val x = numerical.FuzzyNumber(r)
       x.render shouldBe expected
-      numerical.Number.parse(expected).get shouldBe x
+      numerical.FuzzyNumber.parse(expected).get shouldBe x
     }
   }
 
   it should "round-trip a fuzzy power of e" in {
-    for (x <- Seq(numerical.Number.e doMultiply numerical.Number.two, numerical.Number.parse("1.5*𝜀").get)) {
+    for (x <- Seq(numerical.FuzzyNumber.e doMultiply numerical.FuzzyNumber.two, numerical.FuzzyNumber.parse("1.5*𝜀").get)) {
       val rendered = x.render
       rendered should startWith("𝜀∧")
       rendered should include("*")
-      val back = numerical.Number.parse(rendered).get
+      val back = numerical.FuzzyNumber.parse(rendered).get
       back.rep shouldBe NatLog
       back.render shouldBe rendered
     }
@@ -214,7 +214,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
 
   it should "transform ellipsis to asterisk (both mean fuzzy)" in {
     val original = "0.333..."
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.fuzz shouldBe defined
     parsed.render should include("*")
     parsed.render should not endWith "..."
@@ -223,7 +223,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   it should "transform multiple ellipsis notations consistently" in {
     val cases = Seq("2.5...", "3.14159...", "0.1...")
     cases.foreach { original =>
-      val parsed = numerical.Number.parse(original).get
+      val parsed = numerical.FuzzyNumber.parse(original).get
       parsed.fuzz shouldBe defined
       parsed.render should include("*")
     }
@@ -232,19 +232,19 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   it should "detect repeating patterns in exact rationals" in {
     // When parsing 1/3 as a fraction, it should render as repeating decimal
     val rational = Rational(1, 3)
-    val number = numerical.Number(rational)
+    val number = numerical.FuzzyNumber(rational)
     number.render shouldBe "⅓"
   }
 
   it should "detect repeating patterns in 1/7" in {
     val rational = Rational(1, 7)
-    val number = numerical.Number(rational)
+    val number = numerical.FuzzyNumber(rational)
     number.render shouldBe "⅐"
   }
 
   it should "handle fraction notation parsing" in {
     val original = "1/3"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.toNominalRational shouldBe Some(Rational(1, 3))
     // Should render as repeating decimal, not fraction
     parsed.render shouldBe "⅓"
@@ -253,7 +253,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   it should "simplify long exact decimals to repeating notation" in {
     // If a number is exact but has a long decimal representation with a pattern
     val original = "0.3333333333333333"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     // Should either parse as exact 1/3 or fuzzy
     // If exact, should render with repeating notation
     if (parsed.fuzz.isEmpty) {
@@ -266,8 +266,8 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   behavior of "Number notation consistency"
 
   it should "maintain semantic equivalence for fuzzy notations" in {
-    val asterisk = numerical.Number.parse("2.5*").get
-    val ellipsis = numerical.Number.parse("2.5...").get
+    val asterisk = numerical.FuzzyNumber.parse("2.5*").get
+    val ellipsis = numerical.FuzzyNumber.parse("2.5...").get
 
     // Both should be fuzzy
     asterisk.fuzz shouldBe defined
@@ -282,7 +282,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   it should "parse and render exact numbers without fuzziness" in {
     val cases = Seq("2.0", "3.5", "0.25", "100")
     cases.foreach { original =>
-      val parsed = numerical.Number.parse(original).get
+      val parsed = numerical.FuzzyNumber.parse(original).get
       parsed.fuzz shouldBe None
     }
   }
@@ -290,7 +290,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   it should "always add fuzziness for asterisk notation" in {
     val cases = Seq("2.0*", "3.5*", "0.25*", "100.0*")
     cases.foreach { original =>
-      val parsed = numerical.Number.parse(original).get
+      val parsed = numerical.FuzzyNumber.parse(original).get
       parsed.fuzz shouldBe defined
     }
   }
@@ -298,7 +298,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   it should "always add fuzziness for ellipsis notation" in {
     val cases = Seq("2.0...", "3.5...", "0.25...", "100.0...")
     cases.foreach { original =>
-      val parsed = numerical.Number.parse(original).get
+      val parsed = numerical.FuzzyNumber.parse(original).get
       parsed.fuzz shouldBe defined
     }
   }
@@ -306,7 +306,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   it should "never add fuzziness for repeating decimal notation" in {
     val cases = Seq("0.<3>", "0.1<6>", "0.<142857>", "1.<3>")
     cases.foreach { original =>
-      val parsed = numerical.Number.parse(original).get
+      val parsed = numerical.FuzzyNumber.parse(original).get
       parsed.fuzz shouldBe None
     }
   }
@@ -316,59 +316,59 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   behavior of "Number notation edge cases"
 
   it should "handle zero with various notations" in {
-    val exact = numerical.Number.parse("0").get
+    val exact = numerical.FuzzyNumber.parse("0").get
     exact.fuzz shouldBe None
     exact.toNominalRational shouldBe Some(Rational.zero)
 
-    val fuzzy = numerical.Number.parse("0.0*").get
+    val fuzzy = numerical.FuzzyNumber.parse("0.0*").get
     fuzzy.fuzz shouldBe defined
   }
 
   it should "handle negative numbers with repeating decimals" in {
     val original = "-0.<3>"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.toNominalRational shouldBe Some(Rational(-1, 3))
   }
 
   it should "handle very small fuzzy numbers" in {
     val original = "0.000001*"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.fuzz shouldBe defined
     // NOTE restored at #395. It was disabled as endWith("*"), but in scientific form the star marks
     // the mantissa and the exponent follows it, as in 1.*E-06, so the mark survives without ending
     // the string. What matters is that it survives and that the result reads back as the same number.
     parsed.render should include("*")
-    numerical.Number.parse(parsed.render).get shouldBe parsed
+    numerical.FuzzyNumber.parse(parsed.render).get shouldBe parsed
   }
 
   it should "handle very large fuzzy numbers" in {
     val original = "1000000.0*"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.fuzz shouldBe defined
     // NOTE restored at #395. It was disabled as endWith("*"), but in scientific form the star marks
     // the mantissa and the exponent follows it, as in 1.*E-06, so the mark survives without ending
     // the string. What matters is that it survives and that the result reads back as the same number.
     parsed.render should include("*")
-    numerical.Number.parse(parsed.render).get shouldBe parsed
+    numerical.FuzzyNumber.parse(parsed.render).get shouldBe parsed
   }
 
   it should "handle numbers with scientific notation and fuzziness" in {
     val original = "1.23e5*"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.fuzz shouldBe defined
     // NOTE: Rendering format may vary for scientific notation
   }
 
   it should "handle repeating nines" in {
     val original = "0.<9>"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     // 0.999... = 1
     parsed.toNominalRational shouldBe Some(Rational.one)
   }
 
   it should "handle mixed integer and repeating decimal" in {
     val original = "1.<9>"
-    val parsed = numerical.Number.parse(original).get
+    val parsed = numerical.FuzzyNumber.parse(original).get
     // 1.999... = 2
     parsed.toNominalRational shouldBe Some(Rational(2))
   }
@@ -379,11 +379,11 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
 
   it should "maintain stability over multiple parse-render cycles (fuzzy)" in {
     val original = "2.5*"
-    val parsed1 = numerical.Number.parse(original).get
+    val parsed1 = numerical.FuzzyNumber.parse(original).get
     val rendered1 = parsed1.render
-    val parsed2 = numerical.Number.parse(rendered1).get
+    val parsed2 = numerical.FuzzyNumber.parse(rendered1).get
     val rendered2 = parsed2.render
-    val parsed3 = numerical.Number.parse(rendered2).get
+    val parsed3 = numerical.FuzzyNumber.parse(rendered2).get
     val rendered3 = parsed3.render
 
     // After first round-trip, should be stable
@@ -393,11 +393,11 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
 
   it should "maintain stability over multiple parse-render cycles (repeating)" in {
     val original = "0.<3>"
-    val parsed1 = numerical.Number.parse(original).get
+    val parsed1 = numerical.FuzzyNumber.parse(original).get
     val rendered1 = parsed1.render
-    val parsed2 = numerical.Number.parse(rendered1).get
+    val parsed2 = numerical.FuzzyNumber.parse(rendered1).get
     val rendered2 = parsed2.render
-    val parsed3 = numerical.Number.parse(rendered2).get
+    val parsed3 = numerical.FuzzyNumber.parse(rendered2).get
     val rendered3 = parsed3.render
 
     // Should be completely stable
@@ -408,14 +408,14 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
 
   it should "maintain stability over multiple parse-render cycles (ellipsis to asterisk)" in {
     val original = "2.5..."
-    val parsed1 = numerical.Number.parse(original).get
+    val parsed1 = numerical.FuzzyNumber.parse(original).get
     val rendered1 = parsed1.render
     // First render transforms ... to *
     rendered1 should endWith("*")
 
-    val parsed2 = numerical.Number.parse(rendered1).get
+    val parsed2 = numerical.FuzzyNumber.parse(rendered1).get
     val rendered2 = parsed2.render
-    val parsed3 = numerical.Number.parse(rendered2).get
+    val parsed3 = numerical.FuzzyNumber.parse(rendered2).get
     val rendered3 = parsed3.render
 
     // After first transformation, should be stable with *
@@ -435,10 +435,10 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
       ("1.23e5*", 2) // ±5 × 10^2  = ±500 (last digit of 1.23 at 10^-2, scaled by 10^5 = 10^3, half = 10^2)
     )
 
-    println(com.phasmidsoftware.number.core.numerical.Number.parse("1.23e5*").get.fuzz)
+    println(com.phasmidsoftware.number.core.numerical.FuzzyNumber.parse("1.23e5*").get.fuzz)
 
     cases.foreach { case (notation, expectedExponent) =>
-      val parsed = numerical.Number.parse(notation).get
+      val parsed = numerical.FuzzyNumber.parse(notation).get
       parsed.fuzz shouldBe defined
       val fuzzValue = parsed.fuzz.get match {
         case AbsoluteFuzz(magnitude, _) => magnitude
@@ -469,7 +469,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     )
 
     cases.foreach { case (notation, expectedRational) =>
-      val parsed = numerical.Number.parse(notation).get
+      val parsed = numerical.FuzzyNumber.parse(notation).get
       parsed.toNominalRational shouldBe Some(expectedRational)
     }
   }
@@ -483,7 +483,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     )
 
     cases.foreach { case (notation, expectedRational) =>
-      val parsed = numerical.Number.parse(notation).get
+      val parsed = numerical.FuzzyNumber.parse(notation).get
       parsed.toNominalRational shouldBe Some(expectedRational)
     }
   }
@@ -497,7 +497,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     )
 
     cases.foreach { case (notation, expectedRational) =>
-      val parsed = numerical.Number.parse(notation).get
+      val parsed = numerical.FuzzyNumber.parse(notation).get
       parsed.toNominalRational shouldBe Some(expectedRational)
     }
   }

@@ -26,7 +26,7 @@ abstract class BaseMillParser extends BaseNumberParser {
     * a Number (itself); or
     * a non-empty sequence of String each of which is an anadic (no operand) operator.
     */
-  type Token = Either[String, Number]
+  type Token = Either[String, FuzzyNumber]
 
   /**
     * Parse the string w as a RPN expression.

@@ -4,7 +4,7 @@ import cats.syntax.semigroup.*
 import com.phasmidsoftware.number.cats.ErrorCommutativeMonoid.*
 import com.phasmidsoftware.number.core.inner.{PureNumber, Value}
 import com.phasmidsoftware.number.core.misc.Benchmark.*
-import com.phasmidsoftware.number.core.numerical.{FuzzyNumber, Number}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Gaussian, RelativeFuzz}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -31,12 +31,12 @@ class ErrorCommutativeMonoidSpec extends AnyFlatSpec with Matchers {
     implicit val ec: ExecutionContext = ExecutionContext.global
 
     // Build many fuzzy addends: same nominal 1.2 with absolute Gaussian sigma 0.05
-    val terms: List[Number] = List.fill(2000) {
+    val terms: List[FuzzyNumber] = List.fill(2000) {
       FuzzyNumber(Value.fromDouble(Some(1.2)), PureNumber, Some(AbsoluteFuzz(0.05, Gaussian)))
     }
 
     // 1) Traditional: add fuzzy Numbers directly (measure time)
-    val (accumulated: Number, tSeqMs) = 1.times {
+    val (accumulated: FuzzyNumber, tSeqMs) = 1.times {
       terms.tail.foldLeft(terms.head)(_ `doAdd` _)
     }
 
@@ -48,10 +48,7 @@ class ErrorCommutativeMonoidSpec extends AnyFlatSpec with Matchers {
         terms.flatMap(_.toNominalDouble).sum
       }
       val fSigma: Future[Double] = Future {
-        val sigmas = terms.map {
-          case f: FuzzyNumber => f.fuzz.collect { case AbsoluteFuzz(m: Double, Gaussian) => m }.getOrElse(0.0)
-          case _ => 0.0
-        }
+        val sigmas = terms.map(_.fuzz.collect { case AbsoluteFuzz(m: Double, Gaussian) => m }.getOrElse(0.0))
         sigmas.foldLeft(AbsSigma.zero)(_ |+| AbsSigma(_)).value
       }
       val a = Await.result(fNominal, 5.seconds)
@@ -75,12 +72,12 @@ class ErrorCommutativeMonoidSpec extends AnyFlatSpec with Matchers {
     implicit val ec: ExecutionContext = ExecutionContext.global
 
     // Build many fuzzy addends: same nominal 1.2 with absolute Gaussian sigma 0.05
-    val terms: List[Number] = List.fill(500) {
+    val terms: List[FuzzyNumber] = List.fill(500) {
       FuzzyNumber(Value.fromDouble(Some(1.1)), PureNumber, Some(RelativeFuzz(0.05, Gaussian)))
     }
 
     // 1) Traditional: multiply fuzzy Numbers directly (measure time)
-    val (accumulated: Number, tSeqMs) = 1.times {
+    val (accumulated: FuzzyNumber, tSeqMs) = 1.times {
       terms.tail.foldLeft(terms.head)(_ `doMultiply` _)
     }
 
@@ -102,10 +99,7 @@ class ErrorCommutativeMonoidSpec extends AnyFlatSpec with Matchers {
           math.sqrt(a * a + b * b + a * b)
         }
 
-        val sigmas = terms.map {
-          case f: FuzzyNumber => f.fuzz.collect { case RelativeFuzz(m: Double, Gaussian) => m }.getOrElse(0.0)
-          case _ => 0.0
-        }
+        val sigmas = terms.map(_.fuzz.collect { case RelativeFuzz(m: Double, Gaussian) => m }.getOrElse(0.0))
         sigmas.foldLeft(0.0)(combineRel)
       }
       val a = Await.result(fNominal, 5.seconds)

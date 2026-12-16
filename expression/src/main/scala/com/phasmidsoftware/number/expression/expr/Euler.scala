@@ -192,7 +192,7 @@ case class Euler(r: Expression, θ: Expression) extends CompositeExpression {
     * required by ComplexPolar. If already in Radian, returned unchanged;
     * otherwise scaled.
     */
-  private def ensureRadian(n: com.phasmidsoftware.number.core.numerical.Number): com.phasmidsoftware.number.core.numerical.Number =
+  private def ensureRadian(n: com.phasmidsoftware.number.core.numerical.FuzzyNumber): com.phasmidsoftware.number.core.numerical.FuzzyNumber =
     if (n.rep == Radian) n else n.scale(Radian)
 }
 

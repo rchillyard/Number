@@ -4,12 +4,19 @@
 
 package com.phasmidsoftware.number.core.numerical
 
+import com.phasmidsoftware.number.core.inner.Value.{fromDouble, fromInt, fromRational}
+import com.phasmidsoftware.number.core.misc.FP.{optional, toTry}
+import com.phasmidsoftware.number.core.misc.CoreExceptionWithCause
+import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
+import com.phasmidsoftware.number.core.inner.RationalParser.parseComponents
+import scala.annotation.tailrec
+import scala.language.{implicitConversions, postfixOps}
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.withinWiggleRoom
 import com.phasmidsoftware.number.core.numerical.GeneralNumber.normalizeRoot
-import com.phasmidsoftware.number.core.numerical.Number.{negate, one, prepareWithSpecialize}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{inverse, negate, one, rationalToNumber}
 import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis, sPlusMinus, withAsterisk}
 
 import scala.collection.mutable
@@ -19,7 +26,8 @@ import scala.util.*
   * This class models a Number, exact or fuzzy: it is exact when `fuzz` is `None` (#330). It can hold
   * a value of various types: Int, BigInt, Rational, Double. The representations are: Scalar,
   * Logarithmic, and NthRoot (with various subtypes). Until #330 the representation was described at
-  * the abstract class GeneralNumber, which is now merged into this one.
+  * the abstract class GeneralNumber, which is now merged into this one, as is the trait Number (#823).
+  * Numbers have a linear domain and all belong, directly or indirectly, to the set R (real numbers).
   *
   * NOTE until 1.14.0 an exact number was an `ExactNumber`, a sibling class. That class is gone, and
   * `ExactNumber` is now an object that builds and matches a `FuzzyNumber` with no fuzz. Where the two
@@ -40,13 +48,277 @@ import scala.util.*
   * @param rep          the representation of the Number: valid representations are: PureNumber, Radian, and NatLog.
   * @param fuzz         the fuzziness of this Number.
   */
-case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fuzziness[Double]]) extends Number with Fuzz[Double] {
+case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fuzziness[Double]]) extends Fuzz[Double] with Ordered[FuzzyNumber] with Numerical with Serializable {
+  // NOTE what follows, down to the NOTE about GeneralNumber, was the trait Number, whose only
+  // implementation this class became (#823). The trait's abstract declarations are gone, since this
+  // class defines each of them; its concrete members are here. `Number` is now a deprecated alias.
+  /**
+    * Retrieves an optional Representation instance.
+    *
+    * @return `Some(representation)`.
+    */
+  def maybeRep: Option[Representation] = Some(rep)
+
+  /**
+    * Converts the current number instance into a pure number representation.
+    * The conversion is based on the representation and fuzz values associated with the number.
+    * NOTE that even if `this Number` is exact, the result may not be.
+    *
+    * @return A new instance of Number in pure number representation, performing the necessary conversion
+    *         and scaling if required.
+    */
+  lazy val toPureNumber: FuzzyNumber = (rep, fuzz) match {
+    case (PureNumber, _) =>
+      this
+    case (f, z) =>
+      f.convert(nominalValue, PureNumber) match {
+        case Some(value) =>
+          FuzzyNumber.create(value, PureNumber, z)
+        case None =>
+          scale(PureNumber)
+      }
+  }
+
+  /**
+    * Method to get the nominalValue of this Number as an optional Double.
+    *
+    * @return an Some(Double) which is the closest possible nominalValue to the nominal nominalValue,
+    *         otherwise None if this is invalid.
+    */
+  lazy val toNominalDouble: Option[Double] = maybeNominalDouble
+
+  /**
+    * Method to get the value of this Number as an Long.
+    *
+    * @return an Option of Long. If this Number cannot be converted to a Long, then None will be returned.
+    */
+  def toLong: Option[Long] =
+    toNominalRational flatMap (_.maybeLong)
+
+  /**
+    * Negates the value of the instance conditionally based on the input parameter.
+    *
+    * @param cond A boolean parameter that determines whether to negate the value.
+    *             If true, the negation function `makeNegative` is applied.
+    *             Otherwise, the current instance is returned unchanged.
+    * @return The negated value as a `Number` if the condition is true,
+    *         or the current instance if the condition is false.
+    */
+  def negateConditional(cond: Boolean): FuzzyNumber =
+    if (cond) makeNegative else this
+
+  /**
+    * Subtract n from this Number
+    *
+    * @param n another Number.
+    * @return the difference of this and n.
+    */
+  def doSubtract(n: FuzzyNumber): FuzzyNumber =
+    doAdd(negate(n))
+
+  /**
+    * Perform an exact scalar multiplication of this `Number` by the scale factor `x`.
+    * Implemented by `doMultiple(Rational)` where you should consult NOTE
+    *
+    * @param x an Int.
+    * @return a new Number which is this Number scaled by z.
+    */
+  def doMultiple(x: Int): FuzzyNumber =
+    doMultiple(Rational(x))
+
+  /**
+    * Perform an exact scalar multiplication of this `Number` by the scale factor `r`.
+    *
+    * NOTE that numbers with `Logarithmic` representations cannot be scaled exactly in this way.
+    *
+    * @param r a Rational.
+    * @return a new Number which is this Number scaled by z.
+    */
+  def doMultiple(r: Rational): FuzzyNumber =
+    GeneralNumber.times(this, r)
+
+  /**
+    * Add x to this Number and return the result.
+    *
+    * @param x the addend.
+    * @return the sum.
+    */
+  def add(x: Field): Field =
+    x match {
+      case RealField(n) if n.isImaginary =>
+        ComplexCartesian.fromImaginary(n) `doAdd` Complex(this)
+      case RealField(n) =>
+        RealField(doAdd(n))
+      case c@BaseComplex(_, _) =>
+        c.add(this.asComplex)
+      case _ =>
+        throw CoreException(s"logic error: add not supported for this addend: $x")
+    }
+
+  /**
+    * Multiplies the current instance by another Field and returns the result.
+    * Handles special cases such as multiplication with zero, one, or specific constants.
+    *
+    * NOTE this code seems almost identical to the times method in GeneralNumber
+    * CONSIDER combining them and using the Representation facilities more. (#344)
+    *
+    * @param x the Field instance to be multiplied with the current instance
+    * @return the result of the multiplication as a Field
+    */
+  def multiply(x: Field): Field = (this, x) match {
+    case (Constants.zero, _) if x.isInfinite =>
+      Constants.NaN
+    case (_, Constants.zero) if this.isInfinite =>
+      Constants.NaN
+    case (a, b) if a.isInfinite || b.isInfinite =>
+      Constants.infinity
+    case (FuzzyNumber.zero, _) | (_, Constants.zero) =>
+      Constants.zero
+    case (FuzzyNumber.one, _) =>
+      x
+    case (_, Constants.one) =>
+      RealField(this)
+    case (FuzzyNumber.i, Constants.pi) | (FuzzyNumber.pi, Constants.i) =>
+      Constants.iPi
+    case (n, Constants.i) =>
+      n.asComplex.rotate
+    case (a@FuzzyNumber(va, fa, None), RealField(b@FuzzyNumber(vb, fb, None))) =>
+      fa.multiply(va, vb, fb) match {
+        case Some((v, f, _)) =>
+          RealField(a.make(v, f))
+        case None =>
+          doMultiply(b).normalize
+      }
+    case (_, RealField(n)) =>
+      doMultiply(n).normalize
+    case (_, c@BaseComplex(_, _)) =>
+      c.multiply(this.asComplex)
+    case _ =>
+      throw CoreException("logic error: multiply not supported for non-Number multiplicands")
+  }
+
+  /**
+    * Divide this Number by x and return the result.
+    *
+    * @param x the divisor.
+    * @return the quotient.
+    */
+  def divide(x: Field): Field = x match {
+    case RealField(n) =>
+      RealField(doDivide(n))
+    case c@BaseComplex(_, _) =>
+      this.asComplex.divide(c)
+  }
+
+  /**
+    * Change the sign of this Number.
+    */
+  def unary_- : Field =
+    RealField(makeNegative)
+
+  def power(p: FuzzyNumber): FuzzyNumber = p match {
+    case FuzzyNumber.zero =>
+      FuzzyNumber.one
+    case FuzzyNumber.one =>
+      this
+    case FuzzyNumber.negOne =>
+      inverse(this)
+    case FuzzyNumber.two =>
+      this `doMultiply` this
+    case _ =>
+      doPower(p)
+  }
+
+  /**
+    * Calculates the square of a number by multiplying the number by itself.
+    * CONSIDER different implementations according to the representation. (#345)
+    *
+    * @return the result of squaring this number
+    */
+  lazy val square: FuzzyNumber = this `doMultiply` this
+
+  /**
+    * Raise this Number to the power p.
+    *
+    * @param p a Field.
+    * @return this Number raised to power p.
+    */
+  def power(p: Field): Field = p match {
+    case RealField(n) =>
+      RealField(doPower(n))
+    case ComplexCartesian(x, y) =>
+      ComplexPolar(doPower(x), y)
+    case _ =>
+      throw CoreException("logic error: power not supported for non-Number powers")
+  }
+
+  /**
+    * Yields the inverse of this Number.
+    * This Number is first normalized so that its representation is PureNumber, since we cannot directly invert Numbers with other
+    * representations.
+    *
+    * CONSIDER allowing logarithmic numbers to be inverted simply by changing the sign of the value. (#235)
+    */
+  lazy val invert: Field =
+    RealField(getInverse)
+
+  /**
+    * Yields the inverse of this Number.
+    * This Number is first normalized so that its representation is PureNumber, since we cannot directly invert Numbers with other
+    * representations.
+    *
+    * CONSIDER allowing logarithmic numbers to be inverted simply by changing the sign of the value. (#235)
+    */
+  lazy val getInverse: FuzzyNumber =
+    FuzzyNumber.inverse(convertToNumber(normalize))
+
+  /**
+    * Method to determine the tangent of this Number.
+    * The result will be a Number with PureNumber representation.
+    * NOTE that not all cases have been tested.
+    *
+    * @return the tangent
+    */
+  lazy val tan: FuzzyNumber =
+    (nominalValue, rep) match { // CONSIDER modulating first. (#240)
+      case (Left(Right(r)), Radian) =>
+        r match {
+          case Rational(Rational.bigOne, Rational.bigThree) =>
+            FuzzyNumber.root3
+          case Rational(Rational.bigThree, Rational.bigFour) | Rational(Rational.bigSeven, Rational.bigFour) =>
+            negate(FuzzyNumber.one)
+          case Rational(Rational.bigOne, Rational.bigFour) | Rational(Rational.bigFive, Rational.bigFour) =>
+            FuzzyNumber.one
+          case Rational(Rational.bigOne, Rational.bigSix) =>
+            inverse(FuzzyNumber.root3)
+          case _ =>
+            sin `doDivide` cos
+        }
+      case _ =>
+        sin `doDivide` cos
+    }
+
+  /**
+    * @return Some(this).
+    */
+  def asNumber: Option[FuzzyNumber] = Some(this)
+
+  /**
+    * Method to return this Number as a Complex.
+    *
+    * @return Complex(this) as appropriate.
+    */
+  lazy val asComplex: Complex = if (isImaginary)
+    ComplexCartesian.fromImaginary(this)
+  else if (isZero)
+    ComplexCartesian(FuzzyNumber.zero)
+  else
+    ComplexPolar(this)
+
+
   // NOTE what follows, down to isExact, was the abstract class GeneralNumber, whose only subclass this
   // became when #330 removed the class ExactNumber. Its members now live here (#251), and its companion,
   // object GeneralNumber, keeps the arithmetic that exact and fuzzy numbers share.
-
-
-  self =>
 
   /**
     * Method to determine if this is a valid Number.
@@ -62,7 +334,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @return true if the value of this GeneralNumber is one.
     */
   lazy val isUnity: Boolean =
-    doSubtract(Number.one).isZero
+    doSubtract(FuzzyNumber.one).isZero
 
   /**
     * Method to apply a function to this Number.
@@ -71,7 +343,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param dfByDx the first derivative of rep.
     * @return a Try[Number] which is the result of applying rep to this Number.
     */
-  def applyFunc(f: Double => Double, dfByDx: Double => Double): Try[Number] =
+  def applyFunc(f: Double => Double, dfByDx: Double => Double): Try[FuzzyNumber] =
     GeneralNumber.applyFunc(f, dfByDx)(this)
 
   /**
@@ -188,7 +460,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
   /**
     * Negative of this Number.
     */
-  lazy val makeNegative: Number =
+  lazy val makeNegative: FuzzyNumber =
     negate(this) //doMultiply(Number(-1))
 
   /**
@@ -197,19 +469,19 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param n another Number.
     * @return this quotient of this and n, i.e. this/n.
     */
-  def doDivide(n: Number): Number = n.rep match {
+  infix def doDivide(n: FuzzyNumber): FuzzyNumber = n.rep match {
     case Radian =>
-      doMultiply(Number.inverse(n.scale(PureNumber)))
+      doMultiply(FuzzyNumber.inverse(n.scale(PureNumber)))
     case _ =>
-      doMultiply(Number.inverse(n))
+      doMultiply(FuzzyNumber.inverse(n))
   }
 
   /**
     * Yields the square root of this Number.
     * The result will be exact.
     */
-  lazy val sqrt: Number =
-    Number.sqrt(this)
+  lazy val sqrt: FuzzyNumber =
+    FuzzyNumber.sqrt(this)
 
   /**
     * Method to determine the sine of this Number.
@@ -217,8 +489,8 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     *
     * @return the sine of this.
     */
-  lazy val sin: Number =
-    Number.sin(this)
+  lazy val sin: FuzzyNumber =
+    FuzzyNumber.sin(this)
 
   /**
     * Method to determine the cosine of this Number.
@@ -226,8 +498,8 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     *
     * @return the cosine.
     */
-  lazy val cos: Number =
-    Number.negate(negate(scale(Radian)) `doAdd` Number(Rational.half, Radian).makeNegative).sin
+  lazy val cos: FuzzyNumber =
+    FuzzyNumber.negate(negate(scale(Radian)) `doAdd` FuzzyNumber(Rational.half, Radian).makeNegative).sin
 
   /**
     * Calculate the angle whose opposite length is y and whose adjacent length is this.
@@ -235,8 +507,8 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param y the opposite length
     * @return the angle defined by x = this, y = y
     */
-  def atan(y: Number): Number =
-    Number.atan(this, y)
+  def atan(y: FuzzyNumber): FuzzyNumber =
+    FuzzyNumber.atan(this, y)
 
   /**
     * Calculates the logarithm of the current number to the given base.
@@ -244,11 +516,11 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param b the base of the logarithm
     * @return the logarithm of the current number to the given base, or NaN if the calculation fails
     */
-  def log(b: Number): Number =
+  def log(b: FuzzyNumber): FuzzyNumber =
     if (b > one)
       (this, b) match {
-        case (y@ExactNumber(_, _), z@ExactNumber(_, _)) =>
-          ExactNumber.log(y, z) getOrElse doLog(b)
+        case (y@FuzzyNumber(_, _, None), z@FuzzyNumber(_, _, None)) =>
+          NoFuzz.log(y, z) getOrElse doLog(b)
         case _ =>
           doLog(b)
       } else
@@ -261,7 +533,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @return the natural log of this.
     */
   lazy val ln: Field =
-    Number.ln(this)
+    FuzzyNumber.ln(this)
 
   /**
     * Method to raise NatLog to the power of this number.
@@ -269,24 +541,24 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     *
     * @return the e to the power of this.
     */
-  lazy val exp: Number =
-    Number.exp(this)
+  lazy val exp: FuzzyNumber =
+    FuzzyNumber.exp(this)
 
-  lazy val sinh: Number =
-    Number.sinh(this)
+  lazy val sinh: FuzzyNumber =
+    FuzzyNumber.sinh(this)
 
-  lazy val cosh: Number =
-    Number.cosh(this)
+  lazy val cosh: FuzzyNumber =
+    FuzzyNumber.cosh(this)
 
-  lazy val tanh: Number =
-    Number.tanh(this)
+  lazy val tanh: FuzzyNumber =
+    FuzzyNumber.tanh(this)
 
   /**
     * Method to yield the absolute value of this Number.
     *
     * @return this if its positive, else - this.
     */
-  lazy val abs: Number =
+  lazy val abs: FuzzyNumber =
     negateConditional(signum < 0)
 
   /**
@@ -298,11 +570,11 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param f the new representation for the result.
     * @return a Number based on this and representation.
     */
-  def scale(f: Representation): Number =
+  def scale(f: Representation): FuzzyNumber =
     if (f == rep)
       this
     else
-      Number.scale(this, f).specialize
+      FuzzyNumber.scale(this, f).specialize
 
   /**
     * Perform a fuzzy comparison where we only require p confidence to know that this and other are effectively the same.
@@ -313,7 +585,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param confidence the confidence expressed as a fraction of 1 (oneSigma would be a typical value).
     * @return -1, 0, 1 as usual.
     */
-  def fuzzyCompare(other: Number, confidence: Double): Int =
+  def fuzzyCompare(other: FuzzyNumber, confidence: Double = oneSigma): Int =
     FuzzyNumber.fuzzyCompare(this, other, confidence)
 
   /**
@@ -322,7 +594,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param other another Number: the ideal or target value.
     * @return an optional relative Fuzziness.
     */
-  def asComparedWith(other: Number): Option[Fuzziness[Double]] =
+  def asComparedWith(other: FuzzyNumber): Option[Fuzziness[Double]] =
     for {
       q <- doSubtract(other).toNominalDouble
       r <- other.scale(PureNumber).toNominalDouble
@@ -338,7 +610,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param op    the appropriate DyadicOperation.
     * @return a new Number which is result of applying the appropriate function to the operands this and other.
     */
-  def composeDyadic(other: Number, rep: Representation)(op: DyadicOperation): Option[Number] =
+  def composeDyadic(other: FuzzyNumber, rep: Representation)(op: DyadicOperation): Option[FuzzyNumber] =
     doComposeDyadic(other, rep)(op.functions)
 
   /**
@@ -351,7 +623,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param op the appropriate MonadicOperation.
     * @return a new Number which is result of applying the appropriate function to the operand this.
     */
-  def transformMonadic(rep: Representation)(op: MonadicOperation): Option[Number] =
+  def transformMonadic(rep: Representation)(op: MonadicOperation): Option[FuzzyNumber] =
     Operations.doTransformValueMonadic(nominalValue)(op.functions) flatMap {
       case v@Right(_) =>
         Some(make(v, rep))
@@ -382,7 +654,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param rep the representation.
     * @return a Number.
     */
-  def make(rep: Representation): Number =
+  def make(rep: Representation): FuzzyNumber =
     make(nominalValue, rep)
 
   /**
@@ -393,7 +665,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param v the nominalValue.
     * @return a Number.
     */
-  def make(v: Value): Number =
+  def make(v: Value): FuzzyNumber =
     make(v, rep)
 
   /**
@@ -405,7 +677,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param rep Representation.
     * @return a Number.
     */
-  def make(v: Int, rep: Representation): Number =
+  def make(v: Int, rep: Representation): FuzzyNumber =
     make(Value.fromInt(v), rep)
 
   /**
@@ -416,7 +688,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param v the value.
     * @return a Number.
     */
-  def make(v: Int): Number =
+  def make(v: Int): FuzzyNumber =
     make(v, rep)
 
   /**
@@ -430,7 +702,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param rep Representation.
     * @return a Number.
     */
-  def make(r: Rational, rep: Representation): Number =
+  def make(r: Rational, rep: Representation): FuzzyNumber =
     make(Value.fromRational(r), rep)
 
   /**
@@ -441,7 +713,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param r the value.
     * @return a Number.
     */
-  def make(r: Rational): Number =
+  def make(r: Rational): FuzzyNumber =
     make(r, rep)
 
   /**
@@ -453,7 +725,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param rep Representation.
     * @return a Number.
     */
-  def make(x: Double, rep: Representation): Number =
+  def make(x: Double, rep: Representation): FuzzyNumber =
     make(Value.fromDouble(Some(x)), rep)
 
   /**
@@ -501,8 +773,8 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     *
     * @return this or an equivalent Number.
     */
-  lazy val modulate: Number =
-    Number.modulate(this)
+  lazy val modulate: FuzzyNumber =
+    FuzzyNumber.modulate(this)
 
   /**
     * Return a Number which uses the most restricted type possible.
@@ -513,7 +785,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @return a Number with the same magnitude as this.
     */
   //protected
-  lazy val specialize: Number = nominalValue match {
+  lazy val specialize: FuzzyNumber = nominalValue match {
     // ASIDE Int case
     case Right(_) =>
       this
@@ -523,9 +795,9 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     case Left(Right(_)) =>
       this
     case Left(Left(Some(x))) if x.isNaN =>
-      Number.NaN
+      FuzzyNumber.NaN
     case Left(Left(Some(x))) if x.isInfinity =>
-      Number.Infinity
+      FuzzyNumber.Infinity
     // ASIDE Double case
     case d@Left(Left(Some(x))) =>
       // NOTE: here we attempt to deal with Doubles.
@@ -539,7 +811,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
       this
   }
 
-  private def createNumberFromDouble(d: Value, x: Double): Number =
+  private def createNumberFromDouble(d: Value, x: Double): FuzzyNumber =
     if (fuzz.isDefined) this // already has fuzz — don't add more
     else Fuzziness.fuzzForDouble(x) match {
       // NOTE None means the policy considers x exact, which it can only conclude by forming the
@@ -561,7 +833,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param f the additional fuzz.
     * @return this but with fuzziness which is the convolution of fuzz and rep.
     */
-  def addFuzz(f: Fuzziness[Double]): Number =
+  def addFuzz(f: Fuzziness[Double]): FuzzyNumber =
     FuzzyNumber.addFuzz(this, f)
 
   /**
@@ -571,7 +843,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @return a tuple of two Numbers with the same representation.
     */
   //protected
-  def alignRepresentations(x: Number): (Number, Number) = rep match {
+  def alignRepresentations(x: FuzzyNumber): (FuzzyNumber, FuzzyNumber) = rep match {
     case PureNumber =>
       (this, x.scale(rep))
     case _ =>
@@ -591,7 +863,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     *         (Invalid vs. Double, Double vs. Rational, Rational vs. Int).
     */
   //protected
-  def alignValueTypes(q: Number): (Number, Number) = q match {
+  def alignValueTypes(q: FuzzyNumber): (FuzzyNumber, FuzzyNumber) = q match {
     case x: FuzzyNumber =>
       nominalValue match {
         // ASIDE this is an invalid Number: return a pair of invalid numbers
@@ -614,7 +886,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
             // rather than only for the ones already Double-backed, and that convention applies
             // more widely than it used to. See FuzzinessSpec's "be likely for 5.0040".
             case _ =>
-              (this, Number.prepare(x.maybeNominalDouble.map(y => make(y, x.rep, x.fuzz).specialize)))
+              (this, FuzzyNumber.prepare(x.maybeNominalDouble.map(y => make(y, x.rep, x.fuzz).specialize)))
           }
         // ASIDE this nominalValue is a Rational:
         case Left(Right(_)) =>
@@ -713,7 +985,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param functions the tuple of four conversion functions.
     * @return a new Number which is result of applying the appropriate function to the operands this and other.
     */
-  private def doComposeDyadic(other: Number, rep: Representation)(functions: DyadicFunctions): Option[Number] = {
+  private def doComposeDyadic(other: FuzzyNumber, rep: Representation)(functions: DyadicFunctions): Option[FuzzyNumber] = {
     val vo: Option[Value] = Operations.doComposeValueDyadic(nominalValue, other.nominalValue)(functions)
     for (v <- vo) yield make(v, rep) // CONSIDER what about extra fuzz? (#341)
   }
@@ -723,8 +995,8 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     *
     * @param b the base of the logarithm; must be a positive number not equal to 1
     */
-  private def doLog(b: Number) =
-    (Number.ln(this) `divide` Number.ln(b)).asNumber.getOrElse(Number.NaN)
+  private def doLog(b: FuzzyNumber) =
+    (FuzzyNumber.ln(this) `divide` FuzzyNumber.ln(b)).asNumber.getOrElse(FuzzyNumber.NaN)
 
   /**
     * An optional Int that corresponds to the nominalValue of this Number (but ignoring the representation).
@@ -749,11 +1021,11 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @return true if they are the same, otherwise false.
     */
   def isSame(x: Numerical, confidence: Double): Boolean =
-    if (fuzz.isEmpty) ExactNumber.isSame(this, x, confidence)
+    if (fuzz.isEmpty) NoFuzz.isSame(this, x, confidence)
     else x match {
       case RealField(n) =>
         isSame(n, confidence)
-      case n: Number =>
+      case n: FuzzyNumber =>
         fuzzyCompare(n, confidence) == 0
       case c: Complex =>
         c.isSame(RealField(this), confidence)
@@ -770,7 +1042,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     *
     * @return the same FuzzyNumber but with absolute fuzziness.
     */
-  lazy val normalizeFuzz: Number = this match {
+  lazy val normalizeFuzz: FuzzyNumber = this match {
     case FuzzyNumber(value, representation, maybeFuzz) =>
       val relativeFuzz = for {
         x <- toNominalDouble
@@ -784,9 +1056,9 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     *
     * @return either this Number or a simplified Number.
     */
-  lazy val simplify: Number = fuzz match {
+  lazy val simplify: FuzzyNumber = fuzz match {
     case None =>
-      ExactNumber.simplify(this)
+      NoFuzz.simplify(this)
     case _ =>
       rep match {
         case NthRoot(_) => scale(PureNumber)
@@ -800,7 +1072,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param x the addend.
     * @return the sum.
     */
-  def doAdd(x: Number): Number =
+  infix def doAdd(x: FuzzyNumber): FuzzyNumber =
     if (fuzz.isEmpty) GeneralNumber.plus(this, x)
     else FuzzyNumber.plus(this, x) // NOTE: required but why?
 
@@ -810,7 +1082,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param x the multiplicand.
     * @return the product.
     */
-  infix def doMultiply(x: Number): Number =
+  infix def doMultiply(x: FuzzyNumber): FuzzyNumber =
     if (fuzz.isEmpty) GeneralNumber.times(this, x)
     else FuzzyNumber.times(this, x)
 
@@ -821,7 +1093,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param p a Number.
     * @return this Number raised to power p.
     */
-  def doPower(p: Number): Number =
+  def doPower(p: FuzzyNumber): FuzzyNumber =
     if (fuzz.isEmpty) GeneralNumber.power(this, p)
     else FuzzyNumber.power(this, p)
 
@@ -834,8 +1106,8 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param other the other Number.
     * @return -1, 0, or 1 according to whether x is <, =, or > y.
     */
-  def compare(other: Number): Int =
-    if (fuzz.isEmpty) Number.doCompare(this, other)
+  def compare(other: FuzzyNumber): Int =
+    if (fuzz.isEmpty) FuzzyNumber.doCompare(this, other)
     else fuzzyCompare(other, oneSigma)
 
   /**
@@ -855,7 +1127,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @return an Int which is negative, zero, or positive according to the magnitude of this.
     */
   lazy val signum: Int =
-    if (fuzz.isEmpty) Number.signum(this)
+    if (fuzz.isEmpty) FuzzyNumber.signum(this)
     else signum()
 
   /**
@@ -867,7 +1139,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     */
   def signum(confidence: Double = oneSigma): Int =
     if (fuzz.isEmpty) signum
-    else if (isProbablyZero(confidence)) 0 else Number.signum(this)
+    else if (isProbablyZero(confidence)) 0 else FuzzyNumber.signum(this)
 
   /**
     * @param confidence the confidence desired. Ignored if isZero is true.
@@ -901,7 +1173,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     *                     For addition or multiplication, they will be 1 and 1.
     * @return a new Number which is result of applying the appropriate function to the operands this and other.
     */
-  def composeDyadicFuzzy(other: Number, rep: Representation)(op: DyadicOperation, independent: Boolean, coefficients: Option[(Double, Double)]): Option[Number] =
+  def composeDyadicFuzzy(other: FuzzyNumber, rep: Representation)(op: DyadicOperation, independent: Boolean, coefficients: Option[(Double, Double)]): Option[FuzzyNumber] =
     for (n <- composeDyadic(other, rep)(op); t1 <- this.toNominalDouble; t2 <- other.toNominalDouble) yield {
       val zeroProduct = op == DyadicOperationTimes && (n.toNominalDouble contains 0.0)
       // NOTE a product of zero has no relative fuzz to state -- the ratio is infinite -- so
@@ -916,7 +1188,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
         case Some(_) =>
           FuzzyNumber(n.nominalValue, n.rep, q)
         case None =>
-          ExactNumber(n.nominalValue, n.rep)
+          FuzzyNumber(n.nominalValue, n.rep, None)
       }
     }
 
@@ -927,7 +1199,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @return a String representation of this FuzzyNumber.
     */
   lazy val render: String =
-    if (fuzz.isEmpty) ExactNumber.render(this)
+    if (fuzz.isEmpty) NoFuzz.render(this)
     else renderWith(Notation.strictGum)
 
   /**
@@ -1052,7 +1324,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     */
   override lazy val show: String = fuzz match
     case None =>
-      ExactNumber.show(this)
+      NoFuzz.show(this)
     case Some(f) =>
       val rendered = render
       if rendered.contains('*') then
@@ -1070,13 +1342,13 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
             rendered
 
   /**
-    * An exact number in its own notation (`ExactNumber.toString`); a fuzzy one in the case-class form
+    * An exact number in its own notation (`NoFuzz.toString`); a fuzzy one in the case-class form
     * it has always had.
     *
     * @return a String.
     */
   override lazy val toString: String =
-    if (fuzz.isEmpty) ExactNumber.toString(this)
+    if (fuzz.isEmpty) NoFuzz.toString(this)
     else scala.runtime.ScalaRunTime._toString(this)
 
   /**
@@ -1091,11 +1363,11 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     *
     * @return a FuzzyNumber, or an ExactNumber if this has no fuzz.
     */
-  def make(v: Value, rep: Representation): Number = fuzz match {
+  def make(v: Value, rep: Representation): FuzzyNumber = fuzz match {
     case Some(_) =>
       FuzzyNumber(v, rep, fuzz)
     case None =>
-      ExactNumber(v, rep)
+      FuzzyNumber(v, rep, None)
   }
 
   /**
@@ -1104,11 +1376,11 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param fo the (optional) fuzziness.
     * @return a Number.
     */
-  def make(fo: Option[Fuzziness[Double]]): Number = fo match {
+  def make(fo: Option[Fuzziness[Double]]): FuzzyNumber = fo match {
     case Some(_) =>
       FuzzyNumber(nominalValue, rep, fo)
     case None =>
-      ExactNumber(nominalValue, rep)
+      FuzzyNumber(nominalValue, rep, None)
   }
 
   /**
@@ -1121,11 +1393,11 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param fo optional fuzz.
     * @return a FuzzyNumber, or an ExactNumber if `fo` is `None` (#824).
     */
-  def make(v: Double, rep: Representation, fo: Option[Fuzziness[Double]]): Number = fo match {
+  def make(v: Double, rep: Representation, fo: Option[Fuzziness[Double]]): FuzzyNumber = fo match {
     case Some(_) =>
       FuzzyNumber(Value.fromDouble(Some(v)), rep, fo)
     case None =>
-      ExactNumber(Value.fromDouble(Some(v)), rep)
+      FuzzyNumber(Value.fromDouble(Some(v)), rep, None)
   }
 }
 
@@ -1198,7 +1470,9 @@ object FuzzyNumber {
     */
   private def atLeastHalfUlp(v: Value, f: Fuzziness[Double]): Fuzziness[Double] =
     Value.maybeDouble(v) match {
-      case Some(x) if x != 0.0 && !x.isNaN && !x.isInfinite =>
+      // NOTE not x.isNaN: since #823 merged object Number here, its implicit convertDouble is in lexical
+      // scope and beats Predef's RichDouble, so x.isNaN made a Number of x, which recursed back here.
+      case Some(x) if x != 0.0 && java.lang.Double.isFinite(x) =>
         val floor = math.ulp(x) / 2
         f match {
           case AbsoluteFuzz(m, shape) if m < floor =>
@@ -1242,7 +1516,7 @@ object FuzzyNumber {
   /**
     * Definition of concrete (implicit) type class object for FuzzyNumber being Fuzzy.
     */
-  implicit object NumberIsFuzzy extends Fuzzy[Number] {
+  implicit object NumberIsFuzzy extends Fuzzy[FuzzyNumber] {
     /**
       * Method to determine if x1 and x2 can be considered the same with a probability of p.
       *
@@ -1251,7 +1525,7 @@ object FuzzyNumber {
       * @param x2 a value of X.
       * @return true if x1 and x2 are considered equal with probability p.
       */
-    def same(confidence: Double)(x1: Number, x2: Number): Boolean =
+    def same(confidence: Double)(x1: FuzzyNumber, x2: FuzzyNumber): Boolean =
       x1.doAdd(x2.makeNegative).isProbablyZero(confidence)
   }
 
@@ -1266,16 +1540,9 @@ object FuzzyNumber {
     * @param confidence the probability criterion.
     * @return an Int representing the order.
     */
-  def fuzzyCompare(x: Number, y: Number, confidence: Double = oneSigma): Int =
-    GeneralNumber.plus(x, Number.negate(y)).signum(confidence)
+  def fuzzyCompare(x: FuzzyNumber, y: FuzzyNumber, confidence: Double = oneSigma): Int =
+    GeneralNumber.plus(x, FuzzyNumber.negate(y)).signum(confidence)
 
-  /**
-    * Method to construct an invalid Number.
-    *
-    * @return Number.apply()
-    */
-  def apply(): Number =
-    Number.apply()
 
   /**
     * Method to add a FuzzyNumber and a (general) Number.
@@ -1284,21 +1551,17 @@ object FuzzyNumber {
     * @param y a Number.
     * @return the sum of x and y.
     */
-  def plus(x: FuzzyNumber, y: Number): Number =
-    x.alignRepresentations(y) match {
-      case (a: FuzzyNumber, b: FuzzyNumber) =>
-        val (p, q) = a.alignValueTypes(b)
-        (p, q) match {
-          // NOTE these tested the class, which meant "has fuzz" until #330 made every Number a FuzzyNumber.
-          case (n: FuzzyNumber, _) if n.fuzz.isDefined =>
-            composeDyadic(n, q, p.rep, DyadicOperationPlus, independent = true, None)
-          case (_, n: FuzzyNumber) if n.fuzz.isDefined =>
-            composeDyadic(n, p, q.rep, DyadicOperationPlus, independent = true, None)
-          case (_, _) =>
-            p `doAdd` q
-        }
-      case (number, number1) =>
-        throw CoreException(s"cannot add $number and $number1")
+  def plus(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber =
+    val (a, b) = x.alignRepresentations(y)
+    val (p, q) = a.alignValueTypes(b)
+    (p, q) match {
+      // NOTE these tested the class, which meant "has fuzz" until #330 made every Number a FuzzyNumber.
+      case (n, _) if n.fuzz.isDefined =>
+        composeDyadic(n, q, p.rep, DyadicOperationPlus, independent = true, None)
+      case (_, n) if n.fuzz.isDefined =>
+        composeDyadic(n, p, q.rep, DyadicOperationPlus, independent = true, None)
+      case (_, _) =>
+        p `doAdd` q
     }
 
   /**
@@ -1317,7 +1580,7 @@ object FuzzyNumber {
     *                     For addition or multiplication, they will be 1 and 1.
     * @return a new Number which is the result of operating on n and q as described above.
     */
-  private def composeDyadic(n: Number, q: Number, rep: Representation, op: DyadicOperation, independent: Boolean, coefficients: Option[(Double, Double)]): Number = n match {
+  private def composeDyadic(n: FuzzyNumber, q: FuzzyNumber, rep: Representation, op: DyadicOperation, independent: Boolean, coefficients: Option[(Double, Double)]): FuzzyNumber = n match {
     case x: FuzzyNumber =>
       prepareWithSpecialize(x.composeDyadicFuzzy(q, rep)(op, independent, coefficients))
   }
@@ -1332,21 +1595,17 @@ object FuzzyNumber {
     * @param y a Number.
     * @return the product of x and y.
     */
-  def times(x: FuzzyNumber, y: Number): Number =
-    x.alignRepresentations(y) match {
-      case (a: FuzzyNumber, b: FuzzyNumber) =>
-        val (p, q) = a.alignValueTypes(b)
-        (p, q) match {
-          // NOTE these tested the class, which meant "has fuzz" until #330.
-          case (n: FuzzyNumber, _) if n.fuzz.isDefined =>
-            composeDyadic(n, q, p.rep, DyadicOperationTimes, independent = x != y, None)
-          case (_, n: FuzzyNumber) if n.fuzz.isDefined =>
-            composeDyadic(n, p, q.rep, DyadicOperationTimes, independent = x != y, None)
-          case (_, _) =>
-            p `doMultiply` q
-        }
+  def times(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber =
+    val (a, b) = x.alignRepresentations(y)
+    val (p, q) = a.alignValueTypes(b)
+    (p, q) match {
+      // NOTE these tested the class, which meant "has fuzz" until #330.
+      case (n, _) if n.fuzz.isDefined =>
+        composeDyadic(n, q, p.rep, DyadicOperationTimes, independent = x != y, None)
+      case (_, n) if n.fuzz.isDefined =>
+        composeDyadic(n, p, q.rep, DyadicOperationTimes, independent = x != y, None)
       case (_, _) =>
-        throw CoreException(s"cannot multiply $x and $y")
+        p `doMultiply` q
     }
 
   /**
@@ -1356,7 +1615,7 @@ object FuzzyNumber {
     * @param f the fuzziness to be added.
     * @return a fuzzied version of n.
     */
-  def addFuzz(n: Number, f: Fuzziness[Double]): Number =
+  def addFuzz(n: FuzzyNumber, f: Fuzziness[Double]): FuzzyNumber =
     (n.nominalValue, n.fuzz) match {
       case (v, fo) =>
         addFuzz(n, v, fo, f)
@@ -1370,7 +1629,7 @@ object FuzzyNumber {
     * @param fo          An optional initial fuzziness to combine with.
     * @param fAdditional Additional fuzziness to be applied.
     */
-  private def addFuzz(number: Number, v: Value, fo: Option[Fuzziness[Double]], fAdditional: Fuzziness[Double]): FuzzyNumber = {
+  private def addFuzz(number: FuzzyNumber, v: Value, fo: Option[Fuzziness[Double]], fAdditional: Fuzziness[Double]): FuzzyNumber = {
     val combinedFuzz: Option[Fuzziness[Double]] = for (
       f: Fuzziness[Double] <- fo.orElse(Some(AbsoluteFuzz(0.0, Box)));
       p <- number.toNominalDouble;
@@ -1386,7 +1645,7 @@ object FuzzyNumber {
     * @param p      the exponent to which the FuzzyNumber is raised.
     * @return the result of raising the FuzzyNumber to the specified power.
     */
-  private def power(number: FuzzyNumber, p: Number): Number =
+  private def power(number: FuzzyNumber, p: FuzzyNumber): FuzzyNumber =
     composeDyadic(number.scale(PureNumber), p, p.rep, DyadicOperationPower, independent = false, getPowerCoefficients(number, p))
 
   /**
@@ -1408,7 +1667,7 @@ object FuzzyNumber {
     * @param y the exponent, already scaled to `PureNumber`.
     * @return an optional Number: `None` if either operand has no `Double` value.
     */
-  def powerWithDoubleExponent(x: Number, y: Number): Option[Number] = {
+  def powerWithDoubleExponent(x: FuzzyNumber, y: FuzzyNumber): Option[FuzzyNumber] = {
     val base = x.scale(PureNumber)
     y.fuzz match {
       case Some(_) =>
@@ -1418,7 +1677,7 @@ object FuzzyNumber {
           z <- f.composeDyadicFuzzy(y, PureNumber)(DyadicOperationPower, independent = false, getPowerCoefficients(f, y))
         } yield z
       case None =>
-        for (p <- base.toNominalDouble; q <- y.toNominalDouble) yield Number(math.pow(p, q))
+        for (p <- base.toNominalDouble; q <- y.toNominalDouble) yield FuzzyNumber(math.pow(p, q))
     }
   }
 
@@ -1431,7 +1690,7 @@ object FuzzyNumber {
     * @param p the power (exponent) with which to raise n.
     * @return the value of n to the power of p.
     */
-  private def getPowerCoefficients(n: Number, p: Number): Option[(Double, Double)] =
+  private def getPowerCoefficients(n: FuzzyNumber, p: FuzzyNumber): Option[(Double, Double)] =
     for (z <- n.toNominalDouble; q <- p.toNominalDouble) yield (q, q * math.log(math.abs(z)))
 
   /**
@@ -1443,6 +1702,1164 @@ object FuzzyNumber {
     */
   private def withinWiggleRoom(confidence: Double, f: Fuzziness[Double], x: Double) =
     f.normalizeShape.wiggle(confidence) > math.abs(x)
+
+  // NOTE what follows was the companion object Number, merged here with its trait (#823). Its
+  // unapply is gone: a case-class pattern, FuzzyNumber(value, rep, fuzz), matches every number.
+
+  /**
+    * The implicit conversion from `Rational` to `Number`.
+    *
+    * NOTE this lived in `object Rational` as `convertToNumber` until 1.12.0 (#652). It was the
+    * last thing making `core.inner` depend on `core.numerical`, and moving it here made `core`
+    * acyclic: see the NOTE in `Rational` and `docs/architecture/package-dependencies.md`.
+    *
+    * NOTE the move is not invisible to callers, and the two directions differ. Where the expected
+    * type is a `Number` -- `val n: Number = r`, or passing an argument -- this companion is in
+    * implicit scope and nothing need be imported. Where the conversion has to supply a MEMBER,
+    * as in `r.sin`, there is no expected type to work from, so the compiler looks only in the
+    * companion of `Rational` and will not find this. Such call sites need
+    * `import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber`, and the compiler
+    * says so by name. Renamed from `convertToNumber` because `Field.convertToNumber` is imported
+    * into this file and the two would be ambiguous.
+    *
+    * @param x a `Rational`.
+    * @return the corresponding `Number`.
+    */
+  implicit def rationalToNumber(x: Rational): FuzzyNumber =
+    FuzzyNumber(x)
+
+  /**
+    * Applies the given input to create a Number instance.
+    *
+    * NOTE: there was a `case r@Rational(_, _)` here until 1.12.0, which went with
+    * `Rational extends NumberLike` (#653). The compiler did not object to it — a `case class`
+    * is not `final`, so it could not rule out a subclass that was both — but it had become
+    * unreachable. Callers holding a `Rational` want the `apply(Rational)` overload.
+    *
+    * @param x the input value of type NumberLike, which can be
+    *          a Number, or another acceptable form from which a Number
+    *          can be created.
+    * @return a Number instance created from the input x if its type matches
+    *         the expected forms. Throws a CoreException otherwise.
+    */
+  def apply(x: NumberLike): FuzzyNumber = x match {
+    case n: FuzzyNumber => n
+    case _ => throw CoreException(s"Cannot create a Number from $x")
+  }
+
+  /**
+    * Provides an implicit object for handling operations on `Number` with fractional, numeric, and ordering capabilities.
+    *
+    * This implicit object combines the functionality of `NumberIsFractional`, `NumberIsNumeric`, and `NumberIsOrdering`,
+    * enabling division operations along with general numeric and ordering functionalities for the `Number` type.
+    */
+  implicit object NumberIsFractional extends NumberIsFractional with NumberIsNumeric with NumberIsOrdering
+
+  /**
+    * Exact value of 0
+    */
+  lazy val zero: FuzzyNumber = 0
+  /**
+    * Exact value of -0
+    */
+  lazy val negZero: FuzzyNumber = Rational.negZero
+  /**
+    * Exact value of 1
+    */
+  lazy val one: FuzzyNumber = 1
+  /**
+    * Exact value of -1
+    */
+  lazy val negOne: FuzzyNumber = -1
+  /**
+    * Exact value of 2
+    */
+  lazy val two: FuzzyNumber = 2
+  /**
+    * A constant value representing the number three as a `Number` type.
+    */
+  lazy val three: FuzzyNumber = 3
+  /**
+    * Exact value of 1/2
+    */
+  lazy val half: FuzzyNumber = Rational.half
+  /**
+    * Exact value of 10
+    */
+  lazy val ten: FuzzyNumber = Rational.ten
+  /**
+    * Exact value of pi
+    */
+  lazy val pi: FuzzyNumber = FuzzyNumber(1, Radian)
+  /**
+    * Exact value of 𝛑
+    */
+  //noinspection NonAsciiCharacters
+  lazy val `𝛑`: FuzzyNumber = pi
+  /**
+    * Exact value of 2 pi
+    */
+  lazy val twoPi: FuzzyNumber = FuzzyNumber(2, Radian)
+  /**
+    * Exact value of pi/2
+    */
+  lazy val piBy2: FuzzyNumber = FuzzyNumber(Rational.half, Radian)
+  /**
+    * Exact value of pi/4
+    */
+  lazy val piBy4: FuzzyNumber = FuzzyNumber(Rational(1, 4), Radian)
+  /**
+    * Represents the mathematical constant π/3.
+    * It is defined as a `Number` with a rational value of 1/3
+    * and a unit of measurement as `Radian`.
+    */
+  lazy val piBy3: FuzzyNumber = FuzzyNumber(Rational(1, 3), Radian)
+  /**
+    * Exact value of -pi
+    */
+  lazy val minusPi: FuzzyNumber = negate(pi)
+  /**
+    * Exact value of zero radians
+    */
+  lazy val zeroR: FuzzyNumber = FuzzyNumber(0, Radian)
+  /**
+    * Exact value of e
+    */
+  lazy val e: FuzzyNumber = FuzzyNumber(1, NatLog, None)
+  /**
+    * Exact value of i
+    */
+  lazy val i: FuzzyNumber = FuzzyNumber(-1, SquareRoot, None)
+
+  /**
+    * Represents the mathematical concept of infinity as a lazy value of type `Number`.
+    * The value is constructed using an exact representation of infinity via the `ExactNumber` class.
+    */
+  lazy val `∞`: FuzzyNumber = FuzzyNumber(Value.fromRational(Rational.infinity), PureNumber, None)
+
+  /**
+    * Exact value of the Number √2 (not Complex)
+    */
+  lazy val root2: FuzzyNumber = FuzzyNumber(2, SquareRoot)
+  /**
+    * Exact value of √3
+    */
+  lazy val root3: FuzzyNumber = FuzzyNumber(3, SquareRoot)
+  /**
+    * Exact value of √5
+    */
+  lazy val root5: FuzzyNumber = FuzzyNumber(5, SquareRoot)
+
+  // NOTE the `~` operators for attaching fuzz now live in Fuzziness, beside the Box and
+  // Gaussian constructors they are built from. Import Fuzziness.~ for them (#619).
+
+  /**
+    * Attaches a stated uncertainty to a `Double`, yielding a fuzzy `Number`: an alternative to
+    * parsing a fuzzy number from a String.
+    *
+    * NOTE this and its String counterpart below live here, beside the type they build, rather
+    * than beside `lastPlaceDigits`, which they call. `lastPlaceDigits` moved to
+    * `core.inner.Fuzziness` with the rest of the fuzz model, which cannot know about `Number`
+    * (issues #640 and #631); these cannot follow it, because a `Number` is exactly what they
+    * return. What #619 asked to keep visible is the contrast between `Fuzziness.halfLastPlace`,
+    * which is **Box** because it says only how many digits were written, and
+    * `Fuzziness.lastPlaceDigits`, which is **Gaussian** because the author is stating a measured
+    * uncertainty; those two are still side by side, and `~` is the Gaussian one.
+    *
+    * NOTE use the String counterpart below, rather than this, where the fractional part ends in
+    * a zero: a `Double` cannot preserve that, and the precision would be understated.
+    *
+    * @param x a Double.
+    */
+  extension (x: Double)
+    /**
+      * Yields a scalar `Number` whose value is x and whose fuzziness is Gaussian, with the given
+      * two digits standing in the last two places of x as written.
+      *
+      * @param y a two-digit Int.
+      * @return a Number with absolute, Gaussian fuzziness.
+      */
+    def ~(y: Int): FuzzyNumber =
+      if (y >= 10 && y < 100)
+        FuzzyNumber(x, PureNumber, Some(Fuzziness.lastPlaceDigits(y, BigDecimal(x).scale)))
+      else
+        throw CoreException(s"The ~ operator for defining fuzz for numbers must be followed by two digits: " + y)
+
+  /**
+    * Attaches a stated uncertainty to a number written as a String, yielding a fuzzy `Number`.
+    *
+    * This differs from the `Double` form in two ways. The input is a String, so that trailing
+    * zeros in the fractional part are not lost, which would otherwise understate the precision.
+    * And the result is a `Try[Number]`, because the String may not parse.
+    *
+    * NOTE the string is parsed twice, once by `Number.parse` for the value and once by
+    * `parseComponents` for the written precision. See #621.
+    *
+    * @param w a String.
+    */
+  extension (w: String)
+    /**
+      * Yields a scalar `Number` whose value is w and whose fuzziness is Gaussian, with the given
+      * two digits standing in the last two places of w as written.
+      *
+      * @param n a two-digit Int.
+      * @return a Try of a Number with absolute, Gaussian fuzziness.
+      */
+    def ~(n: Int): Try[FuzzyNumber] =
+      for {
+        x <- FuzzyNumber.parse(w)
+        components <- parseComponents(w)
+        f <- toTry(components._3)(Failure(CoreException(s"no fractional part: " + w)))
+        exp = components._4.getOrElse("0")
+        e <- toTry(summon[Numeric[Int]].parseString(exp))(Failure(CoreException(s"Logic error: " + exp)))
+        y <- toTry(optional[Int](x => x >= 10 && x < 100)(n))(Failure(CoreException(s"The ~ operator for defining fuzz for numbers must be followed by two digits: " + n)))
+      } yield x.make(Some(Fuzziness.lastPlaceDigits(y, f.length, e)))
+
+  /**
+    * Implicit class to operate on Numbers introduced as integers.
+    * CONSIDER reinstating the ∧ operator definitions (but they were never used). (#347)
+    * CONSIDER generalizing this to inputs of Values (or Rationals, Doubles). (#238)
+    *
+    * @param x an Int to be treated as a Number.
+    */
+  implicit class NumberOps(x: Int) {
+
+    /**
+      * Treat this x as an imaginary number: the square root of the negated square of x.
+      *
+      * NOTE: this used to be a separate `implicit class IntToImaginary` at the foot of
+      * `inner/Representation.scala`, inside `object SquareRoot`, which put the representation
+      * layer in the business of building a `Number` (issues #636 and #631). It is folded into
+      * `NumberOps` rather than moved as it stood, because a second implicit class on `Int`
+      * beside this one would simply compete with it.
+      *
+      * @return a Number whose value is x times i.
+      */
+    lazy val i: FuzzyNumber = FuzzyNumber().make(-x * x, SquareRoot)
+
+    /**
+      * Add this x (a Number) and yield a Number.
+      *
+      * @param y the addend, a Number.
+      * @return a Number whose value is x + y.
+      */
+    def +(y: FuzzyNumber): FuzzyNumber =
+      FuzzyNumber(x) `doAdd` y
+
+    /**
+      * Multiply x by y (a Number) and yield a Number.
+      *
+      * @param y the multiplicand, a Number.
+      * @return a Number whose value is x * y.
+      */
+    def *(y: FuzzyNumber): FuzzyNumber =
+      FuzzyNumber(x) `doMultiply` y
+
+    /**
+      * Divide x by y (a Number) and yield a Number.
+      *
+      * @param y the divisor, a Number.
+      * @return a Number whose value is x / y.
+      */
+    def /(y: FuzzyNumber): FuzzyNumber =
+      convertToNumber(FuzzyNumber(x) `multiply` y.invert)
+
+    /**
+      * Divide x by y (an Int) and yield a Number.
+      * NOTE: the colon is necessary in order to coerce the left hand operand to be a Number.
+      *
+      * @param y the divisor, an Int.
+      * @return a Number whose value is x / y.
+      */
+    def :/(y: Int): FuzzyNumber = /(y)
+  }
+
+  /**
+    * Implicit converter from Int to Number.
+    *
+    * @param x the Int to be converted.
+    * @return the equivalent Number.
+    */
+  implicit def convertInt(x: Int): FuzzyNumber = FuzzyNumber(x)
+
+  /**
+    * Implicit converter from Double to Number.
+    *
+    * @param x the Double to be converted.
+    * @return the equivalent Number.
+    */
+  implicit def convertDouble(x: Double): FuzzyNumber = FuzzyNumber(x)
+
+
+  def createFromDouble(x: Double): FuzzyNumber =
+    createFromDouble(x, PureNumber)
+
+  /**
+    * CONSIDER why do we need this method? (#348)
+    *
+    * NOTE not all double values should be given fuzz.
+    *
+    * @param x      a Double.
+    * @param rep    a Representation.
+    * @return a Number formed from x and representation using standard double precision fuzziness.
+    */
+  def createFromDouble(x: Double, rep: Representation): FuzzyNumber =
+    apply(x, rep, Some(Fuzziness.doublePrecision))
+
+  /**
+    * Method to construct a Number from a Double.
+    *
+    * @param x      the Double value.
+    * @param rep    the appropriate representation
+    * @return a Number based on x.
+    */
+  def apply(x: Double, rep: Representation, fuzz: Option[Fuzziness[Double]]): FuzzyNumber =
+    x match {
+      case Double.NaN =>
+        FuzzyNumber(None, rep, fuzz)
+      case _ =>
+        FuzzyNumber(Some(x), rep, fuzz)
+    }
+
+  /**
+    * Method to construct a Number from an optional Double.
+    *
+    * @param xo     an optional Double.
+    * @param representation the appropriate representation
+    * @return a Number based on xo.
+    */
+  def apply(xo: Option[Double], rep: Representation, fuzz: Option[Fuzziness[Double]]): FuzzyNumber =
+    create(fromDouble(xo), rep, fuzz)
+
+  /**
+    * Method to construct a new Number from value, representation and fuzz, according to whether there is any fuzziness.
+    *
+    * @param value      the value of the Number, expressed as a nested Either type.
+    * @param actualFuzz the fuzziness of this Number.
+    * @return a Number.
+    */
+  def create(value: Value, actualFuzz: Fuzziness[Double]): FuzzyNumber =
+    create(value, PureNumber, Some(actualFuzz))
+
+  /**
+    * Method to construct a new Number from value, representation and fuzz, according to whether there is any fuzziness.
+    *
+    * @param value the value of the Number, expressed as a nested Either type.
+    * @return a Number.
+    */
+  def create(value: Value): FuzzyNumber =
+    create(value, PureNumber)
+
+  /**
+    * Method to construct a new Number from value, representation and fuzz, according to whether there is any fuzziness.
+    *
+    * @param value  the value of the Number, expressed as a nested Either type.
+    * @param rep    the representation of the Number: valid representations are: PureNumber, Radian, and NatLog.
+    * @return a Number.
+    */
+  def create(value: Value, rep: Representation): FuzzyNumber =
+    create(value, rep, None)
+
+  /**
+    * Method to construct a Number from a String.
+    * This is by far the best way of creating the number that you really want.
+    *
+    * @param x   the String rendering of the value.
+    * @param rep the Representation of the value.
+    * @return a Number based on x.
+    */
+  def apply(x: String, rep: Representation): FuzzyNumber =
+    parse(x) match {
+      // CONSIDER we should perhaps process n (e.g. to modulate a Radian value) (#236)
+      case Success(n) =>
+        n.make(rep)
+      case Failure(e) =>
+        throw CoreExceptionWithCause(s"apply(String, Representation): unable to parse $x", e)
+    }
+
+  /**
+    * Method to construct a `Number` from a `String`.
+    * This is by far the best way of creating the number that you really want.
+    *
+    * NOTE this does not invoke `apply(String, Representation)`, because no representation passed
+    * there would do: `make(rep)` relabels the parsed value rather than converting it,
+    * so "2𝛑" given `PureNumber` would become 2. Here the string's own representation is kept (#349).
+    *
+    * @param x the `String` representation of the value.
+    * @return a Number based on `x`.
+    */
+  def apply(x: String): FuzzyNumber =
+    parse(x) match {
+      // CONSIDER we should perhaps process n (e.g. to modulate a Radian value) (#236)
+      case Success(n) =>
+        n
+      case Failure(e) =>
+        throw CoreExceptionWithCause(s"apply(String): unable to parse $x", e)
+    }
+
+  /**
+    * Method to construct a unit Number with explicit representation.
+    *
+    * @param rep the appropriate representation
+    * @return a unit Number with the given rep.
+    */
+  def apply(rep: Representation): FuzzyNumber =
+    FuzzyNumber(1, rep)
+
+  /**
+    * Method to construct a Number from an Int.
+    *
+    * @param x      the Int value.
+    * @param rep    the appropriate representation
+    * @return a Number based on x.
+    */
+  def apply(x: Int, rep: Representation): FuzzyNumber =
+    FuzzyNumber(x, rep, None)
+
+  /**
+    * Method to construct a Number from an Int.
+    *
+    * @param x      the Int value.
+    * @param rep    the appropriate representation
+    * @return a Number based on x.
+    */
+  def apply(x: Int, rep: Representation, fuzz: Option[Fuzziness[Double]]): FuzzyNumber =
+    create(fromInt(x), rep, fuzz)
+
+  /**
+    * Method to construct a new Number from value, representation and fuzz, according to whether there is any fuzziness.
+    *
+    * CONSIDER modulate the result so that, in the case of a multiple of Radian, we restrict the range to 0 to 2pi immediately. (#240)
+    * However, note that this will change the behavior such that it is no longer possible to have the constant 2pi.
+    *
+    * @param value  the value of the Number, expressed as a nested Either type.
+    * @param rep    the representation of the Number: valid representations are: PureNumber, Radian, and NatLog.
+    * @param fuzz   the fuzziness of this Number, wrapped in Option.
+    * @return a Number.
+    */
+  def create(value: Value, rep: Representation, fuzz: Option[Fuzziness[Double]]): FuzzyNumber =
+    (fuzz match {
+      case None =>
+        FuzzyNumber(value, rep, None)
+      case _ =>
+        FuzzyNumber(value, rep, fuzz)
+    }).specialize
+
+  /**
+    * Method to construct a Number from an Int.
+    *
+    * @param x the Int value.
+    * @return a Number based on x.
+    */
+  def apply(x: Int): FuzzyNumber =
+    FuzzyNumber(x, PureNumber)
+
+  /**
+    * Method to construct a Number from a BigInt.
+    *
+    * @param x a BigInt value.
+    * @return a Number based on x.
+    */
+  def apply(x: BigInt): FuzzyNumber =
+    FuzzyNumber(x, PureNumber)
+
+  /**
+    * Method to construct a Number from a BigInt.
+    *
+    * @param x      the BigInt value.
+    * @param rep    the appropriate representation
+    * @return a Number based on x.
+    */
+  def apply(x: BigInt, rep: Representation): FuzzyNumber =
+    FuzzyNumber(x, rep, None)
+
+  /**
+    * Method to construct a Number from a BigInt.
+    *
+    * @param x      the BigInt value.
+    * @param rep    the appropriate representation
+    * @return a Number based on x.
+    */
+  def apply(x: BigInt, rep: Representation, fuzz: Option[Fuzziness[Double]]): FuzzyNumber =
+    apply(Rational(x), rep, fuzz)
+
+  /**
+    * Method to construct a Number from a Rational.
+    *
+    * @param x a Rational value.
+    * @return a Number based on x.
+    */
+  def apply(x: Rational): FuzzyNumber =
+    FuzzyNumber(x, PureNumber)
+
+  /**
+    * Method to construct a Number from a Rational.
+    *
+    * @param x      the BigInt value.
+    * @param rep    the appropriate representation
+    * @return a Number based on x.
+    */
+  def apply(x: Rational, rep: Representation): FuzzyNumber =
+    FuzzyNumber(x, rep, None)
+
+  /**
+    * Applies the given representation to the specified long x and returns a Number result.
+    *
+    * @param x      the input value as a Long to be processed
+    * @param rep    the Representation to be applied to the input value
+    * @return a Number instance derived from the input value and representation
+    */
+  def apply(x: Long, rep: Representation): FuzzyNumber = FuzzyNumber(BigInt(x), rep)
+
+  /**
+    * Constructs a `Number` instance from the given long value.
+    *
+    * @param x the input long value
+    * @return a `Number` instance representing the provided long value
+    */
+  def apply(x: Long): FuzzyNumber = FuzzyNumber(BigInt(x), PureNumber)
+
+  /**
+    * Method to construct a Number from a BigDecimal.
+    *
+    * @param x the BigDecimal value.
+    * @return a Number based on x.
+    */
+  def apply(x: BigDecimal): FuzzyNumber =
+    FuzzyNumber(x, PureNumber)
+
+  /**
+    * Method to construct a Number from a BigDecimal.
+    *
+    * @param x      the BigDecimal value.
+    * @param rep    the appropriate representation
+    * @return a Number based on x.
+    */
+  def apply(x: BigDecimal, rep: Representation): FuzzyNumber =
+    FuzzyNumber(x, rep, None)
+
+  /**
+    * Method to construct a Number from a BigDecimal.
+    *
+    * @param x      the BigDecimal value.
+    * @param rep    the appropriate representation
+    * @return a Number based on x.
+    */
+  def apply(x: BigDecimal, rep: Representation, fuzz: Option[Fuzziness[Double]]): FuzzyNumber =
+    FuzzyNumber(Rational(x), rep, fuzz)
+
+  /**
+    * Method to construct a Number from a Rational.
+    * NOTE: this method is invoked indirectly by parse(String).
+    *
+    * @param x      the BigInt value.
+    * @param rep    the appropriate representation
+    * @return a Number based on x.
+    */
+  def apply(x: Rational, rep: Representation, fuzz: Option[Fuzziness[Double]]): FuzzyNumber =
+    create(fromRational(x), rep, fuzz)
+
+  /**
+    * Method to construct a Number from an optional Double.
+    *
+    * @param xo an optional Double.
+    * @return a Number based on xo.
+    */
+  def apply(xo: Option[Double]): FuzzyNumber =
+    FuzzyNumber(xo, PureNumber)
+
+  /**
+    * Method to construct a Number from an optional Double.
+    *
+    * @param xo     an optional Double.
+    * @param rep    the appropriate representation
+    * @return a Number based on xo.
+    */
+  def apply(xo: Option[Double], rep: Representation): FuzzyNumber =
+    FuzzyNumber(xo, rep, None)
+
+  /**
+    * Method to construct a Number from a Double.
+    *
+    * @param x the Double value.
+    * @return a Number based on x.
+    */
+  def apply(x: Double): FuzzyNumber =
+    FuzzyNumber(x, PureNumber)
+
+  /**
+    * Method to construct an invalid Number.
+    *
+    * @return a invalid Number.
+    */
+  def apply(): FuzzyNumber = NaN
+
+  /**
+    * Invalid number.
+    */
+  lazy val NaN: FuzzyNumber = FuzzyNumber(None)
+
+  /**
+    * Represents a constant value for positive infinity.
+    * This value is defined using a `Number` wrapper around `Double.PositiveInfinity`.
+    */
+  lazy val Infinity: FuzzyNumber = FuzzyNumber(Double.PositiveInfinity)
+
+  private val numberParser = NumberParser
+
+  /**
+    * Method to parse a String and yield a Try[Number].
+    *
+    * NOTE: this method indirectly invokes apply(Rational, Representation, Option of Fuzz[Double] )
+    *
+    * @param w the String to be parsed.
+    * @return a Number.
+    */
+  def parse(w: String): Try[FuzzyNumber] = {
+    val ny: Try[FuzzyNumber] = numberParser.parseNumber(w) map (_.specialize)
+    ny flatMap (n => if (n.isValid) Success(n) else Failure(CoreException(s"parse: cannot parse $w as a Number")))
+  }
+
+  /**
+    * Following are the definitions required by Ordering[Number]
+    */
+  trait NumberIsOrdering extends Ordering[FuzzyNumber] {
+    /**
+      * When we do a compare on NatLog numbers, they are in the same order as PureNumber numbers (i.e. monotonically increasing).
+      * It's not necessary to convert exact numbers to fuzzy numbers for this purpose, we simply
+      * pretend that the NatLog numbers are PureNumber numbers.
+      *
+      * @param x the first Number.
+      * @param y the second Number.
+      * @return an Int representing the order.
+      */
+    def compare(x: FuzzyNumber, y: FuzzyNumber): Int = {
+      if (x == FuzzyNumber.NaN && y == FuzzyNumber.NaN) 0
+      else if (x == FuzzyNumber.NaN || y == FuzzyNumber.NaN) throw CoreException("cannot compare NaN with non-NaN")
+      else if (x.rep == NatLog && y.rep == NatLog)
+        compare(x.make(PureNumber), y.make(PureNumber))
+      else if (x.rep == Euler && y.rep == Euler)
+        compare(x.make(Radian), y.make(Radian))
+      else {
+        // NOTE GeneralNumber has no compare, and ExactNumber.compare comes back here (#350).
+        GeneralNumber.plus(x, FuzzyNumber.negate(y)).signum
+      }
+    }
+  }
+
+  implicit object NumberIsOrdering extends NumberIsOrdering
+
+  /**
+    * Method to construct a Number from a Double.
+    *
+    * @param x      the Double value.
+    * @param rep    the appropriate representation
+    * @return a Number based on x.
+    */
+  def apply(x: Double, rep: Representation): FuzzyNumber =
+    FuzzyNumber(x, rep, None)
+
+  /**
+    * CONSIDER inlining this method or making it private. (#237)
+    *
+    * @param x the first number.
+    * @param y the second number.
+    * @return the order.
+    */
+  def doCompare(x: FuzzyNumber, y: FuzzyNumber): Int =
+    NumberIsOrdering.compare(x, y)
+
+  /**
+    * Prepares and specializes a given optional number.
+    *
+    * @param no An optional value of type Number to be prepared.
+    * @return A specialized Number derived from the prepared input.
+    */
+  def prepareWithSpecialize(no: Option[FuzzyNumber]): FuzzyNumber =
+    prepare(no).specialize
+
+  /**
+    * Method to deal with a change of representation.
+    *
+    * TODO: this will work for FuzzyNumber but only if the fuzz is relative, and even then perhaps not for NatLog conversions. (#351)
+    *
+    * @param n      the Number to be scaled.
+    * @param rep    the representation to which it should be converted.
+    * @return the resulting Number (equivalent in value, but with a potentially different representation).
+    */
+  def scale(n: FuzzyNumber, rep: Representation): FuzzyNumber =
+    (n.rep, rep) match {
+      case (a, b) if a == b =>
+        n
+      case (NatLog, PureNumber) =>
+        prepare(n.transformMonadic(rep)(MonadicOperationExp))
+      case (PureNumber, NatLog) =>
+        prepare(n.transformMonadic(rep)(MonadicOperationLn))
+      case (NthRoot(_), PureNumber) if Value.signum(n.nominalValue) < 0 =>
+        // CONSIDER we should handle i, the imaginary number here (#352)
+        FuzzyNumber.NaN
+      case (SquareRoot, PureNumber) =>
+        prepare(n.transformMonadic(rep)(MonadicOperationSqrt)) // CONSIDER use of convert (#353)
+      case (InversePower(r), PureNumber) =>
+        prepare(n.composeDyadic(r.invert, rep)(DyadicOperationPower)) // CHECK that this handles fuzz correctly
+      case (NatLog, Scalar(_)) | (Scalar(_), NatLog) | (Logarithmic(_), NthRoot(_)) =>
+        scale(scale(n, PureNumber), rep)
+      case (PureNumber, Logarithmic(_)) =>
+        scale(scale(n, NatLog), rep)
+      case (PureNumber, NthRoot(f)) =>
+        convertScalarToRoot(n, rep, f)
+      case (NthRoot(f), NatLog) =>
+        convertRootToNatLog(n, rep, f)
+      case (Scalar(_), Scalar(_)) =>
+        prepare(n.rep.convert(n.nominalValue, rep) map (v => n.make(v, rep)))
+      case (Logarithmic(_), Logarithmic(_)) =>
+        prepare(n.rep.convert(n.nominalValue, rep) map (v => n.make(v, rep)))
+      case (pr@InversePower(p), qr@InversePower(q)) =>
+        pr.raise(n.nominalValue, Value.fromRational(q / p), PureNumber) match {
+          case Some((v, _, _)) =>
+            n.make(v, qr)
+          case _ =>
+            prepare(n.rep.convert(n.nominalValue, rep) map (v => n.make(v, rep)))
+        }
+      // NOTE this used to carry a commented-out `n` and the question "will this cause problems?
+      // Should we throw an Exception instead?" (#245). It throws, and returning `n` unchanged
+      // would be the worse answer: a caller that asked to scale into another representation and
+      // silently got the original back would carry a number labelled with the wrong
+      // representation into every later operation. The decision is recorded here rather than left
+      // as a question in a comment that tracked nothing.
+      //
+      // NOTE the case is not redundant with the catch-all below, which raises the same error.
+      // `Euler` is a `Logarithmic`, so without this it would fall into `(Logarithmic(_),
+      // Scalar(_))` further down and recurse through `NatLog` instead of failing.
+      case (Euler, _) | (_, Euler) =>
+        throw CoreException(s"Number.scale: scaling between ${n.rep} and $rep representations is not supported")
+      case (Logarithmic(_), Scalar(_)) =>
+        scale(scale(n, NatLog), rep)
+      case (InversePower(_), Logarithmic(_)) =>
+        scale(scale(n, NatLog), rep)
+      case (InversePower(_), Scalar(_)) =>
+        scale(n, rep)
+      case _ =>
+        throw CoreException(s"Number.scale: scaling between ${n.rep} and $rep representations is not supported")
+    }
+
+  // CONSIDER some of the following should probably be moved to GeneralNumber (#354)
+
+  /**
+    * Method to change the sign of this Number.
+    * The meaning of "change the sign" is in terms of pure numbers (PureNumber, Radian).
+    * For any other representation, we convert <code>x</code> into PureNumber form (which will most likely introduce fuzziness).
+    * Imaginary numbers cannot be negated--they must first be converted to Complex form and then negated.
+    *
+    * @param x a Number to be negated.
+    * @return <code>-x</code> unless the negative cannot be represented, in which case a CoreException will be thrown.
+    */
+  @tailrec
+  def negate(x: FuzzyNumber): FuzzyNumber =
+    x.rep match {
+      case p@Scalar(_) =>
+        prepare(x.transformMonadic(p)(MonadicOperationNegate))
+      case NthRoot(_) if Value.signum(x.nominalValue) < 0 =>
+        throw CoreException(s"cannot negate imaginary number: $x")
+      case _ =>
+        negate(x.scale(PureNumber))
+    }
+
+  /**
+    * Computes the inverse of the given number based on its representation type.
+    *
+    * @param x the number to be inverted
+    * @return the inverted number, processed according to its representation type
+    */
+  def inverse(x: FuzzyNumber): FuzzyNumber = x.rep match {
+    case PureNumber =>
+      prepare(x.transformMonadic(PureNumber)(MonadicOperationInvert))
+    case f@NthRoot(_) =>
+      f.invert(x.nominalValue) match {
+        case Some((v, f, _)) =>
+          FuzzyNumber(v, f, None)
+        case None =>
+          prepare(x.transformMonadic(f)(MonadicOperationInvert))
+      }
+    case Radian | Euler | Log2 | NatLog | Log10 => // NOTE that we consider inverse of Radians to be the negative of the corresponding value
+      negate(x)
+    case _ =>
+      throw CoreException(s"Number.inverse: cannot invert $x")
+  }
+
+  /**
+    * CONSIDER move this to GeneralNumber as an instance method. (#355)
+    *
+    * @param x a Number.
+    * @return -1, 0, or 1 according to its sign.
+    */
+  def signum(x: FuzzyNumber): Int = x match {
+    case z: FuzzyNumber =>
+      z.query(QueryOperationSignum, 0)
+  }
+
+  /**
+    * Implement sin of a Number.
+    * See [[https://en.wikipedia.org/wiki/Sine_and_cosine]].
+    *
+    * CONSIDER implementing this (and cos) as part of exp method (providing a Complex parameter, of course). (#239)
+    *
+    * CONSIDER implementing this (and cos) by using MonadicOperationSin throughout. But NOTE that said operation will need enhancement before it can work identically. (#239)
+    *
+    * CONSIDER returning an Expression rather than a Number. That would enable an exact result for 1/12 and 5/12 pi. (#239)
+    *
+    * @param x a Number, typically in Radians, but if not, then will be converted.
+    * @return a PureNumber Number which represents the sine of x.
+    */
+  def sin(x: FuzzyNumber): FuzzyNumber = {
+    // TODO much of the logic here is a repeat of what's in transformMonadic. { (#356)
+    val maybeModulated = x.scale(Radian).transformMonadic(Radian)(MonadicOperationModulate(-1, 1, inclusive = true, true))
+    maybeModulated match {
+      case Some(z) =>
+        if (z.signum >= 0) {
+          val y = x.scale(Radian)
+          val q = y.doMultiply(12)
+          if (q.rep == Radian) {
+            lazy val oneOverRoot2 = FuzzyNumber(Rational.half, SquareRoot)
+            lazy val rootThreeQuarters = FuzzyNumber(Rational(3, 4), SquareRoot)
+            lazy val rootSix = FuzzyNumber(6, SquareRoot)
+            q.toInt match {
+              case Some(3) | Some(9) =>
+                oneOverRoot2 // pi/4 and 3pi/4
+              case Some(4) | Some(8) =>
+                rootThreeQuarters // pi/3 and 2pi/3
+              case Some(1) | Some(11) =>
+                rootSix `doSubtract` root2 `doDivide` 4 // pi/12 and 11pi/12
+              case Some(5) | Some(7) =>
+                rootSix `doAdd` root2 `doDivide` 4 // 5pi/12 and 7pi/12 ditto
+              case _ =>
+                prepareWithSpecialize(y.transformMonadic(PureNumber)(MonadicOperationSin)) // this takes proper care of 0, 2, 6, 10, 12.
+            }
+          }
+          else
+            prepareWithSpecialize(y.transformMonadic(PureNumber)(MonadicOperationSin)) // this takes proper care of 0, 2, 6, 10, 12.
+
+        } else negate(sin(negate(x)))
+      case None =>
+        throw CoreException(s"Number.sin: logic error")
+    }
+  }
+
+  /**
+    * Calculates the arctangent of the angle specified by the ratio of y to x.
+    * The result is an angle expressed in radians.
+    * NOTE x being zero needs no check here: y/x is then ±∞, which MonadicOperationAtan maps exactly to ±½π (#357).
+    *
+    * @param x the horizontal coordinate of the point
+    * @param y the vertical coordinate of the point
+    * @return the arctangent of the angle, in radians
+    */
+  def atan(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber =
+    doAtan(x, y)
+
+  /**
+    * Yield the natural log of x.
+    * If the representation is NatLog, then we force the representation to be PureNumber and simplify.
+    * Otherwise, if the representation is PureNumber, we first convert it to a NatLog number, then call ln recursively.
+    * Otherwise, we convert to a PureNumber number and call ln recursively.
+    *
+    * CONSIDER using x.rep.log(x.nominalValue) (#358)
+    *
+    * @param x a Number.
+    * @return the natural log of x.
+    */
+  def ln(x: FuzzyNumber): Field = x.rep match {
+    case NatLog =>
+      RealField(x.make(PureNumber).simplify)
+    case Euler =>
+      ComplexPolar(FuzzyNumber.one, x.make(Radian).simplify)
+    case PureNumber if x.signum < 0 =>
+      // NOTE a negative has no real log, and scaling one to NatLog yields <undefined> with its
+      // representation UNCHANGED, so the PureNumber branch below would recurse on it for ever --
+      // a tail call, hence a hang rather than a StackOverflow (#739).
+      // The principal value is ln|x| + iπ, which is what the SquareRoot branch below already
+      // computes for its own case: a negative real is the polar (|x|, π).
+      ComplexPolar(x.makeNegative, pi).ln
+    case PureNumber =>
+      ln(x.scale(NatLog))
+    case SquareRoot if x.signum < 0 =>
+      ComplexPolar(x.make(PureNumber).makeNegative, piBy2, 2).ln
+    case NthRoot(r) if x.signum > 0 =>
+      RealField(ln(x.make(PureNumber)) `divide` RealField(r))
+    case _ =>
+      ln(x.scale(PureNumber))
+  }
+
+  /**
+    * Yield the exponential of x i.e., e to the power of x.
+    * If the representation is `PureNumber`, then we force the representation to be `NatLog` and simplify.
+    * Otherwise, we convert to a `PureNumber` number and call `exp` recursively.
+    *
+    * @param x a (real) Number whose representation is NatLog.
+    * @return the value of e raised to the power of x.
+    */
+  @tailrec
+  def exp(x: FuzzyNumber): FuzzyNumber = x.rep match {
+    case PureNumber =>
+      x.make(NatLog).simplify
+    case _ =>
+      exp(x.scale(PureNumber))
+  }
+
+  def sinh(x: FuzzyNumber): FuzzyNumber =
+    prepareWithSpecialize(x.scale(PureNumber).transformMonadic(PureNumber)(MonadicOperationSinh))
+
+  def cosh(x: FuzzyNumber): FuzzyNumber =
+    prepareWithSpecialize(x.scale(PureNumber).transformMonadic(PureNumber)(MonadicOperationCosh))
+
+  def tanh(x: FuzzyNumber): FuzzyNumber =
+    prepareWithSpecialize(x.scale(PureNumber).transformMonadic(PureNumber)(MonadicOperationTanh))
+
+  /**
+    * Method to yield the square root of a Number.
+    *
+    * @param x the Number whose square root we need.
+    * @return the square root of x.
+    */
+  def sqrt(x: FuzzyNumber): FuzzyNumber = x.rep match {
+    case PureNumber =>
+      x.make(SquareRoot).simplify
+    case _ =>
+      x.power(FuzzyNumber.half)
+  }
+
+  /**
+    * This method returns a Number equivalent to x but with the value in an explicit representation-dependent range.
+    * Only Radian is currently fixed within a range (-1 -> 1).
+    *
+    * @param x the Number to operate on.
+    * @return either x or a number equivalent to x with value in defined range.
+    */
+  def modulate(x: FuzzyNumber): FuzzyNumber = x.rep match {
+    case Radian | Euler => // CONSIDER why Euler? (#240)
+      // CONSIDER using rep.modulate(...) (#240)
+      prepare(x.transformMonadic(x.rep)(MonadicOperationModulate(-1, 1, inclusive = true, x.rep == Radian)))
+    case _ =>
+      x
+  }
+
+  /**
+    * Prepares a valid Number based on the provided optional input.
+    *
+    * @param no An optional Number that may or may not be defined.
+    * @return The provided Number if it exists, otherwise a default Number instance.
+    */
+  def prepare(no: Option[FuzzyNumber]): FuzzyNumber =
+    no.getOrElse(FuzzyNumber())
+
+  /**
+    * Computes the square root of the given integer value.
+    *
+    * @param x The integer value for which the square root is to be computed.
+    * @return A Number representing the square root of the input value.
+    */
+  def √(x: Int): FuzzyNumber = x.sqrt
+
+  /**
+    * Calculates the arctangent (atan) of the given number with a specified sign.
+    * This method performs recursive computation based on the representation type of the input number.
+    *
+    * @param number The input number for which to calculate the arctangent.
+    * @param sign   The sign modifier that affects the outcome of the arctangent calculation.
+    * @return A `Number` representing the computed arctangent in radians. If the input number's representation is not supported or valid, the method may throw an exception.
+    */
+  @tailrec
+  private def doAtan(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber = {
+    val ratio = y doDivide x
+    val xSign = x.signum
+    val ySign = y.signum
+
+    ratio.rep match {
+      case PureNumber =>
+        prepareWithSpecialize(ratio.transformMonadic(Radian)(MonadicOperationAtan(xSign, ySign))).modulate
+
+      case SquareRoot =>
+        val ry = ratio.toNominalRational map (_.abs) match {
+          case Some(Rational(Rational.bigThree, Rational.bigOne)) =>
+            Success(Rational(1, 3)) // √3 → π/3
+          case Some(Rational(Rational.bigOne, Rational.bigThree)) =>
+            Success(Rational(1, 6)) // 1/√3 → π/6
+          case None =>
+            Failure(CoreException("input to atan is not rational"))
+          case _ =>
+            Failure(CoreException("rational is not matched"))
+        }
+
+        (for {
+          flip <- ratio.toNominalRational.map(_.signum < 0)
+          z <- MonadicOperationAtan(xSign, ySign).modulateAngle(ry, flip).toOption
+        } yield z) match {
+          case Some(r) =>
+            FuzzyNumber(r, Radian)
+          case None =>
+            doAtan(ratio.scale(PureNumber), FuzzyNumber.one)
+        }
+
+      case _ =>
+        throw CoreException(s"atan: representation not matched: ${ratio.rep}")
+    }
+  }
+
+  /**
+    * Following are the definitions required by Numeric[Number]
+    */
+  trait NumberIsNumeric extends Numeric[FuzzyNumber] with NumberIsOrdering {
+    /**
+      * Adds two `Number` instances and returns their sum.
+      *
+      * @param x the first `Number` to be added
+      * @param y the second `Number` to be added
+      * @return the result of adding `x` and `y` as a `Number`
+      */
+    def plus(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber =
+      GeneralNumber.plus(x, y)
+
+    /**
+      * Subtracts the second number from the first number.
+      *
+      * @param x the number from which the second number will be subtracted
+      * @param y the number to be subtracted from the first number
+      * @return the result of subtracting y from x
+      */
+    def minus(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber =
+      GeneralNumber.plus(x, negate(y))
+
+    /**
+      * Negates the given `Number` instance.
+      *
+      * @param x the `Number` to be negated
+      * @return a new `Number` that is the negation of the input `Number`
+      */
+    def negate(x: FuzzyNumber): FuzzyNumber =
+      FuzzyNumber.negate(x)
+
+    /**
+      * Multiplies two `Number` values and returns the result.
+      *
+      * @param x the first `Number` operand
+      * @param y the second `Number` operand
+      * @return the product of the two given `Number` values
+      */
+    def times(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber =
+      GeneralNumber.times(x, y)
+
+    /**
+      * Creates a `Number` instance from the given integer value.
+      *
+      * @param x the integer value to be converted to a `Number`
+      * @return a `Number` representing the given integer value
+      */
+    def fromInt(x: Int): FuzzyNumber = FuzzyNumber(x)
+
+    /**
+      * Parses the given string representation of a number and attempts to convert it into an Option of `Number`.
+      *
+      * @param str the string to be parsed as a potential representation of a `Number`
+      * @return an `Option` containing the parsed `Number` if conversion is successful, or `None` if parsing fails
+      */
+    def parseString(str: String): Option[FuzzyNumber] =
+      parse(str).toOption
+
+    /**
+      * Converts a given `Number` instance to an `Int`.
+      *
+      * @param x the `Number` to be converted to an `Int`
+      * @return the integer representation of the given `Number`
+      */
+    def toInt(x: FuzzyNumber): Int =
+      toLong(x).toInt
+
+    /**
+      * Converts the given `Number` instance to a `Long` representation.
+      * If the number is a `GeneralNumber` and contains a rational value, the rational is converted to a `Long`.
+      * If the rational is absent but a double value is present, it rounds the double to the closest `Long`.
+      * Throws an exception if neither a rational nor a valid double representation can be derived.
+      *
+      * @param x the number to be converted to a `Long`
+      * @return the `Long` representation of the given number
+      * @note Throws CoreException if the conversion is not possible
+      */
+    def toLong(x: FuzzyNumber): Long = x match {
+      case z: FuzzyNumber =>
+        z.maybeNominalRational match {
+          case Some(r) if r.maybeLong.isDefined =>
+            r.toLong
+          case _ =>
+            x.maybeNominalDouble match {
+              case Some(z) =>
+                Math.round(z)
+              case None =>
+                throw CoreException("toLong: this is invalid")
+            }
+        }
+    }
+
+    /**
+      * Converts the given `Number` instance to a `Double`.
+      *
+      * @param x the `Number` instance to be converted to a `Double`
+      * @return the `Double` representation of the input `Number`
+      * @note Throws CoreException if the `Number` instance cannot be converted to a `Double`
+      */
+    def toDouble(x: FuzzyNumber): Double = x.maybeNominalDouble match {
+      case Some(y) =>
+        y
+      case None =>
+        throw CoreException("toDouble: this is invalid")
+    }
+
+    /**
+      * Converts a given Number to a Float value by first converting it to a Double and then to a Float.
+      *
+      * @param x the Number to be converted to a Float
+      * @return the Float representation of the given Number
+      */
+    def toFloat(x: FuzzyNumber): Float = toDouble(x).toFloat
+  }
+
+  /**
+    * Following are the definitions required by Fractional[Number]
+    */
+  trait NumberIsFractional extends Fractional[FuzzyNumber] with NumberIsNumeric {
+    /**
+      * Divides one Number by another Number.
+      *
+      * @param x the numerator, represented as a Number
+      * @param y the denominator, represented as a Number, which must be invertible
+      * @return the result of dividing x by y, represented as a Number
+      */
+    def div(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber =
+      GeneralNumber.times(x, y getInverse)
+  }
+
+  /**
+    * Converts a scalar number to a root representation by applying a power function
+    * and associating it with a given representation.
+    *
+    * @param n      the scalar number to be converted
+    * @param rep    the representation to associate with the result
+    * @param f      the exponent to be applied during conversion
+    */
+  private def convertScalarToRoot(n: FuzzyNumber, rep: Representation, f: Double) =
+    n.doPower(FuzzyNumber(Value.fromDouble(Some(f)), PureNumber, None)).make(rep)
+
+  /**
+    * Converts the root representation of a number into its natural logarithm, scaled by a given factor.
+    *
+    * @param n      the number to be converted, containing a possible double value
+    * @param rep    a representation used during the conversion process
+    * @param f      a scaling factor for adjusting the natural logarithm
+    */
+  private def convertRootToNatLog(n: FuzzyNumber, rep: Representation, f: Double) = {
+    val yo = for (x <- n.maybeNominalDouble; z = math.log(x)) yield z / f
+    n.make(Value.fromDouble(yo), rep).specialize
+  }
+
 }
 
 /**

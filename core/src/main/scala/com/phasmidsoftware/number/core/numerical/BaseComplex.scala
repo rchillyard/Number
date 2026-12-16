@@ -12,7 +12,7 @@ import com.phasmidsoftware.number.core.numerical.Complex.{convertToCartesian, co
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
 import com.phasmidsoftware.number.core.inner.Notation.{sELatin, sPlusMinus, sPower}
-import com.phasmidsoftware.number.core.numerical.Number.{negate, two, zero, zeroR}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{negate, two, zero, zeroR}
 
 /**
   * Abstract base class which implements Complex.
@@ -20,7 +20,7 @@ import com.phasmidsoftware.number.core.numerical.Number.{negate, two, zero, zero
   * @param real the real component.
   * @param imag the imaginary component.
   */
-abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
+abstract class BaseComplex(val real: FuzzyNumber, val imag: FuzzyNumber) extends Complex {
 
   /**
     * Method to return this Field as a Complex.
@@ -46,7 +46,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
         c2.isSame(convertToCartesian(c1), confidence)
       case (c1, c2: Complex) =>
         (c1 `subtract` c2).isProbablyZero(confidence)
-      case (z, x: Number) =>
+      case (z, x: FuzzyNumber) =>
         z.`isSame`(RealField(x), confidence)
       case _ =>
         false
@@ -59,7 +59,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
     * @return true if the modulus of this complex number is unity (1), otherwise false.
     */
   lazy val isUnity: Boolean =
-    modulus.doSubtract(Number.one).isZero
+    modulus.doSubtract(FuzzyNumber.one).isZero
 
   /**
     * Add x to this Complex and return the result.
@@ -130,19 +130,19 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
     *          Can represent integer, rational, or other numerical values.
     * @return A new `Field` instance that is the result of performing the power operation.
     */
-  def power(n: Number): Complex = this match {
+  def power(n: FuzzyNumber): Complex = this match {
     case ComplexPolar(re, im, w) if n.isRational =>
       doRationalPowerForComplexPolar(n, re, im, w)
     case ComplexPolar(re, im, w) =>
       ComplexPolar(re.doPower(n), im.doMultiply(n).scale(Radian), w)
     case c@ComplexCartesian(_, _) => n match {
-      case Number.zero =>
-        ComplexCartesian(Number.one, Number.zero)
-      case Number.one =>
+      case FuzzyNumber.zero =>
+        ComplexCartesian(FuzzyNumber.one, FuzzyNumber.zero)
+      case FuzzyNumber.one =>
         c
-      case Number.negOne =>
+      case FuzzyNumber.negOne =>
         c.invert
-      case Number.two =>
+      case FuzzyNumber.two =>
         c.square
       case _ =>
         convertToPolar(c).power(n).asInstanceOf[Complex] // CONSIDER try to improve upon this (#309)
@@ -168,7 +168,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
     // the direct way to ask that, and is what the old compare reduced to for two Complex values.
     case (c, p) if c.isSame(Constants.e) && isIPi(p) =>
       Constants.minusOne // ASIDE Euler's identity
-    case (ComplexCartesian(_, Number.zeroR), x) =>
+    case (ComplexCartesian(_, FuzzyNumber.zeroR), x) =>
       power(x)
     case _ =>
       throw CoreException(s"power not supported for: $this ∧ $p")
@@ -179,7 +179,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
     *
     * @return the square of the modulus as a Number.
     */
-  def modulusSquared: Number
+  def modulusSquared: FuzzyNumber
 
   /**
     * Yields the inverse of this Complex.
@@ -194,7 +194,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
     *
     * @return a Some(x) if this is a Number; otherwise return None.
     */
-  lazy val asNumber: Option[Number] =
+  lazy val asNumber: Option[FuzzyNumber] =
     this match {
       case ComplexCartesian(x, y) if y.isProbablyZero() =>
         Some(x)
@@ -203,9 +203,9 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
       case ComplexPolar(r, theta, _) if theta.isProbablyZero() =>
         Some(r)
       // CONSIDER allowing approximately pi (#310)
-      case ComplexPolar(r, theta, _) if theta == Number.pi =>
+      case ComplexPolar(r, theta, _) if theta == FuzzyNumber.pi =>
         Some(r.makeNegative)
-      case p@ComplexPolar(_, theta, _) if (theta `doMultiply` 2).abs == Number.pi =>
+      case p@ComplexPolar(_, theta, _) if (theta `doMultiply` 2).abs == FuzzyNumber.pi =>
         convertToCartesian(p).asNumber
       case _ =>
         None
@@ -226,7 +226,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
     * @param b the imaginary part.
     * @return a Complex number, either ComplexCartesian or ComplexPolar
     */
-  def make(a: Number, b: Number): BaseComplex
+  def make(a: FuzzyNumber, b: FuzzyNumber): BaseComplex
 
   /**
     * Computes the sine of this complex number.
@@ -240,7 +240,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
       // sin(z) = (exp(iz) - exp(-iz)) / (2i)
       val (expIz: Field, expNegIz: Field) = asExponents(x, y)
       val numerator = expIz.asComplex `add` -expNegIz.asComplex
-      val twoI = ComplexCartesian(Number.zero, Number.two)
+      val twoI = ComplexCartesian(FuzzyNumber.zero, FuzzyNumber.two)
       numerator `divide` twoI
     case c@ComplexPolar(_, _, _) =>
       convertToCartesian(c).sin
@@ -258,7 +258,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
       // cos(z) = (exp(iz) + exp(-iz)) / 2
       val (expIz: _root_.com.phasmidsoftware.number.core.numerical.Field, expNegIz: _root_.com.phasmidsoftware.number.core.numerical.Field) = asExponents(x, y) // iz = i(x+iy) = -y + ix
       val numerator = expIz.asComplex `add` expNegIz
-      numerator `divide` RealField(Number.two)
+      numerator `divide` RealField(FuzzyNumber.two)
     case c@ComplexPolar(_, _, _) =>
       convertToCartesian(c).cos
   }
@@ -310,8 +310,8 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
       // where sinh(x) = (e^x - e^(-x))/2, cosh(x) = (e^x + e^(-x))/2
       val ex = x.exp
       val enx = x.makeNegative.exp
-      val sinhX = (ex `doSubtract` enx) `doMultiply` Number.half
-      val coshX = (ex `doAdd` enx) `doMultiply` Number.half
+      val sinhX = (ex `doSubtract` enx) `doMultiply` FuzzyNumber.half
+      val coshX = (ex `doAdd` enx) `doMultiply` FuzzyNumber.half
       ComplexCartesian(sinhX `doMultiply` y.cos, coshX `doMultiply` y.sin)
     case c@ComplexPolar(_, _, _) =>
       convertToCartesian(c).sinh
@@ -333,8 +333,8 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
       // cosh(x+iy) = cosh(x)·cos(y) + i·sinh(x)·sin(y)
       val ex = x.exp
       val enx = x.makeNegative.exp
-      val sinhX = (ex `doSubtract` enx) `doMultiply` Number.half
-      val coshX = (ex `doAdd` enx) `doMultiply` Number.half
+      val sinhX = (ex `doSubtract` enx) `doMultiply` FuzzyNumber.half
+      val coshX = (ex `doAdd` enx) `doMultiply` FuzzyNumber.half
       ComplexCartesian(coshX `doMultiply` y.cos, sinhX `doMultiply` y.sin)
     case c@ComplexPolar(_, _, _) =>
       convertToCartesian(c).cosh
@@ -393,7 +393,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
     * @return a tuple containing two computed exponential results:
     *         (exp(i(x + iy)), exp(-i(x + iy))).
     */
-  private def asExponents(x: Number, y: Number) = {
+  private def asExponents(x: FuzzyNumber, y: FuzzyNumber) = {
     val iz = ComplexCartesian(y.makeNegative, x) // iz = i(x+iy) = -y + ix
     val negIz = ComplexCartesian(y, x.makeNegative) // -iz = y - ix
     (iz.exp, negIz.exp)
@@ -405,12 +405,12 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
     * @return a String representing the imaginary value.
     */
   protected def showImaginary(polar: Boolean, branch: Int = 0, n: Int = 1): String = (imag, branch, n) match {
-    case (Number.zero, 0, 1) | (Number.zeroR, 0, 1) =>
+    case (FuzzyNumber.zero, 0, 1) | (FuzzyNumber.zeroR, 0, 1) =>
       "0"
     case (x, 0, 1) =>
       // CONSIDER Try to merge this code with the following case (#254)
       val sign = (x, polar) match {
-        case (Number.zero, true) =>
+        case (FuzzyNumber.zero, true) =>
           ""
         case (_, true) if x.isPositive =>
           ""
@@ -420,10 +420,10 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
           "-"
       }
       s"${sign}i${x.abs.render}"
-    case (Number.zeroR, z, n) =>
-      val x = Number.zeroR.doAdd(Number.twoPi.doMultiply(z).doDivide(n))
+    case (FuzzyNumber.zeroR, z, n) =>
+      val x = FuzzyNumber.zeroR.doAdd(FuzzyNumber.twoPi.doMultiply(z).doDivide(n))
       val sign = (x, polar) match {
-        case (Number.zero, true) =>
+        case (FuzzyNumber.zero, true) =>
           ""
         case (_, true) =>
           ""
@@ -447,7 +447,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
     */
   private def isIPi(p: Field) = p match {
     case complex: Complex =>
-      complex.isImaginary && complex.modulus == Number.pi
+      complex.isImaginary && complex.modulus == FuzzyNumber.pi
     case _ =>
       false
   }
@@ -464,7 +464,7 @@ abstract class BaseComplex(val real: Number, val imag: Number) extends Complex {
     * @param w  the number of branches to consider for the result, typically used for
     *           handling multivalued functions like roots in the complex plane.
     */
-  private def doRationalPowerForComplexPolar(n: Number, re: Number, im: Number, w: Int) = recover(
+  private def doRationalPowerForComplexPolar(n: FuzzyNumber, re: FuzzyNumber, im: FuzzyNumber, w: Int) = recover(
     for {
       z <- n.toNominalRational
       r = re `power` n
@@ -488,7 +488,7 @@ object BaseComplex {
     * @param complex a BaseComplex.
     * @return an optional tuple of two Numbers (real, imag).
     */
-  def unapply(complex: BaseComplex): Option[(Number, Number)] =
+  def unapply(complex: BaseComplex): Option[(FuzzyNumber, FuzzyNumber)] =
     Some(complex.real, complex.imag)
 
   /**
@@ -504,7 +504,7 @@ object BaseComplex {
     case c@ComplexPolar(_, _, _) =>
       if (!polar) convertToCartesian(c) else c
     case RealField(x) =>
-      ComplexCartesian(x, Number.zero)
+      ComplexCartesian(x, FuzzyNumber.zero)
     case _ =>
       throw CoreException(s"BaseComplex: narrow: x can't be matched: $x")
   }
@@ -516,7 +516,7 @@ object BaseComplex {
   * @param x the real part.
   * @param y the imaginary part.
   */
-case class ComplexCartesian(x: Number, y: Number) extends BaseComplex(x, y) {
+case class ComplexCartesian(x: FuzzyNumber, y: FuzzyNumber) extends BaseComplex(x, y) {
 
   /**
     * Method to determine if this `NumberLike` object is exact.
@@ -534,7 +534,7 @@ case class ComplexCartesian(x: Number, y: Number) extends BaseComplex(x, y) {
     *
     * @return the modulus of this Complex.
     */
-  lazy val modulus: Number =
+  lazy val modulus: FuzzyNumber =
     if (isReal) real else if (isImaginary) imag else convertToPolar(this).asInstanceOf[BaseComplex].real
 
   /**
@@ -557,13 +557,13 @@ case class ComplexCartesian(x: Number, y: Number) extends BaseComplex(x, y) {
     * Change the sign of this Number.
     */
   lazy val unary_- : Field =
-    make(Number.negate(real), Number.negate(imag))
+    make(FuzzyNumber.negate(real), FuzzyNumber.negate(imag))
 
   /**
     *
     * @return a Number (in radians).
     */
-  lazy val argument: Number =
+  lazy val argument: FuzzyNumber =
     convertToPolar(this).argument
 
   /**
@@ -580,7 +580,7 @@ case class ComplexCartesian(x: Number, y: Number) extends BaseComplex(x, y) {
     * @param n the Number.
     * @return a Complex with the same argument as this but a different magnitude.
     */
-  def numberProduct(n: Number): Complex =
+  def numberProduct(n: FuzzyNumber): Complex =
     if (n.isImaginary)
       doMultiply(ComplexCartesian.fromImaginary(n))
     else
@@ -594,8 +594,8 @@ case class ComplexCartesian(x: Number, y: Number) extends BaseComplex(x, y) {
     */
   def doMultiply(complex: Complex): Complex = complex match {
     case ComplexCartesian(a, b) =>
-      val real: Number = (a `doMultiply` x) `doAdd` (b `doMultiply` y `doMultiply` Number.negOne)
-      val imag: Number = (a `doMultiply` y) `doAdd` (b `doMultiply` x)
+      val real: FuzzyNumber = (a `doMultiply` x) `doAdd` (b `doMultiply` y `doMultiply` FuzzyNumber.negOne)
+      val imag: FuzzyNumber = (a `doMultiply` y) `doAdd` (b `doMultiply` x)
       ComplexCartesian(real, imag)
     case ComplexPolar(_, _, _) =>
       throw ComplexException("logic error: ComplexCartesian.doAdd")
@@ -719,12 +719,12 @@ case class ComplexCartesian(x: Number, y: Number) extends BaseComplex(x, y) {
     *
     * @return the squared modulus of the complex number.
     */
-  lazy val modulusSquared: Number =
+  lazy val modulusSquared: FuzzyNumber =
     imag.doPower(two) `doAdd` real.doPower(two)
 
-  private lazy val realPartOfSquare: Number = x.square `doSubtract` y.square
+  private lazy val realPartOfSquare: FuzzyNumber = x.square `doSubtract` y.square
 
-  private lazy val imagPartOfSquare: Number = x `doMultiply` (y `doMultiply` Number.two)
+  private lazy val imagPartOfSquare: FuzzyNumber = x `doMultiply` (y `doMultiply` FuzzyNumber.two)
 
   /**
     * Method to scale this Cartesian Complex number by a factor.
@@ -734,8 +734,8 @@ case class ComplexCartesian(x: Number, y: Number) extends BaseComplex(x, y) {
     * @param x the factor (a Number).
     * @return this scaled by x.
     */
-  private def scale(x: Number) = x match {
-    case Number.i =>
+  private def scale(x: FuzzyNumber) = x match {
+    case FuzzyNumber.i =>
       make(negate(imag), real)
     case _ =>
       make(real `doMultiply` x, imag `doMultiply` x)
@@ -749,7 +749,7 @@ case class ComplexCartesian(x: Number, y: Number) extends BaseComplex(x, y) {
     * @param b the imaginary part.
     * @return a Complex number, either ComplexCartesian or ComplexPolar
     */
-  def make(a: Number, b: Number): BaseComplex =
+  def make(a: FuzzyNumber, b: FuzzyNumber): BaseComplex =
     ComplexCartesian(a, b)
 
   /**
@@ -794,7 +794,7 @@ object ComplexCartesian {
     * @return a ComplexCartesian made of up x and y.
     */
   def apply(x: Int, y: Int): ComplexCartesian =
-    ComplexCartesian(Number(x), Number(y))
+    ComplexCartesian(FuzzyNumber(x), FuzzyNumber(y))
 
   /**
     * Creates a `ComplexCartesian` instance from the given string representations of the real and imaginary parts.
@@ -804,7 +804,7 @@ object ComplexCartesian {
     * @return a `ComplexCartesian` instance with the given real and imaginary parts
     */
   def apply(x: String, y: String): ComplexCartesian =
-    ComplexCartesian(Number(x), Number(y))
+    ComplexCartesian(FuzzyNumber(x), FuzzyNumber(y))
 
   /**
     * Method to create a real-valued ComplexCartesian.
@@ -812,7 +812,7 @@ object ComplexCartesian {
     * @param x the real value.
     * @return a ComplexCartesian with values x and 0.
     */
-  def apply(x: Number): ComplexCartesian =
+  def apply(x: FuzzyNumber): ComplexCartesian =
     ComplexCartesian(x, 0)
 
   /**
@@ -824,9 +824,9 @@ object ComplexCartesian {
     * @return a Complex number in Cartesian form with a real part of zero and the provided imaginary part.
     * @note Throws ComplexException if the given number does not satisfy the required logic.
     */
-  def fromImaginary(number: Number): Complex = number match {
-    case Number(v, SquareRoot) if Value.signum(v) < 0 =>
-      ComplexCartesian(zero, Number.create(Value.abs(v)))
+  def fromImaginary(number: FuzzyNumber): Complex = number match {
+    case FuzzyNumber(v, SquareRoot, _) if Value.signum(v) < 0 =>
+      ComplexCartesian(zero, FuzzyNumber.create(Value.abs(v)))
     case _ =>
       throw ComplexException(s"fromImaginary: logic error for $number")
   }
@@ -840,7 +840,7 @@ object ComplexCartesian {
   * @param theta the imaginary part (the angle) of the 0th branch of the number.
   * @param n     the number of "branches" in this set of complex numbers.
   */
-case class ComplexPolar(r: Number, theta: Number, n: Int = 1) extends BaseComplex(r, theta) {
+case class ComplexPolar(r: FuzzyNumber, theta: FuzzyNumber, n: Int = 1) extends BaseComplex(r, theta) {
   /**
     * Method to determine if this `NumberLike` object is exact.
     * For instance, `Number.pi` is exact, although if you converted it into a `PureNumber`, it would no longer be exact.
@@ -870,27 +870,27 @@ case class ComplexPolar(r: Number, theta: Number, n: Int = 1) extends BaseComple
     * @return the value of this * i.
     */
   lazy val rotate: ComplexPolar =
-    rotate(Number.piBy2)
+    rotate(FuzzyNumber.piBy2)
 
   /**
     * Method to determine the modulus of this Complex number.
     *
     * @return the modulus of this Complex.
     */
-  lazy val modulus: Number = r
+  lazy val modulus: FuzzyNumber = r
 
   /**
     *
     * @return a Number (in radians).
     */
-  lazy val argument: Number = theta
+  lazy val argument: FuzzyNumber = theta
 
   /**
     * Computes the square of the modulus (magnitude) of this ComplexPolar instance.
     *
     * @return the squared modulus as a Number.
     */
-  lazy val modulusSquared: Number = r `power` two
+  lazy val modulusSquared: FuzzyNumber = r `power` two
 
   /**
     * Computes the square of this ComplexPolar instance by doubling its argument (angle).
@@ -912,14 +912,14 @@ case class ComplexPolar(r: Number, theta: Number, n: Int = 1) extends BaseComple
     * Change the sign of this Number.
     */
   def unary_- : Field =
-    rotate(Number.pi)
+    rotate(FuzzyNumber.pi)
 
   /**
     * Rotate this Complex number by phi counter-clockwise.
     *
     * @return the value of this, rotated by phi.
     */
-  def rotate(phi: Number): ComplexPolar =
+  def rotate(phi: FuzzyNumber): ComplexPolar =
     ComplexPolar(real, imag `doAdd` phi)
 
   /**
@@ -945,7 +945,7 @@ case class ComplexPolar(r: Number, theta: Number, n: Int = 1) extends BaseComple
     * @param n the Number to multiply with. This can be a real or imaginary number.
     * @return the product as a Complex.
     */
-  def numberProduct(n: Number): Complex = {
+  def numberProduct(n: FuzzyNumber): Complex = {
     // TODO this first option currently works only for i, not for multiples of i. (#255)
     if (n.isImaginary) convertToCartesian(this).rotate
     else make(r `doMultiply` n, theta)
@@ -984,10 +984,10 @@ case class ComplexPolar(r: Number, theta: Number, n: Int = 1) extends BaseComple
     *
     * @return a Field that represents the normalized form of the Instance.
     */
-  lazy val normalize: Field = (r, Number.modulate(theta), n) match {
-    case (z, ExactNumber(Value(0), Radian), 1) =>
+  lazy val normalize: Field = (r, FuzzyNumber.modulate(theta), n) match {
+    case (z, FuzzyNumber(Value(0), Radian, None), 1) =>
       RealField(z)
-    case (z, ExactNumber(Value(1), Radian), 1) =>
+    case (z, FuzzyNumber(Value(1), Radian, None), 1) =>
       -z
     case (z, t, n) =>
       ComplexPolar(z, t, n)
@@ -1002,9 +1002,9 @@ case class ComplexPolar(r: Number, theta: Number, n: Int = 1) extends BaseComple
     * @return a String representing the value of this object.
     */
   lazy val render: String = (r, theta, n) match {
-    case (Number.one, Number.zero, 1) => "1"
-    case (Number.one, Number.pi, 1) => "-1"
-    case (Number.one, Number.minusPi, 1) => "-1"
+    case (FuzzyNumber.one, FuzzyNumber.zero, 1) => "1"
+    case (FuzzyNumber.one, FuzzyNumber.pi, 1) => "-1"
+    case (FuzzyNumber.one, FuzzyNumber.minusPi, 1) => "-1"
     // TODO combine these cases that all require rAsString (#254)
     case (_, _, 2) =>
       val rAsString = r.render
@@ -1063,7 +1063,7 @@ case class ComplexPolar(r: Number, theta: Number, n: Int = 1) extends BaseComple
     * @param b the second parameter, generally representing the argument (angle) of the complex number in radians
     * @return a BaseComplex instance, represented as a ComplexPolar
     */
-  def make(a: Number, b: Number): BaseComplex =
+  def make(a: FuzzyNumber, b: FuzzyNumber): BaseComplex =
     ComplexPolar(a, b)
 
   /**
@@ -1117,11 +1117,11 @@ object ComplexPolar {
     * @param r a Number representing the magnitude of the ComplexPolar object
     * @return a ComplexPolar object with the specified magnitude and calculated or default angle
     */
-  def apply(r: Number): ComplexPolar = r match {
-    case Number(_, NthRoot(n)) =>
-      apply(r, Number.zeroR, n)
+  def apply(r: FuzzyNumber): ComplexPolar = r match {
+    case FuzzyNumber(_, NthRoot(n), _) =>
+      apply(r, FuzzyNumber.zeroR, n)
     case _ =>
-      apply(r, Number.zeroR)
+      apply(r, FuzzyNumber.zeroR)
   }
 
   /**
@@ -1131,8 +1131,8 @@ object ComplexPolar {
     * @param theta a Number representing the angle (theta) of the ComplexPolar object
     * @return a ComplexPolar object with the specified magnitude and angle
     */
-  def apply(r: Int, theta: Number): ComplexPolar =
-    apply(Number(r), theta)
+  def apply(r: Int, theta: FuzzyNumber): ComplexPolar =
+    apply(FuzzyNumber(r), theta)
 
   /**
     * Factory method to create a ComplexPolar instance using the specified magnitude and angle.
@@ -1141,7 +1141,7 @@ object ComplexPolar {
     * @param theta the angle of the ComplexPolar object, represented as a Number
     * @return a ComplexPolar instance with the specified magnitude and angle, and a default branch count of 1
     */
-  def apply(r: Number, theta: Number): ComplexPolar =
+  def apply(r: FuzzyNumber, theta: FuzzyNumber): ComplexPolar =
     apply(r, theta, 1)
 
   /**
@@ -1154,12 +1154,12 @@ object ComplexPolar {
     * @return a ComplexPolar object with the specified magnitude, angle (modulated if necessary), and root count
     * @note Throws CoreException if the provided angle does not match the expected format or type
     */
-  def apply(r: Number, theta: Number, n: Int): ComplexPolar = theta match {
-    case ExactNumber(x, Radian) if Value.signum(x) == 0 =>
+  def apply(r: FuzzyNumber, theta: FuzzyNumber, n: Int): ComplexPolar = theta match {
+    case FuzzyNumber(x, Radian, None) if Value.signum(x) == 0 =>
       new ComplexPolar(r, zeroR, n)
-    case ExactNumber(_, Radian) =>
+    case FuzzyNumber(_, Radian, None) =>
       new ComplexPolar(r, theta.modulate, n)
-    case Number(_, Radian) =>
+    case FuzzyNumber(_, Radian, _) =>
       new ComplexPolar(r, theta.modulate, n)
     case _ =>
       throw CoreException(s"no match for $theta")
@@ -1173,7 +1173,7 @@ object ComplexPolar {
     * @return a ComplexPolar object with the specified magnitude and angle
     */
   def apply(r: String, i: String): ComplexPolar =
-    ComplexPolar(Number(r), Number(i))
+    ComplexPolar(FuzzyNumber(r), FuzzyNumber(i))
 
   /**
     * Method to create a ComplexPolar object with two branches.
@@ -1181,7 +1181,7 @@ object ComplexPolar {
     * @param x a Number representing the real part.
     * @return a ComplexPolar of magnitude x, and two points along the x-axis the 0 mid-way between.
     */
-  def ±(x: Number): Field =
+  def ±(x: FuzzyNumber): Field =
     ComplexPolar(x, zeroR, 2)
 }
 

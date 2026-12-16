@@ -30,14 +30,14 @@ import org.scalatest.matchers.should
 class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfter with FuzzyEquality with ExpressionMatcherPatterns {
 
   type OldExpression = com.phasmidsoftware.number.expression.expr.Expression
-  type OldNumber = com.phasmidsoftware.number.core.numerical.Number
+  type OldNumber = com.phasmidsoftware.number.core.numerical.FuzzyNumber
 
   implicit object ExpressionEquality extends Equality[Expression] {
     def areEqual(a: Expression, b: Any): Boolean =
       b match {
         case v: Eager =>
           a.compare(Literal(v)) == 0
-        case n: numerical.Number =>
+        case n: numerical.FuzzyNumber =>
           new ExpressionOps(a).compare(Literal(n)) == 0
         case _ =>
           false
@@ -63,7 +63,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   it should "evaluate i * 2" in {
     val x: Expression = I * 2
     val result: Eager = x.materialize
-    val expected = algebra.eager.Complex(ComplexCartesian(numerical.Number.zero, numerical.Number.two))
+    val expected = algebra.eager.Complex(ComplexCartesian(numerical.FuzzyNumber.zero, numerical.FuzzyNumber.two))
     result.fuzzyEqv(0.5)(expected) match {
       case scala.util.Success(true) =>
       case _ => fail("evaluate i * 2")
@@ -73,7 +73,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   it should "evaluate 2 * i" in {
     val x: Expression = Two * I
     val result: Eager = x.materialize
-    val expected = algebra.eager.Complex(ComplexCartesian(numerical.Number.zero, numerical.Number.two))
+    val expected = algebra.eager.Complex(ComplexCartesian(numerical.FuzzyNumber.zero, numerical.FuzzyNumber.two))
     result.fuzzyEqv(0.5)(expected) match {
       case scala.util.Success(true) =>
       case _ => fail("evaluate 2 * i")
@@ -83,7 +83,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   it should "evaluate ∅ * 3 * i" in {
     val x: Expression = ∅ * 3 * I
     val result: Eager = x.materialize
-    val expected = algebra.eager.Complex(ComplexCartesian(numerical.Number.zero, numerical.Number.three))
+    val expected = algebra.eager.Complex(ComplexCartesian(numerical.FuzzyNumber.zero, numerical.FuzzyNumber.three))
     result.fuzzyEqv(0.5)(expected) match {
       case scala.util.Success(true) =>
       case _ => fail("evaluate ∅ * 3 * i")
@@ -188,7 +188,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   it should "work for Ln(-1)" in {
     val x = expr.UniFunction(MinusOne, Ln)
     val result = x.evaluateAsIs
-    result shouldBe Some(Complex(ComplexPolar(numerical.Number.pi, numerical.Number.piBy2.makeNegative, 1)))
+    result shouldBe Some(Complex(ComplexPolar(numerical.FuzzyNumber.pi, numerical.FuzzyNumber.piBy2.makeNegative, 1)))
   }
 
   behavior of "materialize UniFunction"
@@ -212,7 +212,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     val x2 = Eager.pi
     val e = BiFunction(Literal(x1), Literal(x2), Sum)
     val result: Eager = e.materialize
-    eagerToField(result) shouldEqual numerical.RealField(numerical.Number(Math.PI + 1))
+    eagerToField(result) shouldEqual numerical.RealField(numerical.FuzzyNumber(Math.PI + 1))
   }
   it should "render" in {
     val e = BiFunction(Literal(1), Pi, Sum)
@@ -400,13 +400,13 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   behavior of "Euler"
   // NOTE formerly Issue #151
   it should "demonstrate Euler's identity 1" in {
-    val iPi = Complex(ComplexCartesian(0, numerical.Number.pi))
+    val iPi = Complex(ComplexCartesian(0, numerical.FuzzyNumber.pi))
     val euler: Expression = E ∧ iPi
     euler.materialize shouldBe Eager.minusOne
   }
   // NOTE formerly Issue #151
   it should "demonstrate Euler's identity 2" in {
-    val iPi = numerical.Complex.convertToPolar(ComplexCartesian(0, numerical.Number.pi))
+    val iPi = numerical.Complex.convertToPolar(ComplexCartesian(0, numerical.FuzzyNumber.pi))
     val euler: Expression = Expression(Eager.e) ∧ Complex(iPi)
     euler.materialize shouldBe Eager.minusOne
   }

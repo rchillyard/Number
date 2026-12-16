@@ -3,7 +3,7 @@
   */
 
 import com.phasmidsoftware.number.algebra.eager.Eager
-import com.phasmidsoftware.number.core.numerical.{Constants, Number}
+import com.phasmidsoftware.number.core.numerical.{Constants, FuzzyNumber}
 import com.phasmidsoftware.number.expression.expr.Expression.fromString
 import com.phasmidsoftware.number.expression.expr.{Expression, One, ∅}
 

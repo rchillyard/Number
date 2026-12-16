@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.numerical.{FuzzyNumber, *}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import com.phasmidsoftware.number.core.inner.AbsoluteFuzz
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
@@ -185,7 +185,7 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
 
   it should "preserve fuzz through negate" in {
     val x = FuzzyNumber(Value.fromDouble(Some(3.0)), PureNumber, Some(AbsoluteFuzz(0.005, Box)))
-    val result = Number.negate(x)
+    val result = FuzzyNumber.negate(x)
     result.fuzz.isDefined shouldBe true
     val z = result.toNominalDouble
     z shouldBe Some(-3.0)
@@ -194,14 +194,14 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
 
   it should "preserve relative fuzz through negate" in {
     val x = FuzzyNumber(Value.fromDouble(Some(3.0)), PureNumber, Some(RelativeFuzz(0.01, Gaussian)))
-    val result = Number.negate(x)
+    val result = FuzzyNumber.negate(x)
     result.fuzz shouldBe Some(RelativeFuzz(0.01, Gaussian))
     result.toNominalDouble shouldBe Some(-3.0)
   }
 
   it should "preserve fuzz through invert" in {
     val x = FuzzyNumber(Value.fromDouble(Some(2.0)), PureNumber, Some(RelativeFuzz(0.01, Gaussian)))
-    val result: Number = x.invert.asNumber.get
+    val result: FuzzyNumber = x.invert.asNumber.get
     result.fuzz.isDefined shouldBe true
     result.toNominalDouble.get shouldBe 0.5 +- 1E-10
     // relative fuzz is preserved for inversion (multiplier = -1, magnitude unchanged)
@@ -229,7 +229,7 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
 
   it should "transform relative fuzz correctly through log" in {
     val x = FuzzyNumber(Value.fromDouble(Some(math.E)), PureNumber, Some(RelativeFuzz(0.01, Gaussian)))
-    val result = x.log(Number.e)
+    val result = x.log(FuzzyNumber.e)
     result.fuzz.isDefined shouldBe true
     result.toNominalDouble.get shouldBe 1.0 +- 1E-10
     // relativeFuzz for log: x => 1/ln(x), so at x=e, multiplier = 1/ln(e) = 1
@@ -237,8 +237,8 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "be symmetric for fuzzyCompare with exact number" in {
-    val fuzzy = Number("3.1415927*") // fuzzy
-    val exact = Number.pi // exact
+    val fuzzy = FuzzyNumber("3.1415927*") // fuzzy
+    val exact = FuzzyNumber.pi // exact
     val c = 0.05
     // both directions should agree
     val r1 = fuzzy.asInstanceOf[FuzzyNumber].fuzzyCompare(exact, c)
@@ -247,8 +247,8 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "be symmetric for isSame with exact number" in {
-    val fuzzy = Number("3.00*")
-    val exact = Number(Rational(24577, 8192)) // exact rational ≈ 3.000122
+    val fuzzy = FuzzyNumber("3.00*")
+    val exact = FuzzyNumber(Rational(24577, 8192)) // exact rational ≈ 3.000122
     fuzzy.isSame(exact, 0.03) shouldBe exact.isSame(fuzzy, 0.03)
   }
 

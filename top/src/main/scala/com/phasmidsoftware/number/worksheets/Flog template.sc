@@ -4,7 +4,7 @@
 
 import com.phasmidsoftware.flog.{Flog, Loggable, Loggables}
 import com.phasmidsoftware.number.core.inner.{Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{Field, FuzzyNumber, Number}
+import com.phasmidsoftware.number.core.numerical.{Field, FuzzyNumber}
 
 val flog: Flog = Flog[FuzzyNumber]
 
@@ -20,8 +20,8 @@ implicit object LoggableValue extends Loggable[Value] {
   def toLog(t: Value): String = Value.valueToString(t, skipOne = false)
 }
 
-implicit object LoggableNumber extends Loggable[Number] {
-  def toLog(t: Number): String = t.render
+implicit object LoggableNumber extends Loggable[FuzzyNumber] {
+  def toLog(t: FuzzyNumber): String = t.render
 }
 
 implicit object LoggableField extends Loggable[Field] {
@@ -29,8 +29,8 @@ implicit object LoggableField extends Loggable[Field] {
 }
 
 implicit val tryIntLoggable: Loggable[Try[Int]] = new Loggables {}.tryLoggable
-implicit val optNumberLoggable: Loggable[Option[Number]] = new Loggables {}.optionLoggable
+implicit val optNumberLoggable: Loggable[Option[FuzzyNumber]] = new Loggables {}.optionLoggable
 
-val number = Number.one
+val number = FuzzyNumber.one
 "example of using Flog for 1" !! number
 

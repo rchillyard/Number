@@ -4,10 +4,10 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.rationalToNumber
 
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.numerical.Number.NumberOps
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.NumberOps
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 import org.scalatest.tagobjects.Slow
@@ -19,12 +19,12 @@ class InfiniteSeriesSpec extends AnyFlatSpec with should.Matchers {
   // `convergenceRate = 0.001` until 1.12.0, a number that happened to state the right uncertainty
   // at a tolerance of 1E-6 and was wrong by a factor of 3.2 one order either side of it. See
   // https://github.com/rchillyard/Number/issues/657.
-  val basel: InfiniteSeries[Number] = InfiniteSeries(LazyList.from(1).map(x => Rational(x).invert.square), Convergence.PSeries(2))
+  val basel: InfiniteSeries[FuzzyNumber] = InfiniteSeries(LazyList.from(1).map(x => Rational(x).invert.square), Convergence.PSeries(2))
   it should "terms" in {
-    basel.terms.take(4).toList shouldBe List(Number.one, Number(Rational(1, 4)), Number(Rational(1, 9)), Number(Rational(1, 16)))
+    basel.terms.take(4).toList shouldBe List(FuzzyNumber.one, FuzzyNumber(Rational(1, 4)), FuzzyNumber(Rational(1, 9)), FuzzyNumber(Rational(1, 16)))
     // NOTE the terms are a LazyList, so asking for the first four does not evaluate a fifth.
     basel.terms shouldBe a[LazyList[?]]
-    basel.term(99) shouldBe Some(Number(Rational(1, 10000)))
+    basel.term(99) shouldBe Some(FuzzyNumber(Rational(1, 10000)))
   }
   it should "convergence" in {
     basel.convergence shouldBe Convergence.PSeries(2)
@@ -43,7 +43,7 @@ class InfiniteSeriesSpec extends AnyFlatSpec with should.Matchers {
     // NOTE was "±31%" until #657. The old convergenceRate of 0.001 stated an uncertainty of
     // epsilon/0.001 = 1.0 on a partial sum of 1.58, where the omitted tail is 0.032.
     pi.render shouldBe "3.1111323022281687±1%"
-    pi.isSame(Number.pi) shouldBe true
+    pi.isSame(FuzzyNumber.pi) shouldBe true
   }
   it should "evaluateToTolerance 0.00001" in {
     val xy = basel.evaluateToTolerance(0.00001)
@@ -51,14 +51,14 @@ class InfiniteSeriesSpec extends AnyFlatSpec with should.Matchers {
     val pi = (6 * xy.get).sqrt
     // NOTE was "±0.3%" until #657, which overstated the uncertainty by a factor of 3.2.
     pi.render shouldBe "3.1385740505663335±0.096%"
-    pi.isSame(Number.pi) shouldBe true
+    pi.isSame(FuzzyNumber.pi) shouldBe true
   }
   it should "evaluateToTolerance 0.000001" in {
     val xy = basel.evaluateToTolerance(0.000001)
     xy.isSuccess shouldBe true
     val pi = (6 * xy.get).sqrt
     pi.render shouldBe "3.140637100985938±0.03%"
-    pi.fuzzyCompare(Number.pi, 0.25) shouldBe 0
+    pi.fuzzyCompare(FuzzyNumber.pi, 0.25) shouldBe 0
   }
   // NOTE: salvaged from core/src/it/.../InfiniteSeriesFuncSpec, which was never compiled or run
   // (#639). It is one order finer than the test above, and running it for the first time turned
@@ -81,8 +81,8 @@ class InfiniteSeriesSpec extends AnyFlatSpec with should.Matchers {
     xy.isSuccess shouldBe true
     val pi = (6 * xy.get).sqrt
     pi.render shouldBe "3.14129(30)" // #203: was "3.1412(3)"
-    pi.fuzzyCompare(Number.pi, 0.001) shouldBe 0
-    pi.fuzzyCompare(Number.pi, 0.01) shouldBe 0
+    pi.fuzzyCompare(FuzzyNumber.pi, 0.001) shouldBe 0
+    pi.fuzzyCompare(FuzzyNumber.pi, 0.01) shouldBe 0
   }
 
 }

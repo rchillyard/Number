@@ -5,7 +5,7 @@ import com.phasmidsoftware.number.algebra.eager.Eager.eagerToField
 import com.phasmidsoftware.number.algebra.eager.{Eager, Solution}
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.{Complex, Field, Number, Numerical, RealField}
+import com.phasmidsoftware.number.core.numerical.{Complex, Field, FuzzyNumber, Numerical, RealField}
 import com.phasmidsoftware.number.expression.expr.Expression
 import org.scalactic.Equality
 
@@ -43,7 +43,7 @@ trait FuzzyEquality {
       // `Rational extends NumberLike` (#653): a Rational can no longer be a NumberLike.
       case f: Field =>
         FieldEquality.areEqual(f, b)
-      case n: Number =>
+      case n: FuzzyNumber =>
         NumberEquality.areEqual(n, b)
     }
   }
@@ -129,17 +129,17 @@ trait FuzzyEquality {
     * Defines custom equality behavior for `Number` objects in comparison to various types,
     * including `Expression`, primitives (`Int`, `Double`), `Rational`, and `Structure`.
     */
-  implicit object NumberEquality extends Equality[Number] {
+  implicit object NumberEquality extends Equality[FuzzyNumber] {
 
-    def areEqual(a: Number, b: Any): Boolean = b match {
-      case n: Number =>
+    def areEqual(a: FuzzyNumber, b: Any): Boolean = b match {
+      case n: FuzzyNumber =>
         a.isSame(n)
       case x: Int =>
-        a.isSame(Number(x))
+        a.isSame(FuzzyNumber(x))
       case x: Rational =>
-        a.isSame(Number(x))
+        a.isSame(FuzzyNumber(x))
       case x: Double =>
-        a.isSame(Number(x))
+        a.isSame(FuzzyNumber(x))
       case n: OldNumberLike =>
         NumberLikeEquality.areEqual(n, a)
     }

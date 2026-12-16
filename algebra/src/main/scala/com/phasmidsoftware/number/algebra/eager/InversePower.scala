@@ -220,7 +220,7 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     * @return an `Option` containing the `Fuzziness[Double]` value if defined, or `None` if no fuzziness is specified.
     */
   def fuzz: Option[Fuzziness[Double]] =
-    Eager(Eager.eagerToField(number).power(numerical.Number(Rational(n).invert))) match {
+    Eager(Eager.eagerToField(number).power(numerical.FuzzyNumber(Rational(n).invert))) match {
       case fuzzy: WithFuzziness =>
         fuzzy.fuzz
       case _ =>
@@ -513,7 +513,7 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     */
   private def numberToRealComplex(x: Number): Option[Complex] = {
     val maybeNumber = eagerToField(x).asNumber
-    maybeNumber map (n => Complex(ComplexCartesian(n, numerical.Number.zero)))
+    maybeNumber map (n => Complex(ComplexCartesian(n, numerical.FuzzyNumber.zero)))
   }
 
   /**

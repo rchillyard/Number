@@ -18,7 +18,6 @@ import com.phasmidsoftware.number.core.inner.Value.fromRational
 import com.phasmidsoftware.number.core.inner.Notation.{sMiddleDot, sPhi, sPsi}
 import com.phasmidsoftware.number.core.inner.{Composite, DyadicOperationPlus, PureNumber, Rational, Representation}
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.ExactNumber
 import org.slf4j.{Logger, LoggerFactory}
 
 import scala.math.Fractional.Implicits.infixFractionalOps
@@ -415,7 +414,7 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     val zo: Option[Structure] = for {
       case numerical.RealField(n) <- Valuable.valuableToMaybeField(base) if n.rep == PureNumber
       value <- doComposeValueDyadic(n.nominalValue, fromRational(addend))(DyadicOperationPlus.functions)
-      field = numerical.RealField(ExactNumber(value, PureNumber))
+      field = numerical.RealField(numerical.FuzzyNumber(value, PureNumber, None))
       case m: Structure <- Some(Eager(field))
     } yield m
     FP.recover(zo.map(z => copy(base = z)(None)))(AlgebraException(s"QuadraticSolution: add($addend) not supported"))

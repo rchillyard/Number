@@ -17,14 +17,14 @@ class GeneralNumberSpec extends AnyFlatSpec with Matchers {
 
   // DERIVED: a whole number, and a terminating rational, are exact decimals.
   it should "give the decimal of a whole number and of a terminating rational" in {
-    ExactNumber(Value.fromInt(3), PureNumber).toBigDecimal shouldBe Some(BigDecimal(3))
-    ExactNumber(Value.fromRational(Rational(1, 2)), PureNumber).toBigDecimal shouldBe Some(BigDecimal("0.5"))
-    ExactNumber(Value.fromRational(Rational(-7, 4)), PureNumber).toBigDecimal shouldBe Some(BigDecimal("-1.75"))
+    FuzzyNumber(Value.fromInt(3), PureNumber, None).toBigDecimal shouldBe Some(BigDecimal(3))
+    FuzzyNumber(Value.fromRational(Rational(1, 2)), PureNumber, None).toBigDecimal shouldBe Some(BigDecimal("0.5"))
+    FuzzyNumber(Value.fromRational(Rational(-7, 4)), PureNumber, None).toBigDecimal shouldBe Some(BigDecimal("-1.75"))
   }
 
   // DERIVED: 1/3 has no terminating expansion, so there is no exact BigDecimal.
   it should "give None for a rational whose expansion does not terminate" in {
-    ExactNumber(Value.fromRational(Rational(1, 3)), PureNumber).toBigDecimal shouldBe None
+    FuzzyNumber(Value.fromRational(Rational(1, 3)), PureNumber, None).toBigDecimal shouldBe None
   }
 
   it should "give the decimal of a Double, and None for no value" in {
@@ -42,7 +42,7 @@ class GeneralNumberSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "keep an ExactNumber exact, without specializing" in {
-    val n = ExactNumber(Value.fromInt(1), PureNumber)
-    n.make(2.5, Radian) shouldBe ExactNumber(Value.fromDouble(Some(2.5)), Radian)
+    val n = FuzzyNumber(Value.fromInt(1), PureNumber, None)
+    n.make(2.5, Radian) shouldBe FuzzyNumber(Value.fromDouble(Some(2.5)), Radian, None)
   }
 }

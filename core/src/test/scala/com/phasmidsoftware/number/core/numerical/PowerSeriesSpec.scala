@@ -27,12 +27,12 @@ class PowerSeriesSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "TaylorSeries"
   it should "approximate sine about x = 0" in {
-    val point = Number.zeroR
+    val point = FuzzyNumber.zeroR
     val taylorSeries: TaylorSeries = TaylorSeries.createSine(point)
-    val piOver100: Number = Number.pi.divide(RealField(100)).asReal.get.x
-    val sinePiOver100: Series[Number] = taylorSeries.apply(piOver100)
+    val piOver100: FuzzyNumber = FuzzyNumber.pi.divide(RealField(100)).asReal.get.x
+    val sinePiOver100: Series[FuzzyNumber] = taylorSeries.apply(piOver100)
     println(sinePiOver100.render(10))
-    val result: Try[Number] = sinePiOver100.evaluateToTolerance(1E-8)
+    val result: Try[FuzzyNumber] = sinePiOver100.evaluateToTolerance(1E-8)
     result.isSuccess shouldBe true
     // NOTE this used to subtract `piOver100` and assert the difference was probably zero, which is
     // to say that sin(x) = x. It is not: they differ by x³/6, which here is 5.17E-6 and is a real
@@ -48,13 +48,13 @@ class PowerSeriesSpec extends AnyFlatSpec with should.Matchers {
   // NOTE the terms are now built from a running product rather than a factorial per term (#366);
   // this checks them against the factorial formula they replaced.
   it should "have the terms c(i)/i!" in {
-    val taylorSeries: TaylorSeries = TaylorSeries.createSine(Number.zeroR)
+    val taylorSeries: TaylorSeries = TaylorSeries.createSine(FuzzyNumber.zeroR)
     val n = 15
     val expected = taylorSeries.coefficients.take(n).toList.zipWithIndex.map {
       case (c, i) => c `doMultiple` Rational(Factorial(i)).invert
     }
     taylorSeries.terms.take(n).toList shouldBe expected
     // DERIVED: the x⁵ term of sine is +1/5! = 1/120.
-    taylorSeries.terms(5) shouldBe Number(Rational(1, 120))
+    taylorSeries.terms(5) shouldBe FuzzyNumber(Rational(1, 120))
   }
 }

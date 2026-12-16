@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.core.inner
 import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sE, sEi, sPi}
 import com.phasmidsoftware.number.core.inner.Representation.{radianSpellings, sPercent, sPiAlt1}
 import com.phasmidsoftware.number.core.inner.Value.{fromInt, fromRational}
-import com.phasmidsoftware.number.core.numerical.{GeneralNumber, Number}
+import com.phasmidsoftware.number.core.numerical.{FuzzyNumber, GeneralNumber}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -108,8 +108,8 @@ class RepresentationSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "render" in {
     val z: Option[ProtoNumber] = CubeRoot.multiply(fromInt(2), fromInt(3), SquareRoot)
-    val p = Number.one
-    val q: Option[Number] = z map GeneralNumber.protoNumberFunction(p)
+    val p = FuzzyNumber.one
+    val q: Option[FuzzyNumber] = z map GeneralNumber.protoNumberFunction(p)
     q map (_.render) shouldBe Some("108∧(1/6)")
   }
   // NOTE the point of these is that they are several spellings of ONE representation, so each is
@@ -140,7 +140,7 @@ class RepresentationSpec extends AnyFlatSpec with should.Matchers {
   it should "sPi" in {
     sPi shouldBe "𝛑"
     Representation(sPi) shouldBe Radian
-    Number.pi.rep shouldBe Radian
+    FuzzyNumber.pi.rep shouldBe Radian
   }
   it should "sE and sEi" in {
     sE shouldBe "\uD835\uDF00"
@@ -155,8 +155,8 @@ class RepresentationSpec extends AnyFlatSpec with should.Matchers {
   behavior of "the new names the aliases forwarded to"
 
   it should "answer through rep, maybeRep and repQualifies" in {
-    Number.pi.rep shouldBe Radian
-    Number.pi.maybeRep shouldBe Some(Radian)
+    FuzzyNumber.pi.rep shouldBe Radian
+    FuzzyNumber.pi.maybeRep shouldBe Some(Radian)
     Representation("pi") shouldBe Radian
     Representation("x") shouldBe PureNumber
     RestrictedContext(Radian).repQualifies(Radian) shouldBe true

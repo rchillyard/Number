@@ -55,13 +55,13 @@ classDiagram
     <<abstract>>
     +def invert Field
     +def ln Field
-    +def make(a:Number,b:Number) BaseComplex
-    +def modulusSquared Number
+    +def make(a:FuzzyNumber,b:FuzzyNumber) BaseComplex
+    +def modulusSquared FuzzyNumber
     -def add(x:Field) Field
-    -def asExponents(x:Number,y:Number) Tuple2~Field,Field~
+    -def asExponents(x:FuzzyNumber,y:FuzzyNumber) Tuple2~Field,Field~
     -def atan(y:RealField) Field
     -def divide(x:Field) Field
-    -def doRationalPowerForComplexPolar(n:Number,re:Number,im:Number,w:Int) C
+    -def doRationalPowerForComplexPolar(n:FuzzyNumber,re:FuzzyNumber,im:Fuzzy
     -def isIPi(p:Field) Boolean
     ...(20 more)
   }
@@ -72,9 +72,9 @@ classDiagram
     -def fuzz Parser~Option~String~~
     -def fuzzinessOf(vn:ValuableNumber) Option~Fuzziness~Double~~
     -def generalNumber Parser~ValuableNumber~
-    -def maybeNumber Parser~Option~Number~~
-    -def natLogNumber Parser~Number~
-    -def number Parser~Number~
+    -def maybeNumber Parser~Option~FuzzyNumber~~
+    -def natLogNumber Parser~FuzzyNumber~
+    -def number Parser~FuzzyNumber~
     -def numberWithFuzziness Parser~NumberWithFuzziness~
     -def optionalNumber(ro:Option~ValuableNumber~,fo:Option~Representation~) 
     ...(7 more)
@@ -130,8 +130,8 @@ classDiagram
     <<trait>>
     -val complexEq Eq~Complex~
     -val fieldEq Eq~Field~
-    -val numberEq Eq~Number~
-    -val numberPartialOrder PartialOrder~Number~
+    -val numberEq Eq~FuzzyNumber~
+    -val numberPartialOrder PartialOrder~FuzzyNumber~
     -val rationalEq Eq~Rational~
     -val rationalOrder Order~Rational~
     -val rationalShow Show~Rational~
@@ -140,12 +140,12 @@ classDiagram
   }
   class Complex {
     <<trait>>
-    +def argument Number
+    +def argument FuzzyNumber
     +def conjugate Complex
     +def doAdd(complex:Complex) Complex
     +def doMultiply(complex:Complex) Complex
-    +def modulus Number
-    +def numberProduct(n:Number) Complex
+    +def modulus FuzzyNumber
+    +def numberProduct(n:FuzzyNumber) Complex
     +def rotate Complex
     -def maybeRep Option~Representation~
     -val asCartesian ComplexCartesian
@@ -160,12 +160,12 @@ classDiagram
     -def doAdd(complex:Complex) BaseComplex
     -def doMultiply(complex:Complex) Complex
     -def isProbablyZero(confidence:Double) Boolean
-    -def make(a:Number,b:Number) BaseComplex
-    -def numberProduct(n:Number) Complex
-    -def scale(x:Number) BaseComplex
+    -def make(a:FuzzyNumber,b:FuzzyNumber) BaseComplex
+    -def numberProduct(n:FuzzyNumber) Complex
+    -def scale(x:FuzzyNumber) BaseComplex
     -val abs Numerical
-    -val argument Number
-    -val imagPartOfSquare Number
+    -val argument FuzzyNumber
+    -val imagPartOfSquare FuzzyNumber
     ...(18 more)
   }
   class ComplexException {
@@ -183,9 +183,9 @@ classDiagram
     -def doMultiply(complex:Complex) Complex
     -def isProbablyZero(confidence:Double) Boolean
     -def isReal Boolean
-    -def make(a:Number,b:Number) BaseComplex
-    -def numberProduct(n:Number) Complex
-    -def rotate(phi:Number) ComplexPolar
+    -def make(a:FuzzyNumber,b:FuzzyNumber) BaseComplex
+    -def numberProduct(n:FuzzyNumber) Complex
+    -def rotate(phi:FuzzyNumber) ComplexPolar
     -def signum Int
     ...(17 more)
   }
@@ -333,7 +333,7 @@ classDiagram
     +def ln Field
     +def multiply(x:Field) Field
     +def power(p:Field) Field
-    +def power(p:Number) Field
+    +def power(p:FuzzyNumber) Field
     +def sin Field
     +def sinh Field
     +def square Field
@@ -408,17 +408,17 @@ classDiagram
     -val x Double
   }
   class FuzzyNumber {
-    -def addFuzz(f:Fuzziness~Double~) Number
-    -def alignRepresentations(x:Number) Tuple2~Number,Number~
-    -def alignValueTypes(q:Number) Tuple2~Number,Number~
+    -def add(x:Field) Field
+    -def addFuzz(f:Fuzziness~Double~) FuzzyNumber
+    -def alignRepresentations(x:FuzzyNumber) Tuple2~FuzzyNumber,FuzzyNumber~
+    -def alignValueTypes(q:FuzzyNumber) Tuple2~FuzzyNumber,FuzzyNumber~
     -def applyFunc(f:Function1~Double,Double~,dfByDx:Function1~Double,Double~
-    -def asComparedWith(other:Number) Option~Fuzziness~Double~~
+    -def asComparedWith(other:FuzzyNumber) Option~Fuzziness~Double~~
+    -def asNumber Option~FuzzyNumber~
     -def asReal Option~RealField~
-    -def atan(y:Number) Number
-    -def compare(other:Number) Int
-    -def composeDyadic(other:Number,rep:Representation) _
-    -def composeDyadicFuzzy(other:Number,rep:Representation) _
-    ...(65 more)
+    -def atan(y:FuzzyNumber) FuzzyNumber
+    -def compare(other:FuzzyNumber) Int
+    ...(85 more)
   }
   class FuzzyNumberException {
     -val str String
@@ -643,81 +643,24 @@ classDiagram
     -def inversePower Rational
     -val n Int
   }
-  class Number {
-    <<trait>>
-    +def abs Number
-    +def applyFunc(f:Function1~Double,Double~,dfByDx:Function1~Double,Double~
-    +def asComparedWith(other:Number) Option~Fuzziness~Double~~
-    +def atan(y:Number) Number
-    +def composeDyadic(other:Number,rep:Representation) _
-    +def cosh Number
-    +def doAdd(n:Number) Number
-    +def doDivide(n:Number) Number
-    +def doMultiply(n:Number) Number
-    +def doPower(p:Number) Number
-    +def exp Number
-    +def fuzzyCompare(other:Number,confidence:Double) Int
-    +def isImaginary Boolean
-    +def isInteger Boolean
-    +def isPositive Boolean
-    +def isProbablyZero(confidence:Double) Boolean
-    +def isRational Boolean
-    +def isValid Boolean
-    +def ln Field
-    +def log(b:Number) Number
-    +def make(fo:Option~Fuzziness~Double~~) Number
-    +def make(r:Rational,rep:Representation) Number
-    +def make(rep:Representation) Number
-    +def make(v:Double,rep:Representation) Number
-    +def make(v:Double,rep:Representation,fo:Option~Fuzziness~Double~~) Numbe
-    +def make(v:Int) Number
-    +def make(v:Int,rep:Representation) Number
-    +def make(v:Rational) Number
-    +def make(v:Value) Number
-    +def make(v:Value,rep:Representation) Number
-    +def makeNegative Number
-    +def maybeNominalDouble Option~Double~
-    +def modulate Number
-    +def nominalValue Value
-    +def probabilityOfZero Option~Double~
-    +def query~..~ _
-    +def rep Representation
-    +def scale(f:Representation) Number
-    +def signum Int
-    +def signum(confidence:Double) Int
-    +def simplify Number
-    +def sinh Number
-    +def specialize Number
-    +def tanh Number
-    +def thresholdConfidence Option~Double~
-    +def toBigDecimal Option~BigDecimal~
-    +def toBigInt Option~BigInt~
-    +def toInt Option~Int~
-    +def toNominalRational Option~Rational~
-    +def transformMonadic(rep:Representation) _
-    +val cos Number
-    +val sin Number
-    +val sqrt Number
-    ...(20 more)
-  }
   class NumberLike {
     <<trait>>
-    +def asNumber Option~Number~
+    +def asNumber Option~FuzzyNumber~
     +def isExact Boolean
     +def maybeRep Option~Representation~
     +def render String
     -def asJavaNumber Option~Number~
-    -def isRelativelyExact(n:Number,z:Fuzziness~Double~) Boolean
+    -def isRelativelyExact(n:FuzzyNumber,z:Fuzziness~Double~) Boolean
     -def memberOf Option~NumberSet~
     -def memberOf(set:NumberSet) Boolean
     -def show String
   }
   class NumberPolynomial {
-    -def numeric Numeric~Number~
-    -def unit(degree:Int,coefficients:Seq~Number~) _
-    -val coefficients Seq~Number~
+    -def numeric Numeric~FuzzyNumber~
+    -def unit(degree:Int,coefficients:Seq~FuzzyNumber~) _
+    -val coefficients Seq~FuzzyNumber~
     -val degree Int
-    -val ev Numeric~Number~
+    -val ev Numeric~FuzzyNumber~
   }
   class NumberSet {
     <<trait>>
@@ -870,7 +813,7 @@ classDiagram
     -def isSame(f:Numerical,confidence:Double) Boolean
     -def multiply(y:Field) Field
     -def power(p:Field) Field
-    -def power(p:Number) Field
+    -def power(p:FuzzyNumber) Field
     -def unary_- Field
     -val abs RealField
     ...(30 more)
@@ -935,7 +878,7 @@ classDiagram
     -def render(n:Int) String
   }
   class SeriesFunction {
-    -val f Function1~Number,Number~
+    -val f Function1~FuzzyNumber,FuzzyNumber~
     -val name String
   }
   class Shape {
@@ -982,13 +925,13 @@ classDiagram
     +def takeWhile(p:Function1~Rational,Boolean~) Takeable
   }
   class TaylorSeries {
-    -val coefficients LazyList~Number~
+    -val coefficients LazyList~FuzzyNumber~
     -val convergence Convergence
     -val derivative Function1~SeriesFunction,SeriesFunction~
     -val functions LazyList~SeriesFunction~
-    -val point Number
+    -val point FuzzyNumber
     -val startFunction SeriesFunction
-    -val terms LazyList~Number~
+    -val terms LazyList~FuzzyNumber~
   }
   class Times {
     -val y Double
@@ -1060,8 +1003,8 @@ classDiagram
   WithFuzziness <|-- Fuzz
   misc_Fuzzy <|-- FuzzyBase
   Fuzz <|-- FuzzyDouble
-  Number <|-- FuzzyNumber
   Fuzz <|-- FuzzyNumber
+  Numerical <|-- FuzzyNumber
   FuzzyBase <|-- Gaussian
   HasValue <|-- HasValueDouble
   Known <|-- Identity
@@ -1083,8 +1026,6 @@ classDiagram
   Field <|-- Multivariate
   LazyFunction <|-- Named
   InversePower <|-- NthRoot
-  Fuzz <|-- Number
-  Numerical <|-- Number
   Polynomial <|-- NumberPolynomial
   NumberLike <|-- Numerical
   DiFuncBase <|-- Power

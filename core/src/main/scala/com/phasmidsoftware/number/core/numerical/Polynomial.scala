@@ -113,7 +113,7 @@ trait Polynomial[X] extends (X => X) {
   * @param coefficients a sequence of coefficients where the ith element corresponds to the coefficient of the `x∧i` term.
   * @param ev           an implicit Numeric instance providing numeric operations for the coefficient type.
   */
-case class NumberPolynomial(degree: Int, coefficients: Seq[Number])(implicit ev: Numeric[Number]) extends Polynomial[Number] {
+case class NumberPolynomial(degree: Int, coefficients: Seq[FuzzyNumber])(implicit ev: Numeric[FuzzyNumber]) extends Polynomial[FuzzyNumber] {
   /**
     * Constructs a polynomial with the given degree and coefficients.
     *
@@ -122,7 +122,7 @@ case class NumberPolynomial(degree: Int, coefficients: Seq[Number])(implicit ev:
     * @param xn           an implicit Numeric instance that provides numeric operations for the type X
     * @return a new Polynomial instance of type X constructed with the specified degree and coefficients
     */
-  def unit(degree: Int, coefficients: Seq[Number])(implicit xn: Numeric[Number]): Polynomial[Number] =
+  def unit(degree: Int, coefficients: Seq[FuzzyNumber])(implicit xn: Numeric[FuzzyNumber]): Polynomial[FuzzyNumber] =
     copy(degree = degree, coefficients = coefficients)(using xn)
 
   /**
@@ -130,13 +130,13 @@ case class NumberPolynomial(degree: Int, coefficients: Seq[Number])(implicit ev:
     *
     * @return the Numeric instance of type X, which provides numeric operations for the coefficients
     */
-  def numeric: Numeric[Number] = ev
+  def numeric: Numeric[FuzzyNumber] = ev
 
   override def toString(): String = render
 }
 
 object NumberPolynomial {
-  def apply(coefficients: Number*)(implicit ev: Numeric[Number]): NumberPolynomial =
+  def apply(coefficients: FuzzyNumber*)(implicit ev: Numeric[FuzzyNumber]): NumberPolynomial =
     new NumberPolynomial(coefficients.size - 1, coefficients)(using ev)
 }
 

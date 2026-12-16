@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.java
 
 import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.misc.FP.getOrThrow
-import com.phasmidsoftware.number.core.numerical.Number
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import java.math.BigInteger
 
 object NumberJ {
@@ -17,7 +17,7 @@ object NumberJ {
     * @param x a java.math.BigDecimal.
     * @return a Number.
     */
-  def bigDecimalToNumber(x: java.math.BigDecimal): Number = Number(x)
+  def bigDecimalToNumber(x: java.math.BigDecimal): FuzzyNumber = FuzzyNumber(x)
 
   /**
     * Method to convert a Number to a Java BigDecimal
@@ -25,7 +25,7 @@ object NumberJ {
     * @param x a Number.
     * @return a java.math.BigDecimal.
     */
-  def numberToBigDecimal(x: Number): java.math.BigDecimal = getOrThrow(x.toBigDecimal.map(_.bigDecimal), CoreException("Cannot convert $x to a BigDecimal"))
+  def numberToBigDecimal(x: FuzzyNumber): java.math.BigDecimal = getOrThrow(x.toBigDecimal.map(_.bigDecimal), CoreException("Cannot convert $x to a BigDecimal"))
 
   /**
     * Method to convert a Java BigInteger to a Number.
@@ -33,7 +33,7 @@ object NumberJ {
     * @param x a java.math.BigInteger.
     * @return a Number.
     */
-  def bigIntegerToNumber(x: BigInteger): Number = Number(x)
+  def bigIntegerToNumber(x: BigInteger): FuzzyNumber = FuzzyNumber(x)
 
   /**
     * Method to convert a Number to a Java BigInteger
@@ -41,7 +41,7 @@ object NumberJ {
     * @param x a Number.
     * @return a java.math.BigInteger.
     */
-  def numberToBigInteger(x: Number): BigInteger = getOrThrow(x.toBigInt.map(_.bigInteger), CoreException("Cannot convert $x to a BigInteger"))
+  def numberToBigInteger(x: FuzzyNumber): BigInteger = getOrThrow(x.toBigInt.map(_.bigInteger), CoreException("Cannot convert $x to a BigInteger"))
 
   /**
     * Method to convert a Java Long to a Number.
@@ -49,7 +49,7 @@ object NumberJ {
     * @param l a java.lang.Long.
     * @return a Number.
     */
-  def longToNumber(l: java.lang.Long): Number = Number(BigInt(l))
+  def longToNumber(l: java.lang.Long): FuzzyNumber = FuzzyNumber(BigInt(l))
 
   /**
     * Method to convert a Number to a Java Long.
@@ -57,7 +57,7 @@ object NumberJ {
     * @param x a Number.
     * @return a java.lan.Long.
     */
-  def numberToLong(x: Number): java.lang.Long = x.toLong match {
+  def numberToLong(x: FuzzyNumber): java.lang.Long = x.toLong match {
     case Some(l) => l
     case None => throw CoreException("Cannot convert $x to a Long")
   }
@@ -68,7 +68,7 @@ object NumberJ {
     * @param x a java.lang.Double.
     * @return a Number.
     */
-  def doubleToNumber(x: java.lang.Double): Number = Number(x)
+  def doubleToNumber(x: java.lang.Double): FuzzyNumber = FuzzyNumber(x)
 
   /**
     * Method to convert a Number to a Java Double.
@@ -76,7 +76,7 @@ object NumberJ {
     * @param x a Number.
     * @return a java.lang.Double.
     */
-  def numberToDouble(x: Number): java.lang.Double = x.toNominalDouble match {
+  def numberToDouble(x: FuzzyNumber): java.lang.Double = x.toNominalDouble match {
     case Some(d) => d
     case None => throw CoreException("Cannot convert $x to a Double")
   }
@@ -89,6 +89,6 @@ object NumberJ {
     * @param s a String.
     * @return a Number.
     */
-  def stringToNumber(s: String): Number = Number(s)
+  def stringToNumber(s: String): FuzzyNumber = FuzzyNumber(s)
 
 }

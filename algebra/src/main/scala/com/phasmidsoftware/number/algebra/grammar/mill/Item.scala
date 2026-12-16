@@ -149,7 +149,7 @@ case object Close extends Item
   *
   * @param x the number.
   */
-case class Operand(x: Number) extends Item {
+case class Operand(x: FuzzyNumber) extends Item {
   override def toString: String = x.toString
 }
 
@@ -201,6 +201,6 @@ object Item {
     case "(" => Open
     case ")" => Close
     // ASIDE Operands
-    case x => Operand(Number(x))
+    case x => Operand(FuzzyNumber(x))
   }
 }

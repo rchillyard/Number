@@ -451,22 +451,22 @@ object Literal {
     * @param x the number to convert into a Literal
     * @return a Literal instance representing the given number
     */
-  def apply(x: numerical.Number): Expression = x match {
-    case numerical.Number.one =>
+  def apply(x: numerical.FuzzyNumber): Expression = x match {
+    case numerical.FuzzyNumber.one =>
       One
-    case numerical.Number.zero =>
+    case numerical.FuzzyNumber.zero =>
       Zero
-    case numerical.Number.pi | numerical.Number.`𝛑` =>
+    case numerical.FuzzyNumber.pi | numerical.FuzzyNumber.`𝛑` =>
       Pi
-    case numerical.Number.two =>
+    case numerical.FuzzyNumber.two =>
       Two
-    case numerical.Number.negOne =>
+    case numerical.FuzzyNumber.negOne =>
       MinusOne
-    case numerical.Number.half =>
+    case numerical.FuzzyNumber.half =>
       Half
-    case numerical.Number.e =>
+    case numerical.FuzzyNumber.e =>
       E
-    case numerical.Number.`∞` =>
+    case numerical.FuzzyNumber.`∞` =>
       Infinity
     case _ =>
       // NOTE take care that we do not recurse infinitely here.

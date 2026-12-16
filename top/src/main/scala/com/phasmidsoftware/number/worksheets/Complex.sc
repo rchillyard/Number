@@ -1,7 +1,7 @@
 // Worksheet for Complex numbers
 
 import com.phasmidsoftware.number.core.numerical.Complex.ComplexHelper
-import com.phasmidsoftware.number.core.numerical.Number.√
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.√
 
 C"1".render // should be "1"
 C"1i0".render // should be "1"

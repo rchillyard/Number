@@ -3,7 +3,7 @@
   */
 
 import com.phasmidsoftware.number.core.inner.{Rational, Value}
-import com.phasmidsoftware.number.core.numerical.Number
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box}
 
 def inverseSquare(x: Int): Rational = Rational.one / (x * x)
@@ -19,7 +19,7 @@ def calculatePiByBaselMethod(tolerance: Double) = {
 
   val error: Double = insignificantTerms.sum * 6
 
-  val piSquared: Number = Number.create(Value.fromRational(pi), AbsoluteFuzz(error, Box))
+  val piSquared: FuzzyNumber = FuzzyNumber.create(Value.fromRational(pi), AbsoluteFuzz(error, Box))
 
   piSquared.sqrt
 }

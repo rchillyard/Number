@@ -8,7 +8,7 @@ import cats.Show
 import cats.implicits.catsSyntaxEq
 import cats.kernel.{Eq, Order, PartialOrder}
 import com.phasmidsoftware.number.core.inner.{Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, Field, FuzzyNumber, Number, RealField}
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, Field, FuzzyNumber, RealField}
 
 /**
   * Centralized Cats Kernel instances, kept out of core companion objects
@@ -72,21 +72,19 @@ trait CatsKernelInstances {
     */
 
   // A strict Eq for Number: structural or zero-difference equality, excluding NaN
-  implicit val numberEq: Eq[Number] = Eq.instance {
-    case (Number.NaN, Number.NaN) =>
+  implicit val numberEq: Eq[FuzzyNumber] = Eq.instance {
+    case (FuzzyNumber.NaN, FuzzyNumber.NaN) =>
       true
-    case (a: FuzzyNumber, b: FuzzyNumber) =>
+    case (a, b) =>
       val ax = a.simplify.specialize
       val bx = b.simplify.specialize
       ax.isSame(bx)
-    case _ =>
-      false
   }
 
   // NOTE `numberShow` was here until #757.
 
   // Number: prefer PartialOrder to reflect fuzzy/NaN comparability limits
-  implicit val numberPartialOrder: PartialOrder[Number] = new PartialOrder[Number] {
+  implicit val numberPartialOrder: PartialOrder[FuzzyNumber] = new PartialOrder[FuzzyNumber] {
 
 
     private def compareBigInt(a: BigInt, b: BigInt): Int =
@@ -116,17 +114,13 @@ trait CatsKernelInstances {
     }
 
     // Strict partial order: returns nonzero only if the values ​​are comparable; otherwise returns NaN
-    def partialCompare(x: Number, y: Number): Double = {
+    def partialCompare(x: FuzzyNumber, y: FuzzyNumber): Double = {
       if (numberEq.eqv(x, y)) 0.0
-      else if (x == Number.NaN || y == Number.NaN) Double.NaN
-      else (x, y) match {
-        case (a: FuzzyNumber, b: FuzzyNumber) =>
-          (normalizeToPure(a), normalizeToPure(b)) match {
-            case (Some(pa), Some(pb)) =>
-              numericCompareStrict(pa.nominalValue, pb.nominalValue) match {
-                case Some(c) if c != 0 => c.toDouble
-                case _ => Double.NaN
-              }
+      else if (x == FuzzyNumber.NaN || y == FuzzyNumber.NaN) Double.NaN
+      else (normalizeToPure(x), normalizeToPure(y)) match {
+        case (Some(pa), Some(pb)) =>
+          numericCompareStrict(pa.nominalValue, pb.nominalValue) match {
+            case Some(c) if c != 0 => c.toDouble
             case _ => Double.NaN
           }
         case _ => Double.NaN
