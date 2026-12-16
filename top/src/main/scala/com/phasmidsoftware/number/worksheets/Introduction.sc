@@ -1,6 +1,6 @@
 // Introduction.sc
-// This is an introduction to the core module of the Number library.
-// Much of the code referenced here has been superseded by the other modules.
+// This is an introduction to the Number library: its constants, Euler's identity, an infinite series,
+// and a transcendental function.
 
 import com.phasmidsoftware.number.algebra.eager.Eager.{e, i, iPi, infinity, one, phi, pi, root2, zero}
 import com.phasmidsoftware.number.core.inner.Rational
@@ -12,7 +12,7 @@ import com.phasmidsoftware.number.expression.expr.{E, Exp, ExpressionPrelude, L2
 import scala.util.*
 
 /**
-  * This should output the following: List(0, 1, 𝛑, 𝜀, 𝛗, √2, ∞)
+  * This should output the following: List(0, 1, 𝛑, e, 𝛗, √2, √-1, ∞)
   */
 val constants: Seq[String] = Seq(zero, one, pi, e, phi, root2, i, infinity) map (_.render)
 println(constants)
@@ -20,7 +20,7 @@ println(constants)
 /**
   * This demonstrates Euler's identity.
   * [[https://en.wikipedia.org/wiki/Euler%27s_identity]]
-  * THe output should be -1.
+  * The output should be -1.
   */
 val negOne = E ∧ Literal(iPi)
 println(negOne.render)
@@ -28,7 +28,7 @@ println(negOne.render)
 /**
   * This demonstrates the "Basel" problem, another famous problem solved first by Euler.
   * [[https://en.wikipedia.org/wiki/Basel_problem]]
-  * This should output the following: 3.140637100985938±0.030%
+  * This should output the following: 3.140637100985938±0.03%
   * NOTE that it converges slowly so it's probably not a good idea to reduce the tolerance much more.
   */
 val basel: InfiniteSeries[Number] = InfiniteSeries(LazyList.from(1).map(x => Rational(x).invert.power(2)), PSeries(2))
@@ -46,13 +46,13 @@ xy match {
 }
 
 /**
-  * The following should print i½𝛑
+  * The following should print ½i𝛑
   */
 val x = ExpressionPrelude.ln(i)
 println(x.render)
 
 /**
-  * This should first print "ln(2)" followed by "2"
+  * This should print "ln(2)", then "exp(ln(2))", then "2"
   */
 val y = L2
 println(y.render)

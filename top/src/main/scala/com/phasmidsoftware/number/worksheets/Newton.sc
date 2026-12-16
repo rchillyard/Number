@@ -17,8 +17,7 @@ Approximation.solve(0.9, newtonsPolynomial, newtonsDerivative)(Number.zero)
 /**
   * This is a demonstration of Newton's method of approximation to discover the value of x such that:
   * x = cos(x).
-  * The value should be 0.7390851332151607(27) if we use Newton,
-  * or 0.7390851332151607(12) if we use Halley.
+  * Wolfram: the root is 0.7390851332151606417 (the Dottie number).
   *
   * Here, we use Halley's method (which includes the second derivative).
   */
@@ -27,7 +26,7 @@ val cosineDerivative: Double => Double = x => -math.sin(x) - 1
 val cosineSecondDerivative: Double => Double = x => -math.cos(x)
 
 val result1 = Approximation.solve(0.9, cosineFunction, cosineDerivative, cosineSecondDerivative)(Number.zero)
-result1.get.render // 0.7390851332151607(12)
+result1.get.render // 0.73908513321516070(65), which contains the root
 
 /**
   * This is a demonstration of Newton's method of approximation for the inverse square root problem.
