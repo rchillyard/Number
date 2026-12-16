@@ -14,9 +14,9 @@ package object inner {
   // decimal digit counts -- are in `IEEE754`, which holds nothing this library chose. The CHOICES
   // -- what relative error to assume for a `Double` of unknown provenance, below what fuzz to stop
   // stating a figure, and the rule thresholds -- are in `Fuzziness`, where the policy they belong
-  // to is. `DoublePrecisionTolerance` is `Fuzziness.AssumedRelativeUlp` and `MinimumStatableFuzz`
-  // is `Fuzziness.MinimumStatableAbsoluteFuzz`, both renamed to say which of the two they are and,
-  // in the second case, that it is a magnitude and not a ratio.
+  // to is. `DoublePrecisionTolerance` is `Fuzziness.AssumedRelativeUlp`, renamed to say that it is a
+  // ratio. `MinimumStatableFuzz` became the absolute `Fuzziness.MinimumStatableAbsoluteFuzz`, which
+  // #591 replaced by `Fuzziness.minimumStatableFuzzAt(value)` and #866 removed.
 
   /**
     * This is the type of the nominalValue parameter of a GeneralNumber.

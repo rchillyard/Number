@@ -875,7 +875,7 @@ object Fuzziness {
     * estimate to begin with. The DYADIC ones are correctly rounded and say exactly what they cost,
     * in `IEEE754.UnitRoundoff`, through `createRoundingFuzz` (#702).
     *
-    * RELATIVE: a dimensionless ratio. See the NOTE on `MinimumStatableAbsoluteFuzz` for why that
+    * RELATIVE: a dimensionless ratio. See the NOTE on `minimumStatableFuzzAt` for why that
     * matters and `IEEE754` for what cannot be chosen.
     *
     * References for the format itself:
@@ -886,35 +886,6 @@ object Fuzziness {
   val AssumedRelativeUlp: RelativeTolerance = RelativeTolerance(1.6E-16)
 
   /**
-    * The fuzz below which a `FuzzyNumber` stops stating its uncertainty and simply marks the value
-    * with an asterisk: 1E-16. A fuzz is stated when it EXCEEDS this and marked when it does not.
-    *
-    * A CHOICE, like `AssumedRelativeUlp` above, and deliberately a constant of its own rather than
-    * derived from it or from `IEEE754.UnitRoundoff`. Those two are RELATIVE -- dimensionless
-    * ratios -- whereas this is compared against `FuzzyNumber.absoluteWiggle`, a half-width in the
-    * units of the value itself. Their being within a factor of two of each other is a coincidence
-    * of magnitude and not a relationship: substituting either here would move the boundary for no
-    * stated reason and change which numbers get a mark instead of a figure.
-    *
-    * This lived as a bare `1E-16` inside `FuzzyNumber.render` until #689, when
-    * `algebra.eager.Real.render` grew a branch that has to agree with it: that class serves the
-    * marked case itself, from its `Rational`, so that a value known to fifty places shows fifty
-    * rather than a `Double`'s sixteen. Two copies of a boundary are two boundaries.
-    *
-    * NOTE the paragraph above used to be prose doing a type's job, because these were all plain
-    * `Double`s and nothing stopped one being compared against another. Since #744's step 3 the
-    * type says it: this is an `AbsoluteMagnitude` and `AssumedRelativeUlp` is a
-    * `RelativeTolerance`, and the two do not compare. #361 was the live instance of the confusion
-    * and is fixed in the same step.
-    *
-    * ABSOLUTE: a magnitude in the units of the value it is compared against.
-    *
-    * NOTE no longer used since #591: see `minimumStatableFuzzAt`. Kept for binary compatibility.
-    */
-  @deprecated("use minimumStatableFuzzAt(value), which scales with the value (#591)", "1.13.5")
-  val MinimumStatableAbsoluteFuzz: AbsoluteMagnitude = AbsoluteMagnitude(1E-16)
-
-  /**
     * The fuzz below which a `FuzzyNumber` (or a `Real`) stops stating its uncertainty and simply
     * marks the value with an asterisk, as a half-width in the units of the given value. A fuzz is
     * stated when it EXCEEDS this and marked when it does not.
@@ -922,8 +893,16 @@ object Fuzziness {
     * It is Rule 1's floor, `precisionFloorAt`: a fuzz no larger than double-precision noise has
     * nothing to state, so the value is marked; anything coarser is a real uncertainty and is stated.
     *
-    * NOTE until #591 this was the absolute `MinimumStatableAbsoluteFuzz`, 1E-16 whatever the value,
-    * so a small value was judged as if it were near 1: the vacuum permittivity 8.8541878128(13)E-12,
+    * NOTE ABSOLUTE: the result is a magnitude in the units of the value, compared against
+    * `FuzzyNumber.absoluteWiggle`, whereas `AssumedRelativeUlp` and `IEEE754.UnitRoundoff` are
+    * RELATIVE, dimensionless ratios. Since #744's step 3 the types say so: this returns an
+    * `AbsoluteMagnitude`, and a `RelativeTolerance` does not compare with it (#361 was the live
+    * instance of the confusion). Converting between the two needs the value, which is why this is
+    * a function of the value and not a constant.
+    *
+    * NOTE until #591 this was an absolute constant, `MinimumStatableAbsoluteFuzz` (deprecated in
+    * 1.13.5, removed in 1.14.0 by #866), 1E-16 whatever the value, so a small value was judged as
+    * if it were near 1: the vacuum permittivity 8.8541878128(13)E-12,
     * whose relative uncertainty of 1.5E-10 is a million times a Double's precision, was marked
     * because 1.3E-21 is below 1E-16. And at the other end, noise was stated: since #666 a fuzz is
     * floored at half an ULP, a relative 1.1E-16 to 2.2E-16, which straddles 1E-16, so whether pure

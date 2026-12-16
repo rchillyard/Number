@@ -350,8 +350,8 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * The digits a fuzzy `Real` is entitled to show, where a `Double` cannot show them (#689).
     *
     * `FuzzyNumber.render` has a branch for a fuzz too fine to state -- at or below
-    * `Fuzziness.MinimumStatableAbsoluteFuzz` -- which appends `Asterisk` to the value and leaves it there, and that
-    * boundary is now one named constant rather than a literal in each place. The mark means "known
+    * `Fuzziness.minimumStatableFuzzAt(value)` -- which appends `Asterisk` to the value and leaves it there, and that
+    * boundary is now one named function rather than a literal in each place. The mark means "known
     * more precisely
     * than this shows", and it was telling the truth: `Real.render` reached `FuzzyNumber` through
     * `toFuzzyNumber`, which converts to a `Double` by #682's invariant, so gamma's fifty known
