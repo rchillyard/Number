@@ -406,15 +406,51 @@ Here are some examples:
 * RealField("1.100"): exact
 * RealField("1.010"): exact
 
-You can always override this behavior by adding "*" or "..." to the end of a number with fewer than 14 DPs,
+You can always override this behavior by adding "*" or "..." to the end of a number with 14 or fewer DPs,
 or by adding two 0s to the end of a number with more than 14 decimal places.
-* RealField("1.100*")" fuzzy
+* RealField("1.100*"): fuzzy
 
-The asterisk means the last digit shown is uncertain by half a unit: "2.5\*" is 2.5 ± 0.05, as a Box
-(uniform) distribution, and "1.23\*E-06" is ±5E-09. It goes after the last digit, before any exponent.
-A rendered value carries an asterisk with the same meaning, so a value whose fuzz is only double-precision noise
-is written to as many places as that noise allows: "5.000000000000000\*", not "5.0\*".
-Parsing a rendered value and rendering it again gives back the same string.
+#### What the asterisk means
+
+**On input,** an asterisk means that the last digit shown is uncertain by half a unit, as a Box (uniform)
+distribution: "2.5\*" is 2.5 ± 0.05, and "1.23\*E-06" is ±5E-09. "..." means exactly the same as "\*".
+The asterisk belongs after the last digit, before any exponent, but "1.23E-06\*", as some values used to be
+written, is read the same way. A fuzz needs a decimal point: write "100.\*", since "100\*" does not parse.
+A core `Number` holds a fuzzy value as a Double, so its fuzz is never finer than half an ULP of the value
+(#666): "1.00000000000000000000\*" claims ±5E-21 but is read as ±1.1E-16. Algebra's `Real` holds a
+`Rational` and keeps the fuzz as written.
+
+A stated fuzz is one or two digits in brackets after the value, counted in units of its last place: "9.81(2)"
+is 9.81 ± 0.02 as a Gaussian (the digits are one standard deviation) and "9.81[2]" is ±0.02 as a Box.
+So "2.50[5]" means just what "2.5\*" means.
+
+**On output,** a value with no mark at all is exact: exact `Real(2.5)` renders "2.5", while `Real("2.5*")`
+renders "2.5\*". A fuzzy value is marked with an asterisk in two cases, and in every other case its fuzz is
+stated in brackets, as "8.8541878128(13)E-12":
+* its fuzz is exactly half a unit in the last place, as parsing "2.5\*" gives, so "2.50[5]" renders "2.5\*";
+* its fuzz is no more than double-precision noise at that value (`Fuzziness.minimumStatableFuzzAt`, a relative
+  4.44E-16). The value is then written to as many places as the fuzz allows: 2.5 + 2.5 renders
+  "5.000000000000000\*", not "5.0\*", and γ, which the library holds to fifty places, renders all fifty.
+
+The floor is relative, so it scales with the value: 4.44E-16 at 1, 4.44E-13 at 1000. A Gaussian fuzz is
+compared by its standard deviation, but a Box by half its half-width, so a Box stays marked up to twice the
+floor. Values close to the boundary:
+
+| Value | Fuzz | Renders |
+|---|---|---|
+| 1.0 | Gaussian, σ = 4.40E-16 | 1.000000000000000\* |
+| 1.0 | Gaussian, σ = 4.49E-16 | 1.00000000000000000(45) |
+| 1.0 | Box, half-width 8.88E-16 | 1.000000000000000\* |
+| 1.0 | Box, half-width 1.33E-15 | 1.0000000000000000[14] |
+| 1000.0 | Gaussian, σ = 4.40E-13 | 1000.000000000000\* |
+| 1000.0 | Gaussian, σ = 4.49E-13 | 1000.00000000000000(45) |
+| 1.0E-6 | Gaussian, σ = 4.40E-22 | 1.000000000000000\*E-06 |
+| 1.0E-6 | Gaussian, σ = 4.49E-22 | 1.00000000000000000(45)E-06 |
+
+**Round trips.** Parsing a rendered value and rendering it again gives back the same string. The fuzz it
+gives back is the asterisk's half unit, which matches the original only to the nearest power of ten,
+within a factor of √10: 2.5 + 2.5 carries 7.9E-16 but reads back as ±5E-16. An asterisk is always a Box,
+so a fine Gaussian fuzz reads back as a Box.
 
 The asterisk is a convenience of this library, not part of the GUM (JCGM 100:2008), which always states
 the uncertainty. To render that way, set `number.render.strict-gum = true` in your `application.conf`, or
@@ -440,15 +476,16 @@ eRootSign ::= "√" | "∛" | "∜"
 root ::= rootSign value
 rootSign ::= "√" | "∛" | "³√"
 representation ::= "%" | "°" | "pi" | "PI" | "π" | "𝛑" | "Radian" | "𝜀"
-value ::= sign? nominalValue fuzz* exponent*
-nominalValue ::= integerPart ( "." fractionalPart )? | rational | vulgarFraction
+value ::= fuzzyValue | sign? nominalValue
+fuzzyValue ::= sign? integerPart "." fractionalPart? ( fuzz exponent? | exponent fuzz )
+nominalValue ::= integerPart ( "." fractionalPart )? exponent? | rational | vulgarFraction
 rational ::= digits "/" digits
 vulgarFraction ::= "½" | "⅓" | "⅔" | "¼" | "¾" | ... (one Unicode fraction character)
 integerPart ::= digits
 fractionalPart ::= digits
-fuzz ::= "..." | "*" | "(" fuzz ")" | "[" fuzz "]"
+fuzz ::= "*" | "..." | "(" fuzzDigits ")" | "[" fuzzDigits "]"
+fuzzDigits ::= one or two digits
 exponent ::= E sign? digits
-fuzz ::= one or two digits
 ```
 
 Note that the __e__ and __pi__ symbols are, respectively,
