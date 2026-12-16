@@ -272,7 +272,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val fn = FuzzyNumber(Value.fromDouble(Some(100.0)), PureNumber, None)
     val simplified = fn.simplify
 
-    simplified shouldBe an[ExactNumber]
+    simplified should matchPattern { case ExactNumber(_, _) => } // #330: was an[ExactNumber]
   }
 
   it should "scale NthRoot representation to PureNumber for fuzzy numbers" in {

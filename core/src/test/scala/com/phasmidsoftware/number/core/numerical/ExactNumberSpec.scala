@@ -148,11 +148,11 @@ class ExactNumberSpec extends AnyFlatSpec with should.Matchers {
     ExactNumber.log(ExactNumber(1024), ExactNumber(2)) shouldBe Some(Number(10))
     ExactNumber.log(ExactNumber(Value.fromRational(Rational(1024).invert), PureNumber), ExactNumber(2)) shouldBe Some(Number(-10))
     ExactNumber.log(ExactNumber(1000), ExactNumber(10)) shouldBe Some(Number(3))
-    val thou: ExactNumber = Number("0.00100").asInstanceOf[ExactNumber]
+    val thou: Number = Number("0.00100")
     ExactNumber.log(thou, ExactNumber(10)) shouldBe Some(Number(-3))
   }
   it should "fail with log" in {
-    ExactNumber.log(ExactNumber(2), Number.e.asInstanceOf[ExactNumber]) shouldBe None
+    ExactNumber.log(ExactNumber(2), Number.e) shouldBe None
     ExactNumber.log(ExactNumber(1024), ExactNumber(10)) shouldBe None
   }
 
@@ -190,9 +190,10 @@ class ExactNumberSpec extends AnyFlatSpec with should.Matchers {
     Set[Number](fuzzlessOne, exactOneDouble, exactOne).size shouldBe 1
   }
 
+  // NOTE since #330 an exact number is a FuzzyNumber with no fuzz, which ExactNumber matches.
   it should "come back to ExactNumber after arithmetic on a fuzz-free FuzzyNumber" in {
-    fuzzlessOne.doAdd(fuzzlessOne) shouldBe a[ExactNumber]
-    fuzzlessOne.doMultiply(fuzzlessOne) shouldBe a[ExactNumber]
-    fuzzlessOne.make(2.5, PureNumber, None) shouldBe a[ExactNumber]
+    fuzzlessOne.doAdd(fuzzlessOne) should matchPattern { case ExactNumber(_, _) => }
+    fuzzlessOne.doMultiply(fuzzlessOne) should matchPattern { case ExactNumber(_, _) => }
+    fuzzlessOne.make(2.5, PureNumber, None) should matchPattern { case ExactNumber(_, _) => }
   }
 }

@@ -14,11 +14,14 @@ import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis, sPlus
 import scala.collection.mutable
 
 /**
-  * This class is designed to model a fuzzy Number.
+  * This class models a Number, exact or fuzzy: it is exact when `fuzz` is `None` (#330).
   * See GeneralNumber for more details on the actual representation.
   *
-  * CONSIDER FuzzyNumber should be the "norm." ExactNumber is just a fuzzy number with None for fuzz. (#330)
-  * I suspect that this inversion of logic might be the cause of some stack overflows that occur for some ignored tests.
+  * NOTE until 1.14.0 an exact number was an `ExactNumber`, a sibling class. That class is gone, and
+  * `ExactNumber` is now an object that builds and matches a `FuzzyNumber` with no fuzz. Where the two
+  * classes behaved differently, this class still does, according to `fuzz`: each such method sends an
+  * exact number to `ExactNumber`'s version, or to the `GeneralNumber` and `Number` methods the exact
+  * class used. Those are to be unified one at a time, keeping only what leaves every result the same.
   *
   * TODO ensure that every Double calculation contributes fuzziness. (#331)
   *
@@ -49,14 +52,16 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     * @param x the other numerical.
     * @return true if they are the same, otherwise false.
     */
-  def isSame(x: Numerical, confidence: Double): Boolean = x match {
-    case RealField(n) =>
-      isSame(n, confidence)
-    case n: Number =>
-      fuzzyCompare(n, confidence) == 0
-    case c: Complex =>
-      c.isSame(RealField(this), confidence)
-  }
+  def isSame(x: Numerical, confidence: Double): Boolean =
+    if (fuzz.isEmpty) ExactNumber.isSame(this, x, confidence)
+    else x match {
+      case RealField(n) =>
+        isSame(n, confidence)
+      case n: Number =>
+        fuzzyCompare(n, confidence) == 0
+      case c: Complex =>
+        c.isSame(RealField(this), confidence)
+    }
 
   /**
     * Method to force the fuzziness of this FuzzyNumber to be absolute.
@@ -85,7 +90,7 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     */
   lazy val simplify: Number = fuzz match {
     case None =>
-      ExactNumber(nominalValue, rep).simplify
+      ExactNumber.simplify(this)
     case _ =>
       rep match {
         case NthRoot(_) => scale(PureNumber)
@@ -100,7 +105,8 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     * @return the sum.
     */
   def doAdd(x: Number): Number =
-    FuzzyNumber.plus(this, x) // NOTE: required but why?
+    if (fuzz.isEmpty) GeneralNumber.plus(this, x)
+    else FuzzyNumber.plus(this, x) // NOTE: required but why?
 
   /**
     * Multiply a Number by this FuzzyNumber.
@@ -109,7 +115,8 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     * @return the product.
     */
   infix def doMultiply(x: Number): Number =
-    FuzzyNumber.times(this, x)
+    if (fuzz.isEmpty) GeneralNumber.times(this, x)
+    else FuzzyNumber.times(this, x)
 
   /**
     * Raise this Number to the power p.
@@ -119,7 +126,8 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     * @return this Number raised to power p.
     */
   def doPower(p: Number): Number =
-    FuzzyNumber.power(this, p)
+    if (fuzz.isEmpty) GeneralNumber.power(this, p)
+    else FuzzyNumber.power(this, p)
 
   /**
     * Method to compare this FuzzyNumber with another Number.
@@ -131,7 +139,8 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     * @return -1, 0, or 1 according to whether x is <, =, or > y.
     */
   def compare(other: Number): Int =
-    fuzzyCompare(other, oneSigma)
+    if (fuzz.isEmpty) Number.doCompare(this, other)
+    else fuzzyCompare(other, oneSigma)
 
   /**
     * NOTE this method can be eliminated but the compare query operation doesn't appear to take fuzziness into account.
@@ -149,7 +158,9 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     *
     * @return an Int which is negative, zero, or positive according to the magnitude of this.
     */
-  lazy val signum: Int = signum()
+  lazy val signum: Int =
+    if (fuzz.isEmpty) Number.signum(this)
+    else signum()
 
   /**
     * Method to determine the sense of this number: negative, zero, or positive.
@@ -159,7 +170,8 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     * @return an Int which is negative, zero, or positive according to the magnitude of this.
     */
   def signum(confidence: Double = oneSigma): Int =
-    if (isProbablyZero(confidence)) 0 else Number.signum(this)
+    if (fuzz.isEmpty) signum
+    else if (isProbablyZero(confidence)) 0 else Number.signum(this)
 
   /**
     * @param confidence the confidence desired. Ignored if isZero is true.
@@ -218,7 +230,9 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     *
     * @return a String representation of this FuzzyNumber.
     */
-  lazy val render: String = renderWith(Notation.strictGum)
+  lazy val render: String =
+    if (fuzz.isEmpty) ExactNumber.render(this)
+    else renderWith(Notation.strictGum)
 
   /**
     * Render this FuzzyNumber, with the strict-GUM setting given rather than read (#856).
@@ -342,7 +356,7 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     */
   override lazy val show: String = fuzz match
     case None =>
-      render
+      ExactNumber.show(this)
     case Some(f) =>
       val rendered = render
       if rendered.contains('*') then
@@ -358,6 +372,16 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
             else rendered
           case None =>
             rendered
+
+  /**
+    * An exact number in its own notation (`ExactNumber.toString`); a fuzzy one in the case-class form
+    * it has always had.
+    *
+    * @return a String.
+    */
+  override lazy val toString: String =
+    if (fuzz.isEmpty) ExactNumber.toString(this)
+    else scala.runtime.ScalaRunTime._toString(this)
 
   /**
     * Make a copy of this Number, given the same degree of fuzziness as the original.
@@ -569,9 +593,10 @@ object FuzzyNumber {
       case (a: GeneralNumber, b: GeneralNumber) =>
         val (p, q) = a.alignValueTypes(b)
         (p, q) match {
-          case (n: FuzzyNumber, _) =>
+          // NOTE these tested the class, which meant "has fuzz" until #330 made every Number a FuzzyNumber.
+          case (n: FuzzyNumber, _) if n.fuzz.isDefined =>
             composeDyadic(n, q, p.rep, DyadicOperationPlus, independent = true, None)
-          case (_, n: FuzzyNumber) =>
+          case (_, n: FuzzyNumber) if n.fuzz.isDefined =>
             composeDyadic(n, p, q.rep, DyadicOperationPlus, independent = true, None)
           case (_, _) =>
             p `doAdd` q
@@ -616,9 +641,10 @@ object FuzzyNumber {
       case (a: GeneralNumber, b: GeneralNumber) =>
         val (p, q) = a.alignValueTypes(b)
         (p, q) match {
-          case (n: FuzzyNumber, _) =>
+          // NOTE these tested the class, which meant "has fuzz" until #330.
+          case (n: FuzzyNumber, _) if n.fuzz.isDefined =>
             composeDyadic(n, q, p.rep, DyadicOperationTimes, independent = x != y, None)
-          case (_, n: FuzzyNumber) =>
+          case (_, n: FuzzyNumber) if n.fuzz.isDefined =>
             composeDyadic(n, p, q.rep, DyadicOperationTimes, independent = x != y, None)
           case (_, _) =>
             p `doMultiply` q

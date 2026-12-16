@@ -229,7 +229,7 @@ abstract class GeneralNumber(val nominalValue: Value, val rep: Representation, v
   def log(b: Number): Number =
     if (b > one)
       (this, b) match {
-        case (y: ExactNumber, z: ExactNumber) =>
+        case (y@ExactNumber(_, _), z@ExactNumber(_, _)) =>
           ExactNumber.log(y, z) getOrElse doLog(b)
         case _ =>
           doLog(b)
@@ -856,7 +856,8 @@ object GeneralNumber {
           Number.zero
         case Number.one =>
           x
-        case n@FuzzyNumber(_, _, _) =>
+        // NOTE this tested the class, which meant "has fuzz" until #330.
+        case n@FuzzyNumber(_, _, Some(_)) =>
           n `doMultiply` x
         case z: GeneralNumber =>
           val (p, q) = a.alignValueTypes(z)
@@ -1049,9 +1050,10 @@ object GeneralNumber {
   private def plusAligned(x: Number, y: Number): Number = (x, y) match {
     case (a: GeneralNumber, b: GeneralNumber) =>
       (x, y) match {
-        case (n@FuzzyNumber(_, _, _), _) =>
+        // NOTE these tested the class, which meant "has fuzz" until #330.
+        case (n@FuzzyNumber(_, _, Some(_)), _) =>
           n `doAdd` y
-        case (_, n@FuzzyNumber(_, _, _)) =>
+        case (_, n@FuzzyNumber(_, _, Some(_))) =>
           n `doAdd` x
         case _ =>
           val (p, q) = a.alignValueTypes(b)

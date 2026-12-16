@@ -1,5 +1,6 @@
 package com.phasmidsoftware.number.cats.laws
 
+import cats.kernel.Order
 import cats.kernel.laws.discipline.OrderTests
 import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Value}
@@ -48,15 +49,21 @@ class CatsKernelLawSpec
   implicit val cogenRational: Cogen[Rational] =
     Cogen[(BigInt, BigInt)].contramap(r => (r.n, r.d))
 
-  // Arbitrary[ExactNumber]: lift a Rational into an exact Value with PureNumber representation.
-  implicit val arbitraryExactNumber: Arbitrary[ExactNumber] = Arbitrary {
+  // Arbitrary exact numbers: lift a Rational into an exact Value with PureNumber representation.
+  // NOTE until #330 these were typed ExactNumber, a class of its own, and the library supplied
+  // Order[ExactNumber]. An exact number is now a FuzzyNumber with no fuzz, so the generator is typed
+  // FuzzyNumber, and the order is declared here, as the removed instance was: Number.doCompare, whose laws
+  // hold on exact numbers. These generators make only exact ones.
+  implicit val exactNumberOrder: Order[FuzzyNumber] = Order.from((x, y) => Number.doCompare(x, y))
+
+  implicit val arbitraryExactNumber: Arbitrary[FuzzyNumber] = Arbitrary {
     for {
       value <- arbitraryRational.arbitrary
     } yield ExactNumber(Value.fromRational(value), PureNumber)
   }
 
-  // Cogen[ExactNumber]: conservative fallback based on string rendering.
-  implicit val cogenExactNumber: Cogen[ExactNumber] =
+  // Cogen for exact numbers: conservative fallback based on string rendering.
+  implicit val cogenExactNumber: Cogen[FuzzyNumber] =
     Cogen[(Option[Int], Option[(BigInt, BigInt)], Option[Double], String)].contramap { e =>
       val nominal = e.nominalValue
       val asInt = Value.maybeInt(nominal)
@@ -193,7 +200,7 @@ class CatsKernelLawSpec
 //  checkAll("Algebraic", EqTests[Algebraic].eqv)
 //  checkAll("Algebraic", PartialOrderTests[Algebraic].partialOrder)
   checkAll("Rational", OrderTests[Rational].order)
-  checkAll("ExactNumber", OrderTests[ExactNumber].order)
+  checkAll("ExactNumber", OrderTests[FuzzyNumber].order)
 //  checkAll("Number", EqTests[Number].eqv)
 //  checkAll("Number", PartialOrderTests[Number].partialOrder)
 //  checkAll("RealField", EqTests[RealField].eqv)

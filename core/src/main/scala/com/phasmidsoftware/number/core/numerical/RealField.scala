@@ -91,7 +91,7 @@ case class RealField(x: Number) extends Field {
     * @return true if they are the same, otherwise false.
     */
   def isSame(f: Numerical, confidence: Double): Boolean = f match {
-    case RealField(n: ExactNumber) => n.isSame(x, confidence)
+    case RealField(n@ExactNumber(_, _)) => n.isSame(x, confidence)
     case RealField(y) => (x `doSubtract` y).isProbablyZero(confidence)
     case c: Complex => c.isSame(this, confidence)
     case n: Number => isSame(RealField(n), confidence)

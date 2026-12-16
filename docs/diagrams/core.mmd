@@ -129,8 +129,6 @@ classDiagram
   class CatsKernelInstances {
     <<trait>>
     -val complexEq Eq~Complex~
-    -val exactNumberEq Eq~ExactNumber~
-    -val exactNumberOrder Order~ExactNumber~
     -val fieldEq Eq~Field~
     -val numberEq Eq~Number~
     -val numberPartialOrder PartialOrder~Number~
@@ -138,7 +136,7 @@ classDiagram
     -val rationalOrder Order~Rational~
     -val rationalShow Show~Rational~
     -val realEq Eq~RealField~
-    ...(1 more)
+    -val realPartialOrder PartialOrder~RealField~
   }
   class Complex {
     <<trait>>
@@ -289,19 +287,6 @@ classDiagram
     -def map2(f:DiFunc~Double~) _
     -def newFuzzy(x:Double,delta:Double) Fuzzy
     -val x Double
-  }
-  class ExactNumber {
-    -def compare(other:Number) Int
-    -def doAdd(n:Number) Number
-    -def doMultiply(n:Number) Number
-    -def doPower(p:Number) Number
-    -def isProbablyZero(confidence:Double) Boolean
-    -def isSame(x:Numerical,confidence:Double) Boolean
-    -def make(fo:Option~Fuzziness~Double~~) Number
-    -def make(v:Double,rep:Representation,fo:Option~Fuzziness~Double~~) Numbe
-    -def make(v:Value,rep:Representation) Number
-    -def probabilityOfZero Option~Double~
-    ...(10 more)
   }
   class Exp {
     -val ev Numeric~X~
@@ -1079,7 +1064,6 @@ classDiagram
   DiFuncBase <|-- DifferentiableFunction
   Operation <|-- DyadicOperation
   FuzzyBase <|-- Exact
-  GeneralNumber <|-- ExactNumber
   Known <|-- Exp
   KnownDifferentiableFunction <|-- ExpDifferentiable
   ExpressionParser <|-- ExpressionParserNumeric

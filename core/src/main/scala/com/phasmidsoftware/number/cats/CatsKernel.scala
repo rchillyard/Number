@@ -8,7 +8,7 @@ import cats.Show
 import cats.implicits.catsSyntaxEq
 import cats.kernel.{Eq, Order, PartialOrder}
 import com.phasmidsoftware.number.core.inner.{Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, GeneralNumber, Number, RealField}
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, Field, GeneralNumber, Number, RealField}
 
 /**
   * Centralized Cats Kernel instances, kept out of core companion objects
@@ -43,10 +43,9 @@ trait CatsKernelInstances {
   implicit val rationalOrder: Order[Rational] = Order.from((x, y) => x.compare(y))
   implicit val rationalShow: Show[Rational] = Show.show(_.render)
 
-  // ExactNumber
-  implicit val exactNumberEq: Eq[ExactNumber] = Eq.instance(_ == _)
-  implicit val exactNumberOrder: Order[ExactNumber] = Order.from((x, y) => Number.doCompare(x, y))
-  // NOTE `exactNumberShow` was here until #757; see the header. So were the four below.
+  // NOTE `exactNumberEq` and `exactNumberOrder` were here until #330, which removed the type
+  // `ExactNumber`: an exact number is a `FuzzyNumber` with no fuzz, and no instance can be typed for
+  // that alone. `exactNumberShow` was here until #757; see the header. So were the four below.
 
   //implicit val fuzzyNumberIsFuzzy: Fuzzy[Number] = FuzzyNumber.NumberIsFuzzy
 

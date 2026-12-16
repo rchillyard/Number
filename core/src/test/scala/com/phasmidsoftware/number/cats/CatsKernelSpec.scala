@@ -49,21 +49,23 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
     x.last shouldBe Rational(2, 3)
   }
 
-  behavior of "Cats instances for ExactNumber"
+  behavior of "Cats instances for an exact Number"
 
-  it should "provide Eq/Order/Show for ExactNumber" in {
+  // NOTE until #330 these were Eq[ExactNumber] and Order[ExactNumber]. There is no such type now: an exact
+  // number is a FuzzyNumber with no fuzz, and Number's own instances serve it.
+  it should "provide Eq/PartialOrder/Show for an exact Number" in {
     val e1 = ExactNumber(Value.fromRational(Rational(1)), PureNumber)
     val e2 = ExactNumber(Value.fromRational(Rational(1)), PureNumber)
     val e3 = ExactNumber(Value.fromRational(Rational(2)), PureNumber)
 
     // Eq
 
-    Eq[ExactNumber].eqv(e1, e2) shouldBe true
-    Eq[ExactNumber].eqv(e1, e3) shouldBe false
+    Eq[Number].eqv(e1, e2) shouldBe true
+    Eq[Number].eqv(e1, e3) shouldBe false
 
-    // Order
-    Order[ExactNumber].compare(e1, e2) shouldBe 0
-    Order[ExactNumber].lt(e1, e3) shouldBe true
+    // PartialOrder
+    PartialOrder[Number].partialCompare(e1, e2) shouldBe 0.0
+    PartialOrder[Number].lt(e1, e3) shouldBe true
 
     // Show
     e1.show should not be empty
@@ -225,7 +227,7 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
     val f: Field = RealField(Number.one)
     val c: Complex = ComplexCartesian(Number.one, Number.zero)
 
-    Show[ExactNumber].show(e) shouldBe e.render
+    Show[FuzzyNumber].show(e) shouldBe e.render
     Show[Number].show(n) shouldBe n.render
     Show[RealField].show(r) shouldBe r.render
     Show[Field].show(f) shouldBe f.render

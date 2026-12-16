@@ -169,7 +169,14 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ExpressionBiFunction.isExact()Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ExpressionBiFunction.this(java.lang.String,scala.Function2,Boolean,scala.Option,scala.Option)Unit"),
     // #563: Real.normalize widens from Real to Number.
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.normalize()com.phasmidsoftware.number.algebra.eager.Real")
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.normalize()com.phasmidsoftware.number.algebra.eager.Real"),
+    // #330: the class ExactNumber is gone; the object builds and matches a FuzzyNumber with no fuzz.
+    // Every member of the class and of the companion's old signatures is affected, hence the wildcard.
+    ProblemFilters.exclude[Problem]("com.phasmidsoftware.number.core.numerical.ExactNumber*"),
+    ProblemFilters.exclude[Problem]("com.phasmidsoftware.number.cats.CatsKernelInstances.exactNumberEq"),
+    ProblemFilters.exclude[Problem]("com.phasmidsoftware.number.cats.CatsKernelInstances.exactNumberOrder"),
+    ProblemFilters.exclude[Problem]("com.phasmidsoftware.number.cats.CatsKernel.exactNumberEq"),
+    ProblemFilters.exclude[Problem]("com.phasmidsoftware.number.cats.CatsKernel.exactNumberOrder")
   )
 )
 
