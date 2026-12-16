@@ -95,15 +95,16 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     }
 
   /**
-    * Returns the normalized representation of the current object.
-    * CONSIDER if we have an exact `Real`, and a value that corresponds precisely to an `Int`, (#563)
-    * maybe we should return a `WholeNumber` instead.
-    * ASIDE would use d == d.floor
-    * NOTE let's not try it for rationals as well!
+    * Returns the normalized representation of the current object (#563).
     *
-    * @return the normalized form of this object as a `Valuable` instance
+    * An exact `Real` is the exact `Number` it equals: a `WholeNumber` if its value is integral,
+    * otherwise a `RationalNumber`, which keeps the name. Since #689 a `Real` holds a `Rational`, so
+    * both cases are exact conversions. A fuzzy `Real` normalizes to itself.
+    *
+    * @return the simplest `Number` equal to this one.
     */
-  val normalize: Real = this
+  lazy val normalize: Number =
+    if isExact then new RationalNumber(value)(maybeName).normalize else this
 
   /**
     * Converts the current instance to a Double representation.

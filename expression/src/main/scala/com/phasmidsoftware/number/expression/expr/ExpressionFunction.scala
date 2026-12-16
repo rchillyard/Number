@@ -744,7 +744,7 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), Some(e
       val q: Option[eager.Real] = for {
         r <- x.convert(eager.Real.zero)
         z <- y.convert(eager.Real.zero)
-      } yield (r + z).normalize
+      } yield r + z
       q.asInstanceOf[Option[Eager]]
     case (x: Algebraic, y: Algebraic) =>
       x.add(y).toOption
