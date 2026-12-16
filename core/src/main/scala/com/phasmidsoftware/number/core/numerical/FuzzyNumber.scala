@@ -223,27 +223,34 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
   /**
     * Render this FuzzyNumber, with the strict-GUM setting given rather than read (#856).
     *
-    * Not strict, a fuzz too fine to state is marked with an asterisk. Strict, every fuzz is stated,
-    * as the GUM does, and there is no asterisk.
+    * Not strict, a Gaussian fuzz is stated and a Box or Trapezoid is marked with an asterisk, at the
+    * places that never understate it (#874); a relative fuzz above 0.01% is a percentage. Strict,
+    * every fuzz is stated, as the GUM does, and there is no asterisk.
     *
-    * @param strict whether to state every fuzz rather than mark a fine one (see `Notation.strictGum`).
+    * @param strict whether to state every fuzz rather than mark a Box (see `Notation.strictGum`).
     * @return a String representation of this FuzzyNumber.
     */
   private[number] def renderWith(strict: Boolean): String = {
     val sb = new mutable.StringBuilder()
     lazy val valueAsString = Value.valueToString(nominalValue, skipOne = false, exact = fuzz.isEmpty, strict)
-    // The digits to write before an asterisk: the value, to as many places as the fuzz states.
+    // A Box or Trapezoid marked with an asterisk: the value, to as many places as the fuzz allows.
     // An asterisk reads back as ±½ unit in the last place shown (Fuzziness.halfLastPlace), so the
-    // places come from its inverse, Fuzziness.decimalPlaces, which rounds to the nearest decade: the
-    // asterisk then gives the fuzz to within a factor of √10. Notation.renderToPlaces writes them,
-    // in scientific notation where a stated value would be (#857). The value is the Double's shortest
-    // decimal, as AbsoluteFuzz.embed takes it for a stated value. None where the fuzz has no absolute
-    // magnitude to read.
+    // places are the most whose half unit covers the fuzz's half-width, Fuzziness.markedPlaces: the
+    // asterisk never understates the fuzz (#874). Notation.renderMarked writes them, in scientific
+    // notation where a stated value would be (#857) or where the places are negative. The value is
+    // the Double's shortest decimal, as AbsoluteFuzz.embed takes it for a stated value. None where
+    // the fuzz has no absolute magnitude to read, or is too coarse to mark.
+    //
+    // NOTE until #874 the places came from Fuzziness.decimalPlaces, the nearest decade, so an
+    // asterisk could claim up to √10 less fuzz than there was: 2.5 + 2.5 rendered
+    // "5.000000000000000*" for a fuzz of 8E-16, where a half unit there is 5E-16. It is
+    // "5.00000000000000*" now. The places come from the half-width, not the wiggle, which for a Box
+    // is half of that (#870).
     //
     // NOTE until #591 the digits were the Double's shortest decimal form, whatever the fuzz, so the
     // asterisk claimed whatever the value's own length implied: 2.5 + 2.5 with a fuzz of 8E-16
     // rendered "5.0*", which parses as 5.0 ± 0.05; and e × 2 lost its last digit, as
-    // "5.43656365691809*", which the #334 NOTE below complains of. Now they are
+    // "5.43656365691809*", which the #334 NOTE below complains of. From #591 until #874 they were
     // "5.000000000000000*" and "5.436563656918090*".
     //
     // NOTE a local def rather than a private method, so that the type diagram does not count it.
@@ -252,23 +259,46 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
         x <- toNominalDouble
         if x.isFinite
         m <- f.normalize(x, relative = false) collect { case AbsoluteFuzz(m: Double, _) => m }
-        places <- Fuzziness.decimalPlaces(m)
-      } yield Notation.renderToPlaces(new java.math.BigDecimal(x.toString), places)
+        places <- Fuzziness.markedPlaces(m)
+        shortest = new java.math.BigDecimal(x.toString)
+        // NOTE an asterisk needs at least a units digit, in the mantissa where the value is written in
+        // scientific notation; a coarser fuzz is stated instead (#874). Marked, 1.* + 2.*, which is
+        // 3 ± 1, would be "0.*E+01", and 50 ± 2 would be "5.*E+01". So would a mark that rounds the
+        // value away altogether, as 0.3 ± 0.4 would be "0.*".
+        if places >= (if Notation.useScientific(x) then shortest.scale - shortest.precision + 1 else 0)
+        if x == 0 || shortest.setScale(places, java.math.RoundingMode.HALF_EVEN).signum != 0
+        // NOTE where the places cut into the shortest decimal, the Double's exact value is rounded
+        // instead, so that a tie in the shortest form is broken by the digits beyond it: e is
+        // 2.718281828459045, which rounds half-even to 2.71828182845904 at fourteen places,
+        // although e itself, and the Double, are 2.71828182845904509... (#874).
+      } yield Notation.renderMarked(if places < shortest.stripTrailingZeros.scale then new java.math.BigDecimal(x) else shortest, places)
+
+    // NOTE a local def rather than a private method, as markedDigits is.
+    def isPercentage(f: Fuzziness[Double]): Boolean = f match {
+      case r: RelativeFuzz[Double] @unchecked => r.rendersAsPercentage
+      case _ => false
+    }
 
     val z = fuzz match {
-      // NOTE the threshold is a magnitude in the value's own units, so a relative fuzz has to be
-      // converted before it is compared: `RelativeFuzz.wiggle` is a dimensionless ratio while
-      // `AbsoluteFuzz.wiggle` is a magnitude, and one literal cannot mean both. That is the
-      // answer to the CONSIDER (#334) that stood here, and it mattered as soon as #680 made a
-      // product's fuzz relative: `e * 2` rendered as "5.43656365691809*" rather than
-      // "5.436563656918090(1)", the same number with its last digit thrown away.
+      // NOTE the shape decides, not the size (#874): a Gaussian is always stated, as the GUM states
+      // it, and a Box or Trapezoid is always marked. A relative fuzz above 0.01% keeps its
+      // percentage, as getQualifiedString writes it. Until #874 every shape was marked at or below
+      // Fuzziness.minimumStatableFuzzAt and stated above it; that threshold was a magnitude in the
+      // value's own units, which was the answer to the CONSIDER of #334.
       //
-      // NOTE strict, there is no threshold: the fuzz is stated however fine it is, so 1 + π shows its
-      // rounding noise, as 4.14159265358979300[68], rather than hiding it behind an asterisk (#856).
-      case Some(f) if strict || absoluteWiggle(f) > Fuzziness.minimumStatableFuzzAt(toNominalDouble.getOrElse(0.0)) =>
+      // NOTE strict, every fuzz is stated however fine it is, so 1 + π shows its rounding noise, as
+      // 4.14159265358979300[68], rather than hiding it behind an asterisk (#856).
+      case Some(f) if strict || f.shape == Gaussian || isPercentage(f) =>
         f.getQualifiedString(toNominalDouble.getOrElse(0.0))
       case Some(f) =>
-        true -> withAsterisk(markedDigits(f).getOrElse(valueAsString.replace(Ellipsis, "")))
+        markedDigits(f) match {
+          case Some(w) =>
+            true -> w
+          case None if toNominalDouble.exists(_.isFinite) =>
+            f.getQualifiedString(toNominalDouble.getOrElse(0.0))
+          case None =>
+            true -> withAsterisk(valueAsString.replace(Ellipsis, ""))
+        }
       case None =>
         true -> valueAsString
     }
@@ -296,26 +326,6 @@ case class FuzzyNumber(override val nominalValue: Value, override val rep: Repre
     }
     sb.toString
   }
-
-  /**
-    * The half-width of the given fuzz expressed in the units of this number's value, whatever
-    * style the fuzz is written in.
-    *
-    * NOTE the fallback is the one dimension-crossing left in this method, and it is deliberate
-    * rather than overlooked: where this number has no `Double` value there is nothing to express
-    * the fuzz in the units OF, so `f.wiggle()` may be a ratio being read as a half-width. It is
-    * kept because it is what this method has always done, and it is reachable only for a fuzz on
-    * a value that cannot be made a `Double` at all. #361 is the same crossing where it mattered.
-    *
-    * @param f the fuzz.
-    * @return the wiggle of the absolute form of `f`, falling back to `f`'s own wiggle where no
-    *         absolute form can be formed (a zero, infinite or NaN value).
-    */
-  private def absoluteWiggle(f: Fuzziness[Double]): AbsoluteMagnitude =
-    (for {
-      x <- toNominalDouble
-      m <- f.absoluteWiggleAt(x)
-    } yield m) getOrElse AbsoluteMagnitude(f.wiggle())
 
   /**
     * Show this FuzzyNumber in a human-friendly manner.

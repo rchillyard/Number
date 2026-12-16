@@ -70,11 +70,11 @@ class StrictGumRenderSpec extends AnyFlatSpec with Matchers {
     // These are the values the specs for #591 record as "was": 1 + π's fuzz is 6.8E-16 and
     // 2.5 + 2.5's is 7.9E-16, each a Box, so each is stated in its own last places.
     val onePlusPi = (Constants.one `add` Constants.pi).asInstanceOf[RealField].x.asInstanceOf[FuzzyNumber]
-    onePlusPi.renderWith(false) shouldBe "4.141592653589793*"
+    onePlusPi.renderWith(false) shouldBe "4.14159265358979*"
     onePlusPi.renderWith(true) shouldBe "4.14159265358979300[68]"
     val f25 = FuzzyNumber(Value.fromDouble(Some(2.5)), PureNumber, Some(Fuzziness.doublePrecision.normalize(2.5, relative = false).get))
     val sum = RealField(f25).add(RealField(f25)).asInstanceOf[RealField].x.asInstanceOf[FuzzyNumber]
-    sum.renderWith(false) shouldBe "5.000000000000000*"
+    sum.renderWith(false) shouldBe "5.00000000000000*"
     sum.renderWith(true) shouldBe "5.0000000000000000[8]"
   }
 

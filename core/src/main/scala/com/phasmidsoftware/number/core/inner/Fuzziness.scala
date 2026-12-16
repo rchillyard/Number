@@ -330,8 +330,15 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
     lazy val absoluteFuzz = absolute(t)
     lazy val tuple = false -> asPercentage
     lazy val maybeAbsTuple = absoluteFuzz.map(_.getQualifiedString(t, forceScientific))
-    (Option.when(tolerance > 0.0001)(tuple) orElse maybeAbsTuple).getOrElse(tuple)
+    (Option.when(rendersAsPercentage)(tuple) orElse maybeAbsTuple).getOrElse(tuple)
   }
+
+  /**
+    * Whether this relative fuzz is rendered as a percentage, "4.0±3.5%", rather than in absolute
+    * terms: above 0.01%. `FuzzyNumber.render` asks this too, so that a Box this coarse keeps its
+    * percentage rather than an asterisk (#874).
+    */
+  lazy val rendersAsPercentage: Boolean = tolerance > 0.0001
 
   /**
     * A variation on toString where we render this relative Fuzziness as a percentage.
@@ -955,8 +962,13 @@ object Fuzziness {
     * that matters: `decimalPlaces(halfLastPlace(n)) == n`.
     *
     * NOTE this reads a magnitude only, so it describes a `Box` -- a value written to so many
-    * places. A `Gaussian` fuzz states a measured uncertainty rather than a count of digits, and
-    * `getQualifiedString` is what renders that.
+    * places. A `Gaussian` fuzz is written as a standard uncertainty rather than a count of digits,
+    * and `getQualifiedString` is what renders that. The shape alone decides which: rendering never
+    * asks where a fuzz came from, so a `Gaussian` is not "measured" in any sense the code checks.
+    *
+    * NOTE the renderer does not use this to place an asterisk any more: it uses `markedPlaces`,
+    * which never understates the fuzz (#874). This rounds to the nearest decade, which is right for
+    * reading a written value back and is what the strict `Real` render still uses.
     *
     * @param magnitude the magnitude of an `AbsoluteFuzz`.
     * @return `Some(places)`, or `None` where the magnitude is not a positive finite number.
@@ -964,6 +976,34 @@ object Fuzziness {
   def decimalPlaces(magnitude: Double): Option[Int] =
     if (magnitude > 0 && magnitude.isFinite)
       Some(math.round(-math.log10(magnitude / 5) - 1).toInt)
+    else
+      None
+
+  /**
+    * The places to which a value with a `Box` (or `Trapezoid`) fuzz of the given half-width is
+    * written before an asterisk: the most places whose half unit, `halfLastPlace`, is at least the
+    * half-width (#874). The asterisk then never understates the fuzz, and overstates it by less
+    * than a factor of ten. A half-width of 0.00035 gives three places, so 9.80665 is written
+    * "9.807*", which reads back as ±0.0005.
+    *
+    * The value's own rounding is not added to the half-width, so the interval written may miss an
+    * edge of the true one by up to half a unit: 9.8063 lies outside "9.807*". The strict-GUM
+    * setting states the fuzz exactly where that matters (#856).
+    *
+    * The result may be negative: a half-width of 30 gives -2, the hundreds.
+    *
+    * NOTE the logarithm only proposes a place; the exact half unit decides it, so that the boundary is
+    * exact: a half-width of exactly 0.0005 gives three places, as "1.234*" parses back to.
+    *
+    * @param halfWidth the magnitude of an absolute `Box` fuzz.
+    * @return `Some(places)`, or `None` where the half-width is not a positive finite number.
+    */
+  def markedPlaces(halfWidth: Double): Option[Int] =
+    if (halfWidth > 0 && halfWidth.isFinite) {
+      val guess = math.floor(math.log10(0.5 / halfWidth)).toInt
+      // NOTE the same Rational as halfLastPlace, without the Fuzziness around it.
+      (guess + 1 to guess - 2 by -1).find(p => Rational(5).applyExponent(-p - 1).toDouble >= halfWidth)
+    }
     else
       None
 

@@ -78,7 +78,7 @@ class NumberShowFuzzySpec extends AnyFlatSpec with Matchers {
   it should "show includes ± separator" in {
     val n = FuzzyNumber(Number.parse("9.81").get.nominalValue, PureNumber,
       Some(AbsoluteFuzz(0.01, Box)))
-    n.show shouldBe "9.81[1]"
+    n.show shouldBe "9.8*" // #874: a Box is marked, and ±0.01 needs the first place; was "9.81[1]"
   }
 
   // ---------------------------------------------------------------------------

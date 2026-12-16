@@ -560,6 +560,39 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     Fuzziness.decimalPlaces(Double.PositiveInfinity) shouldBe None
   }
 
+  behavior of "markedPlaces"
+
+  // DERIVED: the most places whose half unit is at least the half-width (#874). Exactly half a unit
+  // keeps its place, as "2.5*" parses to; anything more drops to the next place up.
+  it should "never understate the half-width" in {
+    for (places <- -3 to 60)
+      Fuzziness.halfLastPlace(places) match {
+        case AbsoluteFuzz(magnitude: Double, Box) =>
+          withClue(s"places=$places magnitude=$magnitude: ") {
+            Fuzziness.markedPlaces(magnitude) shouldBe Some(places)
+            Fuzziness.markedPlaces(magnitude * 1.01) shouldBe Some(places - 1)
+            Fuzziness.markedPlaces(magnitude / 1.01) shouldBe Some(places)
+          }
+        case f =>
+          fail(s"halfLastPlace($places) gave $f, which is not an absolute Box fuzz")
+      }
+  }
+
+  // DERIVED: 0.00035 <= 0.0005 but > 0.00005, so three places; 0.01 > 0.005, so one; 30 <= 50, so -2.
+  it should "place the examples #874 gives" in {
+    Fuzziness.markedPlaces(0.00035) shouldBe Some(3)
+    Fuzziness.markedPlaces(0.01) shouldBe Some(1)
+    Fuzziness.markedPlaces(0.005) shouldBe Some(2)
+    Fuzziness.markedPlaces(30.0) shouldBe Some(-2)
+  }
+
+  it should "decline a half-width that is not a positive finite number" in {
+    Fuzziness.markedPlaces(0.0) shouldBe None
+    Fuzziness.markedPlaces(-1.0E-20) shouldBe None
+    Fuzziness.markedPlaces(Double.NaN) shouldBe None
+    Fuzziness.markedPlaces(Double.PositiveInfinity) shouldBe None
+  }
+
   behavior of "relativePrecisionFloor (#743, #750)"
 
   // NOTE the value is pinned because it is a claim about IEEE 754 rather than a tuning knob: two
@@ -611,7 +644,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.0000000000000004E-16, Box)
     val sum = RealField(fuzzy).add(RealField(fuzzy))
     fuzzOf(sum) should matchPattern { case Some(AbsoluteFuzz(_, Box)) => }
-    sum.render shouldBe "5.000000000000000*" // #591: noise is marked to the places its fuzz states; was "5.0000000000000000[8]"
+    sum.render shouldBe "5.00000000000000*" // #874: the places never understate the fuzz; #591 had "5.000000000000000*", and before that "5.0000000000000000[8]"
   }
 
   // NOTE 3.0 behaves the same way, and until #750 it did not: its 4.8E-16 cleared the fixed gate
@@ -623,7 +656,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.8E-16, Box)
     val sum = RealField(fuzzy).add(RealField(fuzzy))
     fuzzOf(sum) should matchPattern { case Some(AbsoluteFuzz(_, Box)) => }
-    sum.render shouldBe "6.000000000000000*" // #591: noise is marked to the places its fuzz states; was "6.00000000000000000[96]"
+    sum.render shouldBe "6.00000000000000*" // #874: the places never understate the fuzz; #591 had "6.000000000000000*", and before that "6.00000000000000000[96]"
   }
 
   // NOTE the complement, and the one that proves Rule 3 still exists: a fuzz that is a GENUINE

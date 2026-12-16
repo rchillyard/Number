@@ -120,7 +120,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "work for E as scalar (rel fuzzy)" in {
     val target = Number.e.scale(PureNumber)
     val w = target.render
-    w should startWith("2.718281828459045") // NOTE relaxed this slightly because it doesn't satisfy CircleCI
+    w should startWith("2.7182818284590") // #874: the places never understate the fuzz; was "2.718281828459045" // NOTE relaxed this slightly because it doesn't satisfy CircleCI
   }
   it should "work for 1 scaled as Radian" in {
     Number.one.scale(Radian).render shouldBe "0.3183098861837907*\uD835\uDED1"
@@ -157,21 +157,21 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   behavior of "normalize"
   it should "work for E as scalar (abs fuzzy)" in {
     val target = Number.e.scale(PureNumber).normalize
-    target.render.substring(0, 17) shouldBe "2.718281828459045"
+    target.render should startWith("2.7182818284590") // #874: was substring(0, 17), "2.718281828459045"
   }
   it should "work for E∧2 as RealField" in {
     val target = Number("2\uD835\uDF00").normalize.asInstanceOf[RealField]
-    target.x.scale(PureNumber).render shouldBe "7.3890560989306500[95]"
+    target.x.scale(PureNumber).render shouldBe "7.3890560989307*" // #874: a Box is marked; was "7.3890560989306500[95]"
   }
   it should "work for E, SquareRoot" in {
     val target = Number(math.E * math.E)
     val result = target.sqrt.normalize.asInstanceOf[RealField]
-    result.render shouldBe "2.7182818284590450[35]"
+    result.render shouldBe "2.71828182845905*" // #874: a Box is marked; was "2.7182818284590450[35]"
   }
   it should "work for NatLog, SquareRoot" taggedAs Slow in {
     val target = Number.e
     val result: Field = target.scale(SquareRoot).normalize
-    result.render `startsWith` "2.718281828459045" shouldBe true
+    result.render `startsWith` "2.7182818284590" shouldBe true // #874: was "2.718281828459045"
     //result should ===(expected)
     //Literal(result) should ===(expected) Literal doesn't work here. I'll study this later.
 //    convertFieldToExpression(result) should ===(expected)
@@ -184,7 +184,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     normalized match {
       case r: RealField =>
 //        r.render shouldBe "2.7182818284590455[98]"
-        r.render.substring(0, 17) shouldBe "2.718281828459045"
+        r.render should startWith("2.7182818284590") // #874: was substring(0, 17), "2.718281828459045"
         r.x should ===(expected)
       case c: Complex =>
         fail(s"not expecting: $c")
@@ -760,7 +760,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     // fixed 4.44E-16 whatever the value, so at 4.14 these missed it, went to the full
     // convolution and came back a Trapezoid; a Trapezoid states less of its half-width at one
     // sigma than a Box does, which is why the rendered figure was smaller.
-    (x1 `add` x2).render shouldBe "4.141592653589793*" // #591: noise is marked, not stated; was "4.14159265358979300[68]"
+    (x1 `add` x2).render shouldBe "4.14159265358979*" // #874: the places never understate the fuzz; #591 had "4.141592653589793*", and before that "4.14159265358979300[68]"
   }
   it should "add 1 to e" in {
     val x1 = Number.one
@@ -1256,7 +1256,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   // itself for ever -- a tail call, so a loop rather than a StackOverflow.
   it should "be ln|x| + i.pi for a negative, which is the principal value" in {
     Number.ln(Number(-2)) shouldBe ComplexCartesian(Number(2).ln.asNumber.get, Number.pi)
-    Number.ln(Number(-2)).render shouldBe "(0.69314718055994530[89]+i𝛑)"
+    Number.ln(Number(-2)).render shouldBe "(0.69314718055995*+i𝛑)" // #874: a Box is marked; was "(0.69314718055994530[89]+i𝛑)"
   }
   it should "be i.pi for -1" in {
     Number.ln(Number(-1)) shouldBe ComplexCartesian(Number.zero, Number.pi)

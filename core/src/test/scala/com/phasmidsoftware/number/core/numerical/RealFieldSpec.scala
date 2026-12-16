@@ -120,7 +120,7 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
     // fixed 4.44E-16 whatever the value, so at 4.14 these missed it, went to the full
     // convolution and came back a Trapezoid; a Trapezoid states less of its half-width at one
     // sigma than a Box does, which is why the rendered figure was smaller.
-    (x1 `add` x2).render shouldBe "4.141592653589793*" // #591: noise is marked, not stated; was "4.14159265358979300[68]"
+    (x1 `add` x2).render shouldBe "4.14159265358979*" // #874: the places never understate the fuzz; #591 had "4.141592653589793*", and before that "4.14159265358979300[68]"
   }
   it should "add 1 to e" in {
     val x1 = Constants.one

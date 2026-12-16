@@ -313,7 +313,8 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     str should include("%")
   }
 
-  it should "handle very small fuzz by showing asterisk" in {
+  // NOTE since #874 a Gaussian is always stated, however small, so this states what it used to mark.
+  it should "state a very small Gaussian fuzz rather than mark it" in {
     // NOTE this used 100.0, where #666's floor now forbids a fuzz of 1e-20: half an ULP at 100.0
     // is 7.1E-15, which renders as "100.0000000000000000(71)" rather than an asterisk. The case
     // the test is about -- a fuzz too small to display -- is still reachable, but only at a
@@ -321,7 +322,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val fn = FuzzyNumber(Value.fromDouble(Some(0.5)), PureNumber, Some(AbsoluteFuzz[Double](1e-20, Gaussian)))
     val str = fn.render
 
-    str should include(Asterisk)
+    str shouldBe "0.500000000000000000(56)"
   }
 
   behavior of "FuzzyNumber with different representations"

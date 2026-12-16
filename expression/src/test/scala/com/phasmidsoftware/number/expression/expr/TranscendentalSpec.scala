@@ -87,7 +87,7 @@ class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
   it should "evaluate l2" in {
     L2.evaluateAsIs shouldBe None
     L2.fuzzy should matchPattern { case Real(_, _) => }
-    L2.fuzzy.render shouldBe "0.69314718055994530[89]"
+    L2.fuzzy.render shouldBe "0.69314718055995*" // #874: a Box is marked; was "0.69314718055994530[89]"
   }
   // Test for (fixed) Issue #124
   it should "evaluate lg2e" in {
@@ -139,9 +139,9 @@ class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
   // NOTE these are case objects, so what this replaces was the compiler's own toString -- "L2",
   // which says less than render's "ln(2)". render still gives the name alone, as it should.
   it should "show the name and the value, where render shows the name alone" in {
-    L2.toString shouldBe "ln(2) \u2248 0.69314718055994530[89]"
+    L2.toString shouldBe "ln(2) \u2248 0.69314718055995*"
     L2.render shouldBe "ln(2)"
-    LgE.toString shouldBe "log2e \u2248 1.4426950408889634(15)" // #203: was [15], a Trapezoid now takes ()
+    LgE.toString shouldBe "log2e \u2248 1.44269504088896*" // #874: a Trapezoid is marked, as a Box is; #203 had "1.4426950408889634(15)"
     LgE.render shouldBe "log2e"
   }
 
@@ -159,7 +159,7 @@ class TranscendentalSpec extends AnyFlatSpec with should.Matchers {
   // Object identity hash: AbstractTranscendental$$anon$1@8d00968f.
   it should "show the value of a Transcendental built by function" in {
     val negated = L2.function(Negate)
-    negated.toString shouldBe "-(ln(2)) \u2248 -0.69314718055994530[89]"
+    negated.toString shouldBe "-(ln(2)) \u2248 -0.69314718055995*"
     negated.render shouldBe "-(ln(2))"
   }
 
