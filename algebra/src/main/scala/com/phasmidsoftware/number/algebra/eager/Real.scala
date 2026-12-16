@@ -590,19 +590,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     multiply(Real.pi).getOrElse(throw AlgebraException(s"scaleByPi: logic error: cannot multiply $this by π"))
 
   /**
-    * Computes the power of the current value raised to the provided `Rational` exponent.
-    *
-    * @param r the `Rational` exponent to which the value is raised
-    * NOTE deprecated in favour of `pow`, which gives the same result, and to be removed in 1.14.0 (#567).
-    *
-    * @return an `Option[Real]` containing the result of the power operation,
-    *         if the computation is successful
-    */
-  @deprecated("use pow, which gives the same result (#567)", "1.13.5")
-  infix def power(r: Rational): Option[Real] =
-    raise(r)
-
-  /**
     * Determines whether this instance is equivalent to another instance of type `Eager`.
     * NOTE: no normalization is performed or required.
     *
