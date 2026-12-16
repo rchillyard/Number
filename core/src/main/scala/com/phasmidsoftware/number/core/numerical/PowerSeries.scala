@@ -6,7 +6,6 @@ package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.misc.CoreException
-import com.phasmidsoftware.number.core.misc.Factorial
 
 /**
   * A representation of a mathematical power series which is the sum of a finite or infinite sequence terms expressed as powers of a variable.
@@ -115,10 +114,11 @@ case class TaylorSeries(point: Number, startFunction: SeriesFunction, derivative
   lazy val functions: LazyList[SeriesFunction] =
     LazyList.iterate(startFunction) { f => derivative(f) }
   lazy val coefficients: LazyList[Number] = functions.map(f => f(point))
-  // CONSIDER we could use scanLeft and just multiply by the index (wouldn't need factorial, then) (#366)
-  lazy val terms: LazyList[Number] = coefficients.zipWithIndex.map {
-    case (c, i) =>
-      c `doMultiple` Rational(Factorial(i)).invert
+  // NOTE 1/i! is a running product, each divided by the next index, rather than a factorial
+  // recomputed from scratch for every term (#366). The arithmetic is exact, so the terms are the same.
+  lazy val terms: LazyList[Number] = {
+    val reciprocalFactorials: LazyList[Rational] = LazyList.from(1).scanLeft(Rational.one)((r, i) => r / Rational(i))
+    coefficients.zip(reciprocalFactorials).map { case (c, r) => c `doMultiple` r }
   }
 
   /**
