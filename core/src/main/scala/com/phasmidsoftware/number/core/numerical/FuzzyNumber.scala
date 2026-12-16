@@ -1106,6 +1106,8 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param other the other Number.
     * @return -1, 0, or 1 according to whether x is <, =, or > y.
     */
+  // NOTE the exact branch is not redundant (#330): doCompare throws on NaN and orders two Euler numbers,
+  // where fuzzyCompare answers 0 against NaN and throws on Euler; 207 of 6924 exact pairs differ (#880).
   def compare(other: FuzzyNumber): Int =
     if (fuzz.isEmpty) FuzzyNumber.doCompare(this, other)
     else fuzzyCompare(other, oneSigma)
@@ -1122,13 +1124,13 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * Method to determine the sense of this number: negative, zero, or positive.
     * If this FuzzyNumber cannot be distinguished from zero with better than evens confidence, then
     *
-    * NOTE this method can be eliminated but the unit tests will be off. Need to understand exactly why.
+    * NOTE an exact number used to take FuzzyNumber.signum directly. For one, isProbablyZero is just
+    * GeneralNumber.isZero, so signum() gives the same answer, which #330 measured on every representation.
     *
     * @return an Int which is negative, zero, or positive according to the magnitude of this.
     */
   lazy val signum: Int =
-    if (fuzz.isEmpty) FuzzyNumber.signum(this)
-    else signum()
+    signum()
 
   /**
     * Method to determine the sense of this number: negative, zero, or positive.
@@ -1138,8 +1140,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @return an Int which is negative, zero, or positive according to the magnitude of this.
     */
   def signum(confidence: Double = oneSigma): Int =
-    if (fuzz.isEmpty) signum
-    else if (isProbablyZero(confidence)) 0 else FuzzyNumber.signum(this)
+    if (isProbablyZero(confidence)) 0 else FuzzyNumber.signum(this)
 
   /**
     * @param confidence the confidence desired. Ignored if isZero is true.
@@ -1323,8 +1324,10 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @return a String
     */
   override lazy val show: String = fuzz match
+    // NOTE an exact number's render already writes a vulgar fraction, so the separate exact show, which
+    // looked for one first, gave the same answer on every representation (#330).
     case None =>
-      NoFuzz.show(this)
+      render
     case Some(f) =>
       val rendered = render
       if rendered.contains('*') then

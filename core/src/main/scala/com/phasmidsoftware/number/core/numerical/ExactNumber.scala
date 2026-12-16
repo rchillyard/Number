@@ -175,24 +175,6 @@ private[numerical] object NoFuzz {
   }
 
   /**
-    * Show an exact number in a human-friendly manner.
-    * Uses Unicode vulgar fraction characters for common rationals (½, ⅓, ¼, etc.),
-    * and falls back to render for everything else.
-    *
-    * @param n an exact number.
-    * @return a String.
-    */
-  private[numerical] def show(n: FuzzyNumber): String = n.rep match {
-    case PureNumber =>
-      Value.maybeRational(n.nominalValue) match {
-        case Some(VulgarFraction(s)) => s
-        case _ => n.render
-      }
-    case _ =>
-      n.render
-  }
-
-  /**
     * An exact number in String form, including the representation.
     *
     * @param n an exact number.
