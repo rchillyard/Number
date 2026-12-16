@@ -431,6 +431,10 @@ stated in brackets, as "8.8541878128(13)E-12":
 * its fuzz is no more than double-precision noise at that value (`Fuzziness.minimumStatableFuzzAt`, a relative
   4.44E-16). The value is then written to as many places as the fuzz allows: 2.5 + 2.5 renders
   "5.000000000000000\*", not "5.0\*", and γ, which the library holds to fifty places, renders all fifty.
+  The place chosen is the one whose half unit is nearest the fuzz, so an asterisk on output stands for
+  any fuzz from about 0.16 to 1.6 units of the last digit shown, within a factor of √10 of the half unit
+  it means on input. That band is a full decade wide, so every fuzz this small has a place to go: 1 + π,
+  whose fuzz is 0.68 units of its fifteenth place, renders "4.141592653589793\*".
 
 The floor is relative, so it scales with the value: 4.44E-16 at 1, 4.44E-13 at 1000. A Gaussian fuzz is
 compared by its standard deviation, but a Box by half its half-width, so a Box stays marked up to twice the
