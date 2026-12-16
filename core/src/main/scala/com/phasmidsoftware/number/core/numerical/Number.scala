@@ -1131,7 +1131,9 @@ object Number {
     * Method to construct a `Number` from a `String`.
     * This is by far the best way of creating the number that you really want.
     *
-    * CONSIDER why does this not invoke `apply(String,Representation)` in turn? (#349)
+    * NOTE this does not invoke `apply(String, Representation)`, because no representation passed
+    * there would do: `make(rep)` relabels the parsed value rather than converting it,
+    * so "2𝛑" given `PureNumber` would become 2. Here the string's own representation is kept (#349).
     *
     * @param x the `String` representation of the value.
     * @return a Number based on `x`.
