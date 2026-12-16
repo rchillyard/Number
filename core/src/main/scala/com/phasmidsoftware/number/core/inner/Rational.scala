@@ -1306,8 +1306,15 @@ object Rational {
   private def narrow(x: Rational, min: BigInt, max: BigInt): Try[BigInt] =
     for (b <- toBigInt(x); z <- narrow(b, min, max)) yield z
 
-  // CONSIDER making this public (#275)
-  private def toBigInt(x: Rational): Try[BigInt] =
+  /**
+    * Converts a `Rational` into a `BigInt`, if it is whole.
+    * This is the method that the scaladoc of the instance method `toBigInt` recommends:
+    * it returns a `Failure` where that method throws (#275).
+    *
+    * @param x a Rational.
+    * @return a `Success` of the `BigInt` if `x` is whole, else a `Failure` saying whether `x` is infinite or not whole.
+    */
+  def toBigInt(x: Rational): Try[BigInt] =
     if (x.isWhole)
       Success(x.n)
     else
