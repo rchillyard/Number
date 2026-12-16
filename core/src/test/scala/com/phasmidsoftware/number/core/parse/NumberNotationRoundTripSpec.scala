@@ -43,8 +43,9 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
 
   // NOTE a value whose fuzz is only double-precision noise is marked too, written to the places its
   // fuzz states (#591), so the asterisk means what it means on input: ±½ unit in the last place.
-  // DERIVED: a single place can state a fuzz only to the nearest decade, so the fuzz read back is
-  // within √10 of the original. 1 + π has a fuzz of 6.8E-16 and renders to fifteen places, ±5E-16.
+  // DERIVED: the places are the most whose half unit covers the fuzz (#874), so the fuzz read back is
+  // never less than the original and less than ten times it. 1 + π has a fuzz of 6.8E-16, more than
+  // half a unit in the fifteenth place, so it renders to fourteen places, ±5E-15.
   it should "round-trip the render of a value whose fuzz is noise" in {
     def halfWidth(n: numerical.Number): Double =
       n.fuzz.flatMap(_.normalize(n.toNominalDouble.get, relative = false)).collect { case AbsoluteFuzz(m: Double, _) => m }.get
@@ -54,9 +55,9 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
       rendered should include("*")
       val back = numerical.Number.parse(rendered).get
       back.render shouldBe rendered
-      halfWidth(back) / halfWidth(x) should (be >= 1 / math.sqrt(10) and be <= math.sqrt(10))
+      halfWidth(back) / halfWidth(x) should (be >= 1.0 and be < 10.0)
     }
-    onePlusPi.render shouldBe "4.141592653589793*"
+    onePlusPi.render shouldBe "4.14159265358979*"
   }
 
   it should "round-trip simple repeating decimals" in {
@@ -124,9 +125,10 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     val original = "2.5[2]"
     val parsed = numerical.Number.parse(original).get
     parsed.fuzz shouldBe defined
-    // NOTE: The exact round-trip may depend on how explicit fuzz is rendered
-    // This test verifies that explicit fuzz is preserved in some form
-    parsed.render should (equal(original) or include("["))
+    // NOTE since #874 a Box is marked rather than stated: ±0.2 needs the units, ±0.5, and 2.5 rounds
+    // half-even to 2. The marked form then round-trips exactly.
+    parsed.render shouldBe "2.*"
+    numerical.Number.parse(parsed.render).get.render shouldBe "2.*"
   }
 
   it should "round-trip explicit gaussian fuzziness notation" in {

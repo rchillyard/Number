@@ -65,7 +65,7 @@ class ConstantsSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
     val target = Constants.gamma
     target.isExact shouldBe false
     target should ===(Number(0.577215664901533))
-    target.render shouldBe (gammaDigits.substring(0, 17) + "9*")
+    target.render shouldBe (gammaDigits.substring(0, 16) + "3*") // #874: fifteen places, which cover the fuzz; was sixteen
   }
   it should "have avagadro" in {
     val target = Constants.avagadro

@@ -423,7 +423,6 @@ classDiagram
     -val x Double
   }
   class FuzzyNumber {
-    -def absoluteWiggle(f:Fuzziness~Double~) AbsoluteMagnitude
     -def compare(other:Number) Int
     -def composeDyadicFuzzy(other:Number,rep:Representation) _
     -def doAdd(x:Number) Number
@@ -433,7 +432,8 @@ classDiagram
     -def isSame(x:Numerical,confidence:Double) Boolean
     -def make(fo:Option~Fuzziness~Double~~) Number
     -def make(v:Double,rep:Representation,fo:Option~Fuzziness~Double~~) Numbe
-    ...(15 more)
+    -def make(v:Value,rep:Representation) Number
+    ...(14 more)
   }
   class FuzzyNumberException {
     -val str String
@@ -915,7 +915,7 @@ classDiagram
     -def transform~..~ _
     -def wiggle(confidence:Double) T
     -val normalizeShape Fuzziness~T~
-    ...(4 more)
+    ...(5 more)
   }
   class RepeatingDecimal {
     -def value Try~Rational~

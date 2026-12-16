@@ -425,41 +425,43 @@ is 9.81 ± 0.02 as a Gaussian (the digits are one standard deviation) and "9.81[
 So "2.50[5]" means just what "2.5\*" means.
 
 **On output,** a value with no mark at all is exact: exact `Real(2.5)` renders "2.5", while `Real("2.5*")`
-renders "2.5\*". A fuzzy value is marked with an asterisk in two cases, and in every other case its fuzz is
-stated in brackets, as "8.8541878128(13)E-12":
-* its fuzz is exactly half a unit in the last place, as parsing "2.5\*" gives, so "2.50[5]" renders "2.5\*";
-* its fuzz is no more than double-precision noise at that value (`Fuzziness.minimumStatableFuzzAt`, a relative
-  4.44E-16). The value is then written to as many places as the fuzz allows: 2.5 + 2.5 renders
-  "5.000000000000000\*", not "5.0\*", and γ, which the library holds to fifty places, renders all fifty.
-  The place chosen is the one whose half unit is nearest the fuzz, so an asterisk on output stands for
-  any fuzz from about 0.16 to 1.6 units of the last digit shown, within a factor of √10 of the half unit
-  it means on input. That band is a full decade wide, so every fuzz this small has a place to go: 1 + π,
-  whose fuzz is 0.68 units of its fifteenth place, renders "4.141592653589793\*".
-
-The floor is relative, so it scales with the value: 4.44E-16 at 1, 4.44E-13 at 1000. A Gaussian fuzz is
-compared by its standard deviation, but a Box by half its half-width, so a Box stays marked up to twice the
-floor. Values close to the boundary:
+renders "2.5\*". For a fuzzy value, the shape of its fuzz decides how it is written (#874):
+* a **Gaussian** fuzz is always stated, as the GUM states it, with its standard deviation in the last two
+  places: "8.8541878128(13)E-12", and even "1.00000000000000000(44)" for a σ of 4.4E-16;
+* a **Box** (or Trapezoid) fuzz is marked with an asterisk, at the last place whose half unit is at least
+  the fuzz, so an asterisk never claims less fuzz than there is. 9.80665 ± 0.00035 renders "9.807\*",
+  which reads back as ±0.0005; "9.81[1]" and "9.81[2]" both render "9.8\*"; "2.50[5]" renders "2.5\*".
+  The value is rounded to that place, but its rounding is not added to the fuzz, so the interval written
+  can miss an edge of the true one by up to half a unit: 9.8063 lies outside "9.807\*".
+  2.5 + 2.5, whose fuzz is about 8E-16, renders "5.00000000000000\*", and γ, which the library holds to fifty
+  places, renders all fifty;
+* a Box too coarse to mark is stated. An asterisk needs at least a units digit, in the mantissa where the
+  value is written in scientific notation, so 3 ± 1 and 50 ± 2 are stated, where marking them would write
+  "0.\*E+01" and "5.\*E+01". 100 ± 0.5 is "100.\*", and 12345.678 ± 3 is "1.235\*E+04";
+* a relative fuzz of more than 0.01% is written as a percentage, as "4.0±3.5%", whatever its shape.
 
 | Value | Fuzz | Renders |
 |---|---|---|
-| 1.0 | Gaussian, σ = 4.40E-16 | 1.000000000000000\* |
-| 1.0 | Gaussian, σ = 4.49E-16 | 1.00000000000000000(45) |
-| 1.0 | Box, half-width 8.88E-16 | 1.000000000000000\* |
-| 1.0 | Box, half-width 1.33E-15 | 1.0000000000000000[14] |
-| 1000.0 | Gaussian, σ = 4.40E-13 | 1000.000000000000\* |
-| 1000.0 | Gaussian, σ = 4.49E-13 | 1000.00000000000000(45) |
-| 1.0E-6 | Gaussian, σ = 4.40E-22 | 1.000000000000000\*E-06 |
-| 1.0E-6 | Gaussian, σ = 4.49E-22 | 1.00000000000000000(45)E-06 |
+| 1.0 | Gaussian, σ = 4.40E-16 | 1.00000000000000000(44) |
+| 1000.0 | Gaussian, σ = 4.40E-13 | 1000.00000000000000(44) |
+| 1.0E-6 | Gaussian, σ = 4.40E-22 | 1.00000000000000000(44)E-06 |
+| 1.0 | Box, half-width 5.0E-16 | 1.000000000000000\* |
+| 1.0 | Box, half-width 8.88E-16 | 1.00000000000000\* |
+| 9.81 | Box, half-width 0.005 | 9.81\* |
+| 9.81 | Box, half-width 0.01 | 9.8\* |
+| 9.80665 | Box, half-width 0.00035 | 9.807\* |
+| 1.0E-6 | Box, half-width 5.0E-7 | 1.\*E-06 |
 
 **Round trips.** Parsing a rendered value and rendering it again gives back the same string. The fuzz it
-gives back is the asterisk's half unit, which matches the original only to the nearest power of ten,
-within a factor of √10: 2.5 + 2.5 carries 7.9E-16 but reads back as ±5E-16. An asterisk is always a Box,
-so a fine Gaussian fuzz reads back as a Box.
+gives back is the asterisk's half unit, which is never less than the original and less than ten times it:
+2.5 + 2.5 carries 8E-16 but reads back as ±5E-15. The exact fuzz is lost, and so, where the place moves, is
+a digit of the value: "9.81[1]" renders "9.8\*", which reads back as 9.8.
 
 The asterisk is a convenience of this library, not part of the GUM (JCGM 100:2008), which always states
 the uncertainty. To render that way, set `number.render.strict-gum = true` in your `application.conf`, or
 pass `-Dnumber.render.strict-gum=true`. Every fuzz is then stated in brackets: "2.5\*" renders "2.50[5]"
-(±5 in the last place shown, which is ±0.05 again), and "5.000000000000000\*" renders "5.0000000000000000[8]".
+(±5 in the last place shown, which is ±0.05 again); 2.5 + 2.5 renders "5.0000000000000000[8]" rather than
+"5.00000000000000\*"; and 9.80665 ± 0.00035 renders "9.80665[35]" rather than "9.807\*".
 The setting changes only rendering; an asterisk is always accepted on input.
 
 See _RealWorksheet.sc_

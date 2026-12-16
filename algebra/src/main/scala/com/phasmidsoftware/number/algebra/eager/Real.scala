@@ -13,9 +13,9 @@ import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core.inner.Notation.{sInfinity, sPlusMinus, withAsterisk}
+import com.phasmidsoftware.number.core.inner.Notation.{sInfinity, sPlusMinus}
 import com.phasmidsoftware.number.core.inner.Notation
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, Gaussian, IEEE754, PureNumber, Rational, Representation, Value}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, Gaussian, IEEE754, PureNumber, Rational, RelativeFuzz, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.gammaDigits
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
@@ -378,7 +378,10 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * the expansion actually has. For gamma those are both fifty, so `Real(gammaDigits).render` is
     * `gammaDigits` again -- the constant round-trips, which it could not before.
     *
-    * Strict (#856), the fuzz is stated rather than marked: the value goes to one place beyond the
+    * Not strict, a Box or Trapezoid is marked at the places `Fuzziness.markedPlaces` gives, which
+    * never understate it, and this takes it at any size (#874).
+    *
+    * Strict (#856), or for a Gaussian (#874), the fuzz is stated rather than marked: the value goes to one place beyond the
     * last the fuzz allows, and that place holds the fuzz's own one or two digits, rounded as the GUM
     * asks. `decimalPlaces` rounds to the nearest decade, so they lie between 2 and 16:
     * `AbsoluteFuzz(5.0E-51)` states "[5]" in the fifty-first place.
@@ -403,15 +406,23 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
         case _ =>
           None
       }
-      if AbsoluteMagnitude(absolute.wiggle()) <= Fuzziness.minimumStatableFuzzAt(value.toDouble)
+      // NOTE a percentage is left to FuzzyNumber, which writes it as one (#874).
+      if !(f match {
+        case r: RelativeFuzz[?] => r.rendersAsPercentage
+        case _ => false
+      })
+      // NOTE a Gaussian is stated even when not strict, and a Box marked at every size (#874). Only
+      // a stated fuzz still needs to be fine for this to take it.
+      stated = strict || absolute.shape == Gaussian
+      if !stated || AbsoluteMagnitude(absolute.wiggle()) <= Fuzziness.minimumStatableFuzzAt(value.toDouble)
       exact <- value.toBigDecimal
       if exact.precision > IEEE754.SignificantDecimalDigits
-      places <- Fuzziness.decimalPlaces(magnitude)
+      places <- if stated then Fuzziness.decimalPlaces(magnitude) else Fuzziness.markedPlaces(magnitude)
       if places > 0
-      // NOTE Notation.renderToPlaces, not Rational.renderToPlaces, which is always positional: this
-      // wrote 1.11E-17 with sixteen zeros before its digits (#857).
+      // NOTE Notation.renderMarked and renderToPlaces, not Rational.renderToPlaces, which is always
+      // positional: this wrote 1.11E-17 with sixteen zeros before its digits (#857).
     } yield
-      if !strict then withAsterisk(Notation.renderToPlaces(exact.bigDecimal, math.min(places, exact.scale)))
+      if !stated then Notation.renderMarked(exact.bigDecimal, math.min(places, exact.scale))
       else
         val statedPlace = places + 1
         val digits = math.round(magnitude * math.pow(10, statedPlace))

@@ -62,13 +62,15 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
   }
 
   // ---------------------------------------------------------------------------
-  // Table 2: Explicit bracket/paren notation is preserved as-is
+  // Table 2: Explicit bracket/paren notation. A Gaussian "(..)" is stated as written; a Box "[..]"
+  // is marked with an asterisk, at the places that never understate it (#874)
   // ---------------------------------------------------------------------------
 
   behavior of "FuzzyNumber.render (explicit bracket/paren notation)"
 
-  it should "render 9.81[1] as 9.81[1]" in {
-    Number.parse("9.81[1]").get.render shouldBe "9.81[1]"
+  // DERIVED: ±0.01 is more than half a unit in the second place, 0.005, so the first place, ±0.05.
+  it should "render 9.81[1] as 9.8*" in {
+    Number.parse("9.81[1]").get.render shouldBe "9.8*" // #874: was "9.81[1]"
   }
 
   it should "render 2.50[5] as 2.50[5]" in {
@@ -113,21 +115,49 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
     Number.parse("8.8541878128(13)E-12").get.render shouldBe "8.8541878128(13)E-12"
   }
 
-  // DERIVED: the README's table of values either side of the asterisk's threshold, which is
-  // Fuzziness.precisionFloorAt(value), a relative 4.44E-16. A Gaussian is compared by its standard
-  // deviation and a Box by half its half-width (Box.wiggle), so a Box stays marked up to twice it.
-  // A stated Box is rounded up (#203), so 1.33E-15 states [14].
+  // DERIVED: the README's table (#874). A Gaussian is always stated, its σ in the last two places. A
+  // Box is always marked, at the most places whose half unit is at least its half-width: 5.0E-16 is
+  // exactly half a unit in the fifteenth place, and 8.88E-16 is more, so it takes fourteen; 0.005 is
+  // half a unit in the second place, 0.01 is more; 0.00035 fits in the third, ±0.0005.
   it should "choose between an asterisk and a stated fuzz as the README's table says" in {
     def render(x: Double, m: Double, shape: Shape): String =
       FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, Some(AbsoluteFuzz(m, shape))).render
-    render(1.0, 4.40E-16, Gaussian) shouldBe "1.000000000000000*"
-    render(1.0, 4.49E-16, Gaussian) shouldBe "1.00000000000000000(45)"
-    render(1.0, 8.88E-16, Box) shouldBe "1.000000000000000*"
-    render(1.0, 1.33E-15, Box) shouldBe "1.0000000000000000[14]"
-    render(1000.0, 4.40E-13, Gaussian) shouldBe "1000.000000000000*"
-    render(1000.0, 4.49E-13, Gaussian) shouldBe "1000.00000000000000(45)"
-    render(1.0E-6, 4.40E-22, Gaussian) shouldBe "1.000000000000000*E-06"
-    render(1.0E-6, 4.49E-22, Gaussian) shouldBe "1.00000000000000000(45)E-06"
+    render(1.0, 4.40E-16, Gaussian) shouldBe "1.00000000000000000(44)"
+    render(1000.0, 4.40E-13, Gaussian) shouldBe "1000.00000000000000(44)"
+    render(1.0E-6, 4.40E-22, Gaussian) shouldBe "1.00000000000000000(44)E-06"
+    render(1.0, 5.0E-16, Box) shouldBe "1.000000000000000*"
+    render(1.0, 8.88E-16, Box) shouldBe "1.00000000000000*"
+    render(9.81, 0.005, Box) shouldBe "9.81*"
+    render(9.81, 0.01, Box) shouldBe "9.8*"
+    render(9.80665, 0.00035, Box) shouldBe "9.807*"
+    render(1.0E-6, 5.0E-7, Box) shouldBe "1.*E-06"
+  }
+
+  // DERIVED: an asterisk needs at least a units digit, in the mantissa where the value is written in
+  // scientific notation (#874). 3 ± 1 and 50 ± 2 would need the tens, and 0.3 ± 0.4 would round to
+  // "0.*", so they are stated; 12345.678 ± 3 is written in scientific notation, where the tens are
+  // the mantissa's third place, so it is marked; 100 ± 0.5 is exactly half a unit, so it is marked.
+  it should "state a Box too coarse to mark (#874)" in {
+    def render(x: Double, m: Double): String =
+      FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, Some(AbsoluteFuzz(m, Box))).render
+    render(3.0, 1.0) should not include "*"
+    render(50.0, 2.0) should not include "*"
+    render(0.3, 0.4) should not include "*"
+    render(12345.678, 3.0) shouldBe "1.235*E+04"
+    render(100.0, 0.5) shouldBe "100.*"
+  }
+
+  // DERIVED: the Double nearest e is 2.71828182845904509..., so fourteen places round up, although
+  // its shortest decimal, 2.718281828459045, ends in a tie that half-even would round down (#874).
+  it should "round the value itself, not its shortest decimal, before an asterisk" in {
+    FuzzyNumber(Value.fromDouble(Some(math.E)), PureNumber, Some(AbsoluteFuzz(1.0E-15, Box))).render shouldBe "2.71828182845905*"
+  }
+
+  it should "write a decimal point before an asterisk (#874)" in {
+    Notation.renderMarked(new java.math.BigDecimal("100"), 0) shouldBe "100.*"
+    Notation.renderMarked(new java.math.BigDecimal("0.000001"), 6) shouldBe "1.*E-06"
+    Notation.renderMarked(new java.math.BigDecimal("12345.678"), -1) shouldBe "1.235*E+04"
+    Notation.renderMarked(new java.math.BigDecimal("9.80665"), 3) shouldBe "9.807*"
   }
 
   // DERIVED: the README's claims about input. "..." is the same fuzz as "*"; the asterisk may also
@@ -175,7 +205,7 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
   // DERIVED: a marked value is written the way a stated value of its size is (#857). It was
   // "12345.678912345678*", where "12345.6(5)" renders "1.234560(50)E+04".
   it should "write a large marked value in scientific notation" in {
-    Number(12345.678912345678).render shouldBe "1.2345678912345678*E+04"
+    Number(12345.678912345678).render shouldBe "1.234567891234568*E+04" // #874: was "1.2345678912345678*E+04"
   }
 
   // ---------------------------------------------------------------------------
@@ -191,11 +221,14 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
     reparsed.fuzz shouldBe original.fuzz
   }
 
-  it should "round-trip 9.81[1]" in {
+  // NOTE since #874 a stated Box is marked, so 9.81[1] renders "9.8*", which reads back as 9.8 ± 0.05:
+  // a coarser fuzz than ±0.01, never a finer one. That string then round-trips exactly.
+  it should "round-trip 9.81[1] through its marked form" in {
     val original = Number.parse("9.81[1]").get
     val reparsed = Number.parse(original.render).get
-    reparsed.nominalValue shouldBe original.nominalValue
-    reparsed.fuzz shouldBe original.fuzz
+    reparsed.render shouldBe original.render
+    reparsed.fuzz shouldBe Number.parse("9.8*").get.fuzz
+    Number.parse(reparsed.render).get shouldBe reparsed
   }
 
   it should "round-trip 2.50[5]" in {

@@ -29,17 +29,16 @@ object Notation {
     * is 2.5 ± 0.05, and "1.23*E-06" is ±5E-09. As with any fuzz, it is never finer than half an
     * ULP of the value (#666).
     *
-    * Rendered, it means the same. `FuzzyNumber.render` writes it in two cases:
-    *  - the fuzz is exactly ±½ unit in the last place, as parsing "2.5*" produces;
-    *  - the fuzz is no more than double-precision noise (#591). The value is then written to the
-    *    places the fuzz states (`Fuzziness.decimalPlaces`), so the asterisk gives the fuzz to the
-    *    nearest decade: 2.5 + 2.5 with a fuzz of 8E-16 renders "5.000000000000000*", ±5E-16.
-    * Any other fuzz is stated in brackets, as "8.8541878128(13)E-12". Under the strict-GUM setting
-    * (`strictGum`, #856) it is never written: every fuzz is stated, and "2.5*" renders "2.50[5]".
-    * It is always accepted when parsed.
+    * Rendered, it means the same. `FuzzyNumber.render` writes it for a Box or Trapezoid fuzz, at the
+    * most places whose half unit is at least the fuzz (`Fuzziness.markedPlaces`), so that it never
+    * claims less fuzz than there is (#874): 9.80665 ± 0.00035 renders "9.807*", and 2.5 + 2.5 with a
+    * fuzz of 8E-16 renders "5.00000000000000*", ±5E-15. A Gaussian fuzz is stated in brackets, as
+    * "8.8541878128(13)E-12", and so is a Box too coarse to mark, one that would need a place before
+    * the units digit. Under the strict-GUM setting (`strictGum`, #856) it is never written: every
+    * fuzz is stated, and "2.5*" renders "2.50[5]". It is always accepted when parsed.
     *
-    * Parsing a rendered value and rendering it again gives the same string. The fuzz comes back
-    * within a factor of √10, which is as close as one digit's place can state it.
+    * Parsing a rendered value and rendering it again gives the same string. The fuzz comes back no
+    * less than it was, and less than ten times it.
     *
     * The asterisk follows the last digit and precedes any exponent: "8.8541878128*E-12" (#851).
     */
@@ -161,6 +160,29 @@ object Notation {
     }
     else
       x.setScale(math.max(places, 0), HALF_EVEN).toPlainString
+  }
+
+  /**
+    * A decimal written to a given number of places and marked with `Asterisk` (#874).
+    *
+    * As `renderToPlaces`, and so in scientific notation where `Notation.useScientific` says, where the
+    * places may be negative: 12345.678 to -1 places is "1.235*E+04". The mantissa always has a
+    * decimal point, which the parser requires before an asterisk: "1.*E-06", "100.*".
+    *
+    * @param x      the value, exactly as it is to be written (see `renderToPlaces`).
+    * @param places the number of decimal places to which x is known, as `Fuzziness.markedPlaces`
+    *               gives them.
+    * @return the digits, marked.
+    */
+  def renderMarked(x: java.math.BigDecimal, places: Int): String = {
+    // NOTE rounded before renderToPlaces sees it, which reads the exponent from the value it is
+    // given: 9.99999999999999954748E-7, the Double 1E-6, to six places is 1E-06, not 1.0E-06.
+    val w = renderToPlaces(x.setScale(places, java.math.RoundingMode.HALF_EVEN), places)
+    val (mantissa, exponent) = w.indexOf('E') match {
+      case -1 => (w, "")
+      case i => (w.substring(0, i), w.substring(i))
+    }
+    (if (mantissa.contains('.')) mantissa else mantissa + ".") + Asterisk + exponent
   }
 
   /**

@@ -547,7 +547,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   behavior of "exp"
   it should "work for non-exact 1" in {
     val x = Number("1.00000000000*", NatLog)
-    x.normalize.render shouldBe "2.718281828459[14]"
+    x.normalize.render shouldBe "2.7182818285*" // #874: a Box is marked; was "2.718281828459[14]"
   }
 
   // Following are the tests of Ordering[Number]
@@ -642,7 +642,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   it should "calculate length of Foucault's pendulum but with relative box fuzziness" in {
     // NOTE this is here to support Foucault1.sc
     val g = Number("9.80665[35]")
-    g.render shouldBe "9.80665[35]"
+    g.render shouldBe "9.807*" // #874: a Box is marked, 9.8063 to 9.8070 as ±0.0005; was "9.80665[35]"
     val t = Number("16.5*")
     t.render shouldBe "16.5*"
     val tScaled: Option[Number] = (t `doDivide` twoPi).asNumber
