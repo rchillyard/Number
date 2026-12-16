@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.inner.Notation
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Gaussian, Notation, PureNumber, Shape, Value}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -111,6 +111,34 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
   // was compared with an absolute 1E-16 and marked instead.
   it should "state a small value's uncertainty when it is more than noise (#591)" in {
     Number.parse("8.8541878128(13)E-12").get.render shouldBe "8.8541878128(13)E-12"
+  }
+
+  // DERIVED: the README's table of values either side of the asterisk's threshold, which is
+  // Fuzziness.precisionFloorAt(value), a relative 4.44E-16. A Gaussian is compared by its standard
+  // deviation and a Box by half its half-width (Box.wiggle), so a Box stays marked up to twice it.
+  // A stated Box is rounded up (#203), so 1.33E-15 states [14].
+  it should "choose between an asterisk and a stated fuzz as the README's table says" in {
+    def render(x: Double, m: Double, shape: Shape): String =
+      FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, Some(AbsoluteFuzz(m, shape))).render
+    render(1.0, 4.40E-16, Gaussian) shouldBe "1.000000000000000*"
+    render(1.0, 4.49E-16, Gaussian) shouldBe "1.00000000000000000(45)"
+    render(1.0, 8.88E-16, Box) shouldBe "1.000000000000000*"
+    render(1.0, 1.33E-15, Box) shouldBe "1.0000000000000000[14]"
+    render(1000.0, 4.40E-13, Gaussian) shouldBe "1000.000000000000*"
+    render(1000.0, 4.49E-13, Gaussian) shouldBe "1000.00000000000000(45)"
+    render(1.0E-6, 4.40E-22, Gaussian) shouldBe "1.000000000000000*E-06"
+    render(1.0E-6, 4.49E-22, Gaussian) shouldBe "1.00000000000000000(45)E-06"
+  }
+
+  // DERIVED: the README's claims about input. "..." is the same fuzz as "*"; the asterisk may also
+  // follow the exponent; a fuzz needs a decimal point; and a core Number floors a fuzz at half an
+  // ULP (#666): ULP(1.0) is 2^-52, so half of it is 2^-53 ~ 1.11E-16.
+  it should "read an asterisk as the README says" in {
+    Number.parse("2.5...").get.fuzz shouldBe Number.parse("2.5*").get.fuzz
+    Number.parse("1.23E-06*").get.fuzz shouldBe Number.parse("1.23*E-06").get.fuzz
+    Number.parse("100*").isFailure shouldBe true
+    Number.parse("100.*").get.fuzz shouldBe Some(AbsoluteFuzz(0.5, Box))
+    Number.parse("1.00000000000000000000*").get.fuzz shouldBe Some(AbsoluteFuzz(math.pow(2, -53), Box))
   }
 
   it should "place an asterisk after the digits, not the exponent (#851)" in {
