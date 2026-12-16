@@ -81,8 +81,7 @@ flowchart TB
 
 The other modules' packages are small enough to read off the diagram. `number.cats`, `number.java`,
 `number.parse` and `number.top` depend downwards and have nothing depending on them in turn, apart
-from `top -> parse`; `number.problems` is isolated, with no package-level dependency in either
-direction — it holds `PotHoles`, which uses only the standard library.
+from `top -> parse`.
 
 ---
 

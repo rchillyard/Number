@@ -25,15 +25,17 @@ class NumberSpec extends AnyFlatSpec with Matchers {
     val half = Real(0.5)
     val sum: eager.Number = WholeNumber(1) + half
     sum shouldBe half + WholeNumber(1)
-    sum.asInstanceOf[Real].asDouble shouldBe 1.5
+    // NOTE 0.5 is exact, so the sum is exact and normalizes to a RationalNumber (#563).
+    sum shouldBe RationalNumber(Rational(3, 2)) // DERIVED: 1 + 1/2
     (RationalNumber(Rational.half) + Real.𝛾) shouldBe (Real.𝛾 + RationalNumber(Rational.half))
   }
 
   it should "subtract a Real from an exact number (#805)" in {
     val half = Real(0.5)
     val difference: eager.Number = WholeNumber(1) - half
-    difference.asInstanceOf[Real].asDouble shouldBe 0.5
-    (half - WholeNumber(1)).asInstanceOf[Real].asDouble shouldBe -0.5
+    // NOTE 0.5 is exact, so the difference is exact and normalizes to a RationalNumber (#563).
+    difference shouldBe RationalNumber(Rational.half) // DERIVED: 1 - 1/2
+    (half - WholeNumber(1)) shouldBe RationalNumber(Rational(-1, 2)) // DERIVED: 1/2 - 1
   }
 
   // Basic arithmetic operations
@@ -101,7 +103,8 @@ class NumberSpec extends AnyFlatSpec with Matchers {
     val a: eager.Number = Real(Rational(1000000000L))
     val b: eager.Number = WholeNumber(BigInt(960618))
     val c: eager.Number = RationalNumber(Rational(-382124, 40895))
-    val expected = Real(Rational(1000000000L) + Rational(960618) + Rational(-382124, 40895))
+    // NOTE every operand is exact, so the sum normalizes to a RationalNumber (#563).
+    val expected = RationalNumber(Rational(1000000000L) + Rational(960618) + Rational(-382124, 40895))
     (a + b) + c shouldBe expected
     a + (b + c) shouldBe expected
   }

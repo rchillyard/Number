@@ -176,15 +176,6 @@ class RealPowerSpec extends AnyFlatSpec with Matchers with Inside {
     Real("4.00(4)").pow(rational(0)) shouldBe Some(Real.one)
   }
 
-  @annotation.nowarn("cat=deprecation")
-  private def deprecatedPower(x: Real, r: Rational): Option[Real] = x.power(r)
-
-  it should "give the same result from the deprecated power (#567)" in {
-    val x = Real("4.00(4)")
-    deprecatedPower(x, Rational.half) shouldBe x.pow(RationalNumber.half)
-    deprecatedPower(Real(-4, None), Rational.half) shouldBe None
-  }
-
   // ─── pow, infix ───────────────────────────────────────────────────────
 
   behavior of "Real.pow(ExactNumber)"

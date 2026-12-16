@@ -1,10 +1,12 @@
 // build.sbt for the Number project
 
+import com.typesafe.tools.mima.core._
+
 ThisBuild / organization := "com.phasmidsoftware"
 
-// NOTE a patch version after a release: under pvp a patch must be binary compatible, which MiMa
-// checks against previousRelease, so a break has to be a deliberate move to 1.14.0.
-ThisBuild / version := "1.13.6"
+// NOTE 1.14.0 is a breaking release (#865): under pvp a minor version may break binary
+// compatibility with previousRelease, and each deliberate break carries a filter in `mimaSettings`.
+ThisBuild / version := "1.14.0"
 
 val scalaVersionNumber = "3.9.0" // the current LTS
 val catsVersion = "2.13.0"
@@ -123,12 +125,52 @@ testAll := {
 // across all the Phasmid libraries, so the snippet stays correct if a name is ever capitalised.
 lazy val mimaSettings = Seq(
   mimaPreviousArtifacts := Set(organization.value %% moduleName.value % previousRelease),
-  // NOTE there are no filters: 1.13.0's 353 were retired once it was published (#798), as
-  // 1.12.0's were (#686). A filter kept past the release it was written for silently excuses the
-  // same break happening again. The next deliberate break adds its filters here, in
-  // `mimaBinaryIssueFilters ++= Seq(...)`, copied verbatim from MiMa's own failing output, and
-  // re-adds `import com.typesafe.tools.mima.core._` at the top of this file, which the problem
-  // types need. Number keeps its filters here rather than in src/main/mima-filters/.
+  // NOTE the 1.14.0 breaks against 1.13.5, copied verbatim from MiMa's own failing output (#865).
+  // Retire them all once 1.14.0 is published and previousRelease moves to it, as 1.13.0's 353 were
+  // (#798) and 1.12.0's (#686): a filter kept past the release it was written for silently excuses
+  // the same break happening again, and when they go, so does the mima.core import at the top of
+  // this file. Number keeps its filters here rather than in src/main/mima-filters/.
+  mimaBinaryIssueFilters ++= Seq(
+    // #838: number.problems (PotHoles), and top's SetGame and Natural (with Roman and RomanParser), are removed.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.problems.PotHoles"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.problems.PotHoles$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Attribute"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Card"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Card$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Color"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Color$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Natural"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Natural$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Number"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Number$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Roman"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Roman$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.RomanParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Set"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Set$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.SetGame"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.SetGame$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.SetGame$package"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.SetGame$package$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Shading"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Shading$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Shape"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Shape$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Successor"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Successor$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Zero"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Zero$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.main"),
+    // #567: algebra Real.power, deprecated in 1.13.5, is removed.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.power(com.phasmidsoftware.number.core.inner.Rational)scala.Option"),
+    // #866: Fuzziness.MinimumStatableAbsoluteFuzz, deprecated in 1.13.5, is removed.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Fuzziness.MinimumStatableAbsoluteFuzz()Double"),
+    // #852: ExpressionBiFunction loses its unused isExact parameter and val.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ExpressionBiFunction.isExact()Boolean"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ExpressionBiFunction.this(java.lang.String,scala.Function2,Boolean,scala.Option,scala.Option)Unit"),
+    // #563: Real.normalize widens from Real to Number.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.normalize()com.phasmidsoftware.number.algebra.eager.Real")
+  )
 )
 
 // ============================================================================

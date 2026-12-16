@@ -400,7 +400,7 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
         x <- base.convert(Real.one)
         y <- offset.convert(Real.one)
         z <- (y * coefficient).convert(Real.one)
-      } yield (x + z).normalize
+      } yield x + z
     )
 
   /**

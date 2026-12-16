@@ -83,9 +83,19 @@ class NormalizeSpec extends AnyFlatSpec with Matchers {
     real.normalize should be theSameInstanceAs real
   }
 
-  it should "keep exact Reals as Real" in {
-    val real = Real(5.0, None)
-    real.normalize shouldBe real
+  it should "normalize an exact integral Real to a WholeNumber (#563)" in {
+    Real(5.0, None).normalize shouldBe WholeNumber(5)
+  }
+
+  it should "normalize an exact non-integral Real to a RationalNumber (#563)" in {
+    Real(Rational(1, 3), None)().normalize shouldBe RationalNumber(Rational(1, 3))
+  }
+
+  it should "keep the name when an exact Real normalizes to a RationalNumber (#563)" in {
+    Real(Rational(1, 3), None)(Some("third")).normalize match {
+      case r: RationalNumber => r.maybeName shouldBe Some("third")
+      case x => fail(s"expected a RationalNumber, got $x")
+    }
   }
 
   behavior of "InversePower.normalize"

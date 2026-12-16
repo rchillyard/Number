@@ -95,15 +95,16 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     }
 
   /**
-    * Returns the normalized representation of the current object.
-    * CONSIDER if we have an exact `Real`, and a value that corresponds precisely to an `Int`, (#563)
-    * maybe we should return a `WholeNumber` instead.
-    * ASIDE would use d == d.floor
-    * NOTE let's not try it for rationals as well!
+    * Returns the normalized representation of the current object (#563).
     *
-    * @return the normalized form of this object as a `Valuable` instance
+    * An exact `Real` is the exact `Number` it equals: a `WholeNumber` if its value is integral,
+    * otherwise a `RationalNumber`, which keeps the name. Since #689 a `Real` holds a `Rational`, so
+    * both cases are exact conversions. A fuzzy `Real` normalizes to itself.
+    *
+    * @return the simplest `Number` equal to this one.
     */
-  val normalize: Real = this
+  lazy val normalize: Number =
+    if isExact then new RationalNumber(value)(maybeName).normalize else this
 
   /**
     * Converts the current instance to a Double representation.
@@ -350,8 +351,8 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * The digits a fuzzy `Real` is entitled to show, where a `Double` cannot show them (#689).
     *
     * `FuzzyNumber.render` has a branch for a fuzz too fine to state -- at or below
-    * `Fuzziness.MinimumStatableAbsoluteFuzz` -- which appends `Asterisk` to the value and leaves it there, and that
-    * boundary is now one named constant rather than a literal in each place. The mark means "known
+    * `Fuzziness.minimumStatableFuzzAt(value)` -- which appends `Asterisk` to the value and leaves it there, and that
+    * boundary is now one named function rather than a literal in each place. The mark means "known
     * more precisely
     * than this shows", and it was telling the truth: `Real.render` reached `FuzzyNumber` through
     * `toFuzzyNumber`, which converts to a `Double` by #682's invariant, so gamma's fifty known
@@ -588,19 +589,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     */
   private[eager] lazy val scaleByPi: Real =
     multiply(Real.pi).getOrElse(throw AlgebraException(s"scaleByPi: logic error: cannot multiply $this by π"))
-
-  /**
-    * Computes the power of the current value raised to the provided `Rational` exponent.
-    *
-    * @param r the `Rational` exponent to which the value is raised
-    * NOTE deprecated in favour of `pow`, which gives the same result, and to be removed in 1.14.0 (#567).
-    *
-    * @return an `Option[Real]` containing the result of the power operation,
-    *         if the computation is successful
-    */
-  @deprecated("use pow, which gives the same result (#567)", "1.13.5")
-  infix def power(r: Rational): Option[Real] =
-    raise(r)
 
   /**
     * Determines whether this instance is equivalent to another instance of type `Eager`.

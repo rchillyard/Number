@@ -120,7 +120,8 @@ object Even {
 /**
   * A lazy monadic expression function.
   *
-  * TODO need to mark whether this function is exact or not (but I can't think of many which are exact). (#436)
+  * NOTE exactness is not a property of the function: it is decided per evaluation, from the
+  * arguments, as Product does with its `x.isExact && y.isExact` guard (#436, #852).
   *
   * TODO implement also for other Valuables than Numbers. (#437)
   *
@@ -219,12 +220,12 @@ object ExpressionMonoFunction {
 
 /**
   * Represents a binary function used in expression evaluation. This abstraction encapsulates
-  * the logic for applying a binary operation to two `Eager` objects while supporting features such as 
-  * exactness, commutativity, and optional identity elements.
+  * the logic for applying a binary operation to two `Eager` objects while supporting features such as
+  * commutativity and optional identity elements. Whether a result is exact is decided per
+  * evaluation, from the arguments, not by the function (#852).
   *
   * @param name           the unique name identifying the binary function.
   * @param f              the underlying binary function to be applied to the `Eager` inputs.
-  * @param isExact        a flag indicating whether the function is strictly exact (producing precise results).
   * @param maybeIdentityL an optional identity element for the left-hand operand; if defined, evaluation recognizes
   *                       and simplifies the operation when this value is encountered.
   *
@@ -234,7 +235,6 @@ object ExpressionMonoFunction {
 sealed abstract class ExpressionBiFunction(
                                             val name: String,
                                             val f: (Eager, Eager) => Eager,
-                                            val isExact: Boolean,
                                             val maybeIdentityL: Option[Eager],
                                             val maybeIdentityR: Option[Eager]
                                           ) extends ExpressionFunction[(Eager, Eager)] {
@@ -402,7 +402,7 @@ object Commutes {
   * - This operation is not commutative.
   * - May yield inexact results if the inputs are not exact.
   */
-case object Atan extends ExpressionBiFunction(Notation.sAtan, ExpressionFunction.lift2(RealField.atan), false, None, None) {
+case object Atan extends ExpressionBiFunction(Notation.sAtan, ExpressionFunction.lift2(RealField.atan), None, None) {
   /**
     * Identifies and retrieves a restricted evaluation context suitable for left-hand operations.
     *
@@ -467,7 +467,7 @@ case object Atan extends ExpressionBiFunction(Notation.sAtan, ExpressionFunction
   * This class supports restricted evaluation contexts and provides mechanisms
   * for exact computation or fallback to default behavior when exact evaluation is not possible.
   */
-case object Log extends ExpressionBiFunction(Notation.sLog, lift2(RealField.log), false, None, None) {
+case object Log extends ExpressionBiFunction(Notation.sLog, lift2(RealField.log), None, None) {
   /**
     * Identifies and retrieves a restricted evaluation context suitable for left-hand operations.
     *
@@ -693,9 +693,9 @@ case object Reciprocal extends ExpressionMonoFunction(Notation.sReciprocal, lift
   * Represents a sum operation as a binary function that adds two `Valuable` values.
   *
   * This object extends `ExpressionBiFunction` by defining its operation as addition (`add`)
-  * with the corresponding symbol "+" and is flagged as not always exact (`isExact = false`).
+  * with the corresponding symbol "+".
   */
-case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), isExact = false, Some(eager.Number.zero), maybeIdentityR = None) {
+case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), Some(eager.Number.zero), maybeIdentityR = None) {
   /**
     * Defines the `Context` appropriate for evaluating the left-hand parameter of this function.
     *
@@ -744,7 +744,7 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), isExac
       val q: Option[eager.Real] = for {
         r <- x.convert(eager.Real.zero)
         z <- y.convert(eager.Real.zero)
-      } yield (r + z).normalize
+      } yield r + z
       q.asInstanceOf[Option[Eager]]
     case (x: Algebraic, y: Algebraic) =>
       x.add(y).toOption
@@ -767,7 +767,7 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), isExac
   * - The operation is marked as exact, ensuring the result is always precise when the inputs are exact.
   * - It inherits the commutative property from `ExpressionBiFunction`, as multiplication is commutative.
   */
-case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multiply` y), isExact = true, Some(Eager.one), maybeIdentityR = None) {
+case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multiply` y), Some(Eager.one), maybeIdentityR = None) {
 
   /**
     * Retrieves the left-hand evaluation context associated with this function.
@@ -876,7 +876,7 @@ case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multipl
   * Extends `ExpressionBiFunction` where the specific function is implemented
   * using the `power` method from the `Valuable` class.
   */
-case object Power extends ExpressionBiFunction(Notation.sPower, lift2((x, y) => x.power(y)), isExact = false, None, Some(Eager.one)) {
+case object Power extends ExpressionBiFunction(Notation.sPower, lift2((x, y) => x.power(y)), None, Some(Eager.one)) {
 
   /**
     * Determines the left-hand evaluation context for a given input context.
