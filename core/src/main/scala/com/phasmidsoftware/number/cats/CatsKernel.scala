@@ -8,7 +8,7 @@ import cats.Show
 import cats.implicits.catsSyntaxEq
 import cats.kernel.{Eq, Order, PartialOrder}
 import com.phasmidsoftware.number.core.inner.{Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, Field, GeneralNumber, Number, RealField}
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, Field, FuzzyNumber, Number, RealField}
 
 /**
   * Centralized Cats Kernel instances, kept out of core companion objects
@@ -75,7 +75,7 @@ trait CatsKernelInstances {
   implicit val numberEq: Eq[Number] = Eq.instance {
     case (Number.NaN, Number.NaN) =>
       true
-    case (a: GeneralNumber, b: GeneralNumber) =>
+    case (a: FuzzyNumber, b: FuzzyNumber) =>
       val ax = a.simplify.specialize
       val bx = b.simplify.specialize
       ax.isSame(bx)
@@ -109,9 +109,9 @@ trait CatsKernelInstances {
       }
     }
 
-    private def normalizeToPure(n: GeneralNumber): Option[GeneralNumber] =
+    private def normalizeToPure(n: FuzzyNumber): Option[FuzzyNumber] =
     n.normalize match {
-      case RealField(m: GeneralNumber) => Some(m.simplify.specialize.asInstanceOf[GeneralNumber])
+      case RealField(m: FuzzyNumber) => Some(m.simplify.specialize.asInstanceOf[FuzzyNumber])
       case _                      => None
     }
 
@@ -120,7 +120,7 @@ trait CatsKernelInstances {
       if (numberEq.eqv(x, y)) 0.0
       else if (x == Number.NaN || y == Number.NaN) Double.NaN
       else (x, y) match {
-        case (a: GeneralNumber, b: GeneralNumber) =>
+        case (a: FuzzyNumber, b: FuzzyNumber) =>
           (normalizeToPure(a), normalizeToPure(b)) match {
             case (Some(pa), Some(pb)) =>
               numericCompareStrict(pa.nominalValue, pb.nominalValue) match {

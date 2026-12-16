@@ -4,9 +4,9 @@
 
 import com.phasmidsoftware.flog.{Flog, Loggable, Loggables}
 import com.phasmidsoftware.number.core.inner.{Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{Field, GeneralNumber, Number}
+import com.phasmidsoftware.number.core.numerical.{Field, FuzzyNumber, Number}
 
-val flog: Flog = Flog[GeneralNumber]
+val flog: Flog = Flog[FuzzyNumber]
 
 import flog.*
 

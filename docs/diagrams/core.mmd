@@ -408,17 +408,17 @@ classDiagram
     -val x Double
   }
   class FuzzyNumber {
+    -def addFuzz(f:Fuzziness~Double~) Number
+    -def alignRepresentations(x:Number) Tuple2~Number,Number~
+    -def alignValueTypes(q:Number) Tuple2~Number,Number~
+    -def applyFunc(f:Function1~Double,Double~,dfByDx:Function1~Double,Double~
+    -def asComparedWith(other:Number) Option~Fuzziness~Double~~
+    -def asReal Option~RealField~
+    -def atan(y:Number) Number
     -def compare(other:Number) Int
+    -def composeDyadic(other:Number,rep:Representation) _
     -def composeDyadicFuzzy(other:Number,rep:Representation) _
-    -def doAdd(x:Number) Number
-    -def doMultiply(x:Number) Number
-    -def doPower(p:Number) Number
-    -def isProbablyZero(confidence:Double) Boolean
-    -def isSame(x:Numerical,confidence:Double) Boolean
-    -def make(fo:Option~Fuzziness~Double~~) Number
-    -def make(v:Double,rep:Representation,fo:Option~Fuzziness~Double~~) Numbe
-    -def make(v:Value,rep:Representation) Number
-    ...(14 more)
+    ...(65 more)
   }
   class FuzzyNumberException {
     -val str String
@@ -440,20 +440,6 @@ classDiagram
     -def parseString(str:String) Option~Fuzzy~
     -val mu Double
     -val sigma Double
-  }
-  class GeneralNumber {
-    <<abstract>>
-    -def addFuzz(f:Fuzziness~Double~) Number
-    -def alignRepresentations(x:Number) Tuple2~Number,Number~
-    -def alignValueTypes(q:Number) Tuple2~Number,Number~
-    -def applyFunc(f:Function1~Double,Double~,dfByDx:Function1~Double,Double~
-    -def asComparedWith(other:Number) Option~Fuzziness~Double~~
-    -def asReal Option~RealField~
-    -def atan(y:Number) Number
-    -def composeDyadic(other:Number,rep:Representation) _
-    -def createNumberFromDouble(d:Value,x:Double) Number
-    -def doComposeDyadic(other:Number,rep:Representation) _
-    ...(44 more)
   }
   class HasValue {
     <<trait>>
@@ -1074,11 +1060,9 @@ classDiagram
   WithFuzziness <|-- Fuzz
   misc_Fuzzy <|-- FuzzyBase
   Fuzz <|-- FuzzyDouble
-  GeneralNumber <|-- FuzzyNumber
+  Number <|-- FuzzyNumber
   Fuzz <|-- FuzzyNumber
   FuzzyBase <|-- Gaussian
-  Number <|-- GeneralNumber
-  Fuzz <|-- GeneralNumber
   HasValue <|-- HasValueDouble
   Known <|-- Identity
   AbstractInfiniteSeries <|-- InfiniteSeries

@@ -176,7 +176,13 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[Problem]("com.phasmidsoftware.number.cats.CatsKernelInstances.exactNumberEq"),
     ProblemFilters.exclude[Problem]("com.phasmidsoftware.number.cats.CatsKernelInstances.exactNumberOrder"),
     ProblemFilters.exclude[Problem]("com.phasmidsoftware.number.cats.CatsKernel.exactNumberEq"),
-    ProblemFilters.exclude[Problem]("com.phasmidsoftware.number.cats.CatsKernel.exactNumberOrder")
+    ProblemFilters.exclude[Problem]("com.phasmidsoftware.number.cats.CatsKernel.exactNumberOrder"),
+    // #251: the abstract class GeneralNumber is merged into FuzzyNumber, its only subclass; the object
+    // GeneralNumber remains, so only the class's members and FuzzyNumber's parentage are affected.
+    ProblemFilters.exclude[Problem]("com.phasmidsoftware.number.core.numerical.GeneralNumber.*"),
+    ProblemFilters.exclude[Problem]("com.phasmidsoftware.number.core.numerical.GeneralNumber"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.FuzzyNumber"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.core.numerical.FuzzyNumber.times")
   )
 )
 

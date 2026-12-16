@@ -241,8 +241,8 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
     val exact = Number.pi // exact
     val c = 0.05
     // both directions should agree
-    val r1 = fuzzy.asInstanceOf[GeneralNumber].fuzzyCompare(exact, c)
-    val r2 = exact.asInstanceOf[GeneralNumber].fuzzyCompare(fuzzy, c)
+    val r1 = fuzzy.asInstanceOf[FuzzyNumber].fuzzyCompare(exact, c)
+    val r2 = exact.asInstanceOf[FuzzyNumber].fuzzyCompare(fuzzy, c)
     r1 shouldBe r2
   }
 

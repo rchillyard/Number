@@ -16,7 +16,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
 
   implicit object FuzzyNumberEquality extends Equality[FuzzyNumber] {
     def areEqual(a: FuzzyNumber, b: Any): Boolean = b match {
-      case n: GeneralNumber => a.compare(n) == 0
+      case n: FuzzyNumber => a.compare(n) == 0
       case _ => false
     }
   }
@@ -447,7 +447,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   it should "work for 3.141592653589793" in {
     val target = Number("3.1415926535897932384626433")
     val result = target.sin
-    result.asInstanceOf[GeneralNumber].fuzzyCompare(Number.zero) shouldBe 0
+    result.asInstanceOf[FuzzyNumber].fuzzyCompare(Number.zero) shouldBe 0
   }
   it should "work for 3.141592653589793 backwards" in {
     // NOTE this was `pending // Issue #199` as the FIRST statement, which throws immediately, so
@@ -464,7 +464,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // inflates by sqrt(2), the fuzz narrows, and a narrower fuzz is MORE confident of being
     // distinguishable from zero. It does not return to the pre-#666 value, since the floor stands.
     result.thresholdConfidence shouldBe Some(0.1308170195980384)
-    Number.zero.asInstanceOf[GeneralNumber].fuzzyCompare(result) shouldBe 0
+    Number.zero.asInstanceOf[FuzzyNumber].fuzzyCompare(result) shouldBe 0
   }
 
   behavior of "cos"
@@ -493,13 +493,13 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val target = Number("3.1415926535897932384626433")
     val result = target.cos
     // NOTE: this is rather a low probability value (normally, we use 0.5)
-    result.asInstanceOf[GeneralNumber].fuzzyCompare(negate(Number.one), 0.1) shouldBe 0
+    result.asInstanceOf[FuzzyNumber].fuzzyCompare(negate(Number.one), 0.1) shouldBe 0
   }
   it should "work for 3.141592653589793 backwards" in {
     val target = Number("3.1415926535897932384626433")
     val result = target.cos
     // NOTE: this is rather a low probability value (normally, we use 0.5)
-    negate(Number.one).asInstanceOf[GeneralNumber].fuzzyCompare(result, 0.1) shouldBe 0
+    negate(Number.one).asInstanceOf[FuzzyNumber].fuzzyCompare(result, 0.1) shouldBe 0
   }
 
   behavior of "tan"
@@ -529,7 +529,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val target = Number("3.1415926535897932384626433")
     val result = target.tan
     // NOTE: this is rather a low probability value (normally, we use 0.5)
-    result.asInstanceOf[GeneralNumber].fuzzyCompare(Number.zero, 0.1) shouldBe 0
+    result.asInstanceOf[FuzzyNumber].fuzzyCompare(Number.zero, 0.1) shouldBe 0
   }
   it should "work for 3.141592653589793 backwards (#199)" in {
     // NOTE #199 was an asymmetry: zero compared with tan(pi) disagreed with tan(pi) compared with
@@ -538,8 +538,8 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // 0.09328109176797413, which is the figure the sin case above had before #706, not one that
     // says anything about the order of a comparison. No confidence is pinned now: the question
     // #199 asks is whether the order matters.
-    val result = Number("3.1415926535897932384626433").tan.asInstanceOf[GeneralNumber]
-    val zero = Number.zero.asInstanceOf[GeneralNumber]
+    val result = Number("3.1415926535897932384626433").tan.asInstanceOf[FuzzyNumber]
+    val zero = Number.zero.asInstanceOf[FuzzyNumber]
     val confidences = Seq(0.5, 0.1, 0.05, 0.01)
     confidences.map(p => (zero.fuzzyCompare(result, p), result.fuzzyCompare(zero, p))) shouldBe confidences.map(_ => (0, 0))
   }

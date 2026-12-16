@@ -4,7 +4,7 @@ import cats.kernel.Order
 import cats.kernel.laws.discipline.OrderTests
 import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, GeneralNumber, Number, RealField}
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, Number, RealField}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, RelativeFuzz}
 import org.scalacheck.{Arbitrary, Cogen, Gen}
 import org.scalatest.funsuite.AnyFunSuite
@@ -100,7 +100,7 @@ class CatsKernelLawSpec
       val nominalRational = n.toNominalRational.map(r => (r.n, r.d))
       val representationId = n.rep.toString
       val fuzzInfo = n match {
-        case g: GeneralNumber =>
+        case g: FuzzyNumber =>
           g.fuzz.map { f =>
             val magnitude = f match {
               case AbsoluteFuzz(m: Double, _) => m

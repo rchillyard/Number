@@ -1544,7 +1544,7 @@ object Number {
     * @return -1, 0, or 1 according to its sign.
     */
   def signum(x: Number): Int = x match {
-    case z: GeneralNumber =>
+    case z: FuzzyNumber =>
       z.query(QueryOperationSignum, 0)
   }
 
@@ -1835,7 +1835,7 @@ object Number {
       * @note Throws CoreException if the conversion is not possible
       */
     def toLong(x: Number): Long = x match {
-      case z: GeneralNumber =>
+      case z: FuzzyNumber =>
         z.maybeNominalRational match {
           case Some(r) if r.maybeLong.isDefined =>
             r.toLong

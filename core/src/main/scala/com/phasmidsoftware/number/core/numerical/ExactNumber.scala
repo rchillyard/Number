@@ -62,7 +62,7 @@ object ExactNumber {
     * @return its value and representation if it is exact, else `None`.
     */
   def unapply(x: Number): Option[(Value, Representation)] = x match {
-    case g: GeneralNumber if g.fuzz.isEmpty =>
+    case g: FuzzyNumber if g.fuzz.isEmpty =>
       Some(g.nominalValue -> g.rep)
     case _ =>
       None
@@ -96,7 +96,7 @@ object ExactNumber {
   private[numerical] def isSame(n: FuzzyNumber, x: Numerical, confidence: Double): Boolean = x match {
     case RealField(m) =>
       n.isSame(m, confidence)
-    case m: GeneralNumber if m.fuzz.isDefined =>
+    case m: FuzzyNumber if m.fuzz.isDefined =>
       m.isSame(n, confidence)
     case m@ExactNumber(v, f) =>
       Value.isEqual(n.nominalValue, v) && n.rep == f || n.doSubtract(m).isZero

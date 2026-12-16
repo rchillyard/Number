@@ -84,7 +84,7 @@ abstract class ExpressionParser[T] extends JavaTokenParsers with (String => Try[
   case class FloatingPoint(x: String) extends Factor {
     def value: Try[T] = self.apply(x)
 
-    def show(i: Int): String = "GeneralNumber: " + x
+    def show(i: Int): String = "FuzzyNumber: " + x
   }
 
   case class Parentheses(e: Expr) extends Factor {
