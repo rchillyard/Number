@@ -40,7 +40,6 @@
         <option value="com.phasmidsoftware.number.cats.laws.RealAlgebraicInstancesLawSpec" />
         <option value="com.phasmidsoftware.number.top.FoucaultSpec" />
         <option value="com.phasmidsoftware.number.top.FunctionalSpec" />
-        <option value="com.phasmidsoftware.number.top.NaturalSpec" />
         <option value="com.phasmidsoftware.number.top.NumberUpdatedSpec" />
         <option value="com.phasmidsoftware.number.top.PhysicalConstantsSpec" />
         <option value="com.phasmidsoftware.number.top.QuantityLaTeXSpec" />
@@ -88,7 +87,6 @@
         <option value="com.phasmidsoftware.number.expression.expr.QuadraticRootSpec" />
         <option value="com.phasmidsoftware.number.expression.expr.RootSpec" />
         <option value="com.phasmidsoftware.number.expression.expr.TranscendentalSpec" />
-        <option value="com.phasmidsoftware.number.problems.PotHolesSpec" />
         <option value="com.phasmidsoftware.number.algebra.util.FactorSpec" />
         <option value="com.phasmidsoftware.number.algebra.util.LatexRendererInstancesSpec" />
         <option value="com.phasmidsoftware.number.algebra.util.LatexRendererSpec" />
