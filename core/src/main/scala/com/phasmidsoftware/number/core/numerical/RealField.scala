@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.inner.{Rational, Representation, Value}
+import com.phasmidsoftware.number.core.inner.{Euler, Radian, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{NumberIsFractional, NumberIsOrdering}
@@ -113,17 +113,32 @@ case class RealField(x: FuzzyNumber) extends Field {
     * @param y the addend.
     * @return the sum.
     */
-  def add(y: Field): Field = y match {
-    case field if this.isInfinite && field.isInfinite && signum != field.signum =>
-      Constants.NaN
-    case field if this.isInfinite || field.isInfinite =>
-      Constants.infinity
-    case multivariate: Multivariate =>
-      multivariate.add(this)
-    case RealField(r) =>
-      RealField(x.doAdd(r))
-    case _ =>
-      throw CoreException(s"RealField.add: Impossible $this + $y")
+  def add(y: Field): Field = {
+    def isComplexEuler(n: FuzzyNumber): Boolean =
+      n.rep == Euler && (n.fuzz.isDefined || Value.maybeInt(n.nominalValue).isEmpty)
+
+    y match {
+      case field if this.isInfinite && field.isInfinite && signum != field.signum =>
+        Constants.NaN
+      case field if this.isInfinite || field.isInfinite =>
+        Constants.infinity
+      case multivariate: Multivariate =>
+        multivariate.add(this)
+      // NOTE a sum involving an Euler number e∧iθ is complex unless θ is an exact whole number, so it is
+      // added as a ComplexPolar of modulus 1 (#883). A real one is left to the Number sum, which gives ±1.
+      case RealField(r) if isComplexEuler(x) || isComplexEuler(r) =>
+        def asField(n: FuzzyNumber): Field =
+          if (n.rep == Euler) ComplexPolar(FuzzyNumber.one, n.make(Radian)) else RealField(n)
+
+        asField(x) match {
+          case c: Complex => c.add(asField(r))
+          case f => asField(r).add(f)
+        }
+      case RealField(r) =>
+        RealField(x.doAdd(r))
+      case _ =>
+        throw CoreException(s"RealField.add: Impossible $this + $y")
+    }
   }
 
   /**

@@ -1,7 +1,7 @@
 package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.Rational.r
-import com.phasmidsoftware.number.core.inner.{NatLog, PureNumber, Radian, Rational, SquareRoot}
+import com.phasmidsoftware.number.core.inner.{Euler, Fuzziness, Gaussian, NatLog, PureNumber, Radian, Rational, RelativeFuzz, SquareRoot, Value}
 import com.phasmidsoftware.number.core.numerical.ComplexPolar.±
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{negate, zeroR}
 import com.phasmidsoftware.number.core.numerical.RealField.RealFieldIsOrdering
@@ -453,5 +453,28 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   it should "work for pure numbers" in {
     RealField(FuzzyNumber.root2) `multiply` RealField(FuzzyNumber.root2) shouldBe Constants.two
     Constants.two `multiply` Constants.two shouldBe RealField(4)
+  }
+
+  behavior of "add Euler numbers (#883)"
+  private def euler(r: Rational, f: Option[Fuzziness[Double]] = None) = RealField(FuzzyNumber(Value.fromRational(r), Euler, f))
+  private def checkOnePlusIRoot3(sum: Field) = sum match {
+    case ComplexCartesian(x, y) =>
+      x.toNominalDouble.get shouldBe 1.0 +- 1E-12
+      y.toNominalDouble.get shouldBe 1.7320508075688772 +- 1E-12
+    case other =>
+      fail(s"expected a Cartesian complex number, got $other")
+  }
+  it should "give a real sum where the sum is real" in {
+    // DERIVED: Euler's identity, e∧iπ = -1
+    euler(Rational.one).add(euler(Rational.one)) shouldBe RealField(-2)
+  }
+  it should "give a complex sum where it is not" in {
+    val sum = euler(r"1/3").add(euler(r"1/3"))
+    // DERIVED: 2 e∧iπ/3 = 1 + i√3; Wolfram: N[Sqrt[3], 17] = 1.7320508075688772
+    checkOnePlusIRoot3(sum)
+  }
+  it should "give a complex sum for a fuzzy Euler number" in {
+    val sum = euler(r"1/3", Some(RelativeFuzz(0.001, Gaussian))).add(euler(r"1/3"))
+    checkOnePlusIRoot3(sum)
   }
 }

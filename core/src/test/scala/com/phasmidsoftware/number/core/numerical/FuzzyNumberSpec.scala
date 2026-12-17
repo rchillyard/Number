@@ -833,4 +833,23 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // Wolfram: N[2 E, 17] = 5.4365636569180905
     result.scale(PureNumber).toNominalDouble.get shouldBe 5.4365636569180905 +- 1E-12
   }
+
+  behavior of "add Euler numbers (#883)"
+  private def euler(r: Rational, f: Option[Fuzziness[Double]] = None) = FuzzyNumber(Value.fromRational(r), Euler, f)
+  it should "add two exact Euler numbers whose sum is real" in {
+    // DERIVED: Euler's identity, e∧iπ = -1 and e∧i0 = 1
+    (euler(Rational.one) `doAdd` euler(Rational.one)) shouldBe FuzzyNumber(-2)
+    (euler(Rational.zero) `doAdd` euler(Rational.zero)) shouldBe FuzzyNumber(2)
+    (euler(Rational.two) `doAdd` euler(Rational.one)) shouldBe FuzzyNumber(0)
+  }
+  it should "add an exact real Euler number to a pure number" in {
+    // DERIVED: e∧iπ + 1 = 0
+    (euler(Rational.one) `doAdd` FuzzyNumber(1)) shouldBe FuzzyNumber(0)
+    (FuzzyNumber(1) `doAdd` euler(Rational.one)) shouldBe FuzzyNumber(0)
+  }
+  it should "refuse a sum that is not real, naming both representations" in {
+    val e = intercept[CoreException](euler(r"1/3") `doAdd` euler(r"1/3"))
+    e.getMessage should include("Euler")
+    e.getMessage should include("PureNumber")
+  }
 }
