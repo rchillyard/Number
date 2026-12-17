@@ -51,8 +51,9 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
     val expected = ComplexCartesian(FuzzyNumber("0.5403*"), FuzzyNumber("0.8415*"))
     val c = materialized.asInstanceOf[Complex].complex
     val difference = (c subtract expected).asComplex.asCartesian
-    difference.real.thresholdConfidence.get shouldBe (0.064 +- 0.005)
-    difference.imag.thresholdConfidence.get shouldBe (0.685 +- 0.005)
+    // NOTE these were 0.064 and 0.685, coverages; a threshold confidence is the tail, 1 - coverage (#887).
+    difference.real.thresholdConfidence.get shouldBe (0.936 +- 0.005)
+    difference.imag.thresholdConfidence.get shouldBe (0.315 +- 0.005)
     c.isSame(expected, 0.05) shouldBe true
     val result: Eager = simplified.fuzzy
     result.toDouble shouldBe (1.0) +- 1e-10

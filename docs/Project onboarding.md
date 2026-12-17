@@ -67,7 +67,7 @@ The project uses sbt submodules:
 - `AbsoluteFuzz` — absolute uncertainty (e.g. ±0.5)
 - `RelativeFuzz` — relative/percentage uncertainty (e.g. ±0.1%)
 - Shapes: `Box`, `Gaussian`, `Trapezoid(a, b)` (Box⊗Box convolution)
-- **Confidence semantics:** higher confidence = *narrower* wiggle = harder to satisfy `isProbablyZero`. Default confidence is `oneSigma = 0.317`.
+- **Confidence semantics:** a confidence is a *tail* (a significance level): higher confidence = *narrower* wiggle = harder to satisfy `isProbablyZero`. Default confidence is `oneSigma = 0.317`. The terms (coverage, tail, confidence, wiggle, threshold confidence) are defined in the scaladoc of `Shape`, and `ShapeSpec` checks the identity `probability(wiggle(c)) = 1 - c` for every shape (#870).
 
 ### Fuzz Propagation Rules (Critical)
 
@@ -80,7 +80,8 @@ The project uses sbt submodules:
 
 `Trapezoid(a, b)` represents a Box⊗Box convolution with `a < b`:
 
-- Flat-top wiggle (`confidence > a/b`): `b - a`
+- Box wiggle: `l (1 - confidence)`, for half-width `l`
+- Flat-top wiggle (`confidence > a/b`): `b (1 - confidence)` (it was `b - a` for every confidence until #870)
 - Ramp wiggle: `(a+b) - 2√(ab·confidence)`
 - Variance: `σ = √((a²+b²)/3)`
 

@@ -577,13 +577,27 @@ There is exactly one method defined and that is _same_:
 def same(p: Double)(x1: X, x2: X): Boolean
 ```
 
-Given a confidence value _p_ (a probability between 0 and 1), this method will determine if any two objects of type _X_
+Given a confidence value _p_ (a probability between 0 and 1: see _Confidence_, below), this method will determine if any two objects of type _X_
 can be considered the same.
 If _p_ is 0, then all _Fuzzy_ quantities will be considered the same (i.e. _same_ returns true).
 If _p_ is 1, then _Fuzzy_ quantities will only be considered the same if the numbers actually are exactly the same
 (in practice, this generally means that passing 1 for _p_ will result in a false return).
 
 The _fuzzyCompare_ method of _FuzzyNumber_ does use the _same_ method.
+
+#### Confidence
+Every fuzzy comparison takes a _confidence_ (called _p_ in algebra's _FuzzyEq_).
+The terms are defined in the scaladoc of _Shape_, and were settled in [#870](https://github.com/rchillyard/Number/issues/870):
+* The fuzz has a size _l_: the standard deviation of a _Gaussian_, the half-width of a _Box_, the support of a _Trapezoid_.
+* The _coverage_ _P(x)_ = _shape.probability(l, x)_ is the probability that the error lies within ±_x_.
+* The _tail_ is _T(x)_ = 1 − _P(x)_.
+* The confidence _c_ is a tail, that is, a significance level: a larger _c_ is stricter.
+  The usual value is _oneSigma_ = 0.317, the tail of a _Gaussian_ at one standard deviation.
+* _wiggle(c)_ is the inverse of the tail: _T(wiggle(c))_ = _c_, so _wiggle(0)_ is infinite and _wiggle(1)_ is 0.
+* _thresholdConfidence_ of a fuzzy number _x_ is _T(|x|)_, a p-value.
+  _isProbablyZero(c)_ holds exactly when _c_ ≤ _thresholdConfidence_.
+
+Each _Shape_ defines only _probability_ and its inverse, _wiggle_; everything else is derived from those two.
 
 Note that the _Fuzzy_ trait assumes nothing at all about the representation of _X_, or even if _X_ is numeric.
 The spec file shows an example where _X_ represents a color.
@@ -598,13 +612,14 @@ For _ExactNumber_, comparison ends there.
 However, for _FuzzyNumber_, it is then determined whether there is a significant overlap
 between the fuzz of the two numbers.
 See _Fuzzy_, above.
-The _FuzzyNumber_ object has a method _fuzzyCompare_, which invokes _same_ for two fuzzy numbers, given a confidence value (_p_).
-This, in turn, is invoked by _fuzzyCompare_ of _GeneralNumber_, which compares this with another _Number_.
+The _FuzzyNumber_ object has a method _fuzzyCompare_, which invokes _same_ for two fuzzy numbers, given a confidence value.
+This, in turn, is invoked by the _fuzzyCompare_ method of a _FuzzyNumber_, which compares it with another.
 
-If the overlap is sufficient that there is deemed to be a 50% probability that the numbers are really the same,
+If the difference of the two numbers is probably zero at the given confidence (see _Confidence_, above),
 then the comparison yields 0 (equal).
-Additionally, each of the comparison methods involved has a signature which includes a _p_ value (the confidence probability).
-The _compare(Number)_ method of _FuzzyNumber_ (arbitrarily) sets the _p_ value to be 0.5.
+Each of the comparison methods involved has a signature which includes a confidence.
+The _compare_ method of _FuzzyNumber_ uses _oneSigma_.
+In algebra, `x ~= y` uses _p_ = 0.5 and `x ~= (y, p)` takes it explicitly.
 
 ### Mill
 The _Mill_ trait (in `algebra.grammar.mill`) allows expressions to be evaluated using RPN (Reverse Polish Notation).
@@ -948,16 +963,17 @@ A _Number_ with _None_ for the _fuzz_ is an _ExactNumber_, otherwise, _FuzzyNumb
 There are three major attributes of fuzz: shape, style (either relative or absolute), and the value
 (called _magnitude_ when absolute, and _tolerance_ when relative).
 Shape describes the probability density function (PDF) of values compared to the nominal value.
-There are currently only two types of shape:
+There are three types of shape:
 * _Box_: a truncated uniform probability density function--magnitude/tolerance relate to half the width of the non-zero probability section.
 * _Gaussian_: a normal probability density function: the nominal value is at the mean, and _magnitude/tolerance_ is the standard deviation.
+* _Trapezoid_: the convolution of two boxes of half-widths _a_ ≤ _b_, with a flat top and two ramps; its size is the support _a_ + _b_.
 
 It's easy to convert between these four different possibilities.
 Generally speaking, when doing addition (or when a _Number_ is first defined), it's convenient for the fuzz to be absolute.
 When performing any other operation, it's most convenient for the fuzz to be relative.
-It's not possible to combine two _Box_-shaped fuzzes: it would be possible if we allowed for trapezoids as well as rectangles,
-but that's far too complicated.
-So, whenever we combine fuzz (using convolution), we operate on _Gaussian_ PDFs, which can easily be combined.
+Two _Box_-shaped fuzzes convolve to a _Trapezoid_.
+Every other combination (using convolution) is done on _Gaussian_ PDFs of the same standard deviations, which can easily be combined.
+Likewise, the zero tests (_isProbablyZero_, _thresholdConfidence_) treat a _Box_ or _Trapezoid_ as the _Gaussian_ of the same standard deviation.
 
 So, why is relative fuzz usually the best? Well, consider scaling--multiplying by a constant.
 The relative fuzz doesn't change at all.
@@ -1008,10 +1024,11 @@ $$\frac{Δy}{y}=x\frac{Δx}{x}$$
 
 Again, these formulas can be looked up in the code.
 
-Comparing two fuzzy numbers involves subtracting the two numbers and then determining if the probability
-at zero is sufficiently high to consider the difference to be zero.
-If the probability is greater than 50% (the default--although there are method signatures that allow for different values),
-then we consider that the different is zero (method _isZero_) or that it has a signum of 0.
+Comparing two fuzzy numbers involves subtracting the two numbers and then determining if zero lies
+within the wiggle room of the difference.
+If the difference's _thresholdConfidence_ (the tail beyond its nominal value) is at least the confidence asked for
+(_oneSigma_ by default--although there are method signatures that allow for different values),
+then we consider that the difference is zero (method _isProbablyZero_) or that it has a signum of 0.
 
 ### Numeric Operations
 Numeric operations (i.e., eager operations) are performed using a set of subtypes of _Operation_.
@@ -1123,6 +1140,7 @@ Other types (for reference):
 * _Shape_
     * _Box_ (a probability density function for errors which is in the shape of a box)
     * _Gaussian_ (a probability density function for errors which is in the shape of a "normal" (Gaussian) distribution)
+    * _Trapezoid_ (the convolution of two boxes)
 * _Valuable_ (type-class trait used in fuzzy arithmetic and which extends _Fractional_ from the Scala library)
     * _ValuableDouble_
 * _NumberSet_
