@@ -583,6 +583,7 @@ classDiagram
     <<trait>>
     +val functions MonadicFunctions
     +val fuzz Option~Int~
+    +val relativeCurvature Function1~Double,Double~
     +val relativeFuzz Function1~Double,Double~
   }
   class MonadicOperationAtan {
@@ -593,15 +594,18 @@ classDiagram
     -val atanRat Function1~Rational,Try~Rational~~
     -val functions MonadicFunctions
     -val fuzz Option~Int~
+    -val relativeCurvature Function1~Double,Double~
     -val relativeFuzz Function1~Double,Double~
     -val xSign Int
-    -val ySign Int
+    ...(1 more)
   }
   class MonadicOperationFunc {
+    -val d2fByDx2 Option~Function1~Double,Double~~
     -val dfByDx Function1~Double,Double~
     -val f Function1~Double,Double~
     -val functions MonadicFunctions
     -val fuzz Option~Int~
+    -val relativeCurvature Function1~Double,Double~
     -val relativeFuzz Function1~Double,Double~
   }
   class MonadicOperationModulate {
@@ -615,13 +619,14 @@ classDiagram
     -val max Int
     -val min Int
     -val ratBoundaryBehavior BoundaryBehavior~Rational~
-    ...(1 more)
+    ...(2 more)
   }
   class MonadicOperationScale {
     -val c Double
     -val functions MonadicFunctions
     -val fuzz Option~Int~
     -val r Rational
+    -val relativeCurvature Function1~Double,Double~
     -val relativeFuzz Function1~Double,Double~
   }
   class Multivariate {
