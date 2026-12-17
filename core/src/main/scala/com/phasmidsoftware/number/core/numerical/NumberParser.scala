@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.{BaseRationalParser, ValuableNumber}
 import com.phasmidsoftware.number.core.parse.{SignificantSpaceParserException, Spellings}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, WithFuzziness}
-import com.phasmidsoftware.number.core.inner.{CubeRoot, NatLog, PureNumber, Rational, Representation, SquareRoot}
+import com.phasmidsoftware.number.core.inner.{CubeRoot, NatLog, PureNumber, Rational, Representation, SquareRoot, Value}
 import com.phasmidsoftware.number.core.inner.Notation.{sCubeRootSign, sCubed, sE, sFourthRootSign, sPower, sSquareRoot, sSquared, sSuperscriptZero}
 import com.phasmidsoftware.number.core.numerical.*
 import com.phasmidsoftware.number.core.inner.Notation.{Approximately, Asterisk, Ellipsis}
@@ -119,7 +119,8 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     *  - "𝜀∧x" for any x, fuzzy or exact, as "𝜀∧-1", "𝜀∧⅔" or "𝜀∧1.5*";
     *  - "𝜀²" to "𝜀⁹" for the small whole powers;
     *  - "√𝜀", "∛𝜀" and "∜𝜀" for ½, ⅓ and ¼.
-    * A bare "𝜀" is e itself, and so is "1𝜀": the representation as a suffix, read by `maybeNumber`.
+    * A bare "𝜀" is e itself, and so is "1𝜀": the representation as a suffix, read by `maybeNumber`. Any other
+    * value before "𝜀" is that multiple of e (#873).
     *
     * NOTE like `rootNumber`, an alternative in `number` rather than in `maybeNumber` (#827).
     *
@@ -153,6 +154,11 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     */
   def maybeNumber: Parser[Option[FuzzyNumber]] =
     (opt(generalNumber) ~ opt(representation)) :| "maybeNumber" ^^ {
+      // NOTE a value followed by "𝜀" is that multiple of e (#873): "2𝜀" is 2e, a decimal, since no
+      // representation holds 2e exactly. Until #873 it was e², which Robin called a bug: the suffix
+      // meant the representation, so the value was read as the exponent. "1𝜀" is e itself.
+      case Some(r) ~ Some(NatLog) if !r.value.toOption.contains(Value.fromInt(1)) =>
+        optionalNumber(Some(r), None) map (_ `doMultiply` FuzzyNumber.e)
       case no ~ fo => optionalNumber(no, fo)
     }
 

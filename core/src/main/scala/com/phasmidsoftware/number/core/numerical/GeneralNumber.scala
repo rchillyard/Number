@@ -163,7 +163,10 @@ object GeneralNumber {
               doTimes(p, q, q.rep)
             case (f: Logarithmic, g: Logarithmic) if f == g =>
               prepareWithSpecialize(p.composeDyadic(q, f)(DyadicOperationPlus))
-            case (f: Logarithmic, PureNumber) if q.signum > 0 =>
+            // NOTE (#873) only where the logarithm of q is exact, as for 1, or 8 in Log2: otherwise the sum of
+            // the exponents is fuzzy, and e x 2 was e∧(1 + ln 2), rendered "𝜀∧1.693147180559945≈", where 2 x e
+            // was the decimal 5.43656365691809. Both now take the case below, and give the same decimal.
+            case (f: Logarithmic, PureNumber) if q.signum > 0 && q.scale(f).fuzz.isEmpty =>
               prepareWithSpecialize(p.composeDyadic(q.scale(f), f)(DyadicOperationPlus))
             case (_: Logarithmic, PureNumber) =>
               times(p.scale(PureNumber), q)
