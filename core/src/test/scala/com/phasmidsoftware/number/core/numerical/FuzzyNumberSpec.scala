@@ -5,11 +5,14 @@ import com.phasmidsoftware.number.core.inner.Rational.r
 import com.phasmidsoftware.number.core.numerical.Constants.{gammaDigits, phiDigits}
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.inner.Fuzziness.showPercentage
+import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{negate, twoPi}
 import org.scalactic.Equality
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
+import scala.concurrent.duration.*
+import scala.concurrent.{Await, ExecutionContext, Future}
 import scala.util.{Success, Try}
 
 class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
@@ -22,6 +25,12 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   }
 
   private val sMu = "1836.15267343(11)" // (dimensionless)
+
+  // A hang must fail the test, not stall the build (#877, #878). failAfter runs the call on the
+  // test's own thread and cannot end a loop that ignores interruption, so the call runs in a Future
+  // instead; a hung one is abandoned at the deadline on one of the global pool's daemon threads.
+  private def within[T](seconds: Int)(f: => T): T =
+    Await.result(Future(f)(using ExecutionContext.global), seconds.seconds)
 
   behavior of "create"
   it should "yield 1 with absolute fuzz" in {
@@ -760,5 +769,68 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // 0.105. There is nothing left to dispatch on wrongly now that a fuzzy Number always carries
     // a Double (#682), so the Double branch runs and transforms the fuzz.
     g.get.fuzz should matchPattern { case Some(RelativeFuzz(0.010526315789473684, Box)) => }
+  }
+
+  behavior of "scale from a root to a Scalar (#877)"
+  it should "scale an exact square root to Radian" in {
+    val target = within(5)(FuzzyNumber.scale(FuzzyNumber(Value.fromInt(3), SquareRoot, None), Radian))
+    target.rep shouldBe Radian
+    // Wolfram: N[Sqrt[3]/Pi, 16] = 0.5513288954217920
+    target.toNominalDouble.get shouldBe 0.5513288954217920 +- 1E-15
+  }
+  it should "give NaN for an imaginary square root" in {
+    // NOTE the NaN comes back labelled Radian, as any NaN scaled between Scalars does.
+    within(5)(FuzzyNumber.scale(FuzzyNumber(Value.fromInt(-3), SquareRoot, None), Radian)).isValid shouldBe false
+  }
+  it should "compare an exact root with a fuzzy multiple of pi" in {
+    val x = FuzzyNumber(Value.fromInt(3), SquareRoot, None)
+    val y = FuzzyNumber(Value.fromDouble(Some(1.5)), Radian, Some(AbsoluteFuzz(0.01, Box)))
+    // DERIVED: sqrt(3) = 1.732 < 1.5 pi = 4.712
+    within(5)(FuzzyNumber.doCompare(x, y)) shouldBe -1
+  }
+
+  behavior of "Infinity (#878)"
+  it should "be positive infinity on first use" in {
+    within(5)(FuzzyNumber.Infinity).toNominalDouble shouldBe Some(Double.PositiveInfinity)
+  }
+  it should "be what an infinite Double specializes to" in {
+    within(5)(FuzzyNumber(Double.PositiveInfinity)) shouldBe FuzzyNumber.Infinity
+  }
+
+  behavior of "compare a fuzzy number (#880)"
+  it should "refuse to compare with NaN, as an exact number does" in {
+    assertThrows[CoreException](FuzzyNumber("2.5*").compare(FuzzyNumber.NaN))
+    assertThrows[CoreException](FuzzyNumber(2.5).compare(FuzzyNumber.NaN))
+  }
+  it should "order two Euler numbers by angle, as an exact number does" in {
+    val x = FuzzyNumber(Value.fromRational(r"1/2"), Euler, Some(RelativeFuzz(0.001, Gaussian)))
+    val y = FuzzyNumber(Value.fromRational(r"1/4"), Euler, None)
+    // DERIVED: angle pi/2 > pi/4
+    x.compare(y) shouldBe 1
+    y.compare(x) shouldBe -1
+  }
+
+  behavior of "add fuzzy roots and logarithms (#879)"
+  private val fuzzyRoot2 = FuzzyNumber(Value.fromInt(2), SquareRoot, Some(RelativeFuzz(0.001, Gaussian)))
+  private val exactRoot1 = FuzzyNumber(Value.fromInt(1), SquareRoot, None)
+  it should "add a fuzzy root to an exact one, not their radicands" in {
+    val result = fuzzyRoot2 `doAdd` FuzzyNumber(Value.fromInt(2), SquareRoot, None)
+    // Wolfram: N[2 Sqrt[2], 17] = 2.8284271247461901
+    result.toNominalDouble.get shouldBe 2.8284271247461901 +- 1E-12
+  }
+  it should "give the same sum in either order" in {
+    // Wolfram: N[Sqrt[2] + 1, 17] = 2.4142135623730950
+    (fuzzyRoot2 `doAdd` exactRoot1).toNominalDouble.get shouldBe 2.4142135623730950 +- 1E-12
+    (exactRoot1 `doAdd` fuzzyRoot2).toNominalDouble.get shouldBe 2.4142135623730950 +- 1E-12
+  }
+  it should "add a parsed fuzzy root" in {
+    // Wolfram: N[2 Sqrt[2], 17] = 2.8284271247461901
+    (FuzzyNumber("√2.000*") `doAdd` FuzzyNumber("√2")).toNominalDouble.get shouldBe 2.8284271247461901 +- 1E-3
+  }
+  it should "add a fuzzy NatLog number to an exact one, not their exponents" in {
+    val fuzzyE = FuzzyNumber(Value.fromInt(1), NatLog, Some(RelativeFuzz(0.001, Gaussian)))
+    val result = fuzzyE `doAdd` FuzzyNumber(Value.fromInt(1), NatLog, None)
+    // Wolfram: N[2 E, 17] = 5.4365636569180905
+    result.scale(PureNumber).toNominalDouble.get shouldBe 5.4365636569180905 +- 1E-12
   }
 }

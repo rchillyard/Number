@@ -379,4 +379,21 @@ class RealSpec extends AnyFlatSpec with Matchers {
     Real(1).render shouldBe "1"
   }
 
+
+  behavior of "realIsRing.parseString (#876)"
+  it should "keep the fuzz of a fuzzy string" in {
+    val expected = CoreNumber.parse("2.5(1)").get.fuzz
+    expected shouldBe defined
+    val result = realIsRing.parseString("2.5(1)")
+    result.map(_.value) shouldBe Some(Rational(5, 2))
+    result.flatMap(_.fuzz) shouldBe expected
+  }
+  it should "keep the fuzz of a starred string" in {
+    val result = realIsRing.parseString("9.81*")
+    result.flatMap(_.fuzz) shouldBe CoreNumber.parse("9.81*").get.fuzz
+    result.flatMap(_.fuzz) shouldBe defined
+  }
+  it should "leave an exact string exact" in {
+    realIsRing.parseString("2.5").flatMap(_.fuzz) shouldBe None
+  }
 }
