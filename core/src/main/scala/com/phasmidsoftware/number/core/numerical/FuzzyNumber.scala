@@ -2412,7 +2412,13 @@ object FuzzyNumber {
     * @param rep    the representation to which it should be converted.
     * @return the resulting Number (equivalent in value, but with a potentially different representation).
     */
-  def scale(n: FuzzyNumber, rep: Representation): FuzzyNumber =
+  def scale(n: FuzzyNumber, rep: Representation): FuzzyNumber = {
+    // NOTE a representation's toString is its symbol, which for PureNumber is empty (#883).
+    def name(r: Representation): String = r match {
+      case p: scala.Product => p.productPrefix
+      case _ => r.toString
+    }
+
     (n.rep, rep) match {
       case (a, b) if a == b =>
         n
@@ -2456,8 +2462,12 @@ object FuzzyNumber {
       // NOTE the case is not redundant with the catch-all below, which raises the same error.
       // `Euler` is a `Logarithmic`, so without this it would fall into `(Logarithmic(_),
       // Scalar(_))` further down and recurse through `NatLog` instead of failing.
+      // NOTE an exact whole angle is real, e∧ikπ = (-1)^k, so it scales to PureNumber (#883).
+      // Any other Euler number is complex and cannot be held by a real representation.
+      case (Euler, PureNumber) if n.fuzz.isEmpty && Value.maybeInt(n.nominalValue).isDefined =>
+        FuzzyNumber(if (Value.maybeInt(n.nominalValue).exists(_ % 2 == 0)) 1 else -1)
       case (Euler, _) | (_, Euler) =>
-        throw CoreException(s"Number.scale: scaling between ${n.rep} and $rep representations is not supported")
+        throw CoreException(s"Number.scale: scaling between ${name(n.rep)} and ${name(rep)} representations is not supported")
       case (Logarithmic(_), Scalar(_)) =>
         scale(scale(n, NatLog), rep)
       case (InversePower(_), Logarithmic(_)) =>
@@ -2466,8 +2476,9 @@ object FuzzyNumber {
       case (InversePower(_), Scalar(_)) =>
         scale(scale(n, PureNumber), rep)
       case _ =>
-        throw CoreException(s"Number.scale: scaling between ${n.rep} and $rep representations is not supported")
+        throw CoreException(s"Number.scale: scaling between ${name(n.rep)} and ${name(rep)} representations is not supported")
     }
+  }
 
   // CONSIDER some of the following should probably be moved to GeneralNumber (#354)
 
