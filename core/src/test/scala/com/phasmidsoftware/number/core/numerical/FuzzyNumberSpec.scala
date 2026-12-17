@@ -11,6 +11,8 @@ import org.scalactic.Equality
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
+import scala.concurrent.duration.*
+import scala.concurrent.{Await, ExecutionContext, Future}
 import scala.util.{Success, Try}
 
 class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
@@ -24,17 +26,11 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
 
   private val sMu = "1836.15267343(11)" // (dimensionless)
 
-  // A hang must fail the test, not stall the build (#877, #878). A busy loop ignores interruption
-  // and a thread parked on a lazy val's latch never wakes, so failAfter cannot end either. The call
-  // runs on a daemon thread instead, which is abandoned at the deadline.
-  private def within[T](seconds: Int)(f: => T): T = {
-    val result = new java.util.concurrent.atomic.AtomicReference[Try[T]]()
-    val thread = new Thread(() => result.set(Try(f)))
-    thread.setDaemon(true)
-    thread.start()
-    thread.join(seconds * 1000L)
-    Option(result.get).fold(fail(s"did not return within $seconds seconds"))(_.get)
-  }
+  // A hang must fail the test, not stall the build (#877, #878). failAfter runs the call on the
+  // test's own thread and cannot end a loop that ignores interruption, so the call runs in a Future
+  // instead; a hung one is abandoned at the deadline on one of the global pool's daemon threads.
+  private def within[T](seconds: Int)(f: => T): T =
+    Await.result(Future(f)(using ExecutionContext.global), seconds.seconds)
 
   behavior of "create"
   it should "yield 1 with absolute fuzz" in {
