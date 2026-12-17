@@ -23,6 +23,18 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
 
   private val sMu = "1836.15267343(11)" // (dimensionless)
 
+  // A hang must fail the test, not stall the build (#877, #878). A busy loop ignores interruption
+  // and a thread parked on a lazy val's latch never wakes, so failAfter cannot end either. The call
+  // runs on a daemon thread instead, which is abandoned at the deadline.
+  private def within[T](seconds: Int)(f: => T): T = {
+    val result = new java.util.concurrent.atomic.AtomicReference[Try[T]]()
+    val thread = new Thread(() => result.set(Try(f)))
+    thread.setDaemon(true)
+    thread.start()
+    thread.join(seconds * 1000L)
+    Option(result.get).fold(fail(s"did not return within $seconds seconds"))(_.get)
+  }
+
   behavior of "create"
   it should "yield 1 with absolute fuzz" in {
     val target = FuzzyNumber.create(Right(1), AbsoluteFuzz(0.01, Box))
@@ -760,5 +772,23 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // 0.105. There is nothing left to dispatch on wrongly now that a fuzzy Number always carries
     // a Double (#682), so the Double branch runs and transforms the fuzz.
     g.get.fuzz should matchPattern { case Some(RelativeFuzz(0.010526315789473684, Box)) => }
+  }
+
+  behavior of "scale from a root to a Scalar (#877)"
+  it should "scale an exact square root to Radian" in {
+    val target = within(5)(FuzzyNumber.scale(FuzzyNumber(Value.fromInt(3), SquareRoot, None), Radian))
+    target.rep shouldBe Radian
+    // Wolfram: N[Sqrt[3]/Pi, 16] = 0.5513288954217920
+    target.toNominalDouble.get shouldBe 0.5513288954217920 +- 1E-15
+  }
+  it should "give NaN for an imaginary square root" in {
+    // NOTE the NaN comes back labelled Radian, as any NaN scaled between Scalars does.
+    within(5)(FuzzyNumber.scale(FuzzyNumber(Value.fromInt(-3), SquareRoot, None), Radian)).isValid shouldBe false
+  }
+  it should "compare an exact root with a fuzzy multiple of pi" in {
+    val x = FuzzyNumber(Value.fromInt(3), SquareRoot, None)
+    val y = FuzzyNumber(Value.fromDouble(Some(1.5)), Radian, Some(AbsoluteFuzz(0.01, Box)))
+    // DERIVED: sqrt(3) = 1.732 < 1.5 pi = 4.712
+    within(5)(FuzzyNumber.doCompare(x, y)) shouldBe -1
   }
 }

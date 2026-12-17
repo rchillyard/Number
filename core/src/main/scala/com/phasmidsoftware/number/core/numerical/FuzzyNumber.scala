@@ -2440,8 +2440,9 @@ object FuzzyNumber {
         scale(scale(n, NatLog), rep)
       case (InversePower(_), Logarithmic(_)) =>
         scale(scale(n, NatLog), rep)
+      // NOTE this used to be scale(n, rep), the same call again, which loops forever (#877).
       case (InversePower(_), Scalar(_)) =>
-        scale(n, rep)
+        scale(scale(n, PureNumber), rep)
       case _ =>
         throw CoreException(s"Number.scale: scaling between ${n.rep} and $rep representations is not supported")
     }
