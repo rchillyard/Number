@@ -203,10 +203,11 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     z.isDefined shouldBe true
     val q: Fuzziness[Double] = z.get
     q.shape should matchPattern { case Box => }
-    q.shape.wiggle(0.0005) shouldBe 0.00025
-    // NOTE that the probability is ignored for a box
-    q.shape.wiggle(0.0005, 0.1) shouldBe 0.00025
-    q.shape.wiggle(0.0005, 0.9) shouldBe 0.00025
+    // NOTE until #870 these were all 0.00025: the confidence was ignored for a box.
+    // DERIVED: a fraction c of a uniform error on [-l, l] lies beyond l (1 - c), with l = 0.0005
+    q.shape.wiggle(0.0005) shouldBe 3.415E-4 +- 1E-15
+    q.shape.wiggle(0.0005, 0.1) shouldBe 4.5E-4 +- 1E-15
+    q.shape.wiggle(0.0005, 0.9) shouldBe 5.0E-5 +- 1E-15
   }
 
   behavior of "Fuzziness.wiggle"
@@ -217,10 +218,11 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     val z: Option[Fuzziness[Double]] = x.fuzz
     z.isEmpty shouldBe false
     val q: Fuzziness[Double] = z.get
-    q.wiggle() shouldBe 0.00025
-    // NOTE that the probability is ignored for a box
-    q.wiggle(0.1) shouldBe 0.00025
-    q.wiggle(0.9) shouldBe 0.00025
+    // NOTE until #870 these were all 0.00025: the confidence was ignored for a box.
+    // DERIVED: l (1 - c), with l = 0.0005
+    q.wiggle() shouldBe 3.415E-4 +- 1E-15
+    q.wiggle(0.1) shouldBe 4.5E-4 +- 1E-15
+    q.wiggle(0.9) shouldBe 5.0E-5 +- 1E-15
   }
 
   behavior of "Trapezoid.wiggle (5.0040)"
@@ -254,16 +256,19 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     val r = h.get.asInstanceOf[RelativeFuzz[Double]].tolerance
     r shouldBe 0.0016496802557953638
     h.get.shape.wiggle(r, 0.0) shouldBe Double.PositiveInfinity
-    h.get.shape.wiggle(r, 0.9) shouldBe 8.503197442046363E-4
+    // NOTE was 8.503197442046363E-4, b - a, for every confidence on the flat top (#870).
+    // DERIVED: 0.9 exceeds the ratio a / b = 0.32, so this is the flat top: b (1 - 0.9), b = 0.00125
+    h.get.shape.wiggle(r, 0.9) shouldBe 1.25E-4 +- 1E-15
     h.get.shape.wiggle(r, 1) shouldBe 0
   }
   behavior of "Trapezoid.wiggle"
-  it should "be independent of p in flat-top region" in {
+  it should "be b (1 - c) in flat-top region" in {
     val t = Trapezoid.ofHalfWidths(1.0, 2.0)
     // threshold = a/b = 0.5; flat-top when confidence > threshold
+    // NOTE these were both b - a = 1.0, independent of the confidence (#870).
     t.wiggle(3.0, 0.0) shouldBe Double.PositiveInfinity
-    t.wiggle(3.0, 0.6) shouldBe 1.0 // flat-top: b-a = 1.0
-    t.wiggle(3.0, 0.9) shouldBe 1.0 // flat-top: b-a = 1.0
+    t.wiggle(3.0, 0.6) shouldBe 0.8 +- 1E-12 // DERIVED: b (1 - c) = 2 * 0.4
+    t.wiggle(3.0, 0.9) shouldBe 0.2 +- 1E-12 // DERIVED: 2 * 0.1
     t.wiggle(3.0, 1.0) shouldBe 0.0
   }
   it should "be in ramp region for p > threshold" in {
@@ -323,9 +328,9 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     // Box.probability(l, x) = x/l; Trapezoid.probability in flat-top = x/b
     t.probability(10.1, 5.0) shouldBe Box.probability(10.0, 5.0) +- 0.01
     t.probability(10.1, 8.0) shouldBe Box.probability(10.0, 8.0) +- 0.01
-    // In flat-top, wiggle is independent of confidence, like Box
-    t.wiggle(10.1, 0.5) shouldBe 9.9 +- 0.01 // b-a, close to b=10
-    t.wiggle(10.1, 0.8) shouldBe 9.9 +- 0.01 // same flat-top value
+    // In flat-top, wiggle is b (1 - c), as Box(b)'s is l (1 - c) (#870; these were b - a = 9.9)
+    t.wiggle(10.1, 0.5) shouldBe Box.wiggle(10.0, 0.5) +- 1E-9 // DERIVED: 10 * 0.5
+    t.wiggle(10.1, 0.8) shouldBe Box.wiggle(10.0, 0.8) +- 1E-9 // DERIVED: 10 * 0.2
     // Near the edge, diverges from Box
     t.probability(10.1, 10.0) shouldBe Box.probability(10.0, 10.0) +- 0.1
   }
@@ -384,8 +389,9 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   it should "work in flat-top region" in {
     val f = RelativeFuzz[Double](0.03, Trapezoid.ofHalfWidths(0.01, 0.02))
     // threshold = a/b = 0.01/0.02 = 0.5; flat-top when confidence > threshold
-    f.wiggle(0.6) shouldBe 0.01 // b-a, independent of confidence
-    f.wiggle(0.9) shouldBe 0.01
+    // NOTE these were both b - a = 0.01, independent of confidence (#870).
+    f.wiggle(0.6) shouldBe 0.008 +- 1E-15 // DERIVED: b (1 - c) = 0.02 * 0.4
+    f.wiggle(0.9) shouldBe 0.002 +- 1E-15 // DERIVED: 0.02 * 0.1
   }
   it should "work in ramp region" in {
     val f = RelativeFuzz[Double](0.03, Trapezoid.ofHalfWidths(0.01, 0.02))
@@ -466,7 +472,8 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   it should "pass the sanity check for converting from Box to Gaussian" in {
     val x = FuzzyNumber.zero
     val y = x.addFuzz(AbsoluteFuzz(1, Box))
-    y.fuzz.get.wiggle() shouldBe 0.5
+    // NOTE was 0.5, for every confidence (#870). DERIVED: l (1 - oneSigma) = 0.683
+    y.fuzz.get.wiggle() shouldBe 0.683 +- 1E-12
     val fuzz = y.fuzz
     val z = fuzz.map(f => f.normalizeShape)
     z.get shouldBe AbsoluteFuzz[Double](0.5773502691896258, Gaussian)

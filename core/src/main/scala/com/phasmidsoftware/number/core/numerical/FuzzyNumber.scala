@@ -1157,7 +1157,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     for {
       f <- fuzz
       x <- Value.maybeDouble(nominalValue)
-    } yield f.normalizeShape.thresholdConfidence(x)
+    } yield f.thresholdConfidence(x)
 
   /**
     * Evaluate a dyadic operator on this and other, using either plus, times, ... according to the value of op.
@@ -1702,8 +1702,10 @@ object FuzzyNumber {
     * @param x the value to be tested (may be positive or negative).
     * @return true if x is within the tolerance range of f, given confidence level p. Otherwise, false
     */
+  // NOTE the fuzz is made absolute at x before its wiggle is compared with |x|: a relative fuzz's
+  // wiggle is a ratio, and comparing that with |x| made a small value look probably zero (#889).
   private def withinWiggleRoom(confidence: Double, f: Fuzziness[Double], x: Double) =
-    f.normalizeShape.wiggle(confidence) > math.abs(x)
+    f.normalize(x, relative = false).exists(_.normalizeShape.wiggle(confidence) > math.abs(x))
 
   // NOTE what follows was the companion object Number, merged here with its trait (#823). Its
   // unapply is gone: a case-class pattern, FuzzyNumber(value, rep, fuzz), matches every number.

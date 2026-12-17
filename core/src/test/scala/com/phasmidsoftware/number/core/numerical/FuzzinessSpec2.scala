@@ -514,7 +514,8 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
 
   it should "calculate wiggle room correctly" in {
     val wiggle = Box.wiggle(1.0)
-    wiggle shouldBe 0.5 // Half the width
+    // NOTE was 0.5, "half the width", for every confidence (#870). DERIVED: l (1 - oneSigma)
+    wiggle shouldBe 0.683 +- 1E-12
   }
 
   it should "calculate probability correctly" in {

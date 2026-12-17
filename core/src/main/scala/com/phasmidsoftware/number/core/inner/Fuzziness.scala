@@ -160,23 +160,29 @@ sealed trait Fuzziness[T] {
     shape.probability(l, x)
 
   /**
-    * Returns the probability that a number with this fuzz and nominal value `x`
-    * is actually zero, i.e. the probability mass at or beyond |x| from the center.
+    * Returns the probability that a number with this fuzz and nominal value `x` is actually zero:
+    * the tail of the error beyond |x|. It is the same quantity as `thresholdConfidence`, and is
+    * defined as it (#886; see `Shape` for the terms).
     *
-    * @param x the nominal (absolute) value of the number
+    * NOTE this used to pass |x| as the size and ask for the wiggle of a fuzz of size 0.317, so its
+    * answer did not depend on this fuzz at all (#886).
+    *
+    * @param x the nominal value of the number.
     * @return probability in [0, 1], where 1.0 means x is certainly zero
-    *         and 0.0 means x is certainly non-zero
+    *         and 0.0 means x is certainly non-zero.
     */
   def probabilityOfZero(x: Double): Double =
-    probability(math.abs(x), shape.wiggle(oneSigma))
+    thresholdConfidence(x)
 
   /**
-    * Returns the confidence level at which this fuzz just covers the value `x`,
-    * i.e. the value `c` such that `wiggle(c) == |x|`.
-    * This is the threshold confidence for `isProbablyZero`.
+    * Returns the tail of the error beyond |x|: the largest confidence c at which a number with this
+    * fuzz and nominal value `x` is still probably zero, so that `wiggle(c) == |x|` (#887; see
+    * `Shape` for the terms). In statistics, it is the p-value of the hypothesis that the true value
+    * is zero. A Box or Trapezoid is treated as the Gaussian of the same standard deviation, as the
+    * zero tests have always done (see `normalizeShape`).
     *
-    * @param x the nominal (absolute) value of the number
-    * @return the threshold confidence in [0, 1]
+    * @param x the nominal value of the number.
+    * @return the threshold confidence in [0, 1].
     */
   def thresholdConfidence(x: Double): Double
 
@@ -392,16 +398,22 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
     RelativeTolerance(shape.wiggle(tolerance, confidence))
 
   /**
-    * Computes the threshold confidence value for a given input based on the shape of the distribution.
-    * The distribution shape is assumed to be Gaussian, and it uses the absolute value of the input
-    * along with a predefined tolerance to calculate the result.
+    * The tail of the error beyond |x|, as the trait describes. A relative fuzz is an absolute one of
+    * size tolerance · |x| at the value x, so the answer depends only on the tolerance.
     *
-    * @param x the input value for which the threshold confidence is calculated. It is expected to be a double precision number.
-    * @return the threshold confidence as a Double, representing the probability/confidence threshold determined by the Gaussian shape.
+    * NOTE this used to compare |x| with the tolerance itself, a ratio, so a small value with a
+    * relative fuzz looked probably zero (#889).
+    *
+    * @param x the nominal value of the number.
+    * @return the threshold confidence in [0, 1].
     */
-  def thresholdConfidence(x: Double): Double = {
-    assert(shape == Gaussian) // NOTE the shape will always be Gaussian
-    normalizeShape.shape.thresholdConfidence(math.abs(x), tolerance)
+  def thresholdConfidence(x: Double): Double = normalizeShape match {
+    case _ if x == 0 =>
+      1.0
+    case RelativeFuzz(t, s) =>
+      s.thresholdConfidence(math.abs(x), t * math.abs(x))
+    case AbsoluteFuzz(_, _) =>
+      throw FuzzyNumberException(s"RelativeFuzz.thresholdConfidence: normalizeShape changed the style of $this")
   }
 
   /**
@@ -608,19 +620,19 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
     AbsoluteMagnitude(shape.wiggle(tv.toDouble(magnitude), confidence))
 
   /**
-    * Computes a threshold confidence value for the given input `x` based on a normalized Gaussian distribution.
+    * The tail of the error beyond |x|, as the trait describes.
     *
-    * The calculation is implemented by asserting the shape is Gaussian, then using `normalizeShape.shape`
-    * to determine the threshold confidence value while factoring in the magnitude as a scale parameter.
-    * This method leverages the `thresholdConfidence` implementation specific to the Gaussian shape.
+    * NOTE this used to assert a Gaussian shape and pass the original magnitude, which for a Box is
+    * not the size of its Gaussian equivalent. It now reads both from `normalizeShape`.
     *
-    * @param x the input value for which the threshold confidence is to be calculated; must be a non-negative value.
-    * @return the threshold confidence as a `Double` value, derived from the input `x` and the magnitude of the instance.
-    *         The returned value represents the confidence level corresponding to the specific threshold.
+    * @param x the nominal value of the number.
+    * @return the threshold confidence in [0, 1].
     */
-  def thresholdConfidence(x: Double): Double = {
-    assert(shape == Gaussian) // NOTE the shape will always be Gaussian
-    normalizeShape.shape.thresholdConfidence(math.abs(x), tv.toDouble(magnitude))
+  def thresholdConfidence(x: Double): Double = normalizeShape match {
+    case AbsoluteFuzz(m, s) =>
+      s.thresholdConfidence(math.abs(x), tv.toDouble(m))
+    case RelativeFuzz(_, _) =>
+      throw FuzzyNumberException(s"AbsoluteFuzz.thresholdConfidence: normalizeShape changed the style of $this")
   }
 
   /**
@@ -1515,6 +1527,24 @@ object Fuzziness {
   * Describes a probability density function for a continuous distribution.
   * NOTE: this isn't suitable for discrete distributions, obviously.
   *
+  * The terms, which apply to every shape (#870):
+  *
+  *  - '''The fuzz''' describes the error, the difference between a number's true and nominal values: a
+  *    symmetric distribution centred on zero, with a shape and a size `l` -- the standard deviation
+  *    for `Gaussian`, the half-width for `Box`, and the support a + b for a `Trapezoid`.
+  *  - '''Coverage''', P(x) = `probability(l, x)`: the probability that the error lies within ±x.
+  *  - '''Tail''', T(x) = 1 - P(x): the probability that it lies beyond ±x.
+  *  - '''Confidence''', c (`confidence` in core, `p` in algebra's `FuzzyEq`): a tail chosen as a
+  *    threshold. Two values whose difference d has T(|d|) >= c are indistinguishable at c, so a
+  *    larger c is stricter. `oneSigma` = 0.317 is a Gaussian's tail at one standard deviation. In
+  *    statistical terms c is the significance level, not the "confidence level" 1 - c.
+  *  - '''Wiggle''', W(c) = `wiggle(l, c)`: the half-width beyond which a fraction c of the error lies,
+  *    so T(W(c)) = c and P(W(c)) = 1 - c. W(0) is infinite and W(1) is 0.
+  *  - '''Threshold confidence''', `thresholdConfidence(x, l)` = T(x): the largest c at which x is still
+  *    within the wiggle, so W(T(x)) = x inside the support. In statistics, a p-value.
+  *
+  * `ShapeSpec` checks P(W(c)) = 1 - c and T(W(c)) = c for every shape.
+  *
   * CONSIDER: implement additional shapes, for example O(f(x)). This would be used for the Basel problem, for example. (#325)
   */
 trait Shape {
@@ -1533,14 +1563,21 @@ trait Shape {
   def wiggle(l: Double, confidence: Double = oneSigma): Double
 
   /**
-    * Computes the probability that random points will be found with the range `-x` to `+x` where `l` is a measure of this size of this shape.
+    * The coverage: the probability that the error lies within `-x` to `+x`, where `l` is the size of this shape.
     *
-    * @param l the size or scale of the probability density function (e.g., standard deviation for a Gaussian distribution).
-    * @param x the specific point that bounds the region we're interested in.
-    * @return the calculated probability density at the given point.
+    * @param l the size of the shape (e.g., standard deviation for a Gaussian distribution).
+    * @param x the half-width of the region of interest.
+    * @return the probability, from 0 at x = 0 rising to 1.
     */
   def probability(l: Double, x: Double): Double
 
+  /**
+    * The tail beyond `x`, 1 - probability(l, x): the largest confidence whose wiggle still reaches x.
+    *
+    * @param x the half-width of the region of interest.
+    * @param l the size of the shape.
+    * @return the threshold confidence, in [0, 1].
+    */
   def thresholdConfidence(x: Double, l: Double): Double
 
   /**
@@ -1583,15 +1620,15 @@ case object Box extends Shape {
     summon[HasValue[T]].scale(t, uniformToGaussian)
 
   /**
-    * Calculates an adjusted scale or measure for a given size or range, based on the specified confidence level.
+    * The half-width beyond which a fraction `confidence` of a uniform error on [-l, l] lies:
+    * l (1 - confidence). See `Shape` for the terms.
     *
-    * - If confidence is 0.0, it returns positive infinity, representing maximum uncertainty.
-    * - If confidence is 1.0, it returns 0, representing no variability.
-    * - For other confidence levels, it returns half the input size `l`.
+    * NOTE this used to be l / 2 for every confidence (#870), which agreed with `probability` only
+    * at a confidence of 0.5.
     *
-    * @param l          the size or scale of the probability density function (e.g., the width of the uniform distribution).
-    * @param confidence the confidence level, where 0.0 represents no certainty and 1.0 represents full certainty.
-    * @return the adjusted scale or measure based on the confidence level.
+    * @param l          the half-width of the box.
+    * @param confidence the tail. Typical value: oneSigma.
+    * @return the wiggle: infinite at 0, as for every shape, and 0 at 1.
     */
   def wiggle(l: Double, confidence: Double = oneSigma): Double = confidence match {
     case 0.0 =>
@@ -1599,7 +1636,7 @@ case object Box extends Shape {
     case 1.0 =>
       0
     case _ =>
-      l / 2
+      l * (1 - confidence)
   }
 
   /**
@@ -1615,13 +1652,12 @@ case object Box extends Shape {
     case _ => x / l
   }
 
-  // In Box:
-
   /**
-    * wiggle(c) = l * c (linear)
-    * Inverting: c = x / l
+    * The tail beyond x: 1 - x / l inside the box, and 0 outside it (#887).
+    * The inverse of `wiggle`: thresholdConfidence(wiggle(l, c), l) == c.
     */
-  def thresholdConfidence(x: Double, l: Double): Double = math.min(x / l, 1.0)
+  def thresholdConfidence(x: Double, l: Double): Double =
+    1 - probability(l, x)
 
   /**
     * Calculates the effective magnitude of a given size or scale.
@@ -1706,16 +1742,18 @@ case class Trapezoid(ratio: Double) extends Shape {
     * is not. Special cases are handled for confidence values of 0.0 and 1.0.
     *
     * @param l          the support of the distribution.
-    * @param confidence a value between 0.0 and 1.0 representing the level of certainty.
-    * @return the half-width of the symmetric interval.
+    * @param confidence the tail, between 0.0 and 1.0. See `Shape` for the terms.
+    * @return the half-width of the symmetric interval: b (1 - c) on the flat top, where c >= ratio,
+    *         and l - 2 sqrt(abc) on the ramps, where c <= ratio. The two meet at b - a.
     */
   def wiggle(l: Double, confidence: Double): Double = confidence match {
     case 0.0 => Double.PositiveInfinity
     case 1.0 => 0.0
     case _ =>
       val (a, b) = (aOf(l), bOf(l))
+      // NOTE the flat top used to give b - a for every confidence, "like Box" -- the same defect (#870).
       if (a < b && confidence > ratio)
-        b - a // flat-top region: independent of confidence, like Box
+        b * (1 - confidence) // flat-top region
       else
         (a + b) - 2 * math.sqrt(a * b * confidence) // ramp region
   }
@@ -1738,13 +1776,12 @@ case class Trapezoid(ratio: Double) extends Shape {
     }
   }
 
-  def thresholdConfidence(x: Double, l: Double): Double = {
-    val (a, b) = (aOf(l), bOf(l))
-    if (x <= b - a)
-      ratio // x is within the flat-top wiggle, threshold is the boundary confidence
-    else
-      math.min(((a + b) - x) * ((a + b) - x) / (4 * a * b), 1.0)
-  }
+  /**
+    * The tail beyond x (#887): 1 - x / b on the flat top and (l - x)^2 / (4ab) on the ramps.
+    * The flat top used to answer `ratio` throughout, and points beyond the support were not clipped.
+    */
+  def thresholdConfidence(x: Double, l: Double): Double =
+    1 - probability(l, x)
 
   /**
     * Calculates the effective magnitude of the trapezoid of support `l`.
@@ -1851,13 +1888,12 @@ case object Gaussian extends Shape {
     case _ =>
       erf(x * sigma / l)
   }
-  // In Gaussian:
-
   /**
-    * wiggle(c) = l * erfinv(c) / sigma
-    * Inverting: c = erf(x * sigma / l)
+    * The tail beyond x: 1 - erf(x * sigma / l) (#887; it used to answer the coverage, erf alone).
+    * The inverse of `wiggle`, which is l * erfinv(1 - c) / sigma.
     */
-  def thresholdConfidence(x: Double, l: Double): Double = erf(x * sigma / l)
+  def thresholdConfidence(x: Double, l: Double): Double =
+    1 - probability(l, x)
 
   /**
     * The standard deviation of a normal distribution whose variance is 1/2.
