@@ -456,11 +456,9 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   it should "work for 3.141592653589793" in {
     val target = FuzzyNumber("3.1415926535897932384626433")
     val result = target.sin
-    // NOTE pending on #890: sin(pi) claims a fuzz of 1.6E-31, where about 2.2E-16 is right. This
-    // passed until #889 only because the zero test compared a relative wiggle with the value.
-    pendingUntilFixed {
-      (result.asInstanceOf[FuzzyNumber].fuzzyCompare(FuzzyNumber.zero) shouldBe 0): Unit
-    }
+    // NOTE until #890 sin(pi) claimed a fuzz of 1.6E-31, and this passed only because the zero test
+    // compared a relative wiggle with the value (#889). It was pending from #889 to #890.
+    result.asInstanceOf[FuzzyNumber].fuzzyCompare(FuzzyNumber.zero) shouldBe 0
   }
   it should "work for 3.141592653589793 backwards" in {
     // NOTE this was `pending // Issue #199` as the FIRST statement, which throws immediately, so
@@ -477,13 +475,40 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // inflates by sqrt(2), the fuzz narrows, and a narrower fuzz is MORE confident of being
     // distinguishable from zero. It does not return to the pre-#666 value, since the floor stands.
     // NOTE (#887) the figure pinned here was 0.1308170195980384, a coverage; and (#890) it rested
-    // on a fuzz 10^15 times too fine, hidden by #889. Pending on #890 with what is right instead:
-    // DERIVED: the error is about the input's Box of 2.2E-16 (cos pi = -1), whose Gaussian
-    // equivalent has sigma 1.28E-16; 1.22E-16 lies within one sigma, so the tail exceeds oneSigma.
-    pendingUntilFixed {
-      result.thresholdConfidence.get should be > Fuzziness.oneSigma
-      (FuzzyNumber.zero.asInstanceOf[FuzzyNumber].fuzzyCompare(result) shouldBe 0): Unit
-    }
+    // on a fuzz 10^15 times too fine, hidden by #889.
+    // DERIVED: in Radian, pi is 1.0, floored at half an ULP (2^-53, #666), a Box of pi 2^-53 =
+    // 3.488E-16 radians; |cos pi| = 1 carries it to the sine unchanged. Its Gaussian equivalent has
+    // sigma 2.014E-16, and sin(pi) = 1.2246E-16 is 0.608 sigma out.
+    // Wolfram: 1 - Erf[1.2246467991473532*^-16/((Pi 2^-53/Sqrt[3]) Sqrt[2])] = 0.54308737490687948
+    result.thresholdConfidence.get shouldBe 0.54308737490687948 +- 1E-9
+    FuzzyNumber.zero.asInstanceOf[FuzzyNumber].fuzzyCompare(result) shouldBe 0
+  }
+
+  it should "carry the fuzz of its argument through the derivative, cos x (#890)" in {
+    def absoluteFuzz(n: FuzzyNumber): Double =
+      n.fuzz.flatMap(_.normalize(n.toNominalDouble.get, relative = false)).map(f => f.asInstanceOf[AbsoluteFuzz[Double]].magnitude).get
+    // NOTE until #890 the derivative was taken at x in units of pi, and (#892) the fuzz was not
+    // scaled into those units: sin(0.5 ± 0.1) claimed ± 0.30 and sin(pi) ± 1.6E-31.
+    // DERIVED: |cos 0.5| 0.1 = 0.08775825618903728
+    absoluteFuzz(FuzzyNumber("0.5(1)").sin) shouldBe 0.08775825618903728 +- 1E-12
+    // DERIVED: |cos 1| 0.1 = 0.05403023058681398
+    absoluteFuzz(FuzzyNumber("1.0(1)").sin) shouldBe 0.05403023058681398 +- 1E-12
+    // DERIVED: |cos 3.14159| 1E-5 = 9.999999999964793E-6
+    absoluteFuzz(FuzzyNumber("3.14159(1)").sin) shouldBe 9.999999999964793E-6 +- 1E-15
+  }
+
+  behavior of "scale"
+  it should "scale an absolute fuzz with the value between scalar representations (#892)" in {
+    val angle = FuzzyNumber(Value.fromDouble(Some(1.0)), Radian, Some(AbsoluteFuzz(0.1, Gaussian)))
+    // DERIVED: 0.1 pi = 0.3141592653589793; it was 0.1 until #892.
+    angle.scale(PureNumber).fuzz shouldBe Some(AbsoluteFuzz(0.1 * math.Pi, Gaussian))
+    // DERIVED: 0.1 / pi = 0.03183098861837907
+    FuzzyNumber("3.14(10)").scale(Radian).fuzz.map(_.asInstanceOf[AbsoluteFuzz[Double]].magnitude).get shouldBe 0.1 / math.Pi +- 1E-15
+    // DERIVED: 0.1 x 100 = 10
+    FuzzyNumber("0.5(1)").scale(Percent).fuzz shouldBe Some(AbsoluteFuzz(10.0, Gaussian))
+    // NOTE a relative fuzz has no units, so it is unchanged.
+    val relative = FuzzyNumber(Value.fromDouble(Some(0.5)), PureNumber, Some(RelativeFuzz(0.01, Gaussian)))
+    relative.scale(Percent).fuzz shouldBe Some(RelativeFuzz(0.01, Gaussian))
   }
 
   behavior of "cos"
@@ -548,10 +573,8 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val target = FuzzyNumber("3.1415926535897932384626433")
     val result = target.tan
     // NOTE: this is rather a low probability value (normally, we use 0.5)
-    // NOTE pending on #890, as sin is: tan(pi) claims a fuzz of 3.2E-31.
-    pendingUntilFixed {
-      (result.asInstanceOf[FuzzyNumber].fuzzyCompare(FuzzyNumber.zero, 0.1) shouldBe 0): Unit
-    }
+    // NOTE until #890 tan(pi) claimed a fuzz of 3.2E-31; it was pending from #889 to #890.
+    result.asInstanceOf[FuzzyNumber].fuzzyCompare(FuzzyNumber.zero, 0.1) shouldBe 0
   }
   it should "work for 3.141592653589793 backwards (#199)" in {
     // NOTE #199 was an asymmetry: zero compared with tan(pi) disagreed with tan(pi) compared with
@@ -563,12 +586,9 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val result = FuzzyNumber("3.1415926535897932384626433").tan.asInstanceOf[FuzzyNumber]
     val zero = FuzzyNumber.zero.asInstanceOf[FuzzyNumber]
     val confidences = Seq(0.5, 0.1, 0.05, 0.01)
-    // NOTE the two orders agree, (1, -1) at every confidence, so #199's asymmetry is still gone. That
-    // they should both be 0 is pending on #890, tan(pi)'s fuzz being 10^15 times too fine.
-    confidences.map(p => zero.fuzzyCompare(result, p) == -result.fuzzyCompare(zero, p)) shouldBe confidences.map(_ => true)
-    pendingUntilFixed {
-      (confidences.map(p => (zero.fuzzyCompare(result, p), result.fuzzyCompare(zero, p))) shouldBe confidences.map(_ => (0, 0))): Unit
-    }
+    // NOTE the two orders agree, so #199's asymmetry is still gone; and since #890 both are 0, as
+    // they should be: tan(pi)'s threshold, like sin(pi)'s, is 0.543, above every confidence here.
+    confidences.map(p => (zero.fuzzyCompare(result, p), result.fuzzyCompare(zero, p))) shouldBe confidences.map(_ => (0, 0))
   }
 
   behavior of "exp"

@@ -287,8 +287,20 @@ case object MonadicOperationSin extends MonadicOperation {
 
   /**
     * Function to yield the relative fuzz of the output Number, given the relative fuzz of the input Number.
+    *
+    * The factor is d(ln sin θ)/d(ln θ) = θ cot θ, at the angle θ = πx: like `sinDouble`, it takes its
+    * argument in units of π.
+    *
+    * NOTE until #890 this was x / tan(x), evaluated at x itself, so at π (held as 1.0) it gave
+    * 1/tan(1) = 0.64 where the true factor is π cot π, about -2.6E16. sin(π) then claimed a fuzz
+    * about 10^15 times too fine. At 0 the factor is its limit, 1.
     */
-  val relativeFuzz: Double => Double = x => x / math.tan(x)
+  val relativeFuzz: Double => Double = x =>
+    if (x == 0) 1.0
+    else {
+      val theta = x * math.Pi
+      theta / math.tan(theta)
+    }
 
   /**
     * Relative precision, as used by Fuzziness.createFuzz.

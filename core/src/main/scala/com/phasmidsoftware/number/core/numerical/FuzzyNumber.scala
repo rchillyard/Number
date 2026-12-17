@@ -2438,8 +2438,14 @@ object FuzzyNumber {
         convertScalarToRoot(n, rep, f)
       case (NthRoot(f), NatLog) =>
         convertRootToNatLog(n, rep, f)
-      case (Scalar(_), Scalar(_)) =>
-        prepare(n.rep.convert(n.nominalValue, rep) map (v => n.make(v, rep)))
+      case (Scalar(f), Scalar(g)) =>
+        // NOTE an absolute fuzz is in the units of its representation, so it scales with the value;
+        // until #892 it was copied unchanged, and π ± 2.22E-16 became 1𝛑 ± 2.22E-16, π times too wide.
+        val fuzz = n.fuzz map {
+          case AbsoluteFuzz(m, shape) => AbsoluteFuzz(Value.scaleDouble(m, f, g), shape)
+          case relative => relative
+        }
+        prepare(n.rep.convert(n.nominalValue, rep) map (v => FuzzyNumber(v, rep, fuzz)))
       case (Logarithmic(_), Logarithmic(_)) =>
         prepare(n.rep.convert(n.nominalValue, rep) map (v => n.make(v, rep)))
       case (pr@InversePower(p), qr@InversePower(q)) =>
