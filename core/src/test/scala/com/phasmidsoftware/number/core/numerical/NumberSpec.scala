@@ -1094,7 +1094,14 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
   it should "work for 1/3" in {
     // Get the sine of 1/3 as a pure number.
-    FuzzyNumber(Rational(1, 3)).sin shouldBe FuzzyNumber(Left(Left(Some(0.3271946967961522))), PureNumber, Some(RelativeFuzz(1.28E-15, Box)))
+    // NOTE (#897) was RelativeFuzz(1.28E-15, Box), the operation's own term, ten times what Math.sin makes.
+    // DERIVED: Math.sin's term, 3.2E-16, in quadrature with the rounding of 1/3 to a Double, half an ULP,
+    // 2^-55, carried through (1/3) cot(1/3).
+    // Wolfram: Sqrt[(32/10^17)^2 + ((1/3) Cot[1/3] 2^-55 3)^2] = 3.2988721583575603E-16
+    val result = FuzzyNumber(Rational(1, 3)).sin
+    result.nominalValue shouldBe Left(Left(Some(0.3271946967961522)))
+    result.fuzz.map(_.asInstanceOf[RelativeFuzz[Double]].tolerance).get shouldBe 3.2988721583575603E-16 +- 1E-28
+    result.fuzz.map(_.shape) shouldBe Some(Box)
   }
 
   behavior of "cos"
@@ -1136,10 +1143,15 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     // derivative was taken at the wrong angle and made the argument's fuzz negligible. The argument
     // is 0.7122065907891938 pi with the relative fuzz 1.127193021431283E-16 of rounding 2/3 into
     // units of pi; through theta cot theta = -1.7605 that is 1.9845E-16, in quadrature with 1.28E-15.
-    // Wolfram: t = Pi 0.7122065907891938; Sqrt[(1.28*^-15)^2 + (Abs[t Cot[t]] 1.127193021431283*^-16)^2] = 1.2952917754825332E-15
+    // NOTE (#897) and now Math.cos of the Double 2/3 itself, which is also one ULP more accurate: the value
+    // was 0.7858872607769481, computed as a sine in units of pi, and the fuzz was 1.2952917754825332E-15.
+    // Wolfram: N[Cos[2/3], 20] = 0.78588726077694800072
+    // DERIVED: Math.cos's term, 3.2E-16, in quadrature with the rounding of 2/3 to a Double, half an ULP,
+    // 2^-54, carried through (2/3) tan(2/3).
+    // Wolfram: Sqrt[(32/10^17)^2 + ((2/3) Tan[2/3] 2^-54 3/2)^2] = 3.2296720597424168E-16
     val result = FuzzyNumber(Rational(2, 3)).cos
-    result.nominalValue shouldBe Left(Left(Some(0.7858872607769481)))
-    result.fuzz.map(_.asInstanceOf[RelativeFuzz[Double]].tolerance).get shouldBe 1.2952917754825332E-15 +- 1E-27
+    result.nominalValue shouldBe Left(Left(Some(0.785887260776948)))
+    result.fuzz.map(_.asInstanceOf[RelativeFuzz[Double]].tolerance).get shouldBe 3.2296720597424168E-16 +- 1E-28
     result.fuzz.map(_.shape) shouldBe Some(Box)
   }
 

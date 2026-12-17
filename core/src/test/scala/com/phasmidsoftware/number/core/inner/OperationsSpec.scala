@@ -162,6 +162,23 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
     MonadicOperationSin.fuzz shouldBe Some(3)
   }
 
+  behavior of "relativeCurvature (#896)"
+  it should "be t² f''(t) / f(t) for each operation" in {
+    // DERIVED: sin(pi t) at t = 1/2 has f'' = -pi² f, so t² f''/f = -(pi/2)²
+    MonadicOperationSin.relativeCurvature(0.5) shouldBe -math.pow(math.Pi / 2, 2) +- 1E-15
+    // DERIVED: 1/t has t² (2/t³) / (1/t) = 2; sqrt has -¼; exp has t²
+    MonadicOperationInvert.relativeCurvature(3.0) shouldBe 2.0
+    MonadicOperationSqrt.relativeCurvature(3.0) shouldBe -0.25
+    MonadicOperationExp.relativeCurvature(3.0) shouldBe 9.0
+    // DERIVED: cosh'' = cosh, so t² at t = 2
+    MonadicOperationCosh.relativeCurvature(2.0) shouldBe 4.0 +- 1E-15
+  }
+  it should "estimate the curvature of a function given no second derivative" in {
+    // NOTE the central difference of cosh' = sinh agrees with the given cosh'' to well within a fuzz's needs.
+    MonadicOperationFunc(Math.cosh, Math.sinh).relativeCurvature(2.0) shouldBe 4.0 +- 1E-8
+    MonadicOperationFunc(Math.sin, Math.cos).relativeCurvature(1.0) shouldBe -1.0 +- 1E-8
+  }
+
   behavior of "MonadicOperationSinh/Cosh/Tanh"
   it should "compute sinh correctly" in {
     val (_, _, fDouble) = MonadicOperationSinh.functions
@@ -204,8 +221,10 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
     val result: FuzzyNumber = x.invert.asNumber.get
     result.fuzz.isDefined shouldBe true
     result.toNominalDouble.get shouldBe 0.5 +- 1E-10
-    // relative fuzz is preserved for inversion (multiplier = -1, magnitude unchanged)
-    result.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.01 +- 1E-10
+    // NOTE relative fuzz is preserved for inversion to first order (multiplier = -1, magnitude unchanged); and
+    // since #896 the curvature term (relative curvature 2, a Gaussian's factor sqrt 2) is added in quadrature.
+    // DERIVED: Sqrt[0.01^2 + (Sqrt[2] 2 0.01^2 / 2)^2] = 0.010000999950005
+    result.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe 0.010000999950005 +- 1E-15
   }
 
   // NOTE these two were commented out calling `doExp` and `doLog`. There is no `doExp` anywhere,

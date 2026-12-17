@@ -532,7 +532,10 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     val nominalValueOfTwo = 2
     val relativeErrorOfTwo = 0.01
     val z: FuzzyNumber = FuzzyNumber.exp(two).scale(PureNumber)
-    z.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe (nominalValueOfTwo * relativeErrorOfTwo) +- 1.0E-10
+    // NOTE (#896) was 0.02, the first-order term t r alone. A Box adds the curvature term ½ t² r² (exp's
+    // relative curvature is t²), so that it covers the wider side.
+    // DERIVED: 2 x 0.01 + ½ 2² 0.01² = 0.0202; Wolfram: Exp[1/50] - 1 = 0.020201340026756, the wider side itself.
+    z.fuzz.get.asInstanceOf[RelativeFuzz[Double]].tolerance shouldBe (nominalValueOfTwo * relativeErrorOfTwo + math.pow(nominalValueOfTwo * relativeErrorOfTwo, 2) / 2) +- 1.0E-10
   }
 
   behavior of "fuzz"
