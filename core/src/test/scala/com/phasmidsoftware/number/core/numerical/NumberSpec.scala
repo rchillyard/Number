@@ -114,7 +114,10 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     // NOTE that:  math.PI is 3.14159265358979323846
     // In IEEE 754 binary, pi is 400921fb54442d18, which is:
     //                        3.141592653589793
-    target.toString shouldBe "FuzzyNumber(Left(Left(Some(3.141592653589793))),,Some(AbsoluteFuzz(5.0E-16,Box)))"
+    // NOTE (#895) was AbsoluteFuzz(5.0E-16), half the last of the sixteen digits a Double prints, as
+    // though 3.141592653589793 had been written down. It is a rounding of pi: half an ULP, a Box.
+    // DERIVED: Math.ulp(math.Pi) / 2 = 2^-52 = 2.220446049250313E-16
+    target.toString shouldBe "FuzzyNumber(Left(Left(Some(3.141592653589793))),,Some(AbsoluteFuzz(2.220446049250313E-16,Box)))"
     target.render shouldBe "3.141592653589793*"
   }
   it should "work for E as scalar (rel fuzzy)" in {
