@@ -2304,9 +2304,10 @@ object FuzzyNumber {
 
   /**
     * Represents a constant value for positive infinity.
-    * This value is defined using a `Number` wrapper around `Double.PositiveInfinity`.
+    * It is built directly: `FuzzyNumber(Double)` goes through `specialize`, which answers
+    * `Infinity` for an infinite Double, so a lazy val defined that way waits on itself (#878).
     */
-  lazy val Infinity: FuzzyNumber = FuzzyNumber(Double.PositiveInfinity)
+  lazy val Infinity: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(Double.PositiveInfinity)), PureNumber, None)
 
   private val numberParser = NumberParser
 

@@ -791,4 +791,12 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // DERIVED: sqrt(3) = 1.732 < 1.5 pi = 4.712
     within(5)(FuzzyNumber.doCompare(x, y)) shouldBe -1
   }
+
+  behavior of "Infinity (#878)"
+  it should "be positive infinity on first use" in {
+    within(5)(FuzzyNumber.Infinity).toNominalDouble shouldBe Some(Double.PositiveInfinity)
+  }
+  it should "be what an infinite Double specializes to" in {
+    within(5)(FuzzyNumber(Double.PositiveInfinity)) shouldBe FuzzyNumber.Infinity
+  }
 }
