@@ -1269,7 +1269,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
       // value's own units, which was the answer to the CONSIDER of #334.
       //
       // NOTE strict, every fuzz is stated however fine it is, so 1 + π shows its rounding noise, as
-      // 4.14159265358979300[68], rather than hiding it behind an asterisk (#856).
+      // 4.14159265358979300[52], rather than hiding it behind an asterisk (#856).
       case Some(f) if strict || f.shape == Gaussian || isPercentage(f) =>
         f.getQualifiedString(toNominalDouble.getOrElse(0.0))
       case Some(f) =>
@@ -2441,11 +2441,21 @@ object FuzzyNumber {
       case (Scalar(f), Scalar(g)) =>
         // NOTE an absolute fuzz is in the units of its representation, so it scales with the value;
         // until #892 it was copied unchanged, and π ± 2.22E-16 became 1𝛑 ± 2.22E-16, π times too wide.
+        // NOTE an exact number converted by an inexact factor (pi, for Radian and Degree) is rounded,
+        // and the rounding is half an ULP of the result, a Box (IEEE 754). Until #895 an exact Double
+        // came out with no fuzz, so specialize took a quotient of exactly 1.0 or 0.5 for an exact
+        // multiple of pi/2: sin(3.141592653589793) was exactly 0, where it is 1.2246E-16.
+        def rounding(v: Value): Option[Fuzziness[Double]] = Value.maybeDouble(v) match {
+          case Some(x) if x != 0.0 && java.lang.Double.isFinite(x) && !(n.rep.isExact && rep.isExact) =>
+            Some(AbsoluteFuzz(math.ulp(x) / 2, Box))
+          case _ =>
+            None
+        }
         val fuzz = n.fuzz map {
           case AbsoluteFuzz(m, shape) => AbsoluteFuzz(Value.scaleDouble(m, f, g), shape)
           case relative => relative
         }
-        prepare(n.rep.convert(n.nominalValue, rep) map (v => FuzzyNumber(v, rep, fuzz)))
+        prepare(n.rep.convert(n.nominalValue, rep) map (v => FuzzyNumber(v, rep, fuzz orElse rounding(v))))
       case (Logarithmic(_), Logarithmic(_)) =>
         prepare(n.rep.convert(n.nominalValue, rep) map (v => n.make(v, rep)))
       case (pr@InversePower(p), qr@InversePower(q)) =>

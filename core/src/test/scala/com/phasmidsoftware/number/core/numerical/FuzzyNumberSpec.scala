@@ -497,6 +497,42 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     absoluteFuzz(FuzzyNumber("3.14159(1)").sin) shouldBe 9.999999999964793E-6 +- 1E-15
   }
 
+  it should "not take an exact Double next to a multiple of pi/2 for that multiple (#895)" in {
+    // NOTE until #895 these came out exact: sin(3.141592653589793) was 0, tan(1.5707963267948966) infinite.
+    // Each true value is Wolfram's, at the Double itself: N[Sin[SetPrecision[N[Pi], Infinity]], 17].
+    val cases = Seq(
+      (math.Pi / 2, "cos", 6.123233995736766E-17), // Wolfram: 6.1232339957367659E-17
+      (math.Pi / 2, "tan", 1.633123935319537E16), // Wolfram: 1.6331239353195370E16
+      (math.Pi, "sin", 1.2246467991473532E-16), // Wolfram: 1.2246467991473532E-16
+      (math.Pi, "tan", -1.2246467991473532E-16), // Wolfram: -1.2246467991473532E-16
+      (2 * math.Pi, "sin", -2.4492935982947064E-16), // Wolfram: -2.4492935982947064E-16
+      (2 * math.Pi, "tan", -2.4492935982947064E-16) // Wolfram: -2.4492935982947064E-16
+    )
+    for ((x, name, expected) <- cases) {
+      val n = FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, None)
+      val result = name match {
+        case "sin" => n.sin
+        case "cos" => n.cos
+        case _ => n.tan
+      }
+      withClue(s"$name($x) = $result: ") {
+        result.isExact shouldBe false
+        val value = result.toNominalDouble.get
+        val halfWidth = result.fuzz.flatMap(_.normalize(value, relative = false)).map(_.asInstanceOf[AbsoluteFuzz[Double]].magnitude).get
+        math.abs(value - expected) should be <= halfWidth
+      }
+    }
+    // NOTE sin is exact to the Double here; cos(pi/2) is not, by 6.1E-17, which its fuzz covers (#897).
+    FuzzyNumber(Value.fromDouble(Some(math.Pi)), PureNumber, None).sin.toNominalDouble.get shouldBe 1.2246467991473532E-16
+  }
+  it should "give an exact number scaled by pi the rounding of the division (#895)" in {
+    // DERIVED: 3.141592653589793 / Math.PI is exactly 1.0, a rounding whose half ULP is 2^-53.
+    FuzzyNumber(Value.fromDouble(Some(math.Pi)), PureNumber, None).scale(Radian).fuzz shouldBe Some(AbsoluteFuzz(math.ulp(1.0) / 2, Box))
+    // NOTE a factor that is exact leaves an exact number exact, and so does zero.
+    FuzzyNumber(Value.fromDouble(Some(0.5)), PureNumber, None).scale(Percent).isExact shouldBe true
+    FuzzyNumber(0).scale(Radian).isExact shouldBe true
+  }
+
   behavior of "scale"
   it should "scale an absolute fuzz with the value between scalar representations (#892)" in {
     val angle = FuzzyNumber(Value.fromDouble(Some(1.0)), Radian, Some(AbsoluteFuzz(0.1, Gaussian)))
