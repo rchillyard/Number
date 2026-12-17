@@ -476,11 +476,13 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // distinguishable from zero. It does not return to the pre-#666 value, since the floor stands.
     // NOTE (#887) the figure pinned here was 0.1308170195980384, a coverage; and (#890) it rested
     // on a fuzz 10^15 times too fine, hidden by #889.
-    // DERIVED: in Radian, pi is 1.0, floored at half an ULP (2^-53, #666), a Box of pi 2^-53 =
-    // 3.488E-16 radians; |cos pi| = 1 carries it to the sine unchanged. Its Gaussian equivalent has
-    // sigma 2.014E-16, and sin(pi) = 1.2246E-16 is 0.608 sigma out.
-    // Wolfram: 1 - Erf[1.2246467991473532*^-16/((Pi 2^-53/Sqrt[3]) Sqrt[2])] = 0.54308737490687948
-    result.thresholdConfidence.get shouldBe 0.54308737490687948 +- 1E-9
+    // NOTE (#897) was 0.54308737490687948: the sine was taken of 1.0 in Radian, whose half ULP in units
+    // of pi, pi 2^-53 = 3.488E-16 radians, is wider than the argument's own fuzz.
+    // DERIVED: Math.sin is called on the Double 3.141592653589793 itself, whose fuzz is its half ULP,
+    // 2^-52 = 2.22E-16, a Box; |cos pi| = 1 carries it to the sine unchanged. Its Gaussian equivalent
+    // has sigma 1.282E-16, and sin(3.141592653589793) = 1.2246E-16 is 0.955 sigma out.
+    // Wolfram: 1 - Erf[1.2246467991473532*^-16/((2^-52/Sqrt[3]) Sqrt[2])] = 0.33943548683286199
+    result.thresholdConfidence.get shouldBe 0.33943548683286199 +- 1E-9
     FuzzyNumber.zero.asInstanceOf[FuzzyNumber].fuzzyCompare(result) shouldBe 0
   }
 
@@ -489,10 +491,13 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
       n.fuzz.flatMap(_.normalize(n.toNominalDouble.get, relative = false)).map(f => f.asInstanceOf[AbsoluteFuzz[Double]].magnitude).get
     // NOTE until #890 the derivative was taken at x in units of pi, and (#892) the fuzz was not
     // scaled into those units: sin(0.5 ± 0.1) claimed ± 0.30 and sin(pi) ± 1.6E-31.
-    // DERIVED: |cos 0.5| 0.1 = 0.08775825618903728
-    absoluteFuzz(FuzzyNumber("0.5(1)").sin) shouldBe 0.08775825618903728 +- 1E-12
-    // DERIVED: |cos 1| 0.1 = 0.05403023058681398
-    absoluteFuzz(FuzzyNumber("1.0(1)").sin) shouldBe 0.05403023058681398 +- 1E-12
+    // NOTE (#896) each now includes the second-order term |sin x| sigma^2 / sqrt 2 in quadrature; first order
+    // alone was |cos x| 0.1, 0.08775825618903728 and 0.05403023058681398. The true standard deviation of
+    // sin(0.5 + X), X ~ N(0, 0.01), is 0.087386 (Wolfram: Sqrt[(1 - Cos[1] Exp[-2/100])/2 - Sin[1/2]^2 Exp[-1/100]]).
+    // Wolfram: Sqrt[(Cos[1/2] 1/10)^2 + (Sin[1/2] (1/100)/Sqrt[2])^2] = 0.087823709621570843
+    absoluteFuzz(FuzzyNumber("0.5(1)").sin) shouldBe 0.087823709621570843 +- 1E-12
+    // Wolfram: Sqrt[(Cos[1] 1/10)^2 + (Sin[1] (1/100)/Sqrt[2])^2] = 0.054356871581962539
+    absoluteFuzz(FuzzyNumber("1.0(1)").sin) shouldBe 0.054356871581962539 +- 1E-12
     // DERIVED: |cos 3.14159| 1E-5 = 9.999999999964793E-6
     absoluteFuzz(FuzzyNumber("3.14159(1)").sin) shouldBe 9.999999999964793E-6 +- 1E-15
   }
@@ -531,6 +536,75 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // NOTE a factor that is exact leaves an exact number exact, and so does zero.
     FuzzyNumber(Value.fromDouble(Some(0.5)), PureNumber, None).scale(Percent).isExact shouldBe true
     FuzzyNumber(0).scale(Radian).isExact shouldBe true
+  }
+
+  behavior of "trigonometric fuzz (#893, #896, #897, #902)"
+  private def halfWidthOf(n: FuzzyNumber): Double =
+    n.fuzz.flatMap(_.normalize(n.toNominalDouble.get, relative = false)).map(_.asInstanceOf[AbsoluteFuzz[Double]].magnitude).get
+  private def relativeOf(n: FuzzyNumber): Double =
+    n.fuzz.flatMap(_.normalize(n.toNominalDouble.get, relative = true)).map(_.asInstanceOf[RelativeFuzz[Double]].tolerance).get
+  private def covers(n: FuzzyNumber, truth: Double): Boolean =
+    math.abs(n.toNominalDouble.get - truth) <= halfWidthOf(n)
+
+  it should "give tan the fuzz of one operation, not of sin and cos as independent (#893)" in {
+    // NOTE until #893 tan was sin / cos, combined in quadrature: sqrt 2 E-6 here, and 0.1913 for 0.5 ± 0.1.
+    // DERIVED: d(ln tan x) = 2 dx / sin 2x, so at pi/4 the relative fuzz is 2 sigma = 2E-6.
+    val quarter = FuzzyNumber(Value.fromDouble(Some(math.Pi / 4)), PureNumber, Some(AbsoluteFuzz(1.0E-6, Gaussian)))
+    relativeOf(quarter.tan) shouldBe 2.0E-6 +- 1E-12
+    // Wolfram: Sqrt[((2/10)/Sin[1])^2 + (Sqrt[2] 2 (1/4) Sec[1/2]^2 (4/100)/2)^2] = 0.23838731030328932
+    relativeOf(FuzzyNumber("0.5(1)").tan) shouldBe 0.23838731030328932 +- 1E-12
+  }
+
+  it should "give a stationary point its second-order fuzz (#896)" in {
+    def at(x: Double, sigma: Double, shape: Shape) = FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, Some(AbsoluteFuzz(sigma, shape)))
+    // NOTE until #896 each of these claimed only the operation's own rounding, about 7E-16.
+    // Wolfram: (1/100)^2/Sqrt[2] = 7.0710678118654752E-5, the standard deviation of 1 - X^2/2
+    halfWidthOf(at(math.Pi / 2, 0.01, Gaussian).sin) shouldBe 7.0710678118654752E-5 +- 1E-12
+    halfWidthOf(at(math.Pi, 0.01, Gaussian).cos) shouldBe 7.0710678118654752E-5 +- 1E-12
+    // DERIVED: a Box's half-width a gives the Box that holds every value of 1 - X^2/2, a^2/2 = 5E-5.
+    halfWidthOf(at(math.Pi / 2, 0.01, Box).sin) shouldBe 5.0E-5 +- 1E-12
+    // Wolfram: (Cosh[1/100] - 1) Sqrt[2] = 7.0711267376269930E-5
+    halfWidthOf(FuzzyNumber("0.00(1)").cosh) shouldBe 7.0711267376269930E-5 +- 1E-15
+  }
+
+  it should "propagate the fuzz of a fuzzy zero (#902)" in {
+    // NOTE until #902 sin(0 ± 0.1) was 0 with RelativeFuzz(Infinity).
+    // Wolfram: Sin[1/10] = 0.099833416646828152, half of sin(0.1) - sin(-0.1)
+    val gaussian = FuzzyNumber("0.0(1)").sin
+    halfWidthOf(gaussian) shouldBe 0.099833416646828152 +- 1E-15
+    gaussian.fuzz.map(_.shape) shouldBe Some(Gaussian)
+    FuzzyNumber("0.0[1]").sin.fuzz.map(_.shape) shouldBe Some(Box)
+    // NOTE cos(0 ± 0.01) is stationary as well as at zero.
+    // Wolfram: (1 - Cos[1/100]) Sqrt[2] = 7.0710088864967946E-5
+    halfWidthOf(FuzzyNumber("0.00(1)").cos) shouldBe 7.0710088864967946E-5 +- 1E-15
+  }
+
+  it should "compute the trig of an exact argument accurately, and claim what Math makes (#897)" in {
+    def exact(x: Double) = FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, None)
+    // NOTE until #897 cos(1E6) was wrong by 1.95E-11, computed as a sine in units of pi;
+    // sin(1E6) claimed 8.5E-11 where its error is 1.6E-17.
+    // Wolfram: Cos[10^6] = 0.93675212753314478694, Sin[10^6] = -0.34999350217129295212, Cos[100] = 0.86231887228768393410
+    for ((n, truth) <- Seq(exact(1.0E6).cos -> 0.93675212753314478694, exact(1.0E6).sin -> -0.34999350217129295212, exact(100).cos -> 0.86231887228768393410)) {
+      withClue(s"$n: ") {
+        math.abs(n.toNominalDouble.get - truth) should be <= math.ulp(truth)
+        covers(n, truth) shouldBe true
+        relativeOf(n) should be <= 4.0E-16
+      }
+    }
+    // NOTE until #897 cos(1/7 pi) was the exact 9009688679024191/10^16.
+    // Wolfram: Cos[Pi/7] = 0.90096886790241912624
+    val cosSeventh = FuzzyNumber(Value.fromRational(Rational(1, 7)), Radian, None).cos
+    cosSeventh.isExact shouldBe false
+    covers(cosSeventh, 0.90096886790241912624) shouldBe true
+    // NOTE until #897 this claimed 4E-19, the operation's own term; the rounding of 0.9999 x pi is 700 times that.
+    // Wolfram: Sin[Pi SetPrecision[0.9999, Infinity]] = 3.1415926019123197E-4
+    covers(FuzzyNumber(Value.fromDouble(Some(0.9999)), Radian, None).sin, 3.1415926019123197E-4) shouldBe true
+    // NOTE the rounding of 355/113 to a Double is most of this fuzz: it is within 2.7E-7 of pi.
+    // Wolfram: Sin[355/113] = -2.6676418906241915E-7
+    covers(FuzzyNumber(Value.fromRational(Rational(355, 113)), PureNumber, None).sin, -2.6676418906241915E-7) shouldBe true
+    // NOTE the exact angles stay exact.
+    FuzzyNumber(Value.fromRational(Rational(1, 6)), Radian, None).sin shouldBe FuzzyNumber(Rational.half)
+    FuzzyNumber(Value.fromRational(Rational(1, 4)), Radian, None).tan shouldBe FuzzyNumber.one
   }
 
   behavior of "rounding of exact Doubles (#898)"
@@ -663,9 +737,10 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val result = FuzzyNumber("3.1415926535897932384626433").tan.asInstanceOf[FuzzyNumber]
     val zero = FuzzyNumber.zero.asInstanceOf[FuzzyNumber]
     val confidences = Seq(0.5, 0.1, 0.05, 0.01)
-    // NOTE the two orders agree, so #199's asymmetry is still gone; and since #890 both are 0, as
-    // they should be: tan(pi)'s threshold, like sin(pi)'s, is 0.543, above every confidence here.
-    confidences.map(p => (zero.fuzzyCompare(result, p), result.fuzzyCompare(zero, p))) shouldBe confidences.map(_ => (0, 0))
+    // NOTE the two orders agree, so #199's asymmetry is still gone. Since #897 tan(pi)'s threshold, like
+    // sin(pi)'s above, is 0.339, so at 0.5 the two differ, each order saying so: (1, -1). Until #897 it was
+    // 0.543, and every pair was (0, 0).
+    confidences.map(p => (zero.fuzzyCompare(result, p), result.fuzzyCompare(zero, p))) shouldBe Seq((1, -1), (0, 0), (0, 0), (0, 0))
   }
 
   behavior of "exp"
@@ -885,7 +960,11 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // fuzziness, and carried AbsoluteFuzz(0.05) across untransformed: 5% of 9.5 became 5% of
     // 0.105. There is nothing left to dispatch on wrongly now that a fuzzy Number always carries
     // a Double (#682), so the Double branch runs and transforms the fuzz.
-    g.get.fuzz should matchPattern { case Some(RelativeFuzz(0.010526315789473684, Box)) => }
+    // NOTE (#896) was 0.010526315789473684, 2r for r = 0.05 / 9.5 = 1/190. The inverse of a Box now covers its
+    // wider side, 1/9.45: r + r^2, the first-order term r and the curvature term ½ 2 r^2 added, as a Box's are.
+    // DERIVED: 2 (1/190 + 1/190^2) = 382/36100 = 0.010581717451523546
+    g.get.fuzz.map(_.asInstanceOf[RelativeFuzz[Double]].tolerance).get shouldBe 382.0 / 36100 +- 1E-17
+    g.get.fuzz.map(_.shape) shouldBe Some(Box)
   }
 
   behavior of "scale from a root to a Scalar (#877)"

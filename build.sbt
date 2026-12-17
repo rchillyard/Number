@@ -304,7 +304,12 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Complex.argument()com.phasmidsoftware.number.core.numerical.FuzzyNumber"),
     ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Complex.modulus()com.phasmidsoftware.number.core.numerical.FuzzyNumber"),
     ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Complex.numberProduct(com.phasmidsoftware.number.core.numerical.FuzzyNumber)com.phasmidsoftware.number.core.numerical.Complex"),
-    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Field.power(com.phasmidsoftware.number.core.numerical.FuzzyNumber)com.phasmidsoftware.number.core.numerical.Field")
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Field.power(com.phasmidsoftware.number.core.numerical.FuzzyNumber)com.phasmidsoftware.number.core.numerical.Field"),
+    // #896: every MonadicOperation states its relativeCurvature, and MonadicOperationFunc takes an optional second derivative.
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.inner.MonadicOperation.relativeCurvature"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.MonadicOperationFunc.this"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.MonadicOperationFunc.copy"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.MonadicOperationFunc.apply")
   )
 )
 

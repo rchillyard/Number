@@ -41,6 +41,18 @@ sealed trait MonadicOperation extends Operation {
   val relativeFuzz: Double => Double
 
   /**
+    * Function to yield the relative curvature of the operation at the input t: t² f''(t) / f(t).
+    *
+    * This is the second-order counterpart of `relativeFuzz` (t f'(t) / f(t)), and is used by
+    * `Fuzziness.monadicFuzziness` for the term that first-order propagation leaves out (#896).
+    * Where f'(t) is zero -- sin at π/2, cos at 0, cosh at 0 -- the first-order fuzz is zero too, and
+    * the whole spread of f(t ± σ) is the second-order ½ f''(t) σ². Elsewhere the term is negligible.
+    *
+    * NOTE every operation states this, so that none can be given a silent zero by default.
+    */
+  val relativeCurvature: Double => Double
+
+  /**
     * Relative precision, as used by Fuzziness.createFuzz.
     * If None, then this operation does not introduce any precision loss.
     */
@@ -78,6 +90,12 @@ case object MonadicOperationNegate extends MonadicOperation {
     _ => 1
 
   /**
+    * Relative curvature: negation is linear, so f'' is 0.
+    */
+  val relativeCurvature: Double => Double =
+    _ => 0
+
+  /**
     * Relative precision, as used by Fuzziness.createFuzz.
     */
   val fuzz: Option[Int] = None
@@ -104,6 +122,12 @@ case object MonadicOperationInvert extends MonadicOperation {
     */
   val relativeFuzz: Double => Double =
     _ => -1
+
+  /**
+    * Relative curvature: f = 1/t, f'' = 2/t³, so t² f'' / f = 2.
+    */
+  val relativeCurvature: Double => Double =
+    _ => 2
 
   /**
     * Relative precision, as used by Fuzziness.createFuzz.
@@ -169,6 +193,11 @@ case object MonadicOperationExp extends MonadicOperation {
   val relativeFuzz: Double => Double = x => x
 
   /**
+    * Relative curvature: f'' = f = e^t, so t² f'' / f = t².
+    */
+  val relativeCurvature: Double => Double = x => x * x
+
+  /**
     * Relative precision, as used by Fuzziness.createFuzz.
     */
   val fuzz: Option[Int] = Some(3)
@@ -231,6 +260,12 @@ case object MonadicOperationLn extends MonadicOperation {
     x => 1 / math.log(x) // the reciprocal of the natural log of x
 
   /**
+    * Relative curvature: f = ln t, f'' = -1/t², so t² f'' / f = -1 / ln t.
+    */
+  val relativeCurvature: Double => Double =
+    x => -1 / math.log(x)
+
+  /**
     * Relative precision, as used by Fuzziness.createFuzz.
     */
   val fuzz: Option[Int] = Some(3)
@@ -279,11 +314,14 @@ case object MonadicOperationSin extends MonadicOperation {
   /**
     * A collection of functions representing monadic operations for sine computation:
     * - `sinInt`: A function to compute sine for Integer values.
-    * - A composite function combining `sinRatExact` for exact Rational computation
-    * and `sinRatInexact` for approximate Rational computation, returning the first successful result.
+    * - `sinRatExact`: A function to compute sine exactly for the Rational values that have one.
     * - `sinDouble`: A function to compute sine for Double values.
+    *
+    * NOTE until #897 the Rational function went on to `sinRatInexact`, which took sin's Double for an
+    * exact Rational: cos(1/7 π), which is sin(9/14 π), was the exact 9009688679024191/10^16. A Rational
+    * with no exact sine now fails here, and the Double function is used, which is fuzzy.
     */
-  val functions: MonadicFunctions = (sinInt, r => sinRatExact(r) orElse sinRatInexact(r), sinDouble)
+  val functions: MonadicFunctions = (sinInt, sinRatExact, sinDouble)
 
   /**
     * Function to yield the relative fuzz of the output Number, given the relative fuzz of the input Number.
@@ -301,6 +339,15 @@ case object MonadicOperationSin extends MonadicOperation {
       val theta = x * math.Pi
       theta / math.tan(theta)
     }
+
+  /**
+    * Relative curvature at θ = πx, in the same units of π as `relativeFuzz`: f(x) = sin πx, so
+    * f'' = -π² sin πx and x² f'' / f = -(πx)² = -θ².
+    */
+  val relativeCurvature: Double => Double = x => {
+    val theta = x * math.Pi
+    -theta * theta
+  }
 
   /**
     * Relative precision, as used by Fuzziness.createFuzz.
@@ -359,25 +406,6 @@ case object MonadicOperationSin extends MonadicOperation {
       }
 
   /**
-    * A private field that defines a function to compute the sine of a `Rational` number,
-    * returning a `Try[Rational]`. The function attempts to handle non-integer `Rational` values
-    * by converting them to a `Double`, calculating the sine as a `Double`, and then converting
-    * the result back to a `Rational` using exact representation. If the input is already a whole
-    * number, the operation fails with a logic error since whole numbers are not expected input.
-    *
-    * This functionality is specific to the class `MonadicOperationSin` and assumes logical
-    * integrity constraints within class methods for handling sine operations.
-    *
-    * @return a `Try[Rational]`, either the sine value as a `Rational` if successful,
-    *         or a failure due to invalid conditions or calculation errors.
-    */
-  private val sinRatInexact: Rational => Try[Rational] = x =>
-    if (!x.invert.isWhole)
-      sinDouble(x.toDouble).flatMap(Rational.createExact)
-    else
-      Failure(OperationsException("MonadicOperationSin: logic error: whole Rational"))
-
-  /**
     * Computes the sine of the input value multiplied by π.
     *
     * @param x a Double value representing the input for which the sine is to be calculated.
@@ -388,13 +416,39 @@ case object MonadicOperationSin extends MonadicOperation {
 }
 
 val MonadicOperationSinh: MonadicOperation =
-  MonadicOperationFunc(Math.sinh, Math.cosh)  // d/dx sinh(x) = cosh(x)
+  MonadicOperationFunc(Math.sinh, Math.cosh, Some(Math.sinh))  // d/dx sinh(x) = cosh(x), d²/dx² = sinh(x)
 
 val MonadicOperationCosh: MonadicOperation =
-  MonadicOperationFunc(Math.cosh, Math.sinh)  // d/dx cosh(x) = sinh(x)
+  MonadicOperationFunc(Math.cosh, Math.sinh, Some(Math.cosh))  // d/dx cosh(x) = sinh(x), d²/dx² = cosh(x)
 
 val MonadicOperationTanh: MonadicOperation =
-  MonadicOperationFunc(Math.tanh, x => 1.0 / Math.pow(Math.cosh(x), 2))  // d/dx tanh(x) = sech²(x)
+  MonadicOperationFunc(Math.tanh, x => 1.0 / Math.pow(Math.cosh(x), 2), Some(x => -2 * Math.tanh(x) / Math.pow(Math.cosh(x), 2)))  // d/dx tanh(x) = sech²(x), d²/dx² = -2 tanh(x) sech²(x)
+
+/**
+  * The sine of a PureNumber, its argument in radians as a plain number (#897).
+  *
+  * NOTE unlike `MonadicOperationSin`, which takes its argument in units of π, this calls `Math.sin` on the
+  * argument itself. A Double argument is then never divided by π and multiplied back, which rounds; and
+  * `Math.sin` is within one ULP of the true value, which `fuzz` (Some(1), 3.2E-16 relative) covers.
+  * `MonadicOperationSin` is kept for the exact angles, which are rational multiples of π.
+  */
+val MonadicOperationSinPure: MonadicOperation =
+  MonadicOperationFunc(Math.sin, Math.cos, Some(x => -Math.sin(x)))
+
+/**
+  * The cosine of a PureNumber, its argument in radians as a plain number (#897). See `MonadicOperationSinPure`.
+  */
+val MonadicOperationCosPure: MonadicOperation =
+  MonadicOperationFunc(Math.cos, x => -Math.sin(x), Some(x => -Math.cos(x)))
+
+/**
+  * The tangent of a PureNumber, its argument in radians as a plain number (#893, #897).
+  *
+  * NOTE one operation, so that the fuzz of x reaches tan x once, as sec²x σ. Until #893 tan was sin / cos,
+  * whose fuzz were combined as if independent, which they are not: they come from the same x.
+  */
+val MonadicOperationTanPure: MonadicOperation =
+  MonadicOperationFunc(Math.tan, x => 1.0 / Math.pow(Math.cos(x), 2), Some(x => 2 * Math.tan(x) / Math.pow(Math.cos(x), 2)))
   
 /**
   * MonadicOperation to yield the arctangent of a Number.
@@ -408,6 +462,16 @@ case class MonadicOperationAtan(xSign: Int, ySign: Int) extends MonadicOperation
 
   val relativeFuzz: Double => Double =
     fuzzRatio => fuzzRatio / (1 + math.pow(fuzzRatio, 2))
+
+  /**
+    * Relative curvature of the principal branch: f = atan t, f'' = -2t / (1 + t²)², so
+    * t² f'' / f = -2t³ / ((1 + t²)² atan t), with the limit 0 at t = 0.
+    *
+    * NOTE the quadrant offset is not included. It matters only where f' vanishes, which for atan is nowhere.
+    */
+  val relativeCurvature: Double => Double = t =>
+    if (t == 0) 0.0
+    else -2 * t * t * t / (math.pow(1 + t * t, 2) * math.atan(t))
 
   val fuzz: Option[Int] = Some(4)
 
@@ -503,6 +567,11 @@ case class MonadicOperationModulate(min: Int, max: Int, inclusive: Boolean, angu
   val relativeFuzz: Double => Double = _ => 1
 
   /**
+    * Relative curvature: modulation is a shift, linear on each piece, so f'' is 0.
+    */
+  val relativeCurvature: Double => Double = _ => 0
+
+  /**
     * Relative precision, as used by Fuzziness.createFuzz.
     */
   val fuzz: Option[Int] = None
@@ -542,6 +611,11 @@ case object MonadicOperationSqrt extends MonadicOperation {
     * For any power, the result is simply the power.
     */
   val relativeFuzz: Double => Double = _ => 0.5
+
+  /**
+    * Relative curvature: f = t^½, f'' = -¼ t^-3/2, so t² f'' / f = -¼.
+    */
+  val relativeCurvature: Double => Double = _ => -0.25
 
   /**
     * Relative precision, as used by Fuzziness.createFuzz.
@@ -589,6 +663,11 @@ case class MonadicOperationScale(r: Rational) extends MonadicOperation {
   val relativeFuzz: Double => Double = _ => 1
 
   /**
+    * Relative curvature: scaling is linear, so f'' is 0.
+    */
+  val relativeCurvature: Double => Double = _ => 0
+
+  /**
     * Relative precision, as used by Fuzziness.createFuzz.
     */
   val fuzz: Option[Int] = None
@@ -599,8 +678,12 @@ case class MonadicOperationScale(r: Rational) extends MonadicOperation {
 /**
   * MonadicOperation to apply a generic function to a Number.
   *
+  * @param f        the function.
+  * @param dfByDx   its derivative.
+  * @param d2fByDx2 its second derivative, if known (#896). If not, the curvature is estimated from `dfByDx`
+  *                 by a central difference, which is ample for a fuzz.
   */
-case class MonadicOperationFunc(f: Double => Double, dfByDx: Double => Double) extends MonadicOperation {
+case class MonadicOperationFunc(f: Double => Double, dfByDx: Double => Double, d2fByDx2: Option[Double => Double] = None) extends MonadicOperation {
   /**
     * A tuple of monadic functions representing different operations.
     *
@@ -617,6 +700,21 @@ case class MonadicOperationFunc(f: Double => Double, dfByDx: Double => Double) e
     * This is the general formula for a monadic operation. All others derive from this formula.
     */
   val relativeFuzz: Double => Double = x => x * dfByDx(x) / f(x)
+
+  /**
+    * Relative curvature, x² f''(x) / f(x) (#896).
+    *
+    * NOTE without a given second derivative, f'' is the central difference of `dfByDx` with a step of
+    * 1E-5 times max(|x|, 1): its truncation error is of order the step squared, and its rounding error
+    * about 1E-11 relative, both far below what a fuzz needs.
+    */
+  val relativeCurvature: Double => Double = x => {
+    def centralDifference: Double = {
+      val h = 1.0E-5 * math.max(math.abs(x), 1.0)
+      (dfByDx(x + h) - dfByDx(x - h)) / (2 * h)
+    }
+    x * x * d2fByDx2.fold(centralDifference)(_(x)) / f(x)
+  }
 
   /**
     * An integer constant representing a default fuzz value.

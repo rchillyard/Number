@@ -1415,23 +1415,70 @@ object Fuzziness {
   /**
     * Calculate the fuzziness for the result of a MonadicOperation.
     *
-    * We work entirely in relative space. The functionFuzz is the input fuzz propagated
-    * through the derivative of the operation; the opFuzz is the machine's implementation
-    * error for computing the function. These two sources are independent, so they are
-    * combined via RSS convolution. The output `x` is not needed here because we return
-    * relative fuzz, leaving any conversion to absolute to the caller.
+    * We work in relative space wherever the input is not zero. There are three terms:
+    * the functionFuzz is the input fuzz propagated through the first derivative of the operation;
+    * the curvatureFuzz is its second-order term (#896); and the opFuzz is the machine's
+    * implementation error for computing the function. The first two are uncorrelated (for a
+    * symmetric input X, the covariance of X and X² is E[X³] = 0) and the third is independent of
+    * both, so they are combined via RSS convolution. A relative fuzz is returned, leaving any
+    * conversion to absolute to the caller.
+    *
+    * NOTE the curvature term is ½ |f''(t)| σ² stated relative to f(t), as ½ |relativeCurvature(t)| r²
+    * for a relative input fuzz r. That is the half-width of the Box that holds every value of
+    * f(t ± a), around f(t), for a Box of half-width a; and for a Gaussian it is multiplied by √2, since
+    * the standard deviation of ½ f'' X² is |f''| σ² / √2. It matters only where f' vanishes, where
+    * the first-order term is zero and the result claimed only the operation's own rounding: sin(π/2 ± 0.01)
+    * claimed 7.4E-16 where its spread is 7.1E-5. The true distribution there is one-sided (a scaled χ²),
+    * which no symmetric shape represents, but stating its width is far better than stating none.
+    *
+    * NOTE the first two terms are combined here, not by `combine`, which is written for a product and adds
+    * the cross term of (1 + a)(1 + b). For a Gaussian they are added in quadrature, being uncorrelated; for
+    * a Box (or Trapezoid) they are added, since |f'| a + ½ |f''| a² is the bound on |f(t ± a) - f(t)|.
+    *
+    * NOTE at t = 0 a relative fuzz is infinite and says nothing (#902): t f'(t) / f(t) has the limit 1
+    * for every f with a simple zero at 0, whatever its slope. So the absolute fuzz σ is propagated
+    * through the operation's own Double function instead: ½ |f(σ) - f(-σ)| to first order and
+    * ½ |f(σ) + f(-σ) - 2 f(0)| for the curvature, which is f'' σ². The result is then absolute.
     *
     * @param op   the monadic operation.
     * @param t    the magnitude of the input to the monadic operation.
-    * @param x    the magnitude of the result of the monadic operation (not used directly).
+    * @param x    the magnitude of the result of the monadic operation, used only where t is zero.
     * @param fuzz the (optional) fuzziness of input to the monadic operation.
     * @return the optional fuzziness for the result of the monadic operation.
     */
-  def monadicFuzziness(op: MonadicOperation, t: Double, @unused x: Double, fuzz: Option[Fuzziness[Double]]): Option[Fuzziness[Double]] = {
-    val relativized: Option[Fuzziness[Double]] = fuzz flatMap (_.normalize(t, relative = true))
-    val functionFuzz: Option[Fuzziness[Double]] = sanitize(relativized map (_.transform(op.relativeFuzz)(t)))
+  def monadicFuzziness(op: MonadicOperation, t: Double, x: Double, fuzz: Option[Fuzziness[Double]]): Option[Fuzziness[Double]] = {
+    // NOTE the factor that turns ½ |f''| σ² into the half-width or standard deviation of the shape.
+    def curvatureFactor(shape: Shape): Double = shape match {
+      case Gaussian => math.sqrt(2)
+      case _ => 1.0
+    }
+
+    // NOTE the first-order and curvature terms of one input, in one shape: see the scaladoc.
+    def addTerms(first: Double, curvature: Double, shape: Shape): Double = shape match {
+      case Gaussian => math.hypot(first, curvature)
+      case _ => math.abs(first) + math.abs(curvature)
+    }
+
     val opFuzz = sanitize(createFuzz(op.fuzz))
-    monadicCombine(t)(functionFuzz, opFuzz)
+    if (t == 0) {
+      val f: Double => Option[Double] = z => op.functions._3(z).toOption.filter(y => !y.isNaN && !y.isInfinite)
+      val zeroFuzz: Option[Fuzziness[Double]] =
+        for {
+          case AbsoluteFuzz(sigma, shape) <- fuzz flatMap (_.normalize(t, relative = false))
+          fPlus <- f(sigma)
+          fMinus <- f(-sigma)
+          f0 <- f(0)
+          z <- sanitize(Some(AbsoluteFuzz[Double](addTerms((fPlus - fMinus) / 2, curvatureFactor(shape) * (fPlus + fMinus - 2 * f0) / 2, shape), shape)))
+        } yield z
+      combine(x, x, relative = false, independent = true)(zeroFuzz, opFuzz)
+    }
+    else {
+      val functionFuzz: Option[Fuzziness[Double]] = sanitize(fuzz flatMap (_.normalize(t, relative = true)) collect {
+        case RelativeFuzz(r, shape) =>
+          RelativeFuzz[Double](addTerms(r * op.relativeFuzz(t), curvatureFactor(shape) * op.relativeCurvature(t) * r * r / 2, shape), shape)
+      })
+      monadicCombine(t)(functionFuzz, opFuzz)
+    }
   }
 
   /**

@@ -279,24 +279,30 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     *
     * @return the tangent
     */
-  lazy val tan: FuzzyNumber =
-    (nominalValue, rep) match { // CONSIDER modulating first. (#240)
-      case (Left(Right(r)), Radian) =>
-        r match {
-          case Rational(Rational.bigOne, Rational.bigThree) =>
-            FuzzyNumber.root3
-          case Rational(Rational.bigThree, Rational.bigFour) | Rational(Rational.bigSeven, Rational.bigFour) =>
-            negate(FuzzyNumber.one)
-          case Rational(Rational.bigOne, Rational.bigFour) | Rational(Rational.bigFive, Rational.bigFour) =>
-            FuzzyNumber.one
-          case Rational(Rational.bigOne, Rational.bigSix) =>
-            inverse(FuzzyNumber.root3)
-          case _ =>
-            sin `doDivide` cos
-        }
-      case _ =>
-        sin `doDivide` cos
-    }
+  lazy val tan: FuzzyNumber = {
+    val y = scale(Radian)
+    // NOTE an exact rational multiple of π keeps its exact angles. Anything else is Math.tan of the value
+    // in radians, one operation (#893, #897): sin / cos combined their fuzz as independent, and understated
+    // tan's by up to 1 - 1/√2.
+    lazy val pure = FuzzyNumber.trigOfPure(this)(MonadicOperationTanPure)
+    if (FuzzyNumber.isExactRational(y))
+      y.nominalValue match { // CONSIDER modulating first. (#240)
+        case Left(Right(r)) if r == Rational(1, 3) =>
+          FuzzyNumber.root3
+        case Left(Right(r)) if r == Rational(3, 4) || r == Rational(7, 4) =>
+          negate(FuzzyNumber.one)
+        case Left(Right(r)) if r == Rational(1, 4) || r == Rational(5, 4) =>
+          FuzzyNumber.one
+        case Left(Right(r)) if r == Rational(1, 6) =>
+          inverse(FuzzyNumber.root3)
+        case _ =>
+          // NOTE tan(0), tan(½π) and the like: an exact sine over an exact cosine.
+          val (s, c) = (y.sin, y.cos)
+          if (s.fuzz.isEmpty && c.fuzz.isEmpty) s `doDivide` c else pure
+      }
+    else
+      pure
+  }
 
   /**
     * @return Some(this).
@@ -498,8 +504,16 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     *
     * @return the cosine.
     */
-  lazy val cos: FuzzyNumber =
-    FuzzyNumber.negate(negate(scale(Radian)) `doAdd` FuzzyNumber(Rational.half, Radian).makeNegative).sin
+  lazy val cos: FuzzyNumber = {
+    val y = scale(Radian)
+    // NOTE an exact rational multiple of π is cos(x) = sin(x + ½π), which finds the exact angles.
+    // Anything else is Math.cos of the value in radians (#897): computing it as the sine of
+    // (½ - x/π) π rounded twice, so cos(1E6) was wrong by 1.95E-11.
+    if (FuzzyNumber.isExactRational(y))
+      FuzzyNumber.negate(negate(y) `doAdd` FuzzyNumber(Rational.half, Radian).makeNegative).sin
+    else
+      FuzzyNumber.trigOfPure(this)(MonadicOperationCosPure)
+  }
 
   /**
     * Calculate the angle whose opposite length is y and whose adjacent length is this.
@@ -630,10 +644,20 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
       case v@Left(Right(_)) =>
         Some(make(v, rep))
       case v =>
+        // NOTE an exact Rational that no Double holds is rounded on its way to the operation's Double
+        // function, and that rounding is the input's fuzz (#897): half an ULP, a Box, as #898 records it
+        // for arithmetic. Near a zero of the function it is most of the result's fuzz: 355/113 is
+        // within 2.7E-7 of π, where sin's relative error is ten million times its argument's.
+        val conversionRounding: Option[Fuzziness[Double]] = nominalValue match {
+          case Left(Right(r)) if !Rational.createExact(r.toDouble).toOption.contains(r) =>
+            Some(AbsoluteFuzz(math.ulp(r.toDouble) / 2, Box))
+          case _ =>
+            None
+        }
         make(v, rep) match {
           // NOTE creates a fuzzy number
           case n: FuzzyNumber =>
-            for (t <- toNominalDouble; x <- n.toNominalDouble) yield n.make(Fuzziness.monadicFuzziness(op, t, x, fuzz))
+            for (t <- toNominalDouble; x <- n.toNominalDouble) yield n.make(Fuzziness.monadicFuzziness(op, t, x, fuzz orElse conversionRounding))
         }
     }
 
@@ -2461,9 +2485,19 @@ object FuzzyNumber {
         // and the rounding is half an ULP of the result, a Box (IEEE 754). Until #895 an exact Double
         // came out with no fuzz, so specialize took a quotient of exactly 1.0 or 0.5 for an exact
         // multiple of pi/2: sin(3.141592653589793) was exactly 0, where it is 1.2246E-16.
+        // NOTE (#897) and the factor is itself a rounded π, within half a unit roundoff of the true one:
+        // that is a second error, proportional to the value, which the half ULP alone left out. sin of an
+        // exact 0.9999 in Radian was wrong by 2.26E-16 and claimed 2.22E-16. A product that does not round,
+        // such as 1 x π, owes only the factor's error, which the half-ULP floor (#666) then covers.
         def rounding(v: Value): Option[Fuzziness[Double]] = Value.maybeDouble(v) match {
           case Some(x) if x != 0.0 && java.lang.Double.isFinite(x) && !(n.rep.isExact && rep.isExact) =>
-            Some(AbsoluteFuzz(math.ulp(x) / 2, Box))
+            def exactly(d: Double): Option[Rational] = Rational.createExact(d).toOption
+            val exactResult: Option[Rational] =
+              for (a <- Value.maybeRational(n.nominalValue) orElse Value.maybeDouble(n.nominalValue).flatMap(exactly); p <- exactly(f); q <- exactly(g)) yield a * p / q
+            val operations = Seq(f, g).count(_ != 1.0) + (if (Value.maybeRational(n.nominalValue).exists(r => !exactly(r.toDouble).contains(r))) 1 else 0)
+            val operationRounding = if (exactResult.exists(r => exactly(x).contains(r))) 0.0 else operations * math.ulp(x) / 2
+            val factorError = Seq(n.rep, rep).count(!_.isExact) * math.abs(x) * IEEE754.UnitRoundoff.toDouble / 2
+            Some(AbsoluteFuzz(operationRounding + factorError, Box))
           case _ =>
             None
         }
@@ -2567,38 +2601,58 @@ object FuzzyNumber {
     * @return a PureNumber Number which represents the sine of x.
     */
   def sin(x: FuzzyNumber): FuzzyNumber = {
+    // NOTE the sine of an exact rational multiple of π, where it has an exact value: Int and Rational only.
     // TODO much of the logic here is a repeat of what's in transformMonadic. { (#356)
-    val maybeModulated = x.scale(Radian).transformMonadic(Radian)(MonadicOperationModulate(-1, 1, inclusive = true, true))
-    maybeModulated match {
-      case Some(z) =>
-        if (z.signum >= 0) {
-          val y = x.scale(Radian)
-          val q = y.doMultiply(12)
-          if (q.rep == Radian) {
+    def exactSin(y: FuzzyNumber): Option[FuzzyNumber] =
+      y.transformMonadic(Radian)(MonadicOperationModulate(-1, 1, inclusive = true, true)) flatMap {
+        z =>
+          if (z.signum >= 0) {
+            val q = y.doMultiply(12)
             lazy val oneOverRoot2 = FuzzyNumber(Rational.half, SquareRoot)
             lazy val rootThreeQuarters = FuzzyNumber(Rational(3, 4), SquareRoot)
             lazy val rootSix = FuzzyNumber(6, SquareRoot)
-            q.toInt match {
+            (if (q.rep == Radian) q.toInt else None) match {
               case Some(3) | Some(9) =>
-                oneOverRoot2 // pi/4 and 3pi/4
+                Some(oneOverRoot2) // pi/4 and 3pi/4
               case Some(4) | Some(8) =>
-                rootThreeQuarters // pi/3 and 2pi/3
+                Some(rootThreeQuarters) // pi/3 and 2pi/3
               case Some(1) | Some(11) =>
-                rootSix `doSubtract` root2 `doDivide` 4 // pi/12 and 11pi/12
+                Some(rootSix `doSubtract` root2 `doDivide` 4) // pi/12 and 11pi/12
               case Some(5) | Some(7) =>
-                rootSix `doAdd` root2 `doDivide` 4 // 5pi/12 and 7pi/12 ditto
+                Some(rootSix `doAdd` root2 `doDivide` 4) // 5pi/12 and 7pi/12 ditto
               case _ =>
-                prepareWithSpecialize(y.transformMonadic(PureNumber)(MonadicOperationSin)) // this takes proper care of 0, 2, 6, 10, 12.
+                // NOTE this takes proper care of 0, 2, 6, 10, 12; any other angle comes back fuzzy, and is declined.
+                y.transformMonadic(PureNumber)(MonadicOperationSin) filter isExactRational map (r => prepareWithSpecialize(Some(r)))
             }
           }
-          else
-            prepareWithSpecialize(y.transformMonadic(PureNumber)(MonadicOperationSin)) // this takes proper care of 0, 2, 6, 10, 12.
+          else exactSin(negate(y)) map negate
+      }
 
-        } else negate(sin(negate(x)))
-      case None =>
-        throw CoreException(s"Number.sin: logic error")
-    }
+    val y = x.scale(Radian)
+    // NOTE anything else is Math.sin of the value in radians (#897), which is within one ULP. Until #897 it
+    // was the sine of (x/π) π, whose division rounds: an exact Double in Radian claimed only the operation's
+    // own 1.28E-15 relative, where the rounding of 0.9999 π alone is 2.2E-16 absolute, 700 times that.
+    (if (isExactRational(y)) exactSin(y) else None) getOrElse trigOfPure(x)(MonadicOperationSinPure)
   }
+
+  /**
+    * The sine, cosine or tangent of x, as the operation `op` on x in radians, as a PureNumber (#897).
+    *
+    * @param x  the angle, in any scalar representation.
+    * @param op one of MonadicOperationSinPure, MonadicOperationCosPure and MonadicOperationTanPure.
+    * @return a PureNumber.
+    */
+  private[numerical] def trigOfPure(x: FuzzyNumber)(op: MonadicOperation): FuzzyNumber =
+    prepareWithSpecialize(x.scale(PureNumber).transformMonadic(PureNumber)(op))
+
+  /**
+    * @return true if n is exact and its value is an Int or a Rational, not a Double.
+    */
+  private[numerical] def isExactRational(n: FuzzyNumber): Boolean =
+    n.fuzz.isEmpty && (n.nominalValue match {
+      case Left(Left(_)) => false
+      case _ => true
+    })
 
   /**
     * Calculates the arctangent of the angle specified by the ratio of y to x.

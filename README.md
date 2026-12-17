@@ -1035,6 +1035,19 @@ $$\frac{Δy}{y}=x\frac{Δx}{x}$$
 
 Again, these formulas can be looked up in the code.
 
+That is the first-order term. Where $f'(x)$ is zero, as for sin at π/2, cos at 0 or cosh at 0, it is zero too, and the
+spread of the result is second-order: $\frac{1}{2}f''(x)Δx^2$. So each operation also gives its relative curvature,
+$x^2 f''(x)/f(x)$, and the result's fuzz includes that term (#896): sin(π/2 ± 0.01) is 1 ± 7.1E-5, which is
+$0.01^2/\sqrt{2}$, the standard deviation of $1-X^2/2$. For a Gaussian the two terms are added in quadrature; for a Box
+they are added, so that the Box holds every value of $f(x ± a)$. Elsewhere the second term is negligible.
+
+At $x = 0$ a relative fuzz says nothing, so the fuzz of a fuzzy zero is carried through the function itself:
+sin(0 ± 0.1) is 0 ± 0.0998 (#902).
+
+Sine, cosine and tangent are computed by _Math.sin_, _Math.cos_ and _Math.tan_ on the value in radians (#893, #897),
+which are within one ULP; the result claims that, plus the fuzz of its argument carried through the derivative.
+An exact rational multiple of π, in Radian, keeps its exact value where it has one: sin(π/6) is ½.
+
 Comparing two fuzzy numbers involves subtracting the two numbers and then determining if zero lies
 within the wiggle room of the difference.
 If the difference's _thresholdConfidence_ (the tail beyond its nominal value) is at least the confidence asked for
