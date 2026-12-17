@@ -5,6 +5,7 @@ import com.phasmidsoftware.number.core.inner.Rational.r
 import com.phasmidsoftware.number.core.numerical.Constants.{gammaDigits, phiDigits}
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.inner.Fuzziness.showPercentage
+import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{negate, twoPi}
 import org.scalactic.Equality
 import org.scalatest.flatspec.AnyFlatSpec
@@ -798,5 +799,18 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "be what an infinite Double specializes to" in {
     within(5)(FuzzyNumber(Double.PositiveInfinity)) shouldBe FuzzyNumber.Infinity
+  }
+
+  behavior of "compare a fuzzy number (#880)"
+  it should "refuse to compare with NaN, as an exact number does" in {
+    assertThrows[CoreException](FuzzyNumber("2.5*").compare(FuzzyNumber.NaN))
+    assertThrows[CoreException](FuzzyNumber(2.5).compare(FuzzyNumber.NaN))
+  }
+  it should "order two Euler numbers by angle, as an exact number does" in {
+    val x = FuzzyNumber(Value.fromRational(r"1/2"), Euler, Some(RelativeFuzz(0.001, Gaussian)))
+    val y = FuzzyNumber(Value.fromRational(r"1/4"), Euler, None)
+    // DERIVED: angle pi/2 > pi/4
+    x.compare(y) shouldBe 1
+    y.compare(x) shouldBe -1
   }
 }

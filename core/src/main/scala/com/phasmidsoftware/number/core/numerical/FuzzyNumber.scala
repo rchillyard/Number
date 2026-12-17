@@ -1106,11 +1106,10 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param other the other Number.
     * @return -1, 0, or 1 according to whether x is <, =, or > y.
     */
-  // NOTE the exact branch is not redundant (#330): doCompare throws on NaN and orders two Euler numbers,
-  // where fuzzyCompare answers 0 against NaN and throws on Euler; 207 of 6924 exact pairs differ (#880).
+  // NOTE an exact number and a fuzzy one share one path since #880, which gave the fuzzy path
+  // the NaN and Euler checks it lacked.
   def compare(other: FuzzyNumber): Int =
-    if (fuzz.isEmpty) FuzzyNumber.doCompare(this, other)
-    else fuzzyCompare(other, oneSigma)
+    fuzzyCompare(other, oneSigma)
 
   /**
     * NOTE this method can be eliminated but the compare query operation doesn't appear to take fuzziness into account.
@@ -1544,7 +1543,7 @@ object FuzzyNumber {
     * @return an Int representing the order.
     */
   def fuzzyCompare(x: FuzzyNumber, y: FuzzyNumber, confidence: Double = oneSigma): Int =
-    GeneralNumber.plus(x, FuzzyNumber.negate(y)).signum(confidence)
+    NumberIsOrdering.compare(x, y, confidence)
 
 
   /**
@@ -2337,17 +2336,33 @@ object FuzzyNumber {
       * @param y the second Number.
       * @return an Int representing the order.
       */
-    def compare(x: FuzzyNumber, y: FuzzyNumber): Int = {
-      if (x == FuzzyNumber.NaN && y == FuzzyNumber.NaN) 0
-      else if (x == FuzzyNumber.NaN || y == FuzzyNumber.NaN) throw CoreException("cannot compare NaN with non-NaN")
-      else if (x.rep == NatLog && y.rep == NatLog)
-        compare(x.make(PureNumber), y.make(PureNumber))
+    def compare(x: FuzzyNumber, y: FuzzyNumber): Int =
+      compare(x, y, oneSigma)
+
+    /**
+      * Compare two numbers, fuzzy or exact, deciding a fuzzy difference with the given confidence.
+      *
+      * NOTE a NaN is recognized by its value, so that a fuzzy NaN is one too (#880).
+      *
+      * @param x          the first Number.
+      * @param y          the second Number.
+      * @param confidence the probability criterion for a fuzzy difference to count as zero.
+      * @return an Int representing the order.
+      */
+    def compare(x: FuzzyNumber, y: FuzzyNumber, confidence: Double): Int = {
+      def isNaN(n: FuzzyNumber): Boolean = n.nominalValue == FuzzyNumber.NaN.nominalValue
+
+      if (isNaN(x) && isNaN(y)) 0
+      else if (isNaN(x) || isNaN(y)) throw CoreException("cannot compare NaN with non-NaN")
+      // NOTE the NatLog shortcut is still taken only for an exact x, as before #880. For a fuzzy x
+      // it would decide the difference in log space, and two fuzzy values of ln √2 one ulp apart
+      // (NumberSpec, "work for Log2, NatLog") would stop comparing equal.
+      else if (x.rep == NatLog && y.rep == NatLog && x.fuzz.isEmpty)
+        compare(x.make(PureNumber), y.make(PureNumber), confidence)
       else if (x.rep == Euler && y.rep == Euler)
-        compare(x.make(Radian), y.make(Radian))
-      else {
-        // NOTE GeneralNumber has no compare, and ExactNumber.compare comes back here (#350).
-        GeneralNumber.plus(x, FuzzyNumber.negate(y)).signum
-      }
+        compare(x.make(Radian), y.make(Radian), confidence)
+      else
+        GeneralNumber.plus(x, FuzzyNumber.negate(y)).signum(confidence)
     }
   }
 
