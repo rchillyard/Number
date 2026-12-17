@@ -1117,7 +1117,15 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     // 1.28E-15, a ratio of 11.5 to 1, past negligibleRatio -- and Rule 2 is deliberately kept.
     // That the machine term still arrives where it is significant is asserted directly by
     // FuzzyNumberSpec's "widen a product by the operation's own rounding (#702)", now u*sqrt(3).
-    FuzzyNumber(Rational(2, 3)).cos shouldBe FuzzyNumber(Left(Left(Some(0.7858872607769481))), PureNumber, Some(RelativeFuzz(1.28E-15, Box)))
+    // NOTE (#890) and up to 1.2953E-15: 1.28E-15 was the operation's own term alone, because sin's
+    // derivative was taken at the wrong angle and made the argument's fuzz negligible. The argument
+    // is 0.7122065907891938 pi with the relative fuzz 1.127193021431283E-16 of rounding 2/3 into
+    // units of pi; through theta cot theta = -1.7605 that is 1.9845E-16, in quadrature with 1.28E-15.
+    // Wolfram: t = Pi 0.7122065907891938; Sqrt[(1.28*^-15)^2 + (Abs[t Cot[t]] 1.127193021431283*^-16)^2] = 1.2952917754825332E-15
+    val result = FuzzyNumber(Rational(2, 3)).cos
+    result.nominalValue shouldBe Left(Left(Some(0.7858872607769481)))
+    result.fuzz.map(_.asInstanceOf[RelativeFuzz[Double]].tolerance).get shouldBe 1.2952917754825332E-15 +- 1E-27
+    result.fuzz.map(_.shape) shouldBe Some(Box)
   }
 
   behavior of "tan"
