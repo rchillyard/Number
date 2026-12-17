@@ -40,7 +40,7 @@ import scala.util.*
   * NOTE it is not necessary to override compareTo because the operative method is signum for all Number comparisons,
   * and that is overridden here.
   *
-  * NOTE equals and hashCode are GeneralNumber's, which compare the nominal value, the representation and the fuzz.
+  * NOTE equals and hashCode, defined below, compare the nominal value, the representation and the fuzz.
   * A fuzzy equality, such as compare(...)==0 or Same, cannot be equals: no hashCode could agree with it, and it
   * would widen the set of equal values. Fuzzy comparison belongs to compare and FuzzyEq (#332).
   *
@@ -943,8 +943,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * `Rational` of one and a `Double` of `1.0` are all the same nominal value. The comparison is exact,
     * never a tolerance, so `hashCode` can follow it.
     *
-    * NOTE an `ExactNumber` and a `FuzzyNumber` whose `fuzz` is `None` are therefore equal when their
-    * values and representations are. Before #824, `ExactNumber` had its own `equals`, which accepted
+    * NOTE before 1.14.0 an exact number was a separate class, `ExactNumber` (#330). Before #824, it had its own `equals`, which accepted
     * only another `ExactNumber` and compared values with `Value.isEqual`, while this one compared the
     * `Value`s structurally. So `ExactNumber(1) == FuzzyNumber(1, PureNumber, None)` was false the one
     * way round and true the other, and `ExactNumber(1)` and an `ExactNumber` holding `1.0` were equal
@@ -1123,7 +1122,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * Method to determine the sense of this number: negative, zero, or positive.
     * If this FuzzyNumber cannot be distinguished from zero with better than evens confidence, then
     *
-    * NOTE an exact number used to take FuzzyNumber.signum directly. For one, isProbablyZero is just
+    * NOTE an exact number used to take the companion's signum(x), which is now folded in here (#355). For one, isProbablyZero is just
     * GeneralNumber.isZero, so signum() gives the same answer, which #330 measured on every representation.
     *
     * @return an Int which is negative, zero, or positive according to the magnitude of this.
@@ -1139,7 +1138,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @return an Int which is negative, zero, or positive according to the magnitude of this.
     */
   def signum(confidence: Double = oneSigma): Int =
-    if (isProbablyZero(confidence)) 0 else FuzzyNumber.signum(this)
+    if (isProbablyZero(confidence)) 0 else query(QueryOperationSignum, 0)
 
   /**
     * @param confidence the confidence desired. Ignored if isZero is true.
@@ -1357,20 +1356,15 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * Make a copy of this Number, given the same degree of fuzziness as the original.
     * Both the nominalValue and the representation will be changed.
     *
+    * NOTE this used to give a separate class, `ExactNumber`, when there was no fuzz (#824); since
+    * #330 an exact number is a `FuzzyNumber` whose fuzz is `None`, so the copy simply keeps the fuzz.
+    *
     * @param v the nominalValue.
     * @param rep the representation.
-    * NOTE with no fuzz the result is an `ExactNumber`, as `make(fo)` already gave: a fuzz-free
-    * `FuzzyNumber` is a second way of writing an exact number, and arithmetic should not carry it
-    * forward (#824).
-    *
-    * @return a FuzzyNumber, or an ExactNumber if this has no fuzz.
+    * @return a FuzzyNumber with this fuzz.
     */
-  def make(v: Value, rep: Representation): FuzzyNumber = fuzz match {
-    case Some(_) =>
-      FuzzyNumber(v, rep, fuzz)
-    case None =>
-      FuzzyNumber(v, rep, None)
-  }
+  def make(v: Value, rep: Representation): FuzzyNumber =
+    FuzzyNumber(v, rep, fuzz)
 
   /**
     * Make a copy of this Number, with the same nominalValue and representation but with a different nominalValue of fuzziness.
@@ -1576,7 +1570,7 @@ object FuzzyNumber {
     * Evaluate a dyadic operator, defined by op, on n and q.
     * Parameter independent relates to the calculation of the error bounds of the result.
     *
-    * CONSIDER removing this method (merging it with code in GeneralNumber). (#251)
+    * CONSIDER removing this method (merging it with code in GeneralNumber). (#885)
     *
     * @param n            the first operand.
     * @param q            the second operand.
@@ -1596,7 +1590,7 @@ object FuzzyNumber {
   /**
     * Method to multiply two Numbers, the first a GeneralNumber.
     *
-    * CONSIDER why do we have this as well as the times method in GeneralNumber? (#251)
+    * CONSIDER why do we have this as well as the times method in GeneralNumber? (#885)
     * Perhaps the type of x should be FuzzyNumber.
     *
     * @param x a GeneralNumber.
@@ -2522,17 +2516,6 @@ object FuzzyNumber {
       negate(x)
     case _ =>
       throw CoreException(s"Number.inverse: cannot invert $x")
-  }
-
-  /**
-    * CONSIDER move this to GeneralNumber as an instance method. (#355)
-    *
-    * @param x a Number.
-    * @return -1, 0, or 1 according to its sign.
-    */
-  def signum(x: FuzzyNumber): Int = x match {
-    case z: FuzzyNumber =>
-      z.query(QueryOperationSignum, 0)
   }
 
   /**
