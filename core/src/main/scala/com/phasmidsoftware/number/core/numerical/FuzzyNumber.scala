@@ -1554,7 +1554,13 @@ object FuzzyNumber {
     * @return the sum of x and y.
     */
   def plus(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber =
-    val (a, b) = x.alignRepresentations(y)
+    val (a0, b0) = x.alignRepresentations(y)
+    // NOTE adding in a root or logarithmic representation adds the radicands or the exponents, so
+    // such a pair is added as pure numbers, as GeneralNumber.plus does (#879).
+    val (a, b) = a0.rep match {
+      case Logarithmic(_) | NthRoot(_) => (a0.scale(PureNumber), b0.scale(PureNumber))
+      case _ => (a0, b0)
+    }
     val (p, q) = a.alignValueTypes(b)
     (p, q) match {
       // NOTE these tested the class, which meant "has fuzz" until #330 made every Number a FuzzyNumber.

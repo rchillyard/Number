@@ -813,4 +813,28 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     x.compare(y) shouldBe 1
     y.compare(x) shouldBe -1
   }
+
+  behavior of "add fuzzy roots and logarithms (#879)"
+  private val fuzzyRoot2 = FuzzyNumber(Value.fromInt(2), SquareRoot, Some(RelativeFuzz(0.001, Gaussian)))
+  private val exactRoot1 = FuzzyNumber(Value.fromInt(1), SquareRoot, None)
+  it should "add a fuzzy root to an exact one, not their radicands" in {
+    val result = fuzzyRoot2 `doAdd` FuzzyNumber(Value.fromInt(2), SquareRoot, None)
+    // Wolfram: N[2 Sqrt[2], 17] = 2.8284271247461901
+    result.toNominalDouble.get shouldBe 2.8284271247461901 +- 1E-12
+  }
+  it should "give the same sum in either order" in {
+    // Wolfram: N[Sqrt[2] + 1, 17] = 2.4142135623730950
+    (fuzzyRoot2 `doAdd` exactRoot1).toNominalDouble.get shouldBe 2.4142135623730950 +- 1E-12
+    (exactRoot1 `doAdd` fuzzyRoot2).toNominalDouble.get shouldBe 2.4142135623730950 +- 1E-12
+  }
+  it should "add a parsed fuzzy root" in {
+    // Wolfram: N[2 Sqrt[2], 17] = 2.8284271247461901
+    (FuzzyNumber("√2.000*") `doAdd` FuzzyNumber("√2")).toNominalDouble.get shouldBe 2.8284271247461901 +- 1E-3
+  }
+  it should "add a fuzzy NatLog number to an exact one, not their exponents" in {
+    val fuzzyE = FuzzyNumber(Value.fromInt(1), NatLog, Some(RelativeFuzz(0.001, Gaussian)))
+    val result = fuzzyE `doAdd` FuzzyNumber(Value.fromInt(1), NatLog, None)
+    // Wolfram: N[2 E, 17] = 5.4365636569180905
+    result.scale(PureNumber).toNominalDouble.get shouldBe 5.4365636569180905 +- 1E-12
+  }
 }
