@@ -41,23 +41,28 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     parsed.render shouldBe original
   }
 
-  // NOTE a value whose fuzz is only double-precision noise is marked too, written to the places its
-  // fuzz states (#591), so the asterisk means what it means on input: ±½ unit in the last place.
-  // DERIVED: the places are the most whose half unit covers the fuzz (#874), so the fuzz read back is
-  // never less than the original and less than ten times it. 1 + π has a fuzz of 6.8E-16, more than
-  // half a unit in the fifteenth place, so it renders to fourteen places, ±5E-15.
+  // NOTE a value whose fuzz is only double-precision noise is marked "≈" (#900), which claims four unit
+  // roundoffs and is written as the shortest decimal within them; until #900 it was marked with an
+  // asterisk at the places its fuzz states (#591, #874), and 1 + π was "4.14159265358979*".
+  // DERIVED: the fuzz read back is the noise threshold, 4u|x|, which is never less than a fuzz below it,
+  // and less than ten times any fuzz the half-ULP floor (#666) allows: at most 4u / (u/2) = 8. The value
+  // read back may be a different Double (0.3, where 0.1 + 0.2 is 0.30000000000000004), but within it.
+  // NOTE not math.E * 2: its shortest decimal, 5.43656365691809, has fourteen places, so a Double read
+  // as that decimal is given half its last place, 5E-15, which is above the threshold (2.4E-15) and is no noise.
   it should "round-trip the render of a value whose fuzz is noise" in {
     def halfWidth(n: numerical.FuzzyNumber): Double =
       n.fuzz.flatMap(_.normalize(n.toNominalDouble.get, relative = false)).collect { case AbsoluteFuzz(m: Double, _) => m }.get
     val onePlusPi = numerical.FuzzyNumber.pi doAdd numerical.FuzzyNumber.one
-    for (x <- Seq(numerical.FuzzyNumber(math.sqrt(2)), onePlusPi, numerical.FuzzyNumber(0.1 + 0.2), numerical.FuzzyNumber(math.E * 2))) {
+    for (x <- Seq(numerical.FuzzyNumber(math.sqrt(2)), onePlusPi, numerical.FuzzyNumber(0.1 + 0.2), numerical.FuzzyNumber(math.E))) {
       val rendered = x.render
-      rendered should include("*")
+      rendered should include("≈")
       val back = numerical.FuzzyNumber.parse(rendered).get
       back.render shouldBe rendered
       halfWidth(back) / halfWidth(x) should (be >= 1.0 and be < 10.0)
+      math.abs(back.toNominalDouble.get - x.toNominalDouble.get) should be <= halfWidth(back)
     }
-    onePlusPi.render shouldBe "4.14159265358979*"
+    // DERIVED: no decimal shorter than 4.141592653589793 lies within 4u x 4.14 = 1.84E-15 of it.
+    onePlusPi.render shouldBe "4.141592653589793≈"
   }
 
   it should "round-trip simple repeating decimals" in {
@@ -201,7 +206,8 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     for (x <- Seq(numerical.FuzzyNumber.e doMultiply numerical.FuzzyNumber.two, numerical.FuzzyNumber.parse("1.5*𝜀").get)) {
       val rendered = x.render
       rendered should startWith("𝜀∧")
-      rendered should include("*")
+      // NOTE e x 2's exponent, 1 + ln 2, carries only noise, so it is marked "≈" since #900.
+      rendered should (include("*") or include("≈"))
       val back = numerical.FuzzyNumber.parse(rendered).get
       back.rep shouldBe NatLog
       back.render shouldBe rendered

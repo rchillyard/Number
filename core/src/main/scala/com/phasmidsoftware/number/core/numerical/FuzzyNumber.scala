@@ -1255,6 +1255,20 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
         // although e itself, and the Double, are 2.71828182845904509... (#874).
       } yield Notation.renderMarked(if places < shortest.stripTrailingZeros.scale then new java.math.BigDecimal(x) else shortest, places)
 
+    // NOTE a Box or Trapezoid no wider than double-precision noise is marked "≈", which claims the
+    // noise threshold, four unit roundoffs, and is written as the shortest decimal within it (#900).
+    // A local def rather than a private method, as markedDigits is.
+    def approximateDigits(f: Fuzziness[Double]): Option[String] =
+      for {
+        x <- toNominalDouble
+        if x != 0.0 && x.isFinite
+        m <- f.normalize(x, relative = false) collect { case AbsoluteFuzz(m: Double, _) => m }
+        threshold = Fuzziness.minimumStatableFuzzAt(x).toDouble
+        // NOTE a hair of tolerance, so that a fuzz set to the threshold itself, as "0.3≈" parses to,
+        // is not lost to the rounding of converting it between relative and absolute.
+        if m <= threshold * (1 + 1E-9)
+      } yield Notation.renderApproximately(new java.math.BigDecimal(x), threshold)
+
     // NOTE a local def rather than a private method, as markedDigits is.
     def isPercentage(f: Fuzziness[Double]): Boolean = f match {
       case r: RelativeFuzz[Double] @unchecked => r.rendersAsPercentage
@@ -1273,7 +1287,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
       case Some(f) if strict || f.shape == Gaussian || isPercentage(f) =>
         f.getQualifiedString(toNominalDouble.getOrElse(0.0))
       case Some(f) =>
-        markedDigits(f) match {
+        approximateDigits(f) orElse markedDigits(f) match {
           case Some(w) =>
             true -> w
           case None if toNominalDouble.exists(_.isFinite) =>
@@ -1884,6 +1898,7 @@ object FuzzyNumber {
       * @param y a two-digit Int.
       * @return a Number with absolute, Gaussian fuzziness.
       */
+    @deprecated("write the stated uncertainty in the String instead, as \"1836.15267343(11)\": the parser gives the same number (#900)", "1.14.0")
     def ~(y: Int): FuzzyNumber =
       if (y >= 10 && y < 100)
         FuzzyNumber(x, PureNumber, Some(Fuzziness.lastPlaceDigits(y, BigDecimal(x).scale)))
@@ -1910,6 +1925,7 @@ object FuzzyNumber {
       * @param n a two-digit Int.
       * @return a Try of a Number with absolute, Gaussian fuzziness.
       */
+    @deprecated("write the stated uncertainty in the String instead, as \"1836.15267343(11)\": the parser gives the same number (#900)", "1.14.0")
     def ~(n: Int): Try[FuzzyNumber] =
       for {
         x <- FuzzyNumber.parse(w)

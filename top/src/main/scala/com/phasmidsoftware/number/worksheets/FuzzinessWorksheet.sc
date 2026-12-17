@@ -1,13 +1,12 @@
 // FuzzinessWorksheet.sc
 
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
-// NOTE #640 retired the FuzzOps implicit class: `~` is now an extension on `object FuzzyNumber` (once `object Number`).
-import com.phasmidsoftware.number.core.numerical.FuzzyNumber.~
+// NOTE the `~` operator, `3.1415927 ~ 12`, is deprecated (#900): write the uncertainty in the String.
 import FuzzyNumber.NumberIsFractional.given
 import com.phasmidsoftware.number.algebra.eager.Eager
 import com.phasmidsoftware.number.expression.expr.Expression
 
-val myPi = 3.1415927 ~ 12
+val myPi = FuzzyNumber("3.1415927(12)")
 myPi.render // Expect "3.1415927(12)"
 
 val alpha = FuzzyNumber("0.0072973525693(11)")

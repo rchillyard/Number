@@ -331,9 +331,45 @@ object GeneralNumber {
     * @return the result of multiplying the two numbers, represented as a Number
     */
   def doTimes(p: FuzzyNumber, q: FuzzyNumber, rep: Representation): FuzzyNumber = {
+    // NOTE the rounding is recorded before specialize, which would take a whole Double for exact (#898).
+    p.rep.multiply(p.nominalValue, q.nominalValue, q.rep).map(protoNumberFunction(p)).map(withRounding(p, q, _)(_ * _)) getOrElse
+      prepareWithSpecialize(p.composeDyadic(q, rep)(DyadicOperationTimes).map(withRounding(p, q, _)(_ * _)))
+  }
 
-    p.rep.multiply(p.nominalValue, q.nominalValue, q.rep).map(protoNumberFunction(p)) getOrElse
-      prepareWithSpecialize(p.composeDyadic(q, rep)(DyadicOperationTimes))
+  /**
+    * Gives an exact result of exact scalar operands the rounding of the Double it is held in, when
+    * the exact result is not that Double: half an ULP, a Box (IEEE 754).
+    *
+    * NOTE until #898 an exact product or sum was exact whatever it was held in, so 0.1 x 3.0, both
+    * exact Doubles, gave an exact 0.30000000000000004, where the true product is
+    * 0.30000000000000001665. A quotient already recorded its rounding, through the inverse.
+    *
+    * @param p      the first operand.
+    * @param q      the second operand.
+    * @param result the result as computed.
+    * @param f      the operation, in exact Rational arithmetic.
+    * @return result, with the fuzz of its rounding where it was rounded.
+    */
+  private[numerical] def withRounding(p: FuzzyNumber, q: FuzzyNumber, result: FuzzyNumber)(f: (Rational, Rational) => Rational): FuzzyNumber = {
+    def exact(v: Value): Option[Rational] = v match {
+      case Right(i) => Some(Rational(i))
+      case Left(Right(r)) => Some(r)
+      case Left(Left(Some(x))) if java.lang.Double.isFinite(x) => Rational.createExact(x).toOption
+      case _ => None
+    }
+
+    def isScalar(n: FuzzyNumber): Boolean = n.rep match {
+      case Scalar(_) => true
+      case _ => false
+    }
+
+    (result.nominalValue, result.fuzz) match {
+      case (Left(Left(Some(x))), None) if x != 0.0 && java.lang.Double.isFinite(x) && p.fuzz.isEmpty && q.fuzz.isEmpty && isScalar(p) && isScalar(q) && isScalar(result) && p.rep == q.rep =>
+        val rounded = for (a <- exact(p.nominalValue); b <- exact(q.nominalValue); z <- exact(result.nominalValue)) yield f(a, b) != z
+        if (rounded.contains(true)) result.make(Some(AbsoluteFuzz(math.ulp(x) / 2, Box))) else result
+      case _ =>
+        result
+    }
   }
 
   /**
@@ -353,7 +389,8 @@ object GeneralNumber {
       n `doAdd` x
     case _ =>
       val (p, q) = x.alignValueTypes(y)
-      prepareWithSpecialize(p.composeDyadic(q, p.rep)(DyadicOperationPlus))
+      // NOTE the rounding is recorded before specialize, which would take a whole Double for exact (#898).
+      prepareWithSpecialize(p.composeDyadic(q, p.rep)(DyadicOperationPlus).map(withRounding(p, q, _)(_ + _)))
   }
 
   private[numerical] def normalizeRoot(x: FuzzyNumber): Field = {

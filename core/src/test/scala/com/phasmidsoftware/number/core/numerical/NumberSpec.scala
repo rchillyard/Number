@@ -7,6 +7,7 @@ import com.phasmidsoftware.number.core.misc.CoreExceptionWithCause
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{NumberIsOrdering, inverse, negate, one, root2, zeroR}
 import org.scalatest.flatspec.AnyFlatSpec
+import scala.annotation.nowarn
 import org.scalatest.matchers.should
 import org.scalatest.tagobjects.Slow
 
@@ -118,7 +119,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     // though 3.141592653589793 had been written down. It is a rounding of pi: half an ULP, a Box.
     // DERIVED: Math.ulp(math.Pi) / 2 = 2^-52 = 2.220446049250313E-16
     target.toString shouldBe "FuzzyNumber(Left(Left(Some(3.141592653589793))),,Some(AbsoluteFuzz(2.220446049250313E-16,Box)))"
-    target.render shouldBe "3.141592653589793*"
+    target.render shouldBe "3.141592653589793≈" // #900: its fuzz is noise; was "3.141592653589793*"
   }
   it should "work for E as scalar (rel fuzzy)" in {
     val target = FuzzyNumber.e.scale(PureNumber)
@@ -126,7 +127,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     w should startWith("2.7182818284590") // #874: the places never understate the fuzz; was "2.718281828459045" // NOTE relaxed this slightly because it doesn't satisfy CircleCI
   }
   it should "work for 1 scaled as Radian" in {
-    FuzzyNumber.one.scale(Radian).render shouldBe "0.3183098861837907*\uD835\uDED1"
+    FuzzyNumber.one.scale(Radian).render shouldBe "0.3183098861837907≈\uD835\uDED1" // #900: was "0.3183098861837907*𝛑"
   }
   it should "work for E∧2" in {
     val target = FuzzyNumber.e `doPower` 2
@@ -399,17 +400,26 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     target.nominalValue shouldBe Left(Right(Rational(31415927, 10000000)))
   }
 
+  // NOTE the ~ operator is deprecated (#900); these cover it until it goes in 1.15.0.
   behavior of "the ~ operator on Double"
   it should "get mu" in {
-    import FuzzyNumber.~
-    val x = 1836.15267343 ~ 11
+    @nowarn("cat=deprecation")
+    def mu: FuzzyNumber = {
+      import FuzzyNumber.~
+      1836.15267343 ~ 11
+    }
+    val x = mu
     x.isExact shouldBe false
     x.render shouldBe "1836.15267343(11)"
     RealField(x) shouldEqual Constants.mu
   }
   it should "get G using the ~ operator on String" in {
-    import FuzzyNumber.~
-    val xy = "6.67430E-11" ~ 15
+    @nowarn("cat=deprecation")
+    def g: scala.util.Try[FuzzyNumber] = {
+      import FuzzyNumber.~
+      "6.67430E-11" ~ 15
+    }
+    val xy = g
     xy.isSuccess shouldBe true
     val x = xy.get
     x.isExact shouldBe false
@@ -419,8 +429,12 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     x.render shouldBe "6.67430(15)E-11"
   }
   it should "get alpha" in {
-    import FuzzyNumber.~
-    val x = 0.0072973525693 ~ 11
+    @nowarn("cat=deprecation")
+    def alpha: FuzzyNumber = {
+      import FuzzyNumber.~
+      0.0072973525693 ~ 11
+    }
+    val x = alpha
     x.isExact shouldBe false
     x shouldEqual FuzzyNumber(sAlpha)
     x.render shouldBe "0.0072973525693(11)"
@@ -760,7 +774,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     // fixed 4.44E-16 whatever the value, so at 4.14 these missed it, went to the full
     // convolution and came back a Trapezoid; a Trapezoid states less of its half-width at one
     // sigma than a Box does, which is why the rendered figure was smaller.
-    (x1 `add` x2).render shouldBe "4.14159265358979*" // #874: the places never understate the fuzz; #591 had "4.141592653589793*", and before that "4.14159265358979300[68]"
+    (x1 `add` x2).render shouldBe "4.141592653589793≈" // #900: noise is marked ≈; #874 had "4.14159265358979*", #591 "4.141592653589793*", and before that "4.14159265358979300[68]"
   }
   it should "add 1 to e" in {
     val x1 = FuzzyNumber.one
@@ -1071,14 +1085,12 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "work for One" in {
     val target = FuzzyNumber.one
     val sin = target.sin
-    import com.phasmidsoftware.number.core.numerical.FuzzyNumber.~
-    sin should ===(0.8414709848078965 ~ 21)
+    sin should ===(FuzzyNumber("0.8414709848078965(21)"))
   }
   it should "work for 1/12" in {
     val target = FuzzyNumber(Rational(12).invert, Radian)
     val sin = target.sin
-    import com.phasmidsoftware.number.core.numerical.FuzzyNumber.~
-    sin should ===(0.2588190451025207 ~ 10)
+    sin should ===(FuzzyNumber("0.2588190451025207(10)"))
   }
   it should "work for 1/3" in {
     // Get the sine of 1/3 as a pure number.

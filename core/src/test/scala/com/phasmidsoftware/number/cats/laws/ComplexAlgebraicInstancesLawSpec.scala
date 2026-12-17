@@ -1,8 +1,7 @@
 package com.phasmidsoftware.number.cats.laws
 
 import com.phasmidsoftware.number.cats.{ComplexAlgebraicInstances => CI}
-import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.numerical.FuzzyNumber.~
+import com.phasmidsoftware.number.core.inner.{Fuzziness, PureNumber, Rational, Value}
 import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, FuzzyNumber}
 import org.scalacheck.{Arbitrary, Gen}
 import org.scalatest.funsuite.AnyFunSuite
@@ -48,7 +47,10 @@ class ComplexAlgebraicInstancesLawSpec
     } yield {
       val reCenter = (BigDecimal(n1) / BigDecimal(d1)).toDouble
       val imCenter = (BigDecimal(n2) / BigDecimal(d2)).toDouble
-      ComplexCartesian(reCenter ~ sd1, imCenter ~ sd2)
+      // NOTE what the deprecated ~ operator built (#900): the digits standing in the last places, Gaussian.
+      def stated(x: Double, digits: Int): FuzzyNumber =
+        FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, Some(Fuzziness.lastPlaceDigits(digits, BigDecimal(x).scale)))
+      ComplexCartesian(stated(reCenter, sd1), stated(imCenter, sd2))
     }
 
     // Axis-aligned values: target edge-cases (pure real / pure imaginary)

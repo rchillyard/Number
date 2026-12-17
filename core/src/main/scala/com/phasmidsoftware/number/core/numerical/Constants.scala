@@ -188,8 +188,6 @@ object Constants {
     */
   lazy val root2s: Field = ComplexPolar(FuzzyNumber.root2, FuzzyNumber.zeroR, 2)
 
-  import com.phasmidsoftware.number.core.numerical.FuzzyNumber.~
-
   /**
     * [[https://en.wikipedia.org/wiki/Euler–Mascheroni_constant]].
     *
@@ -215,7 +213,7 @@ object Constants {
   /**
     * [[https://en.wikipedia.org/wiki/Fine-structure_constant]]
     */
-  lazy val alpha: RealField = RealField(0.0072973525693 ~ 11) // (dimensionless)
+  lazy val alpha: RealField = RealField("0.0072973525693(11)") // (dimensionless)
 
   /**
     * [[https://en.wikipedia.org/wiki/Avogadro_constant]] (exact)
@@ -240,7 +238,7 @@ object Constants {
   /**
     * [[https://en.wikipedia.org/wiki/Proton-to-electron_mass_ratio]]
     */
-  lazy val mu: RealField = RealField(1836.15267343 ~ 11) // (dimensionless)
+  lazy val mu: RealField = RealField("1836.15267343(11)") // (dimensionless)
 
   /**
     * A lazy val that represents a cache of predefined constants in physics and mathematics,
