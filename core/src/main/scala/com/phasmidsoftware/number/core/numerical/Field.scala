@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.{Rational, Representation, Value}
 import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.misc.FP.*
-import com.phasmidsoftware.number.core.numerical.Number.one
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.one
 
 import scala.language.implicitConversions
 
@@ -131,13 +131,13 @@ trait Field extends Numerical with Approximatable {
     */
   infix def power(p: Int): Field = p match {
     case 0 =>
-      RealField(Number.one)
+      RealField(FuzzyNumber.one)
     case 1 =>
       this
     case 2 =>
       this.square
     case _ =>
-      power(Number(p)) // TODO need to simplify the result. See NumberSpec: power/work for squaring Log2 (#319)
+      power(FuzzyNumber(p)) // TODO need to simplify the result. See NumberSpec: power/work for squaring Log2 (#319)
   }
 
   /**
@@ -153,7 +153,7 @@ trait Field extends Numerical with Approximatable {
     * @param p the exponent, provided as a Number.
     * @return the result of raising this Field to the power p.
     */
-  infix def power(p: Number): Field
+  infix def power(p: FuzzyNumber): Field
 
   /**
     * Raise this Field to the power p.
@@ -247,7 +247,7 @@ object Field {
     * @param field the given field.
     * @return a Number if field is a Number, otherwise, this will throw a CoreException.
     */
-  def convertToNumber(field: Field): Number = recover(field.asNumber)(CoreException(s"$field is not a Number"))
+  def convertToNumber(field: Field): FuzzyNumber = recover(field.asNumber)(CoreException(s"$field is not a Number"))
 
   /**
     * Implicit converter from `Rational` value to a `Field` value.

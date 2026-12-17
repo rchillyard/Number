@@ -1,7 +1,7 @@
 package com.phasmidsoftware.number.core.misc
 
 import com.phasmidsoftware.number.core.inner.{Rational, Value}
-import com.phasmidsoftware.number.core.numerical.Number
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box}
 import org.scalatest.matchers.should
 
@@ -11,7 +11,7 @@ class BaselSpec extends org.scalatest.flatspec.AnyFlatSpec with should.Matchers 
 
   val terms: LazyList[Rational] = LazyList.from(1) map inverseSquare
 
-  private def calculatePiByBaselMethod(tolerance: Double): Number = {
+  private def calculatePiByBaselMethod(tolerance: Double): FuzzyNumber = {
     val significantTerms = terms takeWhile (x => x.toDouble > tolerance) to List
 
     val insignificantTerms = terms map (x => x.toDouble) dropWhile (x => x > tolerance) takeWhile (x => x > tolerance / 10000) to List
@@ -20,7 +20,7 @@ class BaselSpec extends org.scalatest.flatspec.AnyFlatSpec with should.Matchers 
 
     val error: Double = insignificantTerms.sum * 6
 
-    val piSquared: Number = Number.create(Value.fromRational(pi), AbsoluteFuzz(error, Box))
+    val piSquared: FuzzyNumber = FuzzyNumber.create(Value.fromRational(pi), AbsoluteFuzz(error, Box))
 
     piSquared.sqrt
   }

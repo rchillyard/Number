@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.algebra
 import com.phasmidsoftware.number.algebra.eager.{Complex, Eager, InversePower, RationalNumber, WholeNumber}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational}
-import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, Number}
+import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, FuzzyNumber}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -48,7 +48,7 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
     val materialized = simplified.materialize
     materialized shouldBe a[Complex]
     println(materialized)
-    val expected = ComplexCartesian(Number("0.5403*"), Number("0.8415*"))
+    val expected = ComplexCartesian(FuzzyNumber("0.5403*"), FuzzyNumber("0.8415*"))
     val c = materialized.asInstanceOf[Complex].complex
     val difference = (c subtract expected).asComplex.asCartesian
     difference.real.thresholdConfidence.get shouldBe (0.064 +- 0.005)
@@ -232,7 +232,7 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
     val z = One + I
     val result = UniFunction(z, Sine).materialize
     result shouldBe a[Complex]
-    result.asInstanceOf[Complex].complex.isSame(ComplexCartesian(Number("1.29845[90]"), Number("0.635*"))) shouldBe true
+    result.asInstanceOf[Complex].complex.isSame(ComplexCartesian(FuzzyNumber("1.29845[90]"), FuzzyNumber("0.635*"))) shouldBe true
   }
 
   behavior of "cos for complex arguments"
@@ -283,10 +283,10 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
     materialized shouldBe a[Complex]
     val complex = materialized.asInstanceOf[Complex].complex
     // DERIVED: sinh(1+i) = sinh(1)·cos(1) + i·cosh(1)·sin(1)
-    complex.isSame(ComplexCartesian(Number(0.6349639147847361), Number(1.2984575814159773))) shouldBe true
+    complex.isSame(ComplexCartesian(FuzzyNumber(0.6349639147847361), FuzzyNumber(1.2984575814159773))) shouldBe true
     // NOTE the result is good to about 1E-15, so a value rounded to four places is not the same (#604).
     // This test used to compare with 0.6350(20) and 1.2985(20), a tolerance wide enough to absorb that rounding.
-    complex.isSame(ComplexCartesian(Number(0.6350), Number(1.2985))) shouldBe false
+    complex.isSame(ComplexCartesian(FuzzyNumber(0.6350), FuzzyNumber(1.2985))) shouldBe false
   }
 
   behavior of "cosh for complex arguments"
@@ -313,10 +313,10 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
     materialized shouldBe a[Complex]
     val complex = materialized.asInstanceOf[Complex].complex
     // DERIVED: cosh(1+i) = cosh(1)·cos(1) + i·sinh(1)·sin(1)
-    complex.isSame(ComplexCartesian(Number(0.833730025131149), Number(0.9888977057628651))) shouldBe true
+    complex.isSame(ComplexCartesian(FuzzyNumber(0.833730025131149), FuzzyNumber(0.9888977057628651))) shouldBe true
     // NOTE the result is good to about 1E-15, so a value rounded to four places is not the same (#604).
     // This test used to compare with 0.8337(20) and 0.9889(20), a tolerance wide enough to absorb that rounding.
-    complex.isSame(ComplexCartesian(Number(0.8337), Number(0.9889))) shouldBe false
+    complex.isSame(ComplexCartesian(FuzzyNumber(0.8337), FuzzyNumber(0.9889))) shouldBe false
   }
 
   behavior of "cross-checks between circular and hyperbolic functions"

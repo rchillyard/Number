@@ -11,7 +11,7 @@ import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core.inner.{Rational, Representation}
+import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.inner.Notation.sI
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.*
@@ -50,14 +50,14 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
     *
     * @return the modulus of this Complex.
     */
-  def modulus: Number = complex.modulus
+  def modulus: FuzzyNumber = complex.modulus
 
   /**
     * Method to determine the argument (angle) of this Complex number.
     *
     * @return a Number (in radians).
     */
-  def argument: Number = complex.argument
+  def argument: FuzzyNumber = complex.argument
 
   /**
     * Rotate this Complex number by pi/2 counter-clockwise (i.e. multiply by i).
@@ -144,7 +144,7 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
     * @param factor the Rational by which to multiply the Complex number
     * @return a Complex instance representing the product
     */
-  infix def *(factor: Rational): Solution = Complex(complex.numberProduct(ExactNumber(factor)))
+  infix def *(factor: Rational): Solution = Complex(complex.numberProduct(FuzzyNumber(Value.fromRational(factor), PureNumber, None)))
 
   /**
     * Computes and returns the complex conjugate of this `Complex`: the other root of its
@@ -252,7 +252,7 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
     */
   def approximation(force: Boolean): Option[eager.Real] =
     FP.whenever(complex.isReal) {
-      val modulus: Number = complex.modulus
+      val modulus: FuzzyNumber = complex.modulus
       Scalar.createScalar(modulus.nominalValue, modulus.rep, modulus.fuzz).approximation(force)
     }
 }
@@ -399,16 +399,16 @@ object Complex {
     val imag = complex.imag
 
     // Helper to check if a number is effectively zero
-    def isZero(n: com.phasmidsoftware.number.core.numerical.Number): Boolean =
+    def isZero(n: com.phasmidsoftware.number.core.numerical.FuzzyNumber): Boolean =
       n.isZero
 
     // Helper to check if a number is effectively one
-    def isOne(n: com.phasmidsoftware.number.core.numerical.Number): Boolean =
+    def isOne(n: com.phasmidsoftware.number.core.numerical.FuzzyNumber): Boolean =
       n.isUnity
 
     // Helper to check if a number is effectively negative one
-    def isNegOne(n: com.phasmidsoftware.number.core.numerical.Number): Boolean =
-      n == Number.negOne
+    def isNegOne(n: com.phasmidsoftware.number.core.numerical.FuzzyNumber): Boolean =
+      n == FuzzyNumber.negOne
 
     // TODO do it with latex (#577)
     (isZero(real), isZero(imag)) match {

@@ -35,7 +35,7 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     * @param w the String to parse.
     * @return a Number, wrapped in Try.
     */
-  def parseNumber(w: String): Try[Number] =
+  def parseNumber(w: String): Try[FuzzyNumber] =
     stringParser(number, w)
 
   /**
@@ -84,7 +84,7 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     * @return a Parser that yields a Number instance. If the parsing does not
     *         identify a concrete number, it defaults to a FuzzyNumber.
     */
-  def number: Parser[Number] =
+  def number: Parser[FuzzyNumber] =
     (natLogNumber | rootNumber | maybeNumber ^^ { no => no.getOrElse(FuzzyNumber()) }) :| "number"
 
   /**
@@ -97,7 +97,7 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     *
     * @return a Parser of the `Number` with a `SquareRoot` or `CubeRoot` representation.
     */
-  def rootNumber: Parser[Number] =
+  def rootNumber: Parser[FuzzyNumber] =
     (rootSign ~ generalNumber) :| "rootNumber" >> {
       case f ~ r => optionalNumber(Some(r), Some(f)).fold(failure(s"rootNumber: no value for $r"))(success)
     }
@@ -122,8 +122,8 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     *
     * @return a Parser of the `Number` with a `NatLog` representation.
     */
-  def natLogNumber: Parser[Number] = {
-    val power: Parser[Number] =
+  def natLogNumber: Parser[FuzzyNumber] = {
+    val power: Parser[FuzzyNumber] =
       (sE ~> sPower ~> generalNumber) >> { r =>
         optionalNumber(Some(r), Some(NatLog)).fold(failure(s"natLogNumber: no value for $r"))(success)
       }
@@ -131,10 +131,10 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     // ² and ³ have their own code points; ⁴ to ⁹ run on from ⁰, U+2070.
     val superscripts: Map[String, Int] =
       Map(sSquared -> 2, sCubed -> 3) ++ (4 to 9).map(i => (sSuperscriptZero.head + i).toChar.toString -> i)
-    val superscript: Parser[Number] =
-      sE ~> (superscripts.keys.toList.map(literal).reduce(_ | _)) ^^ { s => Number(superscripts(s), NatLog) }
-    val root: Parser[Number] =
-      ((sSquareRoot ^^^ 2 | sCubeRootSign ^^^ 3 | sFourthRootSign ^^^ 4) <~ sE) ^^ { n => Number(Rational(1, n), NatLog) }
+    val superscript: Parser[FuzzyNumber] =
+      sE ~> (superscripts.keys.toList.map(literal).reduce(_ | _)) ^^ { s => FuzzyNumber(superscripts(s), NatLog) }
+    val root: Parser[FuzzyNumber] =
+      ((sSquareRoot ^^^ 2 | sCubeRootSign ^^^ 3 | sFourthRootSign ^^^ 4) <~ sE) ^^ { n => FuzzyNumber(Rational(1, n), NatLog) }
     (power | superscript | root) :| "natLogNumber"
   }
 
@@ -148,7 +148,7 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     *         The result is `Some(Number)` if either a general number or a representation is parsed,
     *         or `None` if neither component is present.
     */
-  def maybeNumber: Parser[Option[Number]] =
+  def maybeNumber: Parser[Option[FuzzyNumber]] =
     (opt(generalNumber) ~ opt(representation)) :| "maybeNumber" ^^ {
       case no ~ fo => optionalNumber(no, fo)
     }
@@ -252,13 +252,13 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
   }
 
   // NOTE: protected rather than private because `algebra.grammar.mill.ShuntingYardParser` calls it (#396, #768).
-  protected def optionalNumber(ro: Option[ValuableNumber], fo: Option[Representation]): Option[Number] =
+  protected def optionalNumber(ro: Option[ValuableNumber], fo: Option[Representation]): Option[FuzzyNumber] =
     if (ro.isDefined || fo.isDefined)
       for (
         r <- ro.orElse(Some(WholeNumber.one));
         v <- r.value.toOption;
         f <- fo.orElse(Some(PureNumber))) yield
-        Number.apply(v, f, fuzzinessOf(r))
+        FuzzyNumber.apply(v, f, fuzzinessOf(r))
     else None
 
   /**

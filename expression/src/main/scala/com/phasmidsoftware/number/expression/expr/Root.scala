@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.expression.expr
 
-import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.rationalToNumber
 
 import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.*

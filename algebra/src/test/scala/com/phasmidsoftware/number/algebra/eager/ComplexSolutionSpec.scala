@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.algebra.eager
 
-import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, Number}
+import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, FuzzyNumber}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -17,8 +17,8 @@ class ComplexSolutionSpec extends AnyFlatSpec with should.Matchers {
   // NOTE fuzzyEqv used to drop its confidence and call isSame with the default, oneSigma (#574).
   // A smaller confidence is looser: it is the tail probability below which two values differ.
   it should "use the confidence it is given (#574)" in {
-    val a = Complex(ComplexCartesian(Number("1.00(5)"), Number(0)))()
-    val b = Complex(ComplexCartesian(Number("1.08"), Number(0)))()
+    val a = Complex(ComplexCartesian(FuzzyNumber("1.00(5)"), FuzzyNumber(0)))()
+    val b = Complex(ComplexCartesian(FuzzyNumber("1.08"), FuzzyNumber(0)))()
     a.fuzzyEqv(0.317)(b) shouldBe Success(false)
     a.fuzzyEqv(0.05)(b) shouldBe Success(true)
   }

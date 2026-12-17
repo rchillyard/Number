@@ -8,7 +8,7 @@ import cats.Show
 import cats.implicits.catsSyntaxEq
 import cats.kernel.{Eq, Order, PartialOrder}
 import com.phasmidsoftware.number.core.inner.{Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, GeneralNumber, Number, RealField}
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, Field, FuzzyNumber, RealField}
 
 /**
   * Centralized Cats Kernel instances, kept out of core companion objects
@@ -43,10 +43,9 @@ trait CatsKernelInstances {
   implicit val rationalOrder: Order[Rational] = Order.from((x, y) => x.compare(y))
   implicit val rationalShow: Show[Rational] = Show.show(_.render)
 
-  // ExactNumber
-  implicit val exactNumberEq: Eq[ExactNumber] = Eq.instance(_ == _)
-  implicit val exactNumberOrder: Order[ExactNumber] = Order.from((x, y) => Number.doCompare(x, y))
-  // NOTE `exactNumberShow` was here until #757; see the header. So were the four below.
+  // NOTE `exactNumberEq` and `exactNumberOrder` were here until #330, which removed the type
+  // `ExactNumber`: an exact number is a `FuzzyNumber` with no fuzz, and no instance can be typed for
+  // that alone. `exactNumberShow` was here until #757; see the header. So were the four below.
 
   //implicit val fuzzyNumberIsFuzzy: Fuzzy[Number] = FuzzyNumber.NumberIsFuzzy
 
@@ -73,21 +72,19 @@ trait CatsKernelInstances {
     */
 
   // A strict Eq for Number: structural or zero-difference equality, excluding NaN
-  implicit val numberEq: Eq[Number] = Eq.instance {
-    case (Number.NaN, Number.NaN) =>
+  implicit val numberEq: Eq[FuzzyNumber] = Eq.instance {
+    case (FuzzyNumber.NaN, FuzzyNumber.NaN) =>
       true
-    case (a: GeneralNumber, b: GeneralNumber) =>
+    case (a, b) =>
       val ax = a.simplify.specialize
       val bx = b.simplify.specialize
       ax.isSame(bx)
-    case _ =>
-      false
   }
 
   // NOTE `numberShow` was here until #757.
 
   // Number: prefer PartialOrder to reflect fuzzy/NaN comparability limits
-  implicit val numberPartialOrder: PartialOrder[Number] = new PartialOrder[Number] {
+  implicit val numberPartialOrder: PartialOrder[FuzzyNumber] = new PartialOrder[FuzzyNumber] {
 
 
     private def compareBigInt(a: BigInt, b: BigInt): Int =
@@ -110,24 +107,20 @@ trait CatsKernelInstances {
       }
     }
 
-    private def normalizeToPure(n: GeneralNumber): Option[GeneralNumber] =
+    private def normalizeToPure(n: FuzzyNumber): Option[FuzzyNumber] =
     n.normalize match {
-      case RealField(m: GeneralNumber) => Some(m.simplify.specialize.asInstanceOf[GeneralNumber])
+      case RealField(m: FuzzyNumber) => Some(m.simplify.specialize.asInstanceOf[FuzzyNumber])
       case _                      => None
     }
 
     // Strict partial order: returns nonzero only if the values ​​are comparable; otherwise returns NaN
-    def partialCompare(x: Number, y: Number): Double = {
+    def partialCompare(x: FuzzyNumber, y: FuzzyNumber): Double = {
       if (numberEq.eqv(x, y)) 0.0
-      else if (x == Number.NaN || y == Number.NaN) Double.NaN
-      else (x, y) match {
-        case (a: GeneralNumber, b: GeneralNumber) =>
-          (normalizeToPure(a), normalizeToPure(b)) match {
-            case (Some(pa), Some(pb)) =>
-              numericCompareStrict(pa.nominalValue, pb.nominalValue) match {
-                case Some(c) if c != 0 => c.toDouble
-                case _ => Double.NaN
-              }
+      else if (x == FuzzyNumber.NaN || y == FuzzyNumber.NaN) Double.NaN
+      else (normalizeToPure(x), normalizeToPure(y)) match {
+        case (Some(pa), Some(pb)) =>
+          numericCompareStrict(pa.nominalValue, pb.nominalValue) match {
+            case Some(c) if c != 0 => c.toDouble
             case _ => Double.NaN
           }
         case _ => Double.NaN

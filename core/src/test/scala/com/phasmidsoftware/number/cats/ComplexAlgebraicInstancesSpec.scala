@@ -1,7 +1,7 @@
 package com.phasmidsoftware.number.cats
 
 import algebra.ring.CommutativeRing
-import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, Number}
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, FuzzyNumber}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -12,11 +12,11 @@ class ComplexAlgebraicInstancesSpec extends AnyFlatSpec with Matchers with Compl
     val CR: CommutativeRing[Complex] = complexCommutativeRing
 
     // zero/one
-    CR.zero shouldBe ComplexCartesian(Number.zero, Number.zero)
+    CR.zero shouldBe ComplexCartesian(FuzzyNumber.zero, FuzzyNumber.zero)
     CR.one shouldBe Complex.unit
 
     // fromInt
-    CR.fromInt(2) shouldBe Complex(Number(2))
+    CR.fromInt(2) shouldBe Complex(FuzzyNumber(2))
 
     // plus/times/negate
     CR.plus(ComplexCartesian(1, 2), ComplexCartesian(3, 4)) shouldBe ComplexCartesian(4, 6)

@@ -74,7 +74,7 @@ object NumberSet {
     * @param x a NumberLike object.
     * @return the value of x in PureNumber, if x is a Number.
     */
-  private[numerical] def plain(x: NumberLike): Option[Number] =
+  private[numerical] def plain(x: NumberLike): Option[FuzzyNumber] =
     x.asNumber map (_.scale(PureNumber))
 }
 
@@ -116,7 +116,7 @@ case object Q extends NumberSet {
 case object Z extends NumberSet {
   val maybeSuperSet: Option[NumberSet] = Some(Q)
 
-  def belongsToSetExclusively(x: NumberLike): Boolean = NumberSet.plain(x) exists (x => x.isInteger && x <= Number(0))
+  def belongsToSetExclusively(x: NumberLike): Boolean = NumberSet.plain(x) exists (x => x.isInteger && x <= FuzzyNumber(0))
 }
 
 /**
@@ -125,5 +125,5 @@ case object Z extends NumberSet {
 case object N extends NumberSet {
   val maybeSuperSet: Option[NumberSet] = Some(Z)
 
-  def belongsToSetExclusively(x: NumberLike): Boolean = NumberSet.plain(x) exists (x => x.isInteger && x > Number(0))
+  def belongsToSetExclusively(x: NumberLike): Boolean = NumberSet.plain(x) exists (x => x.isInteger && x > FuzzyNumber(0))
 }

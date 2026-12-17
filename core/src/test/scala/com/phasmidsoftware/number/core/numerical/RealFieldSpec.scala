@@ -3,7 +3,7 @@ package com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.Rational.r
 import com.phasmidsoftware.number.core.inner.{NatLog, PureNumber, Radian, Rational, SquareRoot}
 import com.phasmidsoftware.number.core.numerical.ComplexPolar.±
-import com.phasmidsoftware.number.core.numerical.Number.{negate, zeroR}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{negate, zeroR}
 import com.phasmidsoftware.number.core.numerical.RealField.RealFieldIsOrdering
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
@@ -25,12 +25,12 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   behavior of "create"
   it should "yield Right(1)" in {
     val target = RealField(1)
-    target should matchPattern { case RealField(ExactNumber(_, _)) => }
+    target should matchPattern { case RealField(FuzzyNumber(_, _, None)) => }
     target.x.nominalValue should matchPattern { case Right(_) => }
   }
   it should "yield Right(1, Radian)" in {
     val target: RealField = Constants.pi
-    target should matchPattern { case RealField(ExactNumber(_, _)) => }
+    target should matchPattern { case RealField(FuzzyNumber(_, _, None)) => }
     target.x.nominalValue should matchPattern { case Right(_) => }
     target.x.rep shouldBe Radian
   }
@@ -97,7 +97,7 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
     x.asReal shouldBe Some(Constants.one)
   }
   it should "work for number" in {
-    val x = Number.one
+    val x = FuzzyNumber.one
     x.asReal shouldBe Some(Constants.one)
   }
 
@@ -158,7 +158,7 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   it should "divide 1 by 2" in {
     val x = Constants.one
     val y = Constants.two
-    (x `divide` y) shouldBe RealField(Number(Rational.half))
+    (x `divide` y) shouldBe RealField(FuzzyNumber(Rational.half))
   }
 
   behavior of "power"
@@ -167,8 +167,8 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
     target.power(2) shouldBe RealField(4)
   }
   it should "work for squaring SquareRoot" in {
-    val target = RealField(Number.root2)
-    target.power(2).`isSame`(RealField(Number.two))
+    val target = RealField(FuzzyNumber.root2)
+    target.power(2).`isSame`(RealField(FuzzyNumber.two))
   }
 
   behavior of "sqrt"
@@ -189,104 +189,104 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
     target.sin shouldBe Constants.zero
   }
   it should "work for Radian/2" in {
-    val target = RealField(Number(Rational.half, Radian))
+    val target = RealField(FuzzyNumber(Rational.half, Radian))
     val sin = target.sin
     sin shouldBe Constants.one
   }
   it should "work for Radian/6" in {
-    val target = RealField(Number(Rational(6).invert, Radian))
-    target.sin shouldBe RealField(Number(Rational(1, 2), PureNumber))
+    val target = RealField(FuzzyNumber(Rational(6).invert, Radian))
+    target.sin shouldBe RealField(FuzzyNumber(Rational(1, 2), PureNumber))
   }
   it should "work for Radian/3" in {
-    val target = Number(Rational(1, 3), Radian)
+    val target = FuzzyNumber(Rational(1, 3), Radian)
     val sin = target.sin
-    sin shouldBe Number(Rational(3, 4), SquareRoot)
+    sin shouldBe FuzzyNumber(Rational(3, 4), SquareRoot)
   }
   it should "work for Radian/4" in {
-    val target = Number(Rational(1, 4), Radian)
+    val target = FuzzyNumber(Rational(1, 4), Radian)
     val sin = target.sin
-    sin shouldBe Number(Rational.half, SquareRoot)
+    sin shouldBe FuzzyNumber(Rational.half, SquareRoot)
   }
   it should "work for One" in {
-    val target = Number.one
+    val target = FuzzyNumber.one
     val sin = target.sin
-    import com.phasmidsoftware.number.core.numerical.Number.~
+    import com.phasmidsoftware.number.core.numerical.FuzzyNumber.~
     sin should ===(0.8414709848078965 ~ 21)
   }
 
   behavior of "cos"
   it should "be zero for pi" in {
-    val target = Number.pi
-    target.cos === Number(-1)
+    val target = FuzzyNumber.pi
+    target.cos === FuzzyNumber(-1)
   }
   it should "work for 0" in {
-    val target = Number(0, Radian)
-    target.cos shouldBe Number(1)
+    val target = FuzzyNumber(0, Radian)
+    target.cos shouldBe FuzzyNumber(1)
   }
   it should "work for Pi/2" in {
-    val target = Number(Rational.half, Radian)
+    val target = FuzzyNumber(Rational.half, Radian)
     target.cos.isZero shouldBe true
   }
   it should "work for Pi/3" in {
-    val target = Number.pi `doDivide` 3
-    target.cos shouldBe Number(Rational(1, 2), PureNumber)
+    val target = FuzzyNumber.pi `doDivide` 3
+    target.cos shouldBe FuzzyNumber(Rational(1, 2), PureNumber)
   }
   it should "work for Pi/6" in {
-    val target = Number.pi `doDivide` 6
-    target.cos should ===(Number(3).sqrt `doDivide` 2)
+    val target = FuzzyNumber.pi `doDivide` 6
+    target.cos should ===(FuzzyNumber(3).sqrt `doDivide` 2)
   }
 
   behavior of "tan"
   it should "be zero for 0" in {
-    val target = Number(0, Radian)
+    val target = FuzzyNumber(0, Radian)
     target.tan.isZero shouldBe true
   }
   it should "be zero for pi" in {
-    val target = Number.pi
+    val target = FuzzyNumber.pi
     target.tan.isZero shouldBe true
   }
   it should "work for Pi/2" in {
-    val target = Number(Rational.half, Radian)
+    val target = FuzzyNumber(Rational.half, Radian)
     target.tan.isInfinite shouldBe true
   }
   it should "work for Pi/3" in {
-    val target = Number.pi `doDivide` 3
-    target.tan shouldEqual Number(3).sqrt
+    val target = FuzzyNumber.pi `doDivide` 3
+    target.tan shouldEqual FuzzyNumber(3).sqrt
   }
   it should "work for Pi/6" in {
-    val target = Number.pi `doDivide` 6
-    target.tan should ===(Number(3).sqrt.getInverse)
+    val target = FuzzyNumber.pi `doDivide` 6
+    target.tan should ===(FuzzyNumber(3).sqrt.getInverse)
   }
 
   behavior of "atan"
   it should "be 0Pi for 0/1" in {
-    val target = Number.one
-    target.atan(Number.zero) shouldBe Number(0, Radian)
+    val target = FuzzyNumber.one
+    target.atan(FuzzyNumber.zero) shouldBe FuzzyNumber(0, Radian)
   }
   it should "be pi/4 for 1/1" in {
-    val target = Number.one
-    target.atan(Number.one) === (Number.pi `doDivide` 4)
+    val target = FuzzyNumber.one
+    target.atan(FuzzyNumber.one) === (FuzzyNumber.pi `doDivide` 4)
   }
   it should "be 0Pi for 0/-1" in {
-    val target = Number.negate(Number.one)
-    target.atan(Number.zero) shouldBe Number(1, Radian)
+    val target = FuzzyNumber.negate(FuzzyNumber.one)
+    target.atan(FuzzyNumber.zero) shouldBe FuzzyNumber(1, Radian)
   }
   it should "be Pi / 3 for root(3)" in {
-    Number.one.atan(Number(Rational(3)).sqrt) shouldEqual Number(r"1/3", Radian)
+    FuzzyNumber.one.atan(FuzzyNumber(Rational(3)).sqrt) shouldEqual FuzzyNumber(r"1/3", Radian)
   }
   it should "be 7 Pi / 6 for 1/-root(3)" in {
-    val actual = negate(Number(Rational(3)).sqrt).atan(Number.one)
-    val expected = Number(r"5/6", Radian)
+    val actual = negate(FuzzyNumber(Rational(3)).sqrt).atan(FuzzyNumber.one)
+    val expected = FuzzyNumber(r"5/6", Radian)
     actual.isSame(expected) shouldBe true
   }
   it should "be 11 Pi / 6 for -1/2" in {
-    Number(Rational(3)).sqrt.atan(negate(Number.one)) shouldEqual Number(r"-1/6", Radian)
+    FuzzyNumber(Rational(3)).sqrt.atan(negate(FuzzyNumber.one)) shouldEqual FuzzyNumber(r"-1/6", Radian)
   }
 
   behavior of "exp"
   it should "be E for 1" in {
     val target = Constants.one
-    target.exp shouldBe RealField(Number.e)
+    target.exp shouldBe RealField(FuzzyNumber.e)
   }
   it should "be 1 for 0" in {
     val target = Constants.zero
@@ -297,13 +297,13 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   // (#610). It does not need one: e² is `Number(2, NatLog)` here, which is the same exact value
   // and says it in the representation `core` already has (#677).
   it should "be e∧2 for 2" in {
-    val target = RealField(Number.two)
-    target.exp shouldBe RealField(Number(2, NatLog))
+    val target = RealField(FuzzyNumber.two)
+    target.exp shouldBe RealField(FuzzyNumber(2, NatLog))
   }
 
   behavior of "ln"
   it should "be 1 for E" in {
-    val target = RealField(Number.e)
+    val target = RealField(FuzzyNumber.e)
     target.ln shouldBe one
   }
   it should "be 0 for 1" in {
@@ -312,8 +312,8 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
     log shouldBe Constants.zero
   }
   it should "be 2 for E∧2" in {
-    val target = RealField(Number(2, NatLog))
-    target.ln shouldBe RealField(Number.two)
+    val target = RealField(FuzzyNumber(2, NatLog))
+    target.ln shouldBe RealField(FuzzyNumber.two)
   }
 
   // NOTE: Following are tests of Ordering[RealField]
@@ -345,7 +345,7 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
     nn.toInt(target) shouldBe 1
   }
   it should "work for BigInt 1" in {
-    val target = RealField(Number(bigOne))
+    val target = RealField(FuzzyNumber(bigOne))
     nn.toInt(target) shouldBe 1
   }
   it should "work for 1.0" in {
@@ -382,7 +382,7 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   behavior of "Numeric minus"
   it should "work for 1" in {
     val target = one
-    nn.minus(target, Constants.two) shouldBe RealField(Number.negOne)
+    nn.minus(target, Constants.two) shouldBe RealField(FuzzyNumber.negOne)
   }
   it should "work for 1.0" in {
     val target = RealField(doubleOne)
@@ -391,7 +391,7 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
 
   behavior of "Numeric fromInt"
   it should "work for -1" in {
-    nn.fromInt(-1) shouldBe RealField(Number.negOne)
+    nn.fromInt(-1) shouldBe RealField(FuzzyNumber.negOne)
   }
   it should "work for 0" in {
     nn.fromInt(0) shouldBe Constants.zero
@@ -402,7 +402,7 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
 
   behavior of "Numeric parseString"
   it should "work for -1" in {
-    nn.parseString("-1") shouldBe Some(RealField(Number.negOne))
+    nn.parseString("-1") shouldBe Some(RealField(FuzzyNumber.negOne))
   }
   it should "work for 0" in {
     nn.parseString("0") shouldBe Some(Constants.zero)
@@ -420,7 +420,7 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   behavior of "RealField div"
   it should "work for 1/2" in {
     val target = one
-    nf.div(target, Constants.two) shouldBe RealField(Number.half)
+    nf.div(target, Constants.two) shouldBe RealField(FuzzyNumber.half)
   }
   it should "work for 2/2" in {
     val target = Constants.two
@@ -429,7 +429,7 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   it should "work for 2/3" in {
     val target = Constants.two
     import Rational.RationalOps
-    nf.div(target, RealField(3)) shouldBe RealField(Number(2 :/ 3))
+    nf.div(target, RealField(3)) shouldBe RealField(FuzzyNumber(2 :/ 3))
   }
 
   behavior of "RealFieldOps"
@@ -446,12 +446,12 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   }
   it should "work for 1 :/ 2" in {
     val x: RealField = 1 :/ 2
-    x shouldBe RealField(Number(Rational.half))
+    x shouldBe RealField(FuzzyNumber(Rational.half))
   }
 
   behavior of "multiply"
   it should "work for pure numbers" in {
-    RealField(Number.root2) `multiply` RealField(Number.root2) shouldBe Constants.two
+    RealField(FuzzyNumber.root2) `multiply` RealField(FuzzyNumber.root2) shouldBe Constants.two
     Constants.two `multiply` Constants.two shouldBe RealField(4)
   }
 }

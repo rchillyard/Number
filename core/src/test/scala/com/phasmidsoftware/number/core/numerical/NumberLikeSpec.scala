@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.rationalToNumber
 
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, NatLog, PureNumber, Radian, Rational, SquareRoot, Value}
 import org.scalatest.flatspec.AnyFlatSpec
@@ -42,7 +42,7 @@ class NumberLikeSpec extends AnyFlatSpec with should.Matchers {
   // as a magnitude, so this used to be handed out as an exact java.lang.Number -- claiming
   // losslessness for a number whose uncertainty is about one part in a billion.
   it should "asJavaNumber refuse a small value whose fuzz is tiny but relatively large (#361)" in {
-    val small: Number = FuzzyNumber(Value.fromDouble(Some(1E-8)), PureNumber, Some(AbsoluteFuzz(1E-17, Box)))
+    val small: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(1E-8)), PureNumber, Some(AbsoluteFuzz(1E-17, Box)))
     small.asJavaNumber shouldBe None
   }
 
@@ -50,7 +50,7 @@ class NumberLikeSpec extends AnyFlatSpec with should.Matchers {
   // ABOVE the threshold as a magnitude, so this used to be refused -- although relatively it is
   // 1E-17, below one assumed ULP, which is as exact as a Double gets.
   it should "asJavaNumber accept a large value whose fuzz is big but relatively negligible (#361)" in {
-    val large: Number = FuzzyNumber(Value.fromDouble(Some(1E8)), PureNumber, Some(AbsoluteFuzz(1E-9, Box)))
+    val large: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(1E8)), PureNumber, Some(AbsoluteFuzz(1E-9, Box)))
     large.asJavaNumber shouldBe Some(Double.box(1E8))
   }
 
@@ -58,18 +58,18 @@ class NumberLikeSpec extends AnyFlatSpec with should.Matchers {
   // half-width is a proportion of nothing -- so `relativeWiggleAt` returns None and the number is
   // not claimed to be exact. The old test compared the half-width directly and said it was.
   it should "asJavaNumber refuse a fuzzy zero, which has no relative form (#361)" in {
-    val zero: Number = FuzzyNumber(Value.fromDouble(Some(0.0)), PureNumber, Some(AbsoluteFuzz(1E-18, Box)))
+    val zero: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(0.0)), PureNumber, Some(AbsoluteFuzz(1E-18, Box)))
     zero.asJavaNumber shouldBe None
   }
   it should "asNumber" in {
-    Constants.zero.asNumber shouldBe Some(Number.zero)
-    Constants.half.asNumber shouldBe Some(Number(Rational.half))
-    Constants.pi.asNumber shouldBe Some(Number.pi)
+    Constants.zero.asNumber shouldBe Some(FuzzyNumber.zero)
+    Constants.half.asNumber shouldBe Some(FuzzyNumber(Rational.half))
+    Constants.pi.asNumber shouldBe Some(FuzzyNumber.pi)
     // NOTE i IS a Number, despite the scaladoc's "not complex" condition: it is held as
     // the square root of -1, so its representation is SquareRoot and its value is an Int.
-    Constants.i.asNumber shouldBe Some(Number.i)
+    Constants.i.asNumber shouldBe Some(FuzzyNumber.i)
     // ... whereas a complex number with both parts is not.
-    ComplexCartesian(Number.one, Number(2)).asNumber shouldBe None
+    ComplexCartesian(FuzzyNumber.one, FuzzyNumber(2)).asNumber shouldBe None
   }
   it should "maybeRep" in {
     // NOTE unlike a Context, None here is not permissive: it means there is no representation.
@@ -84,8 +84,8 @@ class NumberLikeSpec extends AnyFlatSpec with should.Matchers {
     Constants.half.isExact shouldBe true
     // NOTE pi is exact in its own representation; it is the conversion to a PureNumber that is not.
     Constants.pi.isExact shouldBe true
-    Number.pi.scale(PureNumber).isExact shouldBe false
-    RealField(Number("1.00*")).isExact shouldBe false
+    FuzzyNumber.pi.scale(PureNumber).isExact shouldBe false
+    RealField(FuzzyNumber("1.00*")).isExact shouldBe false
   }
   it should "memberOf" in {
     Constants.one.memberOf shouldBe Some(N)

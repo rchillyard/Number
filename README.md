@@ -37,7 +37,7 @@ Number is organized into multiple modules:
 * **`dimensions`** - Typesafe dimensional quantities and units
 * **`parse`** - Parsing facilities for (lazy) expressions and (eager) algebraic structures
 * **`expression`** - Lazy expression evaluation (being migrated to algebra)
-* **`core`** - Legacy numeric types (Number, Field, Rational, Complex, Representation, Fuzz, ****etc.)
+* **`core`** - Legacy numeric types (FuzzyNumber, Field, Rational, Complex, Representation, Fuzz, ****etc.)
 * **`top`** - Top level example code
 
 #### Current Version
@@ -524,12 +524,12 @@ import Rational._
 ```
 
 _Doubles_ are where the trickiest conversions apply.
-Writing something like _Number(3.1415927)_ will result in a _FuzzyNumber_ with error bounds of 5 * 10∧-7.
-To be consistent with the _String_ representation, _Number(1.25)_ will result in an _ExactNumber_ represented internally
+Writing something like _FuzzyNumber(3.1415927)_ will result in a fuzzy number with error bounds of 5 * 10∧-7.
+To be consistent with the _String_ representation, _FuzzyNumber(1.25)_ will result in an exact number represented internally
 by a _Rational_ of 5/4.
 However, if you want to force a number like 3.1415927 to be exact, then you will need to write
 
-    Number("3.141592700")
+    FuzzyNumber("3.141592700")
 
 For fuzzy numbers in standard scientific notation, there is an operator "~" which, when following a _Double_,
 will add the next one or two integer digits as the standard deviation.
@@ -653,18 +653,18 @@ _Field_ extends _Numerical_ which, in turn, extends _NumberLike_ (see definition
 The three types of _Field_ supported are _Real_, _Algebraic_, and _Complex_.
 _Real_ is a wrapper around a _Number_ (see below) while _Complex_ (see below) is a wrapper around two _Number_s (more or less).
 
-### (core) Number
-_Number_ is a trait that extends _Numerical_ (but not _Field_).
-
-There are two subtypes of _Number_: _ExactNumber_ and _FuzzyNumber_.
-Each of these types extends an abstract type called _GeneralNumber_ (although this relationship is expected to change at some future point).
-_GeneralNumber_ has three members:
+### (core) FuzzyNumber
+_FuzzyNumber_ is the one number class in core: a case class that extends _Numerical_ (but not _Field_).
+It has three members:
 * value (type _Value_): the numerical value of the number;
 * representation (type _Representation_): the domain of the value (scalar, radian, log, root, etc.);
-* (optional) fuzz (type _Fuzz\[Double]_): the fuzziness of the number (always _None_ for an _ExactNumber_).
+* (optional) fuzz (type _Fuzziness\[Double]_): the fuzziness of the number, which is _None_ for an exact number.
+
+Until 1.14.0 there was a trait _Number_ with two subtypes, _ExactNumber_ and _FuzzyNumber_, under an abstract class _GeneralNumber_ (#330, #251, #823).
+_Number_ and the object _ExactNumber_ remain through 1.14.x as deprecated aliases, and go in 1.15.0.
 
 ### Value
-The "value" of a _Number_ is represented by the following type (see _com.phasmidsoftware.number.package.scala_):
+The "value" of a _FuzzyNumber_ is represented by the following type (see _com.phasmidsoftware.number.package.scala_):
 
 ```scala
 type Value = Either[Either[Option[Double], Rational], Int]
@@ -725,7 +725,7 @@ For example (see also _Complex.sc_).
 Additionally (see below), it is possible to define imaginary values on their own using the following syntax:
 
 ```scala
-val x = Number.i
+val x = FuzzyNumber.i
 import SquareRoot.IntToImaginary
 val y = 2.i // to give 2i
 ```
@@ -788,8 +788,8 @@ However, this modulation typically happens inside operations or as part of _rend
 For example, if you want to check that the sine of $\frac{\pi}{2}$ is equal to 1 exactly, then you should write the following:
 
 ```scala
-val target = (Number.pi/2).sin
-target shouldBe Number.one
+val target = (FuzzyNumber.pi/2).sin
+target shouldBe FuzzyNumber.one
 ```
 Similarly, if you use the _atan_ method on a _Scalar_ number, the result will be a number (possibly exact) whose representation is __Radian__.
 
@@ -818,7 +818,7 @@ The specific methods defined are:
 ```scala
 def isExact(maybeRep: Option[Representation]): Boolean // determines if this object is exact in the domain of the (optional) representation
 def isExact: Boolean = isExact(None)
-def asNumber: Option[Number]
+def asNumber: Option[FuzzyNumber]
 def render: String
 ```
 

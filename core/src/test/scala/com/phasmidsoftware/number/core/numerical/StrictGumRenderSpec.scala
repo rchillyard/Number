@@ -20,9 +20,10 @@ import org.scalatest.matchers.should.Matchers
   */
 class StrictGumRenderSpec extends AnyFlatSpec with Matchers {
 
-  private def fuzzy(w: String): FuzzyNumber = Number.parse(w).get match {
-    case f: FuzzyNumber => f
-    case x => fail(s"expected a FuzzyNumber from $w, got $x")
+  private def fuzzy(w: String): FuzzyNumber = FuzzyNumber.parse(w).get match {
+    // NOTE since #330 every Number is a FuzzyNumber: what the type test meant is that it has a fuzz.
+    case f if f.fuzz.isDefined => f
+    case x => fail(s"expected a fuzzy number from $w, got $x")
   }
 
   behavior of "the strict-gum setting"

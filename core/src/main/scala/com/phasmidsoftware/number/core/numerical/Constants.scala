@@ -14,7 +14,7 @@ object Constants {
     * Represents the constant value of one as a `RealField` number.
     * This is equivalent to the numerical value 1 in mathematical terms.
     */
-  lazy val one: RealField = RealField(Number.one)
+  lazy val one: RealField = RealField(FuzzyNumber.one)
   
   /**
     * Represents the negative of the `one` field element.
@@ -33,17 +33,17 @@ object Constants {
     * The `RealField` instance is created using the `Number.two` value. This
     * is part of the mathematical constants defined in `Constants`.
     */
-  lazy val two: RealField = RealField(Number.two)
+  lazy val two: RealField = RealField(FuzzyNumber.two)
   
   /**
     * Represents the mathematical constant three as a `RealField` number.
     */
-  lazy val three: RealField = RealField(Number.three)
+  lazy val three: RealField = RealField(FuzzyNumber.three)
   
   /**
     * Represents the mathematical constant 10 as a `RealField` number.
     */
-  lazy val ten: RealField = RealField(Number.ten)
+  lazy val ten: RealField = RealField(FuzzyNumber.ten)
   
   /**
     * Represents the constant value of one-half (0.5) as a `RealField`.
@@ -52,13 +52,13 @@ object Constants {
     * It is a predefined value within the `Constants` class and can be used
     * in mathematical computations requiring the value of 1/2.
     */
-  lazy val half: RealField = RealField(Number.half)
+  lazy val half: RealField = RealField(FuzzyNumber.half)
   
   /**
     * Represents the constant zero as a `RealField` type.
     * Zero is the additive identity in the arithmetic context.
     */
-  lazy val zero: RealField = RealField(Number.zero)
+  lazy val zero: RealField = RealField(FuzzyNumber.zero)
   
   /**
     * Represents positive infinity in the domain of real numbers.
@@ -66,20 +66,20 @@ object Constants {
     * This value is of type `RealField` and is constructed using a `Number` encapsulating a `Rational.infinity`.
     * It is a constant member of the `Constants` class and indicates the concept of unbounded growth in mathematics.
     */
-  lazy val infinity: RealField = RealField(Number(Rational.infinity))
+  lazy val infinity: RealField = RealField(FuzzyNumber(Rational.infinity))
   
   /**
     * A predefined constant representing negative infinity as a real number.
     * This is constructed using a `Number` wrapping the rational representation of negative infinity.
     */
-  lazy val negInfinity: RealField = RealField(Number(Rational.infinity.negate))
+  lazy val negInfinity: RealField = RealField(FuzzyNumber(Rational.infinity.negate))
   
   /**
     * Represents the mathematical constant π (pi) as a `RealField` object.
     * π is the ratio of the circumference of a circle to its diameter,
     * approximately equal to 3.14159.
     */
-  lazy val pi: RealField = RealField(Number.pi)
+  lazy val pi: RealField = RealField(FuzzyNumber.pi)
   
   /**
     * A constant representing the mathematical value 2π (two times pi).
@@ -90,13 +90,13 @@ object Constants {
     * The value is stored as a `RealField` number wrapping the predefined
     * constant `Number.twoPi`.
     */
-  lazy val twoPi: RealField = RealField(Number.twoPi)
+  lazy val twoPi: RealField = RealField(FuzzyNumber.twoPi)
   
   /**
     * Represents the mathematical constant π/2 as a RealField number.
     * π/2, also known as pi over two, is half the value of π, commonly used in trigonometric calculations.
     */
-  lazy val piBy2: RealField = RealField(Number.piBy2)
+  lazy val piBy2: RealField = RealField(FuzzyNumber.piBy2)
   
   /**
     * Represents the mathematical expression equivalent to \( \pi/2 + \pi \).
@@ -104,7 +104,7 @@ object Constants {
     *
     * This value is a constant and belongs to the `Constants` class.
     */
-  lazy val piBy2Times3: Field = Number.piBy2 `add` pi
+  lazy val piBy2Times3: Field = FuzzyNumber.piBy2 `add` pi
   
   /**
     * Represents the value of π/4 (quarter of π) as a `RealField` object.
@@ -114,7 +114,7 @@ object Constants {
     *
     * It can be used in mathematical computations involving π/4.
     */
-  lazy val piBy4: RealField = RealField(Number.piBy4)
+  lazy val piBy4: RealField = RealField(FuzzyNumber.piBy4)
   
   /**
     * Represents the mathematical constant π/3 as a `RealField` type.
@@ -122,31 +122,31 @@ object Constants {
     * This constant is defined for calculations involving the value of π (pi) divided by 3,
     * which corresponds to an angle of 60 degrees in radians.
     */
-  lazy val piBy3: RealField = RealField(Number.piBy3)
+  lazy val piBy3: RealField = RealField(FuzzyNumber.piBy3)
   
   /**
     * Represents the mathematical constant π (pi) as a `RealField` value.
     */
   //noinspection NonAsciiCharacters
-  lazy val `𝛑`: RealField = RealField(Number.`𝛑`)
+  lazy val `𝛑`: RealField = RealField(FuzzyNumber.`𝛑`)
   
   /**
     * Represents the mathematical constant e (Euler's number, approximately 2.718),
     * encapsulated as a `RealField` value.
     */
-  lazy val e: RealField = RealField(Number.e)
+  lazy val e: RealField = RealField(FuzzyNumber.e)
   
   /**
     * A pre-defined constant for the imaginary unit `i`, which represents the
     * square root of -1. This is a standard component of complex numbers
     * used in fields involving imaginary and real number computations.
     */
-  lazy val i: RealField = RealField(Number.i)
+  lazy val i: RealField = RealField(FuzzyNumber.i)
   
   /**
     * Exact value of iPi.
     */
-  lazy val iPi: Complex = ComplexCartesian(0, Number.pi)
+  lazy val iPi: Complex = ComplexCartesian(0, FuzzyNumber.pi)
 
   /**
     * Represents a constant Field value of "Not a Number" (NaN).
@@ -156,7 +156,7 @@ object Constants {
     *
     * This value is of type RealField and wraps the predefined NaN value from the Number type.
     */
-  lazy val NaN: Field = RealField(Number.NaN)
+  lazy val NaN: Field = RealField(FuzzyNumber.NaN)
 
   /**
     * Represents the square root of 2 as a field constant.
@@ -165,7 +165,7 @@ object Constants {
     * This value is particularly useful in mathematical computations where the
     * irrational constant √2 is required, expressed within the `Field` type system.
     */
-  lazy val root2: Field = RealField(Number.root2)
+  lazy val root2: Field = RealField(FuzzyNumber.root2)
   
   /**
     * Represents the constant value √3 encapsulated as a `Field` in the mathematical context.
@@ -174,21 +174,21 @@ object Constants {
     *
     * This constant can be used in various mathematical computations that involve fields.
     */
-  lazy val root3: Field = RealField(Number.root3)
+  lazy val root3: Field = RealField(FuzzyNumber.root3)
   
   /**
     * Represents the square root of 5 as a constant value, conforming to the `Field` type.
     * This value is defined as a member of the `Constants` class and provides numeric and algebraic operations
     * as supported by the `Field` trait.
     */
-  lazy val root5: Field = RealField(Number.root5)
+  lazy val root5: Field = RealField(FuzzyNumber.root5)
   
   /**
     * Exact value of the Complex Number ±√2
     */
-  lazy val root2s: Field = ComplexPolar(Number.root2, Number.zeroR, 2)
+  lazy val root2s: Field = ComplexPolar(FuzzyNumber.root2, FuzzyNumber.zeroR, 2)
 
-  import com.phasmidsoftware.number.core.numerical.Number.~
+  import com.phasmidsoftware.number.core.numerical.FuzzyNumber.~
 
   /**
     * [[https://en.wikipedia.org/wiki/Euler–Mascheroni_constant]].

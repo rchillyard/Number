@@ -28,14 +28,14 @@ trait Complex extends Multivariate {
     *
     * @return the modulus of this Complex.
     */
-  def modulus: Number
+  def modulus: FuzzyNumber
 
   /**
     * Method to determine the argument (angle) of this Complex number.
     *
     * @return a Number (in radians).
     */
-  def argument: Number
+  def argument: FuzzyNumber
 
   /**
     * Method to determine the conjugate of this Complex number.
@@ -83,7 +83,7 @@ trait Complex extends Multivariate {
     * @param n the Number.
     * @return a Complex with the same argument as this but a different magnitude.
     */
-  def numberProduct(n: Number): Complex
+  def numberProduct(n: FuzzyNumber): Complex
 
   lazy val asCartesian: ComplexCartesian = this match {
     case complex: ComplexCartesian => complex
@@ -106,10 +106,10 @@ object Complex {
     */
   val unit: ComplexCartesian = ComplexCartesian(1, 0)
 
-  def create(ro: Option[Number], so: Option[String], io: Option[Number]): Complex = {
-    val real = ro getOrElse Number.zero
+  def create(ro: Option[FuzzyNumber], so: Option[String], io: Option[FuzzyNumber]): Complex = {
+    val real = ro getOrElse FuzzyNumber.zero
     val s = so getOrElse "+"
-    val i = io getOrElse Number.zero
+    val i = io getOrElse FuzzyNumber.zero
     val imag = i.negateConditional(s == "-")
 //    val imag = s match {
 //      case "-" => i.makeNegative
@@ -128,14 +128,14 @@ object Complex {
     * @return the complex number in polar form, represented by its magnitude and angle.
     */
   def convertToPolar(c: ComplexCartesian): Complex = c match {
-    case ComplexCartesian(Number.zero, Number.zero) =>
-      ComplexPolar(Number.zero, Number.zeroR)
-    case ComplexCartesian(Number.zero, y) =>
-      ComplexPolar(y.abs, y.signum * Number.piBy2)
-    case ComplexCartesian(x, Number.zero) =>
-      ComplexPolar(x.abs, if (x.signum > 0) Number.zeroR else Number.pi)
+    case ComplexCartesian(FuzzyNumber.zero, FuzzyNumber.zero) =>
+      ComplexPolar(FuzzyNumber.zero, FuzzyNumber.zeroR)
+    case ComplexCartesian(FuzzyNumber.zero, y) =>
+      ComplexPolar(y.abs, y.signum * FuzzyNumber.piBy2)
+    case ComplexCartesian(x, FuzzyNumber.zero) =>
+      ComplexPolar(x.abs, if (x.signum > 0) FuzzyNumber.zeroR else FuzzyNumber.pi)
     case _ =>
-      val magnitude = (c.x.power(Number.two) doAdd c.y.power(Number.two)).sqrt
+      val magnitude = (c.x.power(FuzzyNumber.two) doAdd c.y.power(FuzzyNumber.two)).sqrt
       ComplexPolar(magnitude, c.x `atan` c.y, 1)
   }
 
@@ -161,7 +161,7 @@ object Complex {
     * @param x the exception (call-by-name).
     * @return a new BaseComplex.
     */
-  def apply(a: Field, b: Field, f: (Number, Number) => BaseComplex, x: => ComplexException): BaseComplex =
+  def apply(a: Field, b: Field, f: (FuzzyNumber, FuzzyNumber) => BaseComplex, x: => ComplexException): BaseComplex =
     recover(for (u <- a.asNumber; v <- b.asNumber) yield f(u, v))(x)
 
   /**
@@ -173,7 +173,7 @@ object Complex {
     * @param x the exception (call-by-name).
     * @return a new BaseComplex.
     */
-  def apply(a: Field, b: Number, f: (Number, Number) => BaseComplex, x: => ComplexException): BaseComplex =
+  def apply(a: Field, b: FuzzyNumber, f: (FuzzyNumber, FuzzyNumber) => BaseComplex, x: => ComplexException): BaseComplex =
     recover(for (u <- a.asNumber) yield f(u, b))(x)
 
   /**
@@ -185,7 +185,7 @@ object Complex {
     * @param x the exception (call-by-name).
     * @return a new BaseComplex.
     */
-  def apply(a: Number, b: Field, f: (Number, Number) => BaseComplex, x: => ComplexException): BaseComplex =
+  def apply(a: FuzzyNumber, b: Field, f: (FuzzyNumber, FuzzyNumber) => BaseComplex, x: => ComplexException): BaseComplex =
     recover(for (u <- b.asNumber) yield f(a, u))(x)
 
   /**
@@ -196,7 +196,7 @@ object Complex {
     * @return a BaseComplex instance with the real part set to the provided number
     *         and the imaginary part set to zero.
     */
-  def apply(x: Number): BaseComplex = ComplexCartesian(x, Number.zero)
+  def apply(x: FuzzyNumber): BaseComplex = ComplexCartesian(x, FuzzyNumber.zero)
 
   /**
     * Parses the given string to create a Complex object.

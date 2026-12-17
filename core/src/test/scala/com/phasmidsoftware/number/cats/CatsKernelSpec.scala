@@ -10,7 +10,7 @@ import cats.kernel.{Eq, Order, PartialOrder}
 import cats.syntax.show.*
 import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.core.inner.{PureNumber, Radian, Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, Number, NumberLike, RealField}
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, Field, FuzzyNumber, NumberLike, RealField}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Gaussian}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -49,21 +49,23 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
     x.last shouldBe Rational(2, 3)
   }
 
-  behavior of "Cats instances for ExactNumber"
+  behavior of "Cats instances for an exact Number"
 
-  it should "provide Eq/Order/Show for ExactNumber" in {
-    val e1 = ExactNumber(Value.fromRational(Rational(1)), PureNumber)
-    val e2 = ExactNumber(Value.fromRational(Rational(1)), PureNumber)
-    val e3 = ExactNumber(Value.fromRational(Rational(2)), PureNumber)
+  // NOTE until #330 these were Eq[ExactNumber] and Order[ExactNumber]. There is no such type now: an exact
+  // number is a FuzzyNumber with no fuzz, and Number's own instances serve it.
+  it should "provide Eq/PartialOrder/Show for an exact Number" in {
+    val e1 = FuzzyNumber(Value.fromRational(Rational(1)), PureNumber, None)
+    val e2 = FuzzyNumber(Value.fromRational(Rational(1)), PureNumber, None)
+    val e3 = FuzzyNumber(Value.fromRational(Rational(2)), PureNumber, None)
 
     // Eq
 
-    Eq[ExactNumber].eqv(e1, e2) shouldBe true
-    Eq[ExactNumber].eqv(e1, e3) shouldBe false
+    Eq[FuzzyNumber].eqv(e1, e2) shouldBe true
+    Eq[FuzzyNumber].eqv(e1, e3) shouldBe false
 
-    // Order
-    Order[ExactNumber].compare(e1, e2) shouldBe 0
-    Order[ExactNumber].lt(e1, e3) shouldBe true
+    // PartialOrder
+    PartialOrder[FuzzyNumber].partialCompare(e1, e2) shouldBe 0.0
+    PartialOrder[FuzzyNumber].lt(e1, e3) shouldBe true
 
     // Show
     e1.show should not be empty
@@ -72,78 +74,78 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
   behavior of "Cats instances for Number"
 
   it should "provide PartialOrder/Eq/Show for Number" in {
-    val n1: Number = Number(1)
-    val n2: Number = Number(2)
-    val n1b: Number = Number(1)
+    val n1: FuzzyNumber = FuzzyNumber(1)
+    val n2: FuzzyNumber = FuzzyNumber(2)
+    val n1b: FuzzyNumber = FuzzyNumber(1)
 
     // PartialOrder
-    val po = PartialOrder[Number]
+    val po = PartialOrder[FuzzyNumber]
     po.partialCompare(n1, n1b).isNaN shouldBe false
     po.partialCompare(n1, n1b) shouldBe 0.0
     po.lteqv(n1, n2) shouldBe true
 
     // Eq (strict zero-difference, excluding NaN)
-    Eq[Number].eqv(n1, n1b) shouldBe true
-    Eq[Number].eqv(n1, n2) shouldBe false
+    Eq[FuzzyNumber].eqv(n1, n1b) shouldBe true
+    Eq[FuzzyNumber].eqv(n1, n2) shouldBe false
 
     // Show
     n1.show should not be empty
   }
 
   it should "Eq[Number] structural: Fuzzy same triple are equal" in {
-    val f1: Number = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Box)))
-    val f2: Number = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Box)))
-    Eq[Number].eqv(f1, f2) shouldBe true
+    val f1: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Box)))
+    val f2: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Box)))
+    Eq[FuzzyNumber].eqv(f1, f2) shouldBe true
   }
 
   it should "Eq[Number] essentially isSame" in {
-    val a: Number = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Box)))
-    val b: Number = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.2, Box)))
-    val c: Number = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, None)
-    Eq[Number].eqv(a, b) shouldBe true
-    Eq[Number].eqv(a, c) shouldBe true
+    val a: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Box)))
+    val b: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.2, Box)))
+    val c: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, None)
+    Eq[FuzzyNumber].eqv(a, b) shouldBe true
+    Eq[FuzzyNumber].eqv(a, c) shouldBe true
   }
 
   it should "Eq[Number] structural: different representation not equal" in {
-    val x: Number = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, None)
-    val y: Number = FuzzyNumber(Value.fromDouble(Some(1.0)), Radian, None)
-    Eq[Number].eqv(x, y) shouldBe false
+    val x: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, None)
+    val y: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(1.0)), Radian, None)
+    Eq[FuzzyNumber].eqv(x, y) shouldBe false
   }
 
   it should "Eq[Number]/PartialOrder[Number] respect Gaussian fuzz" in {
-    val g1: Number = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Gaussian)))
-    val g2: Number = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Gaussian)))
-    val b1: Number = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Box)))
-    val g3: Number = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.2, Gaussian)))
+    val g1: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Gaussian)))
+    val g2: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Gaussian)))
+    val b1: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Box)))
+    val g3: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.2, Gaussian)))
 
-    Eq[Number].eqv(g1, g2) shouldBe true
-    Eq[Number].eqv(g1, b1) shouldBe true
-    Eq[Number].eqv(g1, g3) shouldBe true
+    Eq[FuzzyNumber].eqv(g1, g2) shouldBe true
+    Eq[FuzzyNumber].eqv(g1, b1) shouldBe true
+    Eq[FuzzyNumber].eqv(g1, g3) shouldBe true
 
-    val po = PartialOrder[Number]
+    val po = PartialOrder[FuzzyNumber]
     po.partialCompare(g1, b1) shouldBe 0.0
     po.partialCompare(g1, g2) shouldBe 0.0
   }
 
   it should "Eq[Number] structural: reflexive for Fuzzy" in {
-    val z: Number = FuzzyNumber(Value.fromDouble(Some(2.0)), PureNumber, Some(AbsoluteFuzz(0.05, Box)))
-    Eq[Number].eqv(z, z) shouldBe true
+    val z: FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(2.0)), PureNumber, Some(AbsoluteFuzz(0.05, Box)))
+    Eq[FuzzyNumber].eqv(z, z) shouldBe true
   }
 
   it should "Eq[Number] structural: NaN equals NaN" in {
-    val n1: Number = Number.NaN
-    val n2: Number = Number.NaN
-    Eq[Number].eqv(n1, n2) shouldBe true
+    val n1: FuzzyNumber = FuzzyNumber.NaN
+    val n2: FuzzyNumber = FuzzyNumber.NaN
+    Eq[FuzzyNumber].eqv(n1, n2) shouldBe true
   }
 
   // ===== Field =====
   behavior of "Cats instances for Field"
 
   it should "provide PartialOrder/Eq/Show for Field" in {
-    val f1: Field = RealField(Number.one)
-    val f1b: Field = RealField(Number(1))
-    val f2: Field = ComplexCartesian(Number.one, Number.zero)
-    val f3: Field = ComplexPolar(Number.one, Number.zeroR, 1)
+    val f1: Field = RealField(FuzzyNumber.one)
+    val f1b: Field = RealField(FuzzyNumber(1))
+    val f2: Field = ComplexCartesian(FuzzyNumber.one, FuzzyNumber.zero)
+    val f3: Field = ComplexPolar(FuzzyNumber.one, FuzzyNumber.zeroR, 1)
 
     // Eq
     Eq[Field].eqv(f1, f1b) shouldBe true
@@ -166,7 +168,7 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
   // NOTE `0.785(16)` is the value that exposes this. Of the seventeen measured for #732 it was
   // the only one whose `show` differed from its `render` at all, so a test that happened to pick
   // any of the other sixteen would have reported that the two instances agreed.
-  private val divergent: Number = Number("0.785(16)")
+  private val divergent: FuzzyNumber = FuzzyNumber("0.785(16)")
 
   // NOTE this is the premise of the three tests below, asserted rather than assumed: if a later
   // change to `FuzzyNumber.show` made the percentage form stop appearing here, the rest of this
@@ -181,14 +183,14 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
   // `render`, so which string you got was decided by the static type at the call site.
   it should "give the same string whether the value is typed as Number or as NumberLike" in {
     val asNumberLike: NumberLike = divergent
-    Show[Number].show(divergent) shouldBe Show[NumberLike].show(asNumberLike)
+    Show[FuzzyNumber].show(divergent) shouldBe Show[NumberLike].show(asNumberLike)
   }
 
   it should "route through render and not through show" in {
     val asNumberLike: NumberLike = divergent
     Show[NumberLike].show(asNumberLike) shouldBe divergent.render
     Show[NumberLike].show(asNumberLike) should not be divergent.show
-    Show[Number].show(divergent) shouldBe divergent.render
+    Show[FuzzyNumber].show(divergent) shouldBe divergent.render
   }
 
   // The reason for the rule rather than a restatement of it: `render` is meant to be read back
@@ -196,10 +198,10 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
   // whose `show` form does not parse at all.
   it should "produce a string this library can parse back" in {
     val asNumberLike: NumberLike = divergent
-    Number(Show[Number].show(divergent)) shouldBe divergent
-    Number(Show[NumberLike].show(asNumberLike)) shouldBe divergent
+    FuzzyNumber(Show[FuzzyNumber].show(divergent)) shouldBe divergent
+    FuzzyNumber(Show[NumberLike].show(asNumberLike)) shouldBe divergent
     // The reason the rule is render: this is what Show used to emit for a NumberLike.
-    a[Exception] should be thrownBy Number(divergent.show)
+    a[Exception] should be thrownBy FuzzyNumber(divergent.show)
   }
 
   // NOTE `n.show` on a NumberLike is the METHOD, not `cats.syntax.show`: a member always wins
@@ -209,7 +211,7 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
   // spelled out above, and this test to stop the distinction being quietly lost.
   it should "shadow cats show syntax with NumberLike's own method" in {
     divergent.show shouldBe "0.785±2%"
-    Show[Number].show(divergent) shouldBe "0.785(16)"
+    Show[FuzzyNumber].show(divergent) shouldBe "0.785(16)"
   }
 
   behavior of "the one Show instance for NumberLike (#757)"
@@ -219,14 +221,14 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
   // NOTE what this test would have been before: five instances resolving to five declarations.
   // It is unchanged as source, which is the point -- a caller cannot tell, and could not then.
   it should "serve every type whose own instance is gone" in {
-    val e = ExactNumber(Value.fromRational(Rational(1)), PureNumber)
-    val n: Number = Number(1)
-    val r: RealField = RealField(Number.one)
-    val f: Field = RealField(Number.one)
-    val c: Complex = ComplexCartesian(Number.one, Number.zero)
+    val e = FuzzyNumber(Value.fromRational(Rational(1)), PureNumber, None)
+    val n: FuzzyNumber = FuzzyNumber(1)
+    val r: RealField = RealField(FuzzyNumber.one)
+    val f: Field = RealField(FuzzyNumber.one)
+    val c: Complex = ComplexCartesian(FuzzyNumber.one, FuzzyNumber.zero)
 
-    Show[ExactNumber].show(e) shouldBe e.render
-    Show[Number].show(n) shouldBe n.render
+    Show[FuzzyNumber].show(e) shouldBe e.render
+    Show[FuzzyNumber].show(n) shouldBe n.render
     Show[RealField].show(r) shouldBe r.render
     Show[Field].show(f) shouldBe f.render
     Show[Complex].show(c) shouldBe c.render

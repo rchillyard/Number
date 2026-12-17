@@ -44,7 +44,7 @@ trait ComplexEquality extends Matchers {
     }
   }
 
-  def checkModulus(modulus: numerical.Number, expected: Double) = {
+  def checkModulus(modulus: numerical.FuzzyNumber, expected: Double) = {
     val maybeDouble = Value.maybeDouble(modulus.nominalValue)
     maybeDouble shouldBe defined
     maybeDouble.get shouldBe expected +- 1e-10

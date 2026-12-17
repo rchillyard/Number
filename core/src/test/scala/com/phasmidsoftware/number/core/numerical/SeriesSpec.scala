@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.rationalToNumber
 
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness, Gaussian}
 import com.phasmidsoftware.number.core.inner.Rational
@@ -86,16 +86,16 @@ class SeriesSpec extends AnyFlatSpec with Matchers with FuzzyEquality {
   private val desiredTolerance = 1E-6
   private val componentFuzz = AbsoluteFuzz(1E-10, Gaussian)
   // NOTE a p-series with p = 2; see the NOTE in InfiniteSeriesSpec and #657.
-  val basel: InfiniteSeries[Number] = InfiniteSeries(LazyList.from(1).map(x => Rational(x).invert.square), Convergence.PSeries(2))
-  val baselFuzzy: InfiniteSeries[Number] = basel.map[Number]((x: Number) => x.make(Some(componentFuzz)))
+  val basel: InfiniteSeries[FuzzyNumber] = InfiniteSeries(LazyList.from(1).map(x => Rational(x).invert.square), Convergence.PSeries(2))
+  val baselFuzzy: InfiniteSeries[FuzzyNumber] = basel.map[FuzzyNumber]((x: FuzzyNumber) => x.make(Some(componentFuzz)))
 
   it should "term" in {
-    basel.term(0) shouldBe Some(Number.one)
-    basel.term(1) shouldBe Number(4).invert.asNumber
+    basel.term(0) shouldBe Some(FuzzyNumber.one)
+    basel.term(1) shouldBe FuzzyNumber(4).invert.asNumber
   }
   it should "evaluateToTolerance n" in {
-    basel.evaluate(Some(1)) shouldBe Some(Number.one)
-    basel.evaluate(Some(2)) shouldBe Number(Rational(5, 4)).asNumber
+    basel.evaluate(Some(1)) shouldBe Some(FuzzyNumber.one)
+    basel.evaluate(Some(2)) shouldBe FuzzyNumber(Rational(5, 4)).asNumber
   }
   it should "evaluateToTolerance N" in {
     println(basel.term(1000))
@@ -108,7 +108,7 @@ class SeriesSpec extends AnyFlatSpec with Matchers with FuzzyEquality {
     val actual = baselFuzzy.evaluateToTolerance(desiredTolerance)
     actual.isSuccess shouldBe true
     println(s"actual = ${actual.get}")
-    val expected = Number.pi.square.doDivide(Number(6))
+    val expected = FuzzyNumber.pi.square.doDivide(FuzzyNumber(6))
     println(s"expected = $expected")
     expected.fuzz.isDefined shouldBe true
     println(s"expected.fuzz = ${expected.fuzz}")

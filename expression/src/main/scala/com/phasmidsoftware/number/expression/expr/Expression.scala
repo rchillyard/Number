@@ -15,7 +15,7 @@ import com.phasmidsoftware.number.algebra.util.LatexRenderer
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.*
-import com.phasmidsoftware.number.core.numerical.Number.convertInt
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.convertInt
 import com.phasmidsoftware.number.expression.expr.Expression.em.ExpressionTransformer
 import com.phasmidsoftware.number.expression.expr.Expression.{em, matchSimpler}
 import com.phasmidsoftware.number.expression.expr.{BiFunction, CompositeExpression, IsUnity, IsZero, Literal, One, Sum, UniFunction, Zero}
@@ -215,15 +215,15 @@ trait Expression extends Lazy with Approximate {
     *
     * @return a `Some(x)` if this materializes as a `Number`; otherwise `None`.
     */
-  lazy val asCoreNumber: Option[numerical.Number] =
+  lazy val asCoreNumber: Option[numerical.FuzzyNumber] =
     if isExact then
       evaluateAsIs match {
-        case Some(x: numerical.Number) => Some(x)
+        case Some(x: numerical.FuzzyNumber) => Some(x)
         case _ => None
       }
     else
       materialize match {
-        case x: numerical.Number => Some(x)
+        case x: numerical.FuzzyNumber => Some(x)
         case _ => None
       }
 
@@ -660,7 +660,7 @@ object Expression {
     * @param x the number to be converted into an Expression
     * @return an Expression representing the input number
     */
-  implicit def convertNumber(x: numerical.Number): Expression =
+  implicit def convertNumber(x: numerical.FuzzyNumber): Expression =
     apply(Eager(numerical.RealField(x)))
 
   /**

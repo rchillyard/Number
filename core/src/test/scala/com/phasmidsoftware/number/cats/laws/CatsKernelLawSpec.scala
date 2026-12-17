@@ -1,9 +1,10 @@
 package com.phasmidsoftware.number.cats.laws
 
+import cats.kernel.Order
 import cats.kernel.laws.discipline.OrderTests
 import com.phasmidsoftware.number.cats.CatsKernel.*
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Value}
-import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, ExactNumber, Field, FuzzyNumber, GeneralNumber, Number, RealField}
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, ComplexPolar, Field, FuzzyNumber, RealField}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, RelativeFuzz}
 import org.scalacheck.{Arbitrary, Cogen, Gen}
 import org.scalatest.funsuite.AnyFunSuite
@@ -48,15 +49,21 @@ class CatsKernelLawSpec
   implicit val cogenRational: Cogen[Rational] =
     Cogen[(BigInt, BigInt)].contramap(r => (r.n, r.d))
 
-  // Arbitrary[ExactNumber]: lift a Rational into an exact Value with PureNumber representation.
-  implicit val arbitraryExactNumber: Arbitrary[ExactNumber] = Arbitrary {
+  // Arbitrary exact numbers: lift a Rational into an exact Value with PureNumber representation.
+  // NOTE until #330 these were typed ExactNumber, a class of its own, and the library supplied
+  // Order[ExactNumber]. An exact number is now a FuzzyNumber with no fuzz, so the generator is typed
+  // FuzzyNumber, and the order is declared here, as the removed instance was: Number.doCompare, whose laws
+  // hold on exact numbers. These generators make only exact ones.
+  implicit val exactNumberOrder: Order[FuzzyNumber] = Order.from((x, y) => FuzzyNumber.doCompare(x, y))
+
+  implicit val arbitraryExactNumber: Arbitrary[FuzzyNumber] = Arbitrary {
     for {
       value <- arbitraryRational.arbitrary
-    } yield ExactNumber(Value.fromRational(value), PureNumber)
+    } yield FuzzyNumber(Value.fromRational(value), PureNumber, None)
   }
 
-  // Cogen[ExactNumber]: conservative fallback based on string rendering.
-  implicit val cogenExactNumber: Cogen[ExactNumber] =
+  // Cogen for exact numbers: conservative fallback based on string rendering.
+  implicit val cogenExactNumber: Cogen[FuzzyNumber] =
     Cogen[(Option[Int], Option[(BigInt, BigInt)], Option[Double], String)].contramap { e =>
       val nominal = e.nominalValue
       val asInt = Value.maybeInt(nominal)
@@ -67,16 +74,18 @@ class CatsKernelLawSpec
     }
 
   // Arbitrary[Number]: mix of exact, fuzzy (Box/Gaussian), and NaN values.
-  implicit val arbitraryNumber: Arbitrary[Number] = Arbitrary {
-    val genExact: Gen[Number] = arbitraryExactNumber.arbitrary
+  // NOTE not implicit: since #330 Number is FuzzyNumber, and the implicit one is arbitraryExactNumber,
+  // which the order laws need. Every use of this one names it.
+  val arbitraryNumber: Arbitrary[FuzzyNumber] = Arbitrary {
+    val genExact: Gen[FuzzyNumber] = arbitraryExactNumber.arbitrary
 
-    val genFuzzy: Gen[Number] = for {
+    val genFuzzy: Gen[FuzzyNumber] = for {
       base <- arbitraryExactNumber.arbitrary
       fuzzWidth <- Gen.chooseNum(0.0, 1.0)
       fuzzType <- Gen.oneOf(Box, Gaussian)
     } yield FuzzyNumber(base.nominalValue, base.rep, Some(AbsoluteFuzz[Double](fuzzWidth, fuzzType)))
 
-    val genNaN = Gen.const(Number.NaN)
+    val genNaN = Gen.const(FuzzyNumber.NaN)
 
     //About 70% generate ExactNumber, 25% generate FuzzyNumber, and 5% generate Number.NaN
     Gen.frequency(
@@ -87,21 +96,18 @@ class CatsKernelLawSpec
   }
 
   // Cogen[Number]: conservative fallback across shapes via string rendering.
-  implicit val cogenNumber: Cogen[Number] =
+  // NOTE not implicit, like arbitraryNumber; its one use names it.
+  val cogenNumber: Cogen[FuzzyNumber] =
     Cogen[(Option[Double], Option[(BigInt, BigInt)], String, Option[(Double, String, Boolean)])].contramap { n =>
       val nominalDouble = n.toNominalDouble
       val nominalRational = n.toNominalRational.map(r => (r.n, r.d))
       val representationId = n.rep.toString
-      val fuzzInfo = n match {
-        case g: GeneralNumber =>
-          g.fuzz.map { f =>
-            val magnitude = f match {
-              case AbsoluteFuzz(m: Double, _) => m
-              case other => other.wiggle()
-            }
-            (magnitude, f.shape.toString, f.style)
-          }
-        case _ => None
+      val fuzzInfo = n.fuzz.map { f =>
+        val magnitude = f match {
+          case AbsoluteFuzz(m: Double, _) => m
+          case other => other.wiggle()
+        }
+        (magnitude, f.shape.toString, f.style)
       }
       (nominalDouble, nominalRational, representationId, fuzzInfo)
     }
@@ -121,7 +127,7 @@ class CatsKernelLawSpec
       y <- arbitraryNumber.arbitrary
     } yield ComplexCartesian(x, y)
     // Restrict theta to valid Radian-typed angles to satisfy ComplexPolar.apply
-    val genThetaRadian: Gen[Number] = Gen.oneOf(Number.zeroR, Number.pi, Number.minusPi, Number.piBy2)
+    val genThetaRadian: Gen[FuzzyNumber] = Gen.oneOf(FuzzyNumber.zeroR, FuzzyNumber.pi, FuzzyNumber.minusPi, FuzzyNumber.piBy2)
     val genPolar: Gen[Field] = for {
       r <- arbitraryNumber.arbitrary
       theta <- genThetaRadian
@@ -148,7 +154,7 @@ class CatsKernelLawSpec
       x <- arbitraryNumber.arbitrary
       y <- arbitraryNumber.arbitrary
     } yield ComplexCartesian(x, y)
-    val genThetaRadian: Gen[Number] = Gen.oneOf(Number.zeroR, Number.pi, Number.minusPi, Number.piBy2)
+    val genThetaRadian: Gen[FuzzyNumber] = Gen.oneOf(FuzzyNumber.zeroR, FuzzyNumber.pi, FuzzyNumber.minusPi, FuzzyNumber.piBy2)
     val genPolar: Gen[Complex] = for {
       r <- arbitraryNumber.arbitrary
       theta <- genThetaRadian
@@ -193,7 +199,7 @@ class CatsKernelLawSpec
 //  checkAll("Algebraic", EqTests[Algebraic].eqv)
 //  checkAll("Algebraic", PartialOrderTests[Algebraic].partialOrder)
   checkAll("Rational", OrderTests[Rational].order)
-  checkAll("ExactNumber", OrderTests[ExactNumber].order)
+  checkAll("exact FuzzyNumber", OrderTests[FuzzyNumber].order)
 //  checkAll("Number", EqTests[Number].eqv)
 //  checkAll("Number", PartialOrderTests[Number].partialOrder)
 //  checkAll("RealField", EqTests[RealField].eqv)

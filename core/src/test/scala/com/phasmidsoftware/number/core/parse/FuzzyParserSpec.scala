@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.core.parse
 
 import com.phasmidsoftware.number.core.misc.{Exact, FuzzyParser, Gaussian}
-import com.phasmidsoftware.number.core.numerical.Number
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import org.scalatest.flatspec
 import org.scalatest.matchers.should
 
@@ -156,6 +156,6 @@ class FuzzyParserSpec extends flatspec.AnyFlatSpec with should.Matchers {
     }
   }
   it should "parse 16.5[2]" in {
-    Number("16.5[2]").isExact shouldBe false
+    FuzzyNumber("16.5[2]").isExact shouldBe false
   }
 }

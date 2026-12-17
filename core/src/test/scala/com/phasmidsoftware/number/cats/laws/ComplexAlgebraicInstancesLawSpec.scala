@@ -2,8 +2,8 @@ package com.phasmidsoftware.number.cats.laws
 
 import com.phasmidsoftware.number.cats.{ComplexAlgebraicInstances => CI}
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.numerical.Number.~
-import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, Number}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.~
+import com.phasmidsoftware.number.core.numerical.{Complex, ComplexCartesian, FuzzyNumber}
 import org.scalacheck.{Arbitrary, Gen}
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatestplus.scalacheck.Checkers
@@ -35,7 +35,7 @@ class ComplexAlgebraicInstancesLawSpec
       d1 <- Gen.chooseNum[Long](1L, 1000000L).map(BigInt(_))
       n2 <- Gen.chooseNum[Long](-1000000, 1000000).map(BigInt(_))
       d2 <- Gen.chooseNum[Long](1L, 1000000L).map(BigInt(_))
-    } yield ComplexCartesian(Number(Rational(n1, d1)), Number(Rational(n2, d2)))
+    } yield ComplexCartesian(FuzzyNumber(Rational(n1, d1)), FuzzyNumber(Rational(n2, d2)))
 
     // Fuzzy Numbers (Cartesian) with rational centers: reduce Double-origin rounding
     val genCartesianFuzzy: Gen[Complex] = for {

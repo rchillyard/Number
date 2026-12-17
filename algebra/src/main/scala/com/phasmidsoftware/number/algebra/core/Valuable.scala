@@ -8,7 +8,7 @@ import com.phasmidsoftware.flog.Loggable
 import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, Nat, NaturalExponential, Number, RationalNumber, Real, Structure, WholeNumber}
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.inner.{Fuzziness, PureNumber, Rational, Representation, Value}
-import com.phasmidsoftware.number.core.numerical.{ExactNumber, Field, FuzzyNumber}
+import com.phasmidsoftware.number.core.numerical.{Field, FuzzyNumber}
 import com.phasmidsoftware.number.core.{inner, numerical}
 import com.phasmidsoftware.number.{algebra, core}
 
@@ -251,7 +251,7 @@ object Valuable {
     case i@InversePower(2, x) if x.signum == -1 =>
       i.asComplex.map(_.complex)
     case InversePower(n, x) =>
-      Some(numberToField(x).power(ExactNumber(Value.fromRational(Rational(n).invert), PureNumber)))
+      Some(numberToField(x).power(FuzzyNumber(Value.fromRational(Rational(n).invert), PureNumber, None)))
     case _ =>
       None // NOTE v should be an Expression in this case (but expressions are not known in this package).
   }
@@ -302,7 +302,7 @@ object Valuable {
     case Real(x, fo) =>
       numerical.RealField(realToNumber(x, fo))
     case WholeNumber(x) =>
-      numerical.RealField(ExactNumber(Value.fromRational(Rational(x)), PureNumber))
+      numerical.RealField(FuzzyNumber(Value.fromRational(Rational(x)), PureNumber, None))
     case _ =>
       throw AlgebraException(s"Valuable.numberToField: Cannot convert $number to a Field")
   }
@@ -314,7 +314,7 @@ object Valuable {
     * @param rep      the scaling `Representation` to be applied to the conversion.
     * @return a `Real` representation of the `Rational` number scaled by the given `Representation`.
     */
-  private def rationalToField(rational: Rational, rep: Representation) = numerical.RealField(ExactNumber(Value.fromRational(rational), rep))
+  private def rationalToField(rational: Rational, rep: Representation) = numerical.RealField(FuzzyNumber(Value.fromRational(rational), rep, None))
 
   /**
     * Convert an algebra `Real`'s value and fuzz into a `numerical.Number`.
@@ -328,11 +328,11 @@ object Valuable {
     * @param fo the optional fuzziness.
     * @return an ExactNumber if fo is None, otherwise a FuzzyNumber.
     */
-  private def realToNumber(x: Rational, fo: Option[Fuzziness[Double]]): numerical.Number = fo match {
+  private def realToNumber(x: Rational, fo: Option[Fuzziness[Double]]): numerical.FuzzyNumber = fo match {
     case Some(_) =>
       FuzzyNumber(Value.fromDouble(Some(x.toDouble)), PureNumber, fo)
     case None =>
-      ExactNumber(Value.fromRational(x), PureNumber)
+      FuzzyNumber(Value.fromRational(x), PureNumber, None)
   }
 
   /**
@@ -343,6 +343,6 @@ object Valuable {
     * @param rep    the representation to be applied in the `Real` representation.
     * @return a `Real` representing the converted integer value.
     */
-  private def intToField(x: Int, rep: Representation) = numerical.RealField(ExactNumber(Value.fromInt(x), rep))
+  private def intToField(x: Int, rep: Representation) = numerical.RealField(FuzzyNumber(Value.fromInt(x), rep, None))
 
 }

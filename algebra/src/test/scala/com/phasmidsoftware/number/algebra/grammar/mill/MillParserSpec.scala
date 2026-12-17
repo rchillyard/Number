@@ -1,7 +1,7 @@
 package com.phasmidsoftware.number.algebra.grammar.mill
 
 import com.phasmidsoftware.number.core.inner.PureNumber
-import com.phasmidsoftware.number.core.numerical.ExactNumber
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 import scala.util.{Failure, Success}
@@ -53,7 +53,7 @@ class MillParserSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "parse term" in {
-    p.parseAll(p.term, "42") should matchPattern { case p.Success(p.AnadicTerm(Right(ExactNumber(Right(42), PureNumber))), _) => }
+    p.parseAll(p.term, "42") should matchPattern { case p.Success(p.AnadicTerm(Right(FuzzyNumber(Right(42), PureNumber, None))), _) => }
     p.parseAll(p.term, "42 37 >< +".reverse) should matchPattern { case p.Success(_, _) => }
     p.parseAll(p.term, "7 shc".reverse) should matchPattern { case p.Success(_, _) => }
     p.parseAll(p.term, "2 vni".reverse) should matchPattern { case p.Success(_, _) => }

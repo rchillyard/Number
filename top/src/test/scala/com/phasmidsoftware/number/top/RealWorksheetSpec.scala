@@ -4,9 +4,9 @@ package com.phasmidsoftware.number.top
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.inner.Rational.r
 import com.phasmidsoftware.number.core.numerical.Constants.one
-import com.phasmidsoftware.number.core.numerical.Number.zeroR
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.zeroR
 import com.phasmidsoftware.number.core.numerical.RealField.RealFieldOps
-import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar, Constants, Field, Fuzzy, Number, RealField}
+import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar, Constants, Field, Fuzzy, FuzzyNumber, RealField}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -15,16 +15,16 @@ class RealWorksheetSpec extends AnyFlatSpec with should.Matchers {
   behavior of "RealField worksheet"
   it should "perform all operations" in {
     val three: Field = 2 + one
-    three shouldBe RealField(Number.three)
+    three shouldBe RealField(FuzzyNumber.three)
 
     val half: Field = RealField(r"1/2")
     half shouldBe RealField(Rational.half)
 
     val root3: Field = three power half
-    root3 shouldBe ComplexPolar(Number.root3, zeroR, 2)
+    root3 shouldBe ComplexPolar(FuzzyNumber.root3, zeroR, 2)
 
     val twoFuzzy: Field = (root3 add one) multiply (root3 add -one)
-    twoFuzzy.isSame(ComplexCartesian(Number.two, Number.zero)) shouldBe true
+    twoFuzzy.isSame(ComplexCartesian(FuzzyNumber.two, FuzzyNumber.zero)) shouldBe true
 
     val ok = summon[Fuzzy[Field]].same()(twoFuzzy, Constants.two)
     ok shouldBe true
@@ -39,13 +39,13 @@ class RealWorksheetSpec extends AnyFlatSpec with should.Matchers {
     infinity shouldBe RealField(Rational.infinity)
 
     // NOTE Demonstrate that sin(π/4) is an exact number, viz. 1 over root 2.
-    val piBy4 = Number.pi doDivide 4
+    val piBy4 = FuzzyNumber.pi doDivide 4
     val sinePiBy4 = piBy4.sin
-    val expected = Number.root2.invert
+    val expected = FuzzyNumber.root2.invert
     RealField(sinePiBy4) shouldBe expected
 
     val oneHalf = (sinePiBy4 doMultiply sinePiBy4).normalize
-    oneHalf shouldBe RealField(Number.half)
+    oneHalf shouldBe RealField(FuzzyNumber.half)
 
     // NOTE these lines used to execute and assert nothing (#593).
 

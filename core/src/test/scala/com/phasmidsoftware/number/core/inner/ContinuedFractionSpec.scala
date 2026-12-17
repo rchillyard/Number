@@ -8,7 +8,7 @@ import com.phasmidsoftware.number.core.inner.Rational.r
 import com.phasmidsoftware.number.core.inner.ConFrac.LongLazyListFrom
 import com.phasmidsoftware.number.core.inner.ContinuedFraction.{Hurwitz, fPiBy4Leibniz}
 import com.phasmidsoftware.number.core.inner.Fuzziness.showPercentage
-import com.phasmidsoftware.number.core.numerical.Number
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import org.scalatest.flatspec
 import org.scalatest.matchers.should
 import org.scalatest.tagobjects.Slow
@@ -81,28 +81,28 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
     rs.head shouldBe Rational(3)
     val c1 = rs(1)
     c1 shouldBe r"22/7"
-    showPercentage(Number(c1).asComparedWith(Number.pi)) shouldBe "0.02%"
+    showPercentage(FuzzyNumber(c1).asComparedWith(FuzzyNumber.pi)) shouldBe "0.02%"
     val c2 = rs(2)
     c2 shouldBe r"333/106"
-    showPercentage(Number(c2).asComparedWith(Number.pi)) shouldBe "0.0013%"
+    showPercentage(FuzzyNumber(c2).asComparedWith(FuzzyNumber.pi)) shouldBe "0.0013%"
     val c3 = rs(3)
     c3 shouldBe r"355/113"
-    showPercentage(Number(c3).asComparedWith(Number.pi)) shouldBe "0.0000042%"
+    showPercentage(FuzzyNumber(c3).asComparedWith(FuzzyNumber.pi)) shouldBe "0.0000042%"
     val c4 = rs(4)
     c4 shouldBe r"103993/33102"
-    showPercentage(Number(c4).asComparedWith(Number.pi)) shouldBe "0.0000000092%"
+    showPercentage(FuzzyNumber(c4).asComparedWith(FuzzyNumber.pi)) shouldBe "0.0000000092%"
     val c5 = rs(5)
     c5 shouldBe r"104348/33215"
-    showPercentage(Number(c5).asComparedWith(Number.pi)) shouldBe "0.0000000053%"
+    showPercentage(FuzzyNumber(c5).asComparedWith(FuzzyNumber.pi)) shouldBe "0.0000000053%"
     val c6 = rs(6)
     c6 shouldBe r"208341/66317"
-    showPercentage(Number(c6).asComparedWith(Number.pi)) shouldBe "0.0000000019%"
+    showPercentage(FuzzyNumber(c6).asComparedWith(FuzzyNumber.pi)) shouldBe "0.0000000019%"
     val c7 = rs(7)
     c7 shouldBe r"312689/99532"
-    showPercentage(Number(c7).asComparedWith(Number.pi)) shouldBe "0.00000000046%"
+    showPercentage(FuzzyNumber(c7).asComparedWith(FuzzyNumber.pi)) shouldBe "0.00000000046%"
     val c8 = rs(8)
     c8.toRationalString shouldBe "833719/265381"
-    showPercentage(Number(c8).asComparedWith(Number.pi)) shouldBe "0.00000000014%"
+    showPercentage(FuzzyNumber(c8).asComparedWith(FuzzyNumber.pi)) shouldBe "0.00000000014%"
   }
 
   it should "get convergents for e" in {

@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.dimensions.core
 
-import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.rationalToNumber
 
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.inner.Notation.{sCubed, sMiddleDot, sSquared}

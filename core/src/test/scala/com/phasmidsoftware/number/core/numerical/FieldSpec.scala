@@ -17,13 +17,13 @@ class FieldSpec extends AnyFlatSpec with should.Matchers {
     z shouldBe ComplexCartesian(-1, 0)
   }
   it should "add" in {
-    val one = Number.one
+    val one = FuzzyNumber.one
     val result = one `add` Constants.i
     result shouldBe ComplexCartesian(1, 1)
   }
   it should "take the natural log of i" in {
     val x = Constants.i.ln
-    x shouldBe ComplexCartesian(Number.zero, Constants.piBy2.x)
+    x shouldBe ComplexCartesian(FuzzyNumber.zero, Constants.piBy2.x)
     x.render shouldBe "i½\uD835\uDED1"
   }
   it should "take the natural log of 2" in {

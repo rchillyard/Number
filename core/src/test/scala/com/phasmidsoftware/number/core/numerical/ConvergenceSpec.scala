@@ -4,11 +4,11 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.numerical.Number.rationalToNumber
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.rationalToNumber
 
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical.Convergence.{Alternating, Bounded, Geometric, PSeries}
-import com.phasmidsoftware.number.core.numerical.Number.NumberOps
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.NumberOps
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 import org.scalatest.tagobjects.Slow
@@ -79,7 +79,7 @@ class ConvergenceSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "the Basel series, evaluated to a tolerance"
 
-  private val basel: InfiniteSeries[Number] =
+  private val basel: InfiniteSeries[FuzzyNumber] =
     InfiniteSeries(LazyList.from(1).map(x => Rational(x).invert.square), PSeries(2))
 
   // The regression test for #657 proper. Before the fix the stated uncertainty was 10x too LARGE
@@ -95,7 +95,7 @@ class ConvergenceSpec extends AnyFlatSpec with should.Matchers {
       xy.isSuccess shouldBe true
       val pi = (6 * xy.get).sqrt
       withClue(s"epsilon = $epsilon, pi = ${pi.render}: ") {
-        pi.fuzzyCompare(Number.pi, 0.01) shouldBe 0
+        pi.fuzzyCompare(FuzzyNumber.pi, 0.01) shouldBe 0
       }
     }
   }

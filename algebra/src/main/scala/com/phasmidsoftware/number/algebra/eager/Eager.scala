@@ -385,7 +385,7 @@ object Eager {
   /**
     * Exact value of iPi.
     */
-  lazy val iPi: Eager = Complex(ComplexCartesian(0, numerical.Number.pi))
+  lazy val iPi: Eager = Complex(ComplexCartesian(0, numerical.FuzzyNumber.pi))
 
   /**
     * A lazily initialized constant for infinity: an `Eager` instance that encapsulates

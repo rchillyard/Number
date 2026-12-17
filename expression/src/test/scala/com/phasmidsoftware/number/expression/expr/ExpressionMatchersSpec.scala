@@ -12,7 +12,7 @@ import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, InversePower, Who
 import com.phasmidsoftware.number.core.inner.Rational.infinity
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational}
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.Number.{piBy2, root2, √}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{piBy2, root2, √}
 import com.phasmidsoftware.number.core.numerical.{Constants, Field, FuzzyNumber}
 import com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.expression.expr.BiFunction.asAggregate
@@ -346,7 +346,7 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
   it should "simplify root3 * 2 / 2" in {
     import BiFunction.*
     val p = Expression.matchSimpler
-    val root3: numerical.Number = √(3) // TODO (temporary) this should be of type Valuable (#482)
+    val root3: numerical.FuzzyNumber = √(3) // TODO (temporary) this should be of type Valuable (#482)
     val x: Expression = Literal(root3) :* Eager.two
     val y: Expression = Expression(Eager.two).reciprocal
     val result = p(Product ~ x ~ y)
@@ -1531,7 +1531,7 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     val e: DyadicTriple = Product ~ MinusOne ~ root3Expression
     val result = p(e)
     result.successful shouldBe true
-    result.get shouldBe UniFunction(numerical.Number.root3, Negate)
+    result.get shouldBe UniFunction(numerical.FuzzyNumber.root3, Negate)
   }
   it should "simplify √3 * -1 as negate(√3)" in {
     import BiFunction.*
@@ -1539,7 +1539,7 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     val e: DyadicTriple = Product ~ root3Expression ~ MinusOne
     val result = p(e)
     result.successful shouldBe true
-    result.get shouldBe UniFunction(numerical.Number.root3, Negate)
+    result.get shouldBe UniFunction(numerical.FuzzyNumber.root3, Negate)
   }
   // TODO Issue #140
   it should "simplify various" in {

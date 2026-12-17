@@ -1229,11 +1229,12 @@ object Real {
       * @return an Option containing the parsed Real if successful, or None if parsing fails
       */
     def parseString(str: String): Option[Real] =
-      numerical.Number.parse(str) match {
-        case Success(numerical.Number(v, PureNumber)) =>
+      numerical.FuzzyNumber.parse(str) match {
+        // NOTE the first case used Number.unapply, which matched a fuzzy number too, so the fuzz was dropped
+        // and a second case, passing it on, could never be reached. #330 removed that unapply; the
+        // unreachable case is gone and the fuzz is still dropped, as before (#876).
+        case Success(numerical.FuzzyNumber(v, PureNumber, _)) =>
           fromFuzzyPureValue(v, None)
-        case Success(numerical.FuzzyNumber(v, PureNumber, fo)) =>
-          fromFuzzyPureValue(v, fo)
         case Failure(NonFatal(ex)) =>
           logger.warn(ex.getLocalizedMessage); None
         case Failure(ex) =>

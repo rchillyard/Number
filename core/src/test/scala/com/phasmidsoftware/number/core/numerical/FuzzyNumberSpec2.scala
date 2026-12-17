@@ -1,7 +1,7 @@
 package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.*
-import com.phasmidsoftware.number.core.numerical.Number
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import com.phasmidsoftware.number.core.inner.Notation.Asterisk
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -73,7 +73,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val fn2 = FuzzyNumber(Value.fromDouble(Some(50.0)), PureNumber, Some(AbsoluteFuzz[Double](0.5, Gaussian)))
 
     val result = fn1.doAdd(fn2)
-    result shouldBe a[Number]
+    result shouldBe a[FuzzyNumber]
     result.fuzz should be(defined)
   }
 
@@ -82,7 +82,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val fn2 = FuzzyNumber(Value.fromDouble(Some(50.0)), PureNumber, Some(RelativeFuzz[Double](0.02, Gaussian)))
 
     val result = fn1.doAdd(fn2)
-    result shouldBe a[Number]
+    result shouldBe a[FuzzyNumber]
     result.fuzz should be(defined)
   }
 
@@ -91,7 +91,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val fn2 = FuzzyNumber(Value.fromDouble(Some(50.0)), PureNumber, None)
 
     val result = fn1.doAdd(fn2)
-    result shouldBe a[Number]
+    result shouldBe a[FuzzyNumber]
     // Result should have fuzz from fn1
     result.fuzz should be(defined)
   }
@@ -103,7 +103,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val fn2 = FuzzyNumber(Value.fromDouble(Some(2.0)), PureNumber, Some(RelativeFuzz[Double](0.02, Gaussian)))
 
     val result = fn1.doMultiply(fn2)
-    result shouldBe a[Number]
+    result shouldBe a[FuzzyNumber]
     result.fuzz should be(defined)
 
     // Error should be combined (independent case)
@@ -116,7 +116,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val fn = FuzzyNumber(Value.fromDouble(Some(10.0)), PureNumber, Some(RelativeFuzz[Double](0.01, Gaussian)))
 
     val result = fn.doMultiply(fn)
-    result shouldBe a[Number]
+    result shouldBe a[FuzzyNumber]
     result.fuzz should be(defined)
 
     // Error should be doubled for squaring (non-independent)
@@ -129,7 +129,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val fn2 = FuzzyNumber(Value.fromDouble(Some(2.0)), PureNumber, None)
 
     val result = fn1.doMultiply(fn2)
-    result shouldBe a[Number]
+    result shouldBe a[FuzzyNumber]
     // Result should have fuzz from fn1
     result.fuzz should be(defined)
   }
@@ -141,7 +141,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val power = FuzzyNumber(Value.fromInt(2), PureNumber, None)
 
     val result = fn.doPower(power)
-    result shouldBe a[Number]
+    result shouldBe a[FuzzyNumber]
     result.fuzz should be(defined)
 
     // For x^2, relative error is 2 * original
@@ -154,7 +154,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val power = FuzzyNumber(Value.fromRational(Rational(1, 2)), PureNumber, None) // Square root
 
     val result = fn.doPower(power)
-    result shouldBe a[Number]
+    result shouldBe a[FuzzyNumber]
     result.fuzz should be(defined)
 
     // For sqrt(x), relative error is 0.5 * original
@@ -272,7 +272,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val fn = FuzzyNumber(Value.fromDouble(Some(100.0)), PureNumber, None)
     val simplified = fn.simplify
 
-    simplified shouldBe an[ExactNumber]
+    simplified should matchPattern { case FuzzyNumber(_, _, None) => } // #330: was an[ExactNumber]
   }
 
   it should "scale NthRoot representation to PureNumber for fuzzy numbers" in {
@@ -410,7 +410,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val sum = x.doAdd(y)
     val result = sum.doMultiply(z)
 
-    result shouldBe a[Number]
+    result shouldBe a[FuzzyNumber]
     result.fuzz should be(defined)
   }
 
@@ -420,7 +420,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val x2 = x.doMultiply(x)
     val x3 = x2.doMultiply(x)
 
-    x3 shouldBe a[Number]
+    x3 shouldBe a[FuzzyNumber]
     x3.fuzz should be(defined)
 
     // Error should accumulate
@@ -436,7 +436,7 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
     val yInv = FuzzyNumber(Value.fromDouble(Some(0.5)), PureNumber, y.fuzz) // Simplified
     val result = x.doMultiply(yInv)
 
-    result shouldBe a[Number]
+    result shouldBe a[FuzzyNumber]
     result.fuzz should be(defined)
   }
 }

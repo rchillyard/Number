@@ -149,7 +149,7 @@ class ExpressionEdgeCasesSpec extends AnyFlatSpec with Matchers {
 
   it should "handle Euler's identity with complex cartesian" in {
     // Line 839: case (E, Literal(ComplexCartesian(Number.zero, Number.pi), _))
-    val complexNum = ComplexCartesian(numerical.Number.zero, numerical.Number.pi) // 0 + πi
+    val complexNum = ComplexCartesian(numerical.FuzzyNumber.zero, numerical.FuzzyNumber.pi) // 0 + πi
     val power = BiFunction(E, Literal(Complex(complexNum)), Power) // e^(πi)
     val result = power.simplify
 
@@ -158,7 +158,7 @@ class ExpressionEdgeCasesSpec extends AnyFlatSpec with Matchers {
   }
   it should "handle Euler's identity with complex polar" in {
     // Line 839: case (E, Literal(ComplexCartesian(Number.zero, Number.pi), _))
-    val complexNum: numerical.Complex = ComplexPolar(numerical.Number.pi, numerical.Number.piBy2) // 0 + πi
+    val complexNum: numerical.Complex = ComplexPolar(numerical.FuzzyNumber.pi, numerical.FuzzyNumber.piBy2) // 0 + πi
     val power = BiFunction(E, Literal(Complex(complexNum)), Power) // e^(πi)
     val result = power.simplify
 

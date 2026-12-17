@@ -23,44 +23,44 @@ class NumberParserSpec extends flatspec.AnyFlatSpec with should.Matchers {
 
   behavior of "percentage"
   it should "parse 10%" in {
-    val r: p.ParseResult[Number] = p.parseAll(p.number, "10%")
+    val r: p.ParseResult[FuzzyNumber] = p.parseAll(p.number, "10%")
     r should matchPattern { case p.Success(_, _) => }
-    r.get shouldBe ExactNumber(Right(10), Percent)
+    r.get shouldBe FuzzyNumber(Right(10), Percent, None)
     r.get.render shouldBe "10%"
   }
   it should "parse 10.35%" in {
-    val r: p.ParseResult[Number] = p.parseAll(p.number, "10.35%")
+    val r: p.ParseResult[FuzzyNumber] = p.parseAll(p.number, "10.35%")
     r should matchPattern { case p.Success(_, _) => }
-    r.get shouldBe ExactNumber(Value.fromRational(Rational(1035, 100)), Percent)
+    r.get shouldBe FuzzyNumber(Value.fromRational(Rational(1035, 100)), Percent, None)
     r.get.render shouldBe "10.35%"
   }
   it should "parse 10.352%" in {
-    val r: p.ParseResult[Number] = p.parseAll(p.number, "10.352%")
+    val r: p.ParseResult[FuzzyNumber] = p.parseAll(p.number, "10.352%")
     r should matchPattern { case p.Success(_, _) => }
     //    x shouldBe FuzzyNumber(Value.fromRational(Rational(10352, 1000)), Percent, Some(AbsoluteFuzz(0.0005, Box)))
     r.get.render shouldBe "10.352%"
   }
   behavior of "degree"
   it should "parse 180°" in {
-    val r: p.ParseResult[Number] = p.parseAll(p.number, "180°")
+    val r: p.ParseResult[FuzzyNumber] = p.parseAll(p.number, "180°")
     r.successful shouldBe true
-    val x: Number = r.get
-    x shouldBe ExactNumber(Right(180), Degree)
+    val x: FuzzyNumber = r.get
+    x shouldBe FuzzyNumber(Right(180), Degree, None)
     x.render shouldBe "180°"
     val radians: Option[Value] = Degree.convert(x.nominalValue, Radian)
     radians shouldBe Some(Left(Left(Some(1))))
   }
   it should "parse -180°" in {
-    val r: p.ParseResult[Number] = p.parseAll(p.number, "-180°")
+    val r: p.ParseResult[FuzzyNumber] = p.parseAll(p.number, "-180°")
     r.successful shouldBe true
-    r.get shouldBe ExactNumber(Right(-180), Degree)
+    r.get shouldBe FuzzyNumber(Right(-180), Degree, None)
     r.get.render shouldBe "-180°"
   }
   it should "parse 0°" in {
-    val r: p.ParseResult[Number] = p.parseAll(p.number, "0°")
+    val r: p.ParseResult[FuzzyNumber] = p.parseAll(p.number, "0°")
     r.successful shouldBe true
-    val x: Number = r.get
-    x shouldBe ExactNumber(Right(0), Degree)
+    val x: FuzzyNumber = r.get
+    x shouldBe FuzzyNumber(Right(0), Degree, None)
     x.render shouldBe "0°"
   }
 
@@ -142,9 +142,9 @@ class NumberParserSpec extends flatspec.AnyFlatSpec with should.Matchers {
     ry.get shouldBe Rational.one
   }
   it should "work for 3.14" in {
-    val r: p.ParseResult[Number] = p.parseAll(p.number, "3.14")
+    val r: p.ParseResult[FuzzyNumber] = p.parseAll(p.number, "3.14")
     r should matchPattern { case p.Success(_, _) => }
-    r.get shouldBe Number.create(Left(Right(Rational(314, 100))))
+    r.get shouldBe FuzzyNumber.create(Left(Right(Rational(314, 100))))
   }
   it should "work for 3.1415927" in {
     val r = p.parseAll(p.generalNumber, "3.1415927")
@@ -208,57 +208,57 @@ class NumberParserSpec extends flatspec.AnyFlatSpec with should.Matchers {
 
   behavior of "number"
   it should "parse 1.*" in {
-    val np: p.ParseResult[numerical.Number] = p.parseAll(p.number, "1.*")
+    val np: p.ParseResult[numerical.FuzzyNumber] = p.parseAll(p.number, "1.*")
     np should matchPattern { case p.Success(_, _) => }
-    val n: numerical.Number = np.get
+    val n: numerical.FuzzyNumber = np.get
     n shouldBe FuzzyNumber(Right(1), PureNumber, Some(AbsoluteFuzz(0.5, Box)))
   }
   it should "work for 3.14" in {
     val np = p.parseAll(p.number, "3.14")
     np should matchPattern { case p.Success(_, _) => }
-    val n: numerical.Number = np.get
-    n shouldBe ExactNumber(Left(Right(Rational(314, 100))), PureNumber)
+    val n: numerical.FuzzyNumber = np.get
+    n shouldBe FuzzyNumber(Left(Right(Rational(314, 100))), PureNumber, None)
   }
   it should "work for 3.1415927*" in {
     val np = p.parseAll(p.number, "3.1415927*")
     np should matchPattern { case p.Success(_, _) => }
-    val n: numerical.Number = np.get
+    val n: numerical.FuzzyNumber = np.get
     n shouldBe FuzzyNumber(Left(Right(Rational(31415927, 10000000))), PureNumber, Some(AbsoluteFuzz(0.00000005, Box)))
   }
   it should "parse 3.1415927*" in {
     val np = p.parseAll(p.number, "3.1415927*")
     np should matchPattern { case p.Success(_, _) => }
-    val n: numerical.Number = np.get
+    val n: numerical.FuzzyNumber = np.get
     n shouldBe FuzzyNumber(Left(Right(Rational(31415927, 10000000))), PureNumber, Some(AbsoluteFuzz(0.00000005, Box)))
   }
   it should "parse 3.1415927*E1" in {
-    val np: p.ParseResult[numerical.Number] = p.parseAll(p.number, "3.1415927*E1")
+    val np: p.ParseResult[numerical.FuzzyNumber] = p.parseAll(p.number, "3.1415927*E1")
     np should matchPattern { case p.Success(_, _) => }
-    val n: numerical.Number = np.get
+    val n: numerical.FuzzyNumber = np.get
     n shouldBe FuzzyNumber(Left(Right(Rational(31415927, 1000000))), PureNumber, Some(AbsoluteFuzz(0.0000005, Box)))
   }
   it should "parse 3.141592653589793*" in {
-    val np: p.ParseResult[numerical.Number] = p.parseAll(p.number, "3.141592653589793*")
+    val np: p.ParseResult[numerical.FuzzyNumber] = p.parseAll(p.number, "3.141592653589793*")
     np should matchPattern { case p.Success(_, _) => }
     val n = np.get
     n should matchPattern { case FuzzyNumber(_, _, _) => }
   }
   it should "parse \uD835\uDED1" in {
-    val np: p.ParseResult[numerical.Number] = p.parseAll(p.number, "\uD835\uDED1")
+    val np: p.ParseResult[numerical.FuzzyNumber] = p.parseAll(p.number, "\uD835\uDED1")
     np should matchPattern { case p.Success(_, _) => }
     val n = np.get
-    n should matchPattern { case ExactNumber(_, Radian) => }
+    n should matchPattern { case FuzzyNumber(_, Radian, None) => }
     n.nominalValue shouldBe Right(1)
   }
   it should "parse 1\uD835\uDED1" in {
-    val np: p.ParseResult[numerical.Number] = p.parseAll(p.number, "1\uD835\uDED1")
+    val np: p.ParseResult[numerical.FuzzyNumber] = p.parseAll(p.number, "1\uD835\uDED1")
     np should matchPattern { case p.Success(_, _) => }
     val n = np.get
-    n should matchPattern { case ExactNumber(_, Radian) => }
+    n should matchPattern { case FuzzyNumber(_, Radian, None) => }
     n.nominalValue shouldBe Right(1)
   }
   it should "reject 1 \uD835\uDED1" in {
-    val np: p.ParseResult[numerical.Number] = p.parseAll(p.number, "1 \uD835\uDED1")
+    val np: p.ParseResult[numerical.FuzzyNumber] = p.parseAll(p.number, "1 \uD835\uDED1")
     np should matchPattern { case p.Failure(_, _) => }
   }
 
@@ -283,14 +283,14 @@ class NumberParserSpec extends flatspec.AnyFlatSpec with should.Matchers {
   it should "parse a square root the way it renders" in {
     val x = p.parseNumber("√2").get
     x.render shouldBe "√2"
-    x shouldBe Number(2).sqrt
+    x shouldBe FuzzyNumber(2).sqrt
   }
   it should "parse a cube root with the sign it renders with, and with the sign before 1.13.3" in {
     p.parseNumber("∛5").get.render shouldBe "∛5"
     p.parseNumber("³√5").get shouldBe p.parseNumber("∛5").get
   }
   it should "read back what a root renders as" in {
-    val x = Number(7).sqrt
+    val x = FuzzyNumber(7).sqrt
     p.parseNumber(x.render).get shouldBe x
   }
   it should "not parse a root sign with nothing after it" in {
@@ -303,27 +303,27 @@ class NumberParserSpec extends flatspec.AnyFlatSpec with should.Matchers {
   private val sAvagadro = "6.0221407600E23" // mole ∧ -1
 
   it should "parse boltzmann" in {
-    val zy = Number.parse(boltzmannDigits)
+    val zy = FuzzyNumber.parse(boltzmannDigits)
     zy should matchPattern { case Success(_) => }
     zy.get.isExact shouldBe true
     zy.get.toNominalDouble shouldBe Some(1.380649E-23)
   }
   it should "fail to parse boltzmann with alternative minus" in {
-    val zy = Number.parse("1.380649E−23")
+    val zy = FuzzyNumber.parse("1.380649E−23")
     zy should matchPattern { case Failure(_) => }
   }
   it should "parse planck" in {
-    val z = Number.parse(sPlanck)
+    val z = FuzzyNumber.parse(sPlanck)
     z should matchPattern { case Success(_) => }
     z.get.isExact shouldBe true
   }
   it should "parse c" in {
-    val z = Number.parse("299792458") // m sec ∧ -1
+    val z = FuzzyNumber.parse("299792458") // m sec ∧ -1
     z should matchPattern { case Success(_) => }
     z.get.isExact shouldBe true
   }
   it should "parse avagadro" in {
-    val z = Number.parse(sAvagadro)
+    val z = FuzzyNumber.parse(sAvagadro)
     z should matchPattern { case Success(_) => }
     z.get.isExact shouldBe true
   }

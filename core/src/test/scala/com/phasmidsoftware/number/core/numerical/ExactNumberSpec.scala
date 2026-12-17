@@ -5,46 +5,48 @@
 package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Euler, NatLog, PureNumber, Radian, Rational, SquareRoot, Value}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Euler, NatLog, PureNumber, Radian, Rational, Representation, SquareRoot, Value}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
+
+import scala.annotation.nowarn
 
 class ExactNumberSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "ExactNumber"
   it should "isProbablyZero" in {
-    Number.zero.isProbablyZero() shouldBe true
-    Number("0.00100").isProbablyZero() shouldBe false
+    FuzzyNumber.zero.isProbablyZero() shouldBe true
+    FuzzyNumber("0.00100").isProbablyZero() shouldBe false
   }
   it should "isSame" in {
-    Number.one.isSame(Number.one, oneSigma) shouldBe true
-    Number.one.isSame(RealField(Number.one), oneSigma) shouldBe true
-    Number.one.isSame(Number(2), oneSigma) shouldBe false
+    FuzzyNumber.one.isSame(FuzzyNumber.one, oneSigma) shouldBe true
+    FuzzyNumber.one.isSame(RealField(FuzzyNumber.one), oneSigma) shouldBe true
+    FuzzyNumber.one.isSame(FuzzyNumber(2), oneSigma) shouldBe false
     // NOTE the second half of the ExactNumber case: two numbers with DIFFERENT representations
     // are still the same number when their difference is zero.
-    ExactNumber(0, Radian).isSame(Number.zero, oneSigma) shouldBe true
+    FuzzyNumber(0, Radian, None).isSame(FuzzyNumber.zero, oneSigma) shouldBe true
   }
   // NOTE #665. These three had empty bodies, so they ran nothing and passed. They are filled in
   // here rather than in their own change because they are exactly the three questions the defect
   // was about: an exact value of 1E-400 was reported as NOT zero by `isZero`, `compare` and
   // `signum`, and as EQUAL to zero by `==`. The other empty bodies in this spec are a separate
   // matter.
-  private val tiny: Number = Number(Rational(1, BigInt(10).pow(400)))
+  private val tiny: FuzzyNumber = FuzzyNumber(Rational(1, BigInt(10).pow(400)))
 
   it should "signum" in {
     tiny.signum shouldBe 1
     tiny.makeNegative.signum shouldBe -1
-    Number.zero.signum shouldBe 0
+    FuzzyNumber.zero.signum shouldBe 0
   }
   it should "compare" in {
-    tiny.compare(Number.zero) shouldBe 1
-    tiny.makeNegative.compare(Number.zero) shouldBe -1
-    Number.zero.compare(Number.zero) shouldBe 0
+    tiny.compare(FuzzyNumber.zero) shouldBe 1
+    tiny.makeNegative.compare(FuzzyNumber.zero) shouldBe -1
+    FuzzyNumber.zero.compare(FuzzyNumber.zero) shouldBe 0
   }
   it should "isZero" in {
     tiny.isZero shouldBe false
     tiny.makeNegative.isZero shouldBe false
-    Number.zero.isZero shouldBe true
+    FuzzyNumber.zero.isZero shouldBe true
   }
   // NOTE this is the defect itself (#665): `==` disagreed with all three of the above, because
   // `ExactNumber.equals` goes by way of `Value.isEqual`, which negated one operand, added the
@@ -53,114 +55,134 @@ class ExactNumberSpec extends AnyFlatSpec with should.Matchers {
   // `case (Number.zero, _)` in `Number.multiply`, which matches by `equals`.
   it should "not compare equal to zero just because it underflows a Double" in {
     tiny.maybeNominalDouble shouldBe Some(0.0) // ASIDE this is what the old implementation was consulting
-    tiny == Number.zero shouldBe false
-    Number.zero == tiny shouldBe false
+    tiny == FuzzyNumber.zero shouldBe false
+    FuzzyNumber.zero == tiny shouldBe false
   }
   it should "not collapse an exactly representable product to zero" in {
-    val product = tiny.multiply(RealField(Number(2)))
+    val product = tiny.multiply(RealField(FuzzyNumber(2)))
     product.isZero shouldBe false
-    product shouldBe RealField(Number(Rational(2, BigInt(10).pow(400))))
+    product shouldBe RealField(FuzzyNumber(Rational(2, BigInt(10).pow(400))))
   }
   it should "isExact" in {
-    Number.one.isExact shouldBe true
+    FuzzyNumber.one.isExact shouldBe true
     tiny.isExact shouldBe true
     // NOTE pi is exact AS A RADIAN. Scaling it to a PureNumber is what loses the exactitude.
-    Number.pi.isExact shouldBe true
-    Number.pi.scale(PureNumber).isExact shouldBe false
-    Number("1.00*").isExact shouldBe false
+    FuzzyNumber.pi.isExact shouldBe true
+    FuzzyNumber.pi.scale(PureNumber).isExact shouldBe false
+    FuzzyNumber("1.00*").isExact shouldBe false
   }
   it should "doAdd" in {
-    Number.one.doAdd(Number(2)) shouldBe Number(3)
-    Number(Rational.half).doAdd(Number(Rational.half)) shouldBe Number.one
-    Number.one.doAdd(Number(-1)) shouldBe Number.zero
+    FuzzyNumber.one.doAdd(FuzzyNumber(2)) shouldBe FuzzyNumber(3)
+    FuzzyNumber(Rational.half).doAdd(FuzzyNumber(Rational.half)) shouldBe FuzzyNumber.one
+    FuzzyNumber.one.doAdd(FuzzyNumber(-1)) shouldBe FuzzyNumber.zero
     // NOTE doAdd goes straight to GeneralNumber.plus, so it never sees the special cases in
     // Number.plus(Field). That is why it stayed right throughout #665, in both orders.
-    tiny.doAdd(Number.zero).isZero shouldBe false
-    Number.zero.doAdd(tiny).isZero shouldBe false
+    tiny.doAdd(FuzzyNumber.zero).isZero shouldBe false
+    FuzzyNumber.zero.doAdd(tiny).isZero shouldBe false
   }
   it should "scale" in {
-    Number.one.scale(PureNumber) shouldBe Number.one
+    FuzzyNumber.one.scale(PureNumber) shouldBe FuzzyNumber.one
     // NOTE scaling across representations is where an exact number stops being exact.
-    val pure = Number.pi.scale(PureNumber)
+    val pure = FuzzyNumber.pi.scale(PureNumber)
     pure.isExact shouldBe false
     pure.maybeNominalDouble shouldBe Some(Math.PI)
-    Number(2, Radian).scale(PureNumber).maybeNominalDouble shouldBe Some(2 * Math.PI)
+    FuzzyNumber(2, Radian).scale(PureNumber).maybeNominalDouble shouldBe Some(2 * Math.PI)
   }
   it should "doPower" in {
-    Number(2).doPower(Number(3)) shouldBe Number(8)
-    Number(2).doPower(Number.zero) shouldBe Number.one
-    Number(2).doPower(Number(-1)) shouldBe Number(Rational.half)
+    FuzzyNumber(2).doPower(FuzzyNumber(3)) shouldBe FuzzyNumber(8)
+    FuzzyNumber(2).doPower(FuzzyNumber.zero) shouldBe FuzzyNumber.one
+    FuzzyNumber(2).doPower(FuzzyNumber(-1)) shouldBe FuzzyNumber(Rational.half)
   }
   it should "representation" in {
     // NOTE the member is `rep`; there is no method called `representation` on a Number, although
     // the deprecation message on `factor` says there is. `maybeRep` wraps the same value.
-    Number.one.rep shouldBe PureNumber
-    Number.pi.rep shouldBe Radian
-    Number.e.rep shouldBe NatLog
-    Number.one.maybeRep shouldBe Some(PureNumber)
-    ExactNumber(2, Radian).rep shouldBe Radian
+    FuzzyNumber.one.rep shouldBe PureNumber
+    FuzzyNumber.pi.rep shouldBe Radian
+    FuzzyNumber.e.rep shouldBe NatLog
+    FuzzyNumber.one.maybeRep shouldBe Some(PureNumber)
+    FuzzyNumber(2, Radian, None).rep shouldBe Radian
   }
   it should "render" in {
-    Number.pi.render shouldBe "\uD835\uDED1"
-    Number.pi.makeNegative.render shouldBe "-\uD835\uDED1"
+    FuzzyNumber.pi.render shouldBe "\uD835\uDED1"
+    FuzzyNumber.pi.makeNegative.render shouldBe "-\uD835\uDED1"
   }
   it should "make" in {
-    val one = ExactNumber(1)
-    one.make(Value.fromInt(2), PureNumber) shouldBe Number(2)
-    one.make(Value.fromInt(1), Radian) shouldBe Number.pi
-    one.make(2.0, PureNumber, None) shouldBe Number(2)
+    val one = FuzzyNumber(1)
+    one.make(Value.fromInt(2), PureNumber) shouldBe FuzzyNumber(2)
+    one.make(Value.fromInt(1), Radian) shouldBe FuzzyNumber.pi
+    one.make(2.0, PureNumber, None) shouldBe FuzzyNumber(2)
     // NOTE an ExactNumber cannot carry fuzz, so asking it for some gives back a FuzzyNumber.
     one.make(Some(AbsoluteFuzz(0.5, Box))) should matchPattern { case FuzzyNumber(_, _, Some(_)) => }
     one.make(2.0, PureNumber, Some(AbsoluteFuzz(0.5, Box))) should matchPattern { case FuzzyNumber(_, _, Some(_)) => }
   }
   it should "doMultiply" in {
-    Number(6).doMultiply(Number(7)) shouldBe Number(42)
-    Number(Rational.half).doMultiply(Number(2)) shouldBe Number.one
+    FuzzyNumber(6).doMultiply(FuzzyNumber(7)) shouldBe FuzzyNumber(42)
+    FuzzyNumber(Rational.half).doMultiply(FuzzyNumber(2)) shouldBe FuzzyNumber.one
     // NOTE like doAdd, this skips the (Number.zero, _) case in Number.multiply(Field), which is
     // the case that collapsed an exactly representable product while #665 was live.
-    tiny.doMultiply(Number(2)) shouldBe Number(Rational(2, BigInt(10).pow(400)))
+    tiny.doMultiply(FuzzyNumber(2)) shouldBe FuzzyNumber(Rational(2, BigInt(10).pow(400)))
   }
   it should "simplify" in {
-    ExactNumber(0, NatLog).simplify shouldBe Number.one
+    FuzzyNumber(0, NatLog, None).simplify shouldBe FuzzyNumber.one
     // NOTE Euler's identity, applied by the simplifier rather than by the expression layer.
-    ExactNumber(1, Euler).simplify shouldBe Number(-1)
-    ExactNumber(Value.fromRational(Rational.half), Euler).simplify shouldBe Number.i
-    ExactNumber(4, SquareRoot).simplify shouldBe Number(2)
+    FuzzyNumber(1, Euler, None).simplify shouldBe FuzzyNumber(-1)
+    FuzzyNumber(Value.fromRational(Rational.half), Euler, None).simplify shouldBe FuzzyNumber.i
+    FuzzyNumber(4, SquareRoot, None).simplify shouldBe FuzzyNumber(2)
     // ... and a root that does not come out stays as it is.
-    ExactNumber(5, SquareRoot).simplify shouldBe ExactNumber(5, SquareRoot)
-    Number.one.simplify shouldBe Number.one
+    FuzzyNumber(5, SquareRoot, None).simplify shouldBe FuzzyNumber(5, SquareRoot, None)
+    FuzzyNumber.one.simplify shouldBe FuzzyNumber.one
   }
   it should "nominalValue" in {
-    Number.one.nominalValue shouldBe Right(1)
-    Number(Rational.half).nominalValue shouldBe Left(Right(Rational.half))
-    ExactNumber(Value.fromDouble(Some(0.5)), PureNumber).nominalValue shouldBe Left(Left(Some(0.5)))
+    FuzzyNumber.one.nominalValue shouldBe Right(1)
+    FuzzyNumber(Rational.half).nominalValue shouldBe Left(Right(Rational.half))
+    FuzzyNumber(Value.fromDouble(Some(0.5)), PureNumber, None).nominalValue shouldBe Left(Left(Some(0.5)))
     tiny.nominalValue shouldBe Left(Right(Rational(1, BigInt(10).pow(400))))
   }
   it should "apply" in {
-    ExactNumber(2) shouldBe ExactNumber(Value.fromInt(2), PureNumber)
-    ExactNumber(2, Radian) shouldBe ExactNumber(Value.fromInt(2), Radian)
-    ExactNumber(Rational.half) shouldBe ExactNumber(Value.fromRational(Rational.half), PureNumber)
+    FuzzyNumber(2) shouldBe FuzzyNumber(Value.fromInt(2), PureNumber, None)
+    FuzzyNumber(2, Radian, None) shouldBe FuzzyNumber(Value.fromInt(2), Radian, None)
     // NOTE apply(Int) defaults the representation to PureNumber, so these are NOT the same number.
-    ExactNumber(2) should not be ExactNumber(2, Radian)
+    FuzzyNumber(2) should not be FuzzyNumber(2, Radian, None)
+  }
+
+  // NOTE the deprecated names kept through 1.14.x (#330, #823), used here and nowhere else in the library.
+  @nowarn("cat=deprecation")
+  private def deprecatedExact: Seq[FuzzyNumber] =
+    Seq(ExactNumber(2), ExactNumber(2, Radian), ExactNumber(Rational.half), ExactNumber(Value.fromInt(3), SquareRoot), Number(5), Number.pi)
+
+  @nowarn("cat=deprecation")
+  private def deprecatedMatch(x: FuzzyNumber): Option[(Value, Representation)] = x match {
+    case ExactNumber(v, r) => Some(v -> r)
+    case _ => None
+  }
+
+  it should "keep the deprecated ExactNumber and Number working (#330, #823)" in {
+    deprecatedExact shouldBe Seq(FuzzyNumber(2), FuzzyNumber(2, Radian), FuzzyNumber(Value.fromRational(Rational.half), PureNumber, None),
+      FuzzyNumber(Value.fromInt(3), SquareRoot, None), FuzzyNumber(5), FuzzyNumber.pi)
+    deprecatedExact.forall(_.isExact) shouldBe true
+    // NOTE ExactNumber(Rational) keeps the Rational: it does not specialize, as FuzzyNumber(Rational) does.
+    deprecatedExact(2).nominalValue shouldBe Value.fromRational(Rational.half)
+    deprecatedMatch(FuzzyNumber(2)) shouldBe Some(Value.fromInt(2) -> PureNumber)
+    deprecatedMatch(FuzzyNumber("2.5*")) shouldBe None
   }
   it should "succeed with log" in {
-    ExactNumber.log(ExactNumber(1), ExactNumber(2)) shouldBe Some(Number.zero)
-    ExactNumber.log(ExactNumber(1024), ExactNumber(2)) shouldBe Some(Number(10))
-    ExactNumber.log(ExactNumber(Value.fromRational(Rational(1024).invert), PureNumber), ExactNumber(2)) shouldBe Some(Number(-10))
-    ExactNumber.log(ExactNumber(1000), ExactNumber(10)) shouldBe Some(Number(3))
-    val thou: ExactNumber = Number("0.00100").asInstanceOf[ExactNumber]
-    ExactNumber.log(thou, ExactNumber(10)) shouldBe Some(Number(-3))
+    NoFuzz.log(FuzzyNumber(1), FuzzyNumber(2)) shouldBe Some(FuzzyNumber.zero)
+    NoFuzz.log(FuzzyNumber(1024), FuzzyNumber(2)) shouldBe Some(FuzzyNumber(10))
+    NoFuzz.log(FuzzyNumber(Value.fromRational(Rational(1024).invert), PureNumber, None), FuzzyNumber(2)) shouldBe Some(FuzzyNumber(-10))
+    NoFuzz.log(FuzzyNumber(1000), FuzzyNumber(10)) shouldBe Some(FuzzyNumber(3))
+    val thou: FuzzyNumber = FuzzyNumber("0.00100")
+    NoFuzz.log(thou, FuzzyNumber(10)) shouldBe Some(FuzzyNumber(-3))
   }
   it should "fail with log" in {
-    ExactNumber.log(ExactNumber(2), Number.e.asInstanceOf[ExactNumber]) shouldBe None
-    ExactNumber.log(ExactNumber(1024), ExactNumber(10)) shouldBe None
+    NoFuzz.log(FuzzyNumber(2), FuzzyNumber.e) shouldBe None
+    NoFuzz.log(FuzzyNumber(1024), FuzzyNumber(10)) shouldBe None
   }
 
   behavior of "equals and hashCode (#824)"
 
-  private val exactOne = ExactNumber(1)
+  private val exactOne = FuzzyNumber(1)
   private val fuzzlessOne = FuzzyNumber(exactOne.nominalValue, PureNumber, None)
-  private val exactOneDouble = ExactNumber(Value.fromDouble(Some(1.0)), PureNumber)
+  private val exactOneDouble = FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, None)
 
   it should "be symmetric between an ExactNumber and a fuzz-free FuzzyNumber" in {
     exactOne shouldBe fuzzlessOne
@@ -172,27 +194,28 @@ class ExactNumberSpec extends AnyFlatSpec with should.Matchers {
     exactOne shouldBe exactOneDouble
     exactOneDouble shouldBe exactOne
     exactOne.hashCode shouldBe exactOneDouble.hashCode
-    ExactNumber(Rational(1, 2)) shouldBe ExactNumber(Value.fromDouble(Some(0.5)), PureNumber)
-    ExactNumber(Rational(1, 2)).hashCode shouldBe ExactNumber(Value.fromDouble(Some(0.5)), PureNumber).hashCode
+    FuzzyNumber(Value.fromRational(Rational(1, 2)), PureNumber, None) shouldBe FuzzyNumber(Value.fromDouble(Some(0.5)), PureNumber, None)
+    FuzzyNumber(Value.fromRational(Rational(1, 2)), PureNumber, None).hashCode shouldBe FuzzyNumber(Value.fromDouble(Some(0.5)), PureNumber, None).hashCode
   }
 
   it should "not equate a Rational with a Double that only approximates it" in {
-    ExactNumber(Rational(1, 3)) should not be ExactNumber(Value.fromDouble(Some(1.0 / 3)), PureNumber)
+    FuzzyNumber(Value.fromRational(Rational(1, 3)), PureNumber, None) should not be FuzzyNumber(Value.fromDouble(Some(1.0 / 3)), PureNumber, None)
   }
 
   it should "still distinguish representation and fuzz" in {
-    ExactNumber(1, Radian) should not be exactOne
+    FuzzyNumber(1, Radian, None) should not be exactOne
     FuzzyNumber(Value.fromDouble(Some(1.0)), PureNumber, Some(AbsoluteFuzz(0.1, Box))) should not be exactOne
   }
 
   it should "behave as one element in a Set, whichever is added first" in {
-    Set[Number](exactOne, fuzzlessOne, exactOneDouble).size shouldBe 1
-    Set[Number](fuzzlessOne, exactOneDouble, exactOne).size shouldBe 1
+    Set[FuzzyNumber](exactOne, fuzzlessOne, exactOneDouble).size shouldBe 1
+    Set[FuzzyNumber](fuzzlessOne, exactOneDouble, exactOne).size shouldBe 1
   }
 
+  // NOTE since #330 an exact number is a FuzzyNumber with no fuzz, which ExactNumber matches.
   it should "come back to ExactNumber after arithmetic on a fuzz-free FuzzyNumber" in {
-    fuzzlessOne.doAdd(fuzzlessOne) shouldBe a[ExactNumber]
-    fuzzlessOne.doMultiply(fuzzlessOne) shouldBe a[ExactNumber]
-    fuzzlessOne.make(2.5, PureNumber, None) shouldBe a[ExactNumber]
+    fuzzlessOne.doAdd(fuzzlessOne) should matchPattern { case FuzzyNumber(_, _, None) => }
+    fuzzlessOne.doMultiply(fuzzlessOne) should matchPattern { case FuzzyNumber(_, _, None) => }
+    fuzzlessOne.make(2.5, PureNumber, None) should matchPattern { case FuzzyNumber(_, _, None) => }
   }
 }

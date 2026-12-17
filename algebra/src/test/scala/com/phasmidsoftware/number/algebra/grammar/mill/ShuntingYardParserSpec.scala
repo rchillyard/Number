@@ -2,7 +2,7 @@ package com.phasmidsoftware.number.algebra.grammar.mill
 
 import com.phasmidsoftware.number.algebra.grammar.mill.ShuntingYardParser.{InfixToken, ShuntingYard, shuntingYard}
 import com.phasmidsoftware.number.algebra.grammar.{MathAlgebra, PlainRendering}
-import com.phasmidsoftware.number.core.numerical.Number
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -124,7 +124,7 @@ class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
   it should "parse Infix and evaluate: sin(𝛑)" in {
     val value: Option[Mill] = p.parseInfix("sin(𝛑)").toOption
     value.isDefined shouldBe true
-    val stack: List[Item] = List(Sin, Operand(Number.pi))
+    val stack: List[Item] = List(Sin, Operand(FuzzyNumber.pi))
     value.get shouldBe ListMill(stack)
     value.flatMap(_.evaluate[Double]).get shouldBe 0.0 +- 1E-12
   }
@@ -136,7 +136,7 @@ class ShuntingYardParserSpec extends AnyFlatSpec with should.Matchers {
   it should "parse Infix and evaluate: sin(𝛑) - 1" in {
     val value: Option[Mill] = p.parseInfix("sin(𝛑) - 1").toOption
     value.isDefined shouldBe true
-    val stack: List[Item] = List(Subtract, Operand(Number.one), Sin, Operand(Number.pi))
+    val stack: List[Item] = List(Subtract, Operand(FuzzyNumber.one), Sin, Operand(FuzzyNumber.pi))
     value.get shouldBe ListMill(stack)
     value.flatMap(_.evaluate[Double]).get shouldBe -1.0 +- 1E-12
   }
