@@ -6,6 +6,7 @@ import com.phasmidsoftware.number.core.inner.Fuzziness.{createFuzz, monadicFuzzi
 import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
 import com.phasmidsoftware.number.core.numerical.NumberParser
 import org.scalatest.flatspec.AnyFlatSpec
+import scala.annotation.nowarn
 import org.scalatest.matchers.should
 
 import scala.util.Try
@@ -87,9 +88,14 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   }
 
   behavior of "the ~ operator on Double"
+  // NOTE the ~ operator is deprecated (#900); this covers it until it goes in 1.15.0.
   it should "understand ..." in {
-    import FuzzyNumber.~
-    val x = 3.1415927 ~ 12
+    @nowarn("cat=deprecation")
+    def stated: FuzzyNumber = {
+      import FuzzyNumber.~
+      3.1415927 ~ 12
+    }
+    val x = stated
     x.isExact shouldBe false
     x.toString shouldBe "FuzzyNumber(Left(Left(Some(3.1415927))),,Some(AbsoluteFuzz(1.2E-6,Gaussian)))"
     x.render shouldBe "3.1415927(12)"
@@ -652,7 +658,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.0000000000000004E-16, Box)
     val sum = RealField(fuzzy).add(RealField(fuzzy))
     fuzzOf(sum) should matchPattern { case Some(AbsoluteFuzz(_, Box)) => }
-    sum.render shouldBe "5.00000000000000*" // #874: the places never understate the fuzz; #591 had "5.000000000000000*", and before that "5.0000000000000000[8]"
+    sum.render shouldBe "5.≈" // #900: noise is marked ≈; #874 had "5.00000000000000*", #591 "5.000000000000000*", and before that "5.0000000000000000[8]"
   }
 
   // NOTE 3.0 behaves the same way, and until #750 it did not: its 4.8E-16 cleared the fixed gate
@@ -664,7 +670,7 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     fuzzy.fuzz.get shouldBe AbsoluteFuzz(4.8E-16, Box)
     val sum = RealField(fuzzy).add(RealField(fuzzy))
     fuzzOf(sum) should matchPattern { case Some(AbsoluteFuzz(_, Box)) => }
-    sum.render shouldBe "6.00000000000000*" // #874: the places never understate the fuzz; #591 had "6.000000000000000*", and before that "6.00000000000000000[96]"
+    sum.render shouldBe "6.≈" // #900: noise is marked ≈; #874 had "6.00000000000000*", #591 "6.000000000000000*", and before that "6.00000000000000000[96]"
   }
 
   // NOTE the complement, and the one that proves Rule 3 still exists: a fuzz that is a GENUINE

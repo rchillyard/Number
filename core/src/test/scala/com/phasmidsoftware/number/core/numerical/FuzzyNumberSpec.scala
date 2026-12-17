@@ -533,6 +533,47 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     FuzzyNumber(0).scale(Radian).isExact shouldBe true
   }
 
+  behavior of "rounding of exact Doubles (#898)"
+  private def exactDouble(x: Double) = FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, None)
+  it should "record the rounding of a product or sum of exact Doubles" in {
+    // NOTE until #898 these were exact: 0.1 x 3.0 was an exact 0.30000000000000004.
+    // DERIVED: the Double 0.1 is 3602879701896397/2^55; times 3 it lies halfway between two Doubles and rounds
+    // to even, 0.30000000000000004, whose ULP is 2^-54, so its half ULP is 2^-55 = 2.7755575615628914E-17.
+    (exactDouble(0.1) `doMultiply` exactDouble(3.0)).fuzz shouldBe Some(AbsoluteFuzz(math.ulp(0.30000000000000004) / 2, Box))
+    (exactDouble(0.1) `doAdd` exactDouble(0.2)).fuzz shouldBe Some(AbsoluteFuzz(math.ulp(0.30000000000000004) / 2, Box))
+    // DERIVED: 1E16 + 1 is not a Double; the sum rounds to 1E16, whose ULP is 2, so it stays fuzzy though whole.
+    (exactDouble(1.0E16) `doAdd` exactDouble(1.0)).fuzz shouldBe Some(AbsoluteFuzz(1.0, Box))
+  }
+  it should "leave exact a product or sum that a Double holds exactly" in {
+    // DERIVED: 0.5 x 3 = 3/2, 0.5 + 0.25 = 3/4 and 2 x 3 = 6 are all exact Doubles.
+    (exactDouble(0.5) `doMultiply` exactDouble(3.0)).isExact shouldBe true
+    (exactDouble(0.5) `doAdd` exactDouble(0.25)).isExact shouldBe true
+    (FuzzyNumber(2) `doMultiply` FuzzyNumber(3)).isExact shouldBe true
+  }
+
+  behavior of "render double-precision noise (#900)"
+  it should "mark noise with ≈ as the shortest decimal within four unit roundoffs" in {
+    // DERIVED: 0.3 is within 4u x 0.3 = 1.3E-16 of 0.30000000000000004, which is 5.6E-17 away.
+    (exactDouble(0.1) `doMultiply` exactDouble(3.0)).render shouldBe "0.3≈"
+    (exactDouble(1.0E16) `doAdd` exactDouble(1.0)).render shouldBe "1.≈E+16"
+    FuzzyNumber.pi.scale(PureNumber).render shouldBe "3.141592653589793≈"
+  }
+  it should "state the noise when strict, as the GUM asks" in {
+    // DERIVED: half of 2^-54 is 2.78E-17, rounded up to two digits as 28 in places 18 and 19 (#203).
+    (exactDouble(0.1) `doMultiply` exactDouble(3.0)).renderWith(true) shouldBe "0.300000000000000040[28]"
+  }
+  it should "leave a stated Gaussian and a coarse fuzz alone" in {
+    FuzzyNumber("1836.15267343(11)").render shouldBe "1836.15267343(11)"
+    FuzzyNumber("9.80665[35]").render shouldBe "9.807*"
+  }
+  it should "parse ≈ as four unit roundoffs, and round-trip it" in {
+    val parsed = FuzzyNumber("0.3≈")
+    parsed.toNominalDouble shouldBe Some(0.3)
+    // DERIVED: 4u x 0.3 = 4 x 2^-53 x 0.3 = 1.3322676295501878E-16
+    parsed.fuzz shouldBe Some(AbsoluteFuzz(4 * math.pow(2, -53) * 0.3, Box))
+    for (s <- Seq("0.3≈", "5.≈", "1.≈E+16", "-2.5≈", "3.141592653589793≈")) FuzzyNumber(s).render shouldBe s
+  }
+
   behavior of "scale"
   it should "scale an absolute fuzz with the value between scalar representations (#892)" in {
     val angle = FuzzyNumber(Value.fromDouble(Some(1.0)), Radian, Some(AbsoluteFuzz(0.1, Gaussian)))

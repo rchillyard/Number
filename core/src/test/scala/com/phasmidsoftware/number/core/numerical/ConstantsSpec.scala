@@ -18,7 +18,6 @@ class ConstantsSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
 //    }
 //  }
 
-  import com.phasmidsoftware.number.core.numerical.FuzzyNumber.~
 
   val gDigits = "6.67430(15)E-11" // m ∧ 3 kg ∧ -1 s ∧ -2
   val boltzmannDigits = "1380649.E-29" // J K ∧ -1
@@ -65,7 +64,7 @@ class ConstantsSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
     val target = Constants.gamma
     target.isExact shouldBe false
     target should ===(FuzzyNumber(0.577215664901533))
-    target.render shouldBe (gammaDigits.substring(0, 16) + "3*") // #874: fifteen places, which cover the fuzz; was sixteen
+    target.render shouldBe (gammaDigits.substring(0, 16) + "3≈") // #900: its fuzz is noise, so the shortest decimal within it, marked ≈; #874 had the same digits marked *, and before that sixteen
   }
   it should "have avagadro" in {
     val target = Constants.avagadro
@@ -102,7 +101,7 @@ class ConstantsSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
   it should "have mu" in {
     val target = Constants.mu
     target.isExact shouldBe false
-    target shouldBe RealField(1836.15267343 ~ 11)
+    target shouldBe RealField("1836.15267343(11)")
     target.render shouldBe "1836.15267343(11)"
   }
   it should "show proton/electron ratio with appropriate precision" in {

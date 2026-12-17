@@ -149,8 +149,10 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
 
   // DERIVED: the Double nearest e is 2.71828182845904509..., so fourteen places round up, although
   // its shortest decimal, 2.718281828459045, ends in a tie that half-even would round down (#874).
+  // NOTE the fuzz was 1.0E-15, which is below the noise threshold at e, 1.2E-15, and so is marked "≈"
+  // since #900; 2.0E-15 is above it and still marks fourteen places.
   it should "round the value itself, not its shortest decimal, before an asterisk" in {
-    FuzzyNumber(Value.fromDouble(Some(math.E)), PureNumber, Some(AbsoluteFuzz(1.0E-15, Box))).render shouldBe "2.71828182845905*"
+    FuzzyNumber(Value.fromDouble(Some(math.E)), PureNumber, Some(AbsoluteFuzz(2.0E-15, Box))).render shouldBe "2.71828182845905*"
   }
 
   it should "write a decimal point before an asterisk (#874)" in {
@@ -205,7 +207,8 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
   // DERIVED: a marked value is written the way a stated value of its size is (#857). It was
   // "12345.678912345678*", where "12345.6(5)" renders "1.234560(50)E+04".
   it should "write a large marked value in scientific notation" in {
-    FuzzyNumber(12345.678912345678).render shouldBe "1.234567891234568*E+04" // #874: was "1.2345678912345678*E+04"
+    // NOTE its fuzz, half its last place, 5E-13, is noise at this value, so it is marked ≈ since #900.
+    FuzzyNumber(12345.678912345678).render shouldBe "1.234567891234568≈E+04" // #874: was "1.234567891234568*E+04", before that "1.2345678912345678*E+04"
   }
 
   // ---------------------------------------------------------------------------

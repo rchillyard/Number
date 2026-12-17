@@ -59,6 +59,48 @@ object Notation {
   }
 
   /**
+    * The mark for a value whose only uncertainty is double-precision rounding: "0.3≈" (#900).
+    *
+    * It claims a fixed width, `Fuzziness.minimumStatableFuzzAt(value)`, which is four unit roundoffs
+    * relative, as an asterisk claims half a unit in the last place. The value is written as the
+    * shortest decimal within that width, so 0.30000000000000004, which is 4.4E-17 from 0.3, is
+    * "0.3≈". Half an ULP would not do: at 0.3 it is 2.8E-17, and "0.3" would then describe an
+    * interval that does not contain the number it renders.
+    *
+    * NOTE not `~`, which is a Scala operator for a stated Gaussian, `1836.15267343 ~ 11`, and so
+    * almost the opposite claim.
+    */
+  val Approximately: String = "≈"
+
+  /**
+    * Writes a value as the shortest decimal within the given half-width of it, followed by
+    * `Approximately`, which goes before any exponent as the asterisk does, and after a decimal point,
+    * as the asterisk does too: "5.≈", "1.≈E+16" (#900).
+    *
+    * The shortest decimal is found by rounding to one significant figure, then two, and so on: each
+    * rounding is the nearest decimal with that many places, so the first within the half-width is
+    * the shortest. A Double needs at most seventeen.
+    *
+    * @param x         the value, exactly (a Double should come here as `new java.math.BigDecimal(x)`).
+    * @param halfWidth the width the mark claims, `Fuzziness.minimumStatableFuzzAt(x)`.
+    * @return the digits, marked.
+    */
+  def renderApproximately(x: java.math.BigDecimal, halfWidth: Double): String = {
+    import java.math.RoundingMode.HALF_EVEN
+    val width = new java.math.BigDecimal(halfWidth)
+    val leading = x.precision - x.scale - 1
+    val places = (-leading to -leading + 17).find(p => x.setScale(p, HALF_EVEN).subtract(x).abs.compareTo(width) <= 0).getOrElse(-leading + 17)
+    val w = renderToPlaces(x.setScale(places, HALF_EVEN), places)
+    val (mantissa, exponent) = w.indexOf('E') match {
+      case -1 => (w, "")
+      case i => (w.substring(0, i), w.substring(i))
+    }
+    // NOTE the mantissa always has a decimal point, which the parser requires before a mark, as
+    // renderMarked writes "100.*": 2.5 + 2.5 is "5.≈".
+    (if (mantissa.contains('.')) mantissa else mantissa + ".") + Approximately + exponent
+  }
+
+  /**
     * Whether a fuzz is always stated and never marked with `Asterisk` (#856).
     *
     * It is the setting `number.render.strict-gum`, false in core's reference.conf, and it is read

@@ -433,8 +433,14 @@ renders "2.5\*". For a fuzzy value, the shape of its fuzz decides how it is writ
   which reads back as ±0.0005; "9.81[1]" and "9.81[2]" both render "9.8\*"; "2.50[5]" renders "2.5\*".
   The value is rounded to that place, but its rounding is not added to the fuzz, so the interval written
   can miss an edge of the true one by up to half a unit: 9.8063 lies outside "9.807\*".
-  2.5 + 2.5, whose fuzz is about 8E-16, renders "5.00000000000000\*", and γ, which the library holds to fifty
-  places, renders all fifty;
+  γ, which the library holds to fifty places, renders all fifty;
+* a fuzz that is only **double-precision noise**, no more than four unit roundoffs of the value (4u|x|,
+  about 4.4E-16 relative), is marked "≈" (#900), and the value is written as the shortest decimal within
+  those four unit roundoffs. So 0.1 × 3.0, the Double 0.30000000000000004, renders "0.3≈"; π held as a
+  Double renders "3.141592653589793≈"; 1 + π renders "4.141592653589793≈"; and 2.5 + 2.5, whose fuzz is
+  about 8E-16, renders "5.≈". The mark claims four unit roundoffs, which is never less than the fuzz it
+  replaces. Like an asterisk, it needs a decimal point, and goes before any exponent: 1E16 + 1, which a
+  Double rounds to 1E16, renders "1.≈E+16". A Gaussian is stated however fine, as above;
 * a Box too coarse to mark is stated. An asterisk needs at least a units digit, in the mantissa where the
   value is written in scientific notation, so 3 ± 1 and 50 ± 2 are stated, where marking them would write
   "0.\*E+01" and "5.\*E+01". 100 ± 0.5 is "100.\*", and 12345.678 ± 3 is "1.235\*E+04";
@@ -451,18 +457,21 @@ renders "2.5\*". For a fuzzy value, the shape of its fuzz decides how it is writ
 | 9.81 | Box, half-width 0.01 | 9.8\* |
 | 9.80665 | Box, half-width 0.00035 | 9.807\* |
 | 1.0E-6 | Box, half-width 5.0E-7 | 1.\*E-06 |
+| 0.30000000000000004 | Box, half-width 2.78E-17 | 0.3≈ |
+| 1.0E16 | Box, half-width 1.0 | 1.≈E+16 |
 
 **Round trips.** Parsing a rendered value and rendering it again gives back the same string. The fuzz it
 gives back is the asterisk's half unit, which is never less than the original and less than ten times it:
-2.5 + 2.5 carries 8E-16 but reads back as ±5E-15. The exact fuzz is lost, and so, where the place moves, is
+"9.807\*" carries 3.5E-4 but reads back as ±5E-4. "≈" reads back as four unit roundoffs of the value
+written, a Box, so "0.3≈" is 0.3 ± 1.33E-16, which contains the 0.30000000000000004 it came from. The exact fuzz is lost, and so, where the place moves, is
 a digit of the value: "9.81[1]" renders "9.8\*", which reads back as 9.8.
 
 The asterisk is a convenience of this library, not part of the GUM (JCGM 100:2008), which always states
 the uncertainty. To render that way, set `number.render.strict-gum = true` in your `application.conf`, or
 pass `-Dnumber.render.strict-gum=true`. Every fuzz is then stated in brackets: "2.5\*" renders "2.50[5]"
 (±5 in the last place shown, which is ±0.05 again); 2.5 + 2.5 renders "5.0000000000000000[8]" rather than
-"5.00000000000000\*"; and 9.80665 ± 0.00035 renders "9.80665[35]" rather than "9.807\*".
-The setting changes only rendering; an asterisk is always accepted on input.
+"5.≈"; 0.1 × 3.0 renders "0.300000000000000040[28]" rather than "0.3≈"; and 9.80665 ± 0.00035 renders "9.80665[35]" rather than "9.807\*".
+The setting changes only rendering; an asterisk and "≈" are always accepted on input.
 
 See _RealWorksheet.sc_
 
@@ -489,7 +498,7 @@ rational ::= digits "/" digits
 vulgarFraction ::= "½" | "⅓" | "⅔" | "¼" | "¾" | ... (one Unicode fraction character)
 integerPart ::= digits
 fractionalPart ::= digits
-fuzz ::= "*" | "..." | "(" fuzzDigits ")" | "[" fuzzDigits "]"
+fuzz ::= "*" | "..." | "≈" | "(" fuzzDigits ")" | "[" fuzzDigits "]"
 fuzzDigits ::= one or two digits
 exponent ::= E sign? digits
 ```
@@ -531,11 +540,13 @@ However, if you want to force a number like 3.1415927 to be exact, then you will
 
     FuzzyNumber("3.141592700")
 
-For fuzzy numbers in standard scientific notation, there is an operator "~" which, when following a _Double_,
-will add the next one or two integer digits as the standard deviation.
-For example, the proton-electron mass ratio:
+For fuzzy numbers in standard scientific notation, write the standard deviation in parentheses,
+counted in units of the last place. For example, the proton-electron mass ratio:
 
-    1836.15267343~11
+    FuzzyNumber("1836.15267343(11)")
+
+The operator "~", which did the same following a _Double_ (`1836.15267343 ~ 11`), is deprecated in 1.14.0
+for removal in 1.15.0 (#900).
 
 ### Rendering
 There are three types of rendering available: _render_, _toLatex_ and _toString_.

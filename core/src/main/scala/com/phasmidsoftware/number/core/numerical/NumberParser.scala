@@ -9,7 +9,7 @@ import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaus
 import com.phasmidsoftware.number.core.inner.{CubeRoot, NatLog, PureNumber, Rational, Representation, SquareRoot}
 import com.phasmidsoftware.number.core.inner.Notation.{sCubeRootSign, sCubed, sE, sFourthRootSign, sPower, sSquareRoot, sSquared, sSuperscriptZero}
 import com.phasmidsoftware.number.core.numerical.*
-import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
+import com.phasmidsoftware.number.core.inner.Notation.{Approximately, Asterisk, Ellipsis}
 
 import scala.util.Try
 
@@ -53,6 +53,9 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     def fuzz: Option[Fuzziness[Double]] = fuzziness match {
       case None => None // No fuzz marker = exact number
       case Some(Asterisk | Ellipsis) => calculateFuzz(getExponent + realNumber.exponent.map(_.toInt).getOrElse(0), realNumber.fractionalPart.length)
+      // NOTE "0.3≈" is the Double nearest 0.3 with the width the mark claims, the noise threshold at that
+      // value, so that it renders as "0.3≈" again (#900).
+      case Some(Approximately) => value.toOption.map(_.toDouble).map(x => AbsoluteFuzz[Double](Fuzziness.minimumStatableFuzzAt(x).toDouble, Box))
       case Some(z) =>
         val gaussian = """\((\d*)\)""".r
         val box = """\[(\d*)]""".r
@@ -154,14 +157,15 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     }
 
   /**
-    * Method to parse fuzz, consisting of the strings "*", "...", or one or two digits enclosed in () or [].
+    * Method to parse fuzz, consisting of the strings "*", "...", "≈" (#900), or one or two digits enclosed in () or [].
     *
     * @return a Parser of an optional String.
     *         If the String is None, then it is general fuzz (* or ...) otherwise Some(digits).
     */
   def fuzz: Parser[Option[String]] = {
     val fuzzyDigits = """[\(\[]\d{1,2}[\)\]]""".r
-    ("""\*""".r | """\.\.\.""".r | fuzzyDigits) :| "fuzz" ^^ {
+    // NOTE the "≈" of #900 is a literal, not a pattern.
+    ("""\*""".r | """\.\.\.""".r | fuzzyDigits | literal(Approximately)) :| "fuzz" ^^ {
       case w@Asterisk => Some(w) // Changed: return Some("*") to distinguish from ellipsis
       case w@Ellipsis => Some(w) // Changed: return Some("...") to mark as ellipsis
       case w => Some(w)
