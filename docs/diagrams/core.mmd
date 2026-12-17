@@ -3,7 +3,7 @@ classDiagram
 
   class AbsoluteFuzz {
     -def *(convolute:Fuzziness~T~,independent:Boolean,value:Double) Fuzziness
-    -def absoluteWiggle(confidence:Double) AbsoluteMagnitude
+    -[D] def absoluteWiggle(confidence:Double) AbsoluteMagnitude
     -def getQualifiedString(t:T,forceScientific:Boolean) Tuple2~Boolean,Strin
     -def normalize(t:T,relativeStyle:Boolean) Option~Fuzziness~T~~
     -def relative(t:T) Option~RelativeFuzz~T~~
@@ -12,7 +12,7 @@ classDiagram
     -def transform~..~ _
     -def wiggle(confidence:Double) T
     -val asPercentage String
-    ...(6 more)
+    ...(6 more, 1 deprecated)
   }
   class AbstractInfiniteSeries {
     <<abstract>>
@@ -369,7 +369,7 @@ classDiagram
     +def wiggle(confidence:Double) T
     +val shape Shape
     +val style Boolean
-    ...(6 more)
+    ...(6 more, 2 deprecated)
   }
   %% com.phasmidsoftware.number.core.misc.Fuzzy
   class misc_Fuzzy {
@@ -418,7 +418,7 @@ classDiagram
     -def asReal Option~RealField~
     -def atan(y:FuzzyNumber) FuzzyNumber
     -def compare(other:FuzzyNumber) Int
-    ...(85 more)
+    ...(85 more, 1 deprecated)
   }
   class FuzzyNumberException {
     -val str String
@@ -824,7 +824,7 @@ classDiagram
     -def asPercentage String
     -def getQualifiedString(t:T,forceScientific:Boolean) Tuple2~Boolean,Strin
     -def normalize(t:T,relative:Boolean) Option~Fuzziness~T~~
-    -def relativeWiggle(confidence:Double) RelativeTolerance
+    -[D] def relativeWiggle(confidence:Double) RelativeTolerance
     -def thresholdConfidence(x:Double) Double
     -def transform~..~ _
     -def wiggle(confidence:Double) T
@@ -885,8 +885,8 @@ classDiagram
     <<trait>>
     +def effectiveMagnitude(l:Double) Double
     +def probability(l:Double,x:Double) Double
-    +def thresholdConfidence(x:Double,l:Double) Double
     +def wiggle(l:Double,confidence:Double) Double
+    -def thresholdConfidence(x:Double,l:Double) Double
   }
   class SignificantSpaceParserException {
     -val m String
@@ -947,7 +947,6 @@ classDiagram
     -def halfWidths(l:Double) Tuple2~Double,Double~
     -def probability(l:Double,x:Double) Double
     -def sigma(l:Double) Double
-    -def thresholdConfidence(x:Double,l:Double) Double
     -def toGaussianAbsolute~..~ _
     -def wiggle(l:Double,confidence:Double) Double
     -val ratio Double

@@ -625,7 +625,6 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // NOTE (#886) was Some(1.0), right only by accident; and (#887) the threshold was 0.8921, a coverage.
     // DERIVED: the tail is 1 - 0.8921; the Box of "3.1415927*", 5E-8, is a Gaussian of sigma 2.887E-8,
     // and 3.1415927 - pi is 1.6077 sigma out. Wolfram: 1 - Erf[((3.1415927 - Pi)/(5*^-8/Sqrt[3]))/Sqrt[2]] = 0.10790
-    z.probabilityOfZero.get shouldBe 0.1079 +- 0.001
     z.thresholdConfidence.isDefined shouldBe true
     z.thresholdConfidence.get shouldBe 0.1079 +- 0.001
     z.isProbablyZero(0) shouldBe true // NOTE we won't have any confidence in this result

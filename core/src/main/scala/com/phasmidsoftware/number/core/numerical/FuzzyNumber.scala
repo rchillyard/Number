@@ -1147,11 +1147,12 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
   def isProbablyZero(confidence: Double = oneSigma): Boolean =
     GeneralNumber.isZero(this) || (for (f <- fuzz; x <- toNominalDouble) yield withinWiggleRoom(confidence, f, x)).getOrElse(false)
 
+  @deprecated("use thresholdConfidence, which is the same quantity (#886)", "1.14.0")
   def probabilityOfZero: Option[Double] =
     for {
       f <- fuzz
       x <- Value.maybeDouble(nominalValue)
-    } yield f.probabilityOfZero(x)
+    } yield f.thresholdConfidence(x)
 
   def thresholdConfidence: Option[Double] =
     for {

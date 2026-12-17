@@ -156,6 +156,7 @@ sealed trait Fuzziness[T] {
     * @param x the specific point that bounds the region we're interested in.
     * @return the calculated probability density at the given point.
     */
+  @deprecated("use shape.probability(l, x): this ignores the fuzz's own size", "1.14.0")
   def probability(l: Double, x: Double): Double =
     shape.probability(l, x)
 
@@ -171,6 +172,7 @@ sealed trait Fuzziness[T] {
     * @return probability in [0, 1], where 1.0 means x is certainly zero
     *         and 0.0 means x is certainly non-zero.
     */
+  @deprecated("use thresholdConfidence(x), which is the same quantity (#886)", "1.14.0")
   def probabilityOfZero(x: Double): Double =
     thresholdConfidence(x)
 
@@ -394,6 +396,7 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
     * @param confidence the confidence we wish to have in the result: typical value: oneSigma.
     * @return the wiggle room as a `RelativeTolerance`.
     */
+  @deprecated("use relativeWiggleAt(t, confidence), which gives the same typed ratio at a value", "1.14.0")
   def relativeWiggle(confidence: Double = oneSigma): RelativeTolerance =
     RelativeTolerance(shape.wiggle(tolerance, confidence))
 
@@ -616,6 +619,7 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
     * @param confidence the confidence we wish to have in the result: typical value: oneSigma.
     * @return the wiggle room as an `AbsoluteMagnitude`, in the units of the value.
     */
+  @deprecated("use absoluteWiggleAt(t, confidence), which gives the same typed half-width at a value", "1.14.0")
   def absoluteWiggle(confidence: Double = oneSigma): AbsoluteMagnitude =
     AbsoluteMagnitude(shape.wiggle(tv.toDouble(magnitude), confidence))
 
@@ -1573,12 +1577,15 @@ trait Shape {
 
   /**
     * The tail beyond `x`, 1 - probability(l, x): the largest confidence whose wiggle still reaches x.
+    * It is defined here, once, from the coverage: each shape defines only `probability` and its
+    * inverse `wiggle` (#870).
     *
     * @param x the half-width of the region of interest.
     * @param l the size of the shape.
     * @return the threshold confidence, in [0, 1].
     */
-  def thresholdConfidence(x: Double, l: Double): Double
+  def thresholdConfidence(x: Double, l: Double): Double =
+    1 - probability(l, x)
 
   /**
     * Computes the effective magnitude for the given scale parameter of the distribution.
@@ -1651,13 +1658,6 @@ case object Box extends Shape {
     case y if y >= l => 1.0
     case _ => x / l
   }
-
-  /**
-    * The tail beyond x: 1 - x / l inside the box, and 0 outside it (#887).
-    * The inverse of `wiggle`: thresholdConfidence(wiggle(l, c), l) == c.
-    */
-  def thresholdConfidence(x: Double, l: Double): Double =
-    1 - probability(l, x)
 
   /**
     * Calculates the effective magnitude of a given size or scale.
@@ -1777,13 +1777,6 @@ case class Trapezoid(ratio: Double) extends Shape {
   }
 
   /**
-    * The tail beyond x (#887): 1 - x / b on the flat top and (l - x)^2 / (4ab) on the ramps.
-    * The flat top used to answer `ratio` throughout, and points beyond the support were not clipped.
-    */
-  def thresholdConfidence(x: Double, l: Double): Double =
-    1 - probability(l, x)
-
-  /**
     * Calculates the effective magnitude of the trapezoid of support `l`.
     *
     * @param l the support of the distribution.
@@ -1888,13 +1881,6 @@ case object Gaussian extends Shape {
     case _ =>
       erf(x * sigma / l)
   }
-  /**
-    * The tail beyond x: 1 - erf(x * sigma / l) (#887; it used to answer the coverage, erf alone).
-    * The inverse of `wiggle`, which is l * erfinv(1 - c) / sigma.
-    */
-  def thresholdConfidence(x: Double, l: Double): Double =
-    1 - probability(l, x)
-
   /**
     * The standard deviation of a normal distribution whose variance is 1/2.
     * This is the basis of the inverse error function.

@@ -483,20 +483,20 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   behavior of "probability"
   it should "work for a box" in {
     val fuzz = FuzzyNumber.zero.addFuzz(AbsoluteFuzz(1, Box)).fuzz.get
-    fuzz.probability(1.0, 0.0) shouldBe 0.0
-    fuzz.probability(1.0, 0.25) shouldBe 0.25
-    fuzz.probability(1.0, 0.5) shouldBe 0.5
-    fuzz.probability(1.0, 1.0) shouldBe 1.0
+    fuzz.shape.probability(1.0, 0.0) shouldBe 0.0
+    fuzz.shape.probability(1.0, 0.25) shouldBe 0.25
+    fuzz.shape.probability(1.0, 0.5) shouldBe 0.5
+    fuzz.shape.probability(1.0, 1.0) shouldBe 1.0
   }
   it should "work for a Gaussian" in {
     val fuzz: Fuzziness[Double] = FuzzyNumber.zero.addFuzz(AbsoluteFuzz(1, Gaussian)).fuzz.get
-    fuzz.probability(1.0, 0.6744897501960815) shouldBe 0.5 +- 1E-6
-    fuzz.probability(1.0, 0.3186393639643751) shouldBe 0.25 +- 1E-6
-    fuzz.probability(1.0, 1.1503493803760079) shouldBe 0.75 +- 1E-6
-    fuzz.probability(1.0, 1.6448536269514729) shouldBe 0.9 +- 1E-6
-    fuzz.probability(1.0, 2.5758293035489004) shouldBe 0.99 +- 1E-6
-    fuzz.probability(1.0, 3.2905267314918945) shouldBe 0.999 +- 1E-6
-    fuzz.probability(1.0, 3.8905918864131213) shouldBe 0.9999 +- 1E-6
+    fuzz.shape.probability(1.0, 0.6744897501960815) shouldBe 0.5 +- 1E-6
+    fuzz.shape.probability(1.0, 0.3186393639643751) shouldBe 0.25 +- 1E-6
+    fuzz.shape.probability(1.0, 1.1503493803760079) shouldBe 0.75 +- 1E-6
+    fuzz.shape.probability(1.0, 1.6448536269514729) shouldBe 0.9 +- 1E-6
+    fuzz.shape.probability(1.0, 2.5758293035489004) shouldBe 0.99 +- 1E-6
+    fuzz.shape.probability(1.0, 3.2905267314918945) shouldBe 0.999 +- 1E-6
+    fuzz.shape.probability(1.0, 3.8905918864131213) shouldBe 0.9999 +- 1E-6
   }
 
   behavior of "map"

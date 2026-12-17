@@ -6,6 +6,7 @@ import org.scalacheck.Gen
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
+import scala.annotation.nowarn
 
 /**
   * The identities that tie a Shape's coverage, wiggle and threshold confidence together (#870, #887),
@@ -130,11 +131,17 @@ class ShapeSpec extends AnyFlatSpec with should.Matchers with ScalaCheckProperty
 
   private def gaussian(x: Double, sigma: Double) = FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, Some(AbsoluteFuzz(sigma, Gaussian)))
 
-  it should "give the tail at the value as the threshold confidence and the probability of zero" in {
+  it should "give the tail at the value as the threshold confidence" in {
     val z = gaussian(2.0, 1.0)
     // Wolfram: N[1 - Erf[2/Sqrt[2]], 17] = 0.045500263896358414
     z.thresholdConfidence.get shouldBe 0.045500263896358414 +- 1E-12
-    z.probabilityOfZero.get shouldBe 0.045500263896358414 +- 1E-12
+  }
+  it should "give the same value from the deprecated probabilityOfZero" in {
+    // NOTE probabilityOfZero is deprecated in favour of thresholdConfidence (#886); this covers it until it goes.
+    @nowarn("cat=deprecation")
+    def deprecatedProbabilityOfZero(z: FuzzyNumber): Option[Double] = z.probabilityOfZero
+    val z = gaussian(2.0, 1.0)
+    deprecatedProbabilityOfZero(z).get shouldBe z.thresholdConfidence.get
   }
   it should "find a value 2 sigma out probably zero only at a confidence below its tail" in {
     val z = gaussian(2.0, 1.0)
@@ -149,13 +156,13 @@ class ShapeSpec extends AnyFlatSpec with should.Matchers with ScalaCheckProperty
     z.isProbablyZero(oneSigma) shouldBe true
     z.isProbablyZero(0.7) shouldBe false
   }
-  it should "scale the probability of zero with the size of the fuzz" in {
+  it should "scale the threshold confidence with the size of the fuzz" in {
     // NOTE #886: it used to give 0.2489 at x = 1 for every sigma.
-    gaussian(1.0, 0.01).probabilityOfZero.get shouldBe 0.0 +- 1E-12
+    gaussian(1.0, 0.01).thresholdConfidence.get shouldBe 0.0 +- 1E-12
     // Wolfram: N[1 - Erf[1/Sqrt[2]], 17] = 0.31731050786291410
-    gaussian(1.0, 1.0).probabilityOfZero.get shouldBe 0.31731050786291410 +- 1E-12
+    gaussian(1.0, 1.0).thresholdConfidence.get shouldBe 0.31731050786291410 +- 1E-12
     // Wolfram: N[1 - Erf[1/(100 Sqrt[2])], 17] = 0.99202128737073679
-    gaussian(1.0, 100.0).probabilityOfZero.get shouldBe 0.99202128737073679 +- 1E-12
+    gaussian(1.0, 100.0).thresholdConfidence.get shouldBe 0.99202128737073679 +- 1E-12
   }
   it should "agree with the threshold confidence: probably zero exactly when c <= it" in {
     forAll(Gen.choose(-5.0, 5.0), Gen.choose(0.1, 10.0), confidences) { (x, sigma, c) =>
@@ -163,7 +170,6 @@ class ShapeSpec extends AnyFlatSpec with should.Matchers with ScalaCheckProperty
       val t = z.thresholdConfidence.get
       whenever(math.abs(c - t) > 1E-9) {
         withClue(s"x=$x, sigma=$sigma, c=$c, threshold=$t: ")(z.isProbablyZero(c) shouldBe (c <= t))
-        z.probabilityOfZero.get shouldBe t +- 1E-12
       }
     }
   }
@@ -176,7 +182,6 @@ class ShapeSpec extends AnyFlatSpec with should.Matchers with ScalaCheckProperty
         relative.isProbablyZero() shouldBe false
         relative.isProbablyZero() shouldBe absolute.isProbablyZero()
         relative.thresholdConfidence.get shouldBe absolute.thresholdConfidence.get +- 1E-12
-        relative.probabilityOfZero.get shouldBe absolute.probabilityOfZero.get +- 1E-12
       }
     }
   }
