@@ -4,7 +4,6 @@
 
 package com.phasmidsoftware.number.algebra.eager
 
-import com.phasmidsoftware.number.algebra.eager.InversePower.squareRoot
 import com.phasmidsoftware.number.algebra.eager.QuadraticSolution.{phi, psi}
 import com.phasmidsoftware.number.algebra.eager.Solution.quadraticOffsetCoefficient
 import com.phasmidsoftware.number.algebra.core.AnyContext
@@ -33,7 +32,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "create a quadratic solution with real roots (branch 0)" in {
     val base = RationalNumber(Rational(1, 2))
-    val offset = squareRoot(RationalNumber(Rational(5, 4)))
+    val offset = (RationalNumber(Rational(5, 4))).squareRoot
     val solution = QuadraticSolution(base, offset, 1, false)
 
     solution.base shouldBe base
@@ -44,7 +43,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "create a quadratic solution with real roots (branch 1)" in {
     val base = RationalNumber(Rational(3, 2))
-    val offset = squareRoot(RationalNumber(Rational(2)))
+    val offset = (RationalNumber(Rational(2))).squareRoot
     val solution = QuadraticSolution(base, offset, -1, false)
 
     solution.base shouldBe base
@@ -55,7 +54,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "create a quadratic solution with imaginary roots (branch 0)" in {
     val base = RationalNumber(Rational(1, 2))
-    val offset = squareRoot(RationalNumber(Rational(3, 4)))
+    val offset = (RationalNumber(Rational(3, 4))).squareRoot
     val solution: QuadraticSolution = QuadraticSolution(base, offset, 1, true)
 
     solution.base shouldBe base
@@ -66,7 +65,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "create a quadratic solution with imaginary roots (branch 1)" in {
     val base = RationalNumber(Rational(-1, 2))
-    val offset = squareRoot(RationalNumber(Rational(7, 4)))
+    val offset = (RationalNumber(Rational(7, 4))).squareRoot
     val solution = QuadraticSolution(base, offset, -1, imaginary = true)
 
     solution.imaginary shouldBe true
@@ -75,7 +74,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "create phi constant correctly" in {
     phi.base shouldBe RationalNumber.half
-    phi.offset shouldBe squareRoot(RationalNumber(Rational(5, 4)))
+    phi.offset shouldBe (RationalNumber(Rational(5, 4))).squareRoot
     phi.coefficient shouldBe 1
     phi.imaginary shouldBe false
     phi.maybeName shouldBe Some("𝛗")
@@ -83,7 +82,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "create psi constant correctly" in {
     psi.base shouldBe RationalNumber.half
-    psi.offset shouldBe squareRoot(RationalNumber(Rational(5, 4)))
+    psi.offset shouldBe (RationalNumber(Rational(5, 4))).squareRoot
     psi.coefficient shouldBe -1
     psi.imaginary shouldBe false
     psi.maybeName shouldBe Some("𝛙")
@@ -93,7 +92,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "compute conjugate by inverting branch (0 -> 1)" in {
     val base = RationalNumber(Rational(1, 2))
-    val offset = squareRoot(RationalNumber(Rational(5, 4)))
+    val offset = (RationalNumber(Rational(5, 4))).squareRoot
     val solution = QuadraticSolution(base, offset, 1, false)
     val conjugate = solution.conjugate
 
@@ -105,7 +104,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "compute conjugate by inverting branch (1 -> 0)" in {
     val base = RationalNumber(Rational(1, 2))
-    val offset = squareRoot(RationalNumber(Rational(5, 4)))
+    val offset = (RationalNumber(Rational(5, 4))).squareRoot
     val solution = QuadraticSolution(base, offset, -1, false)
     val conjugate = solution.conjugate
 
@@ -113,14 +112,14 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "preserve imaginary flag in conjugate" in {
-    val solution = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, imaginary = true)(None)
+    val solution = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, imaginary = true)(None)
     val conjugate = solution.conjugate
 
     conjugate.imaginary shouldBe true
   }
 
   it should "conjugate of conjugate returns original" in {
-    val solution = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
+    val solution = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
     val conjugateConjugate = solution.conjugate.conjugate
 
     conjugateConjugate.coefficient shouldBe solution.coefficient
@@ -130,7 +129,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "negate base and flip branch" in {
     val base = RationalNumber(Rational(3, 2))
-    val offset = squareRoot(RationalNumber(2))
+    val offset = RationalNumber(2).squareRoot
     val solution = QuadraticSolution(base, offset, 1, false)
     val negated = solution.negate
 
@@ -140,7 +139,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "negate and conjugate correctly for branch 1" in {
     val base = RationalNumber(Rational(3, 2))
-    val offset = squareRoot(RationalNumber(2))
+    val offset = RationalNumber(2).squareRoot
     val solution = QuadraticSolution(base, offset, -1, false)
     val negated = solution.negate
 
@@ -172,7 +171,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "not normalize when both base and offset are non-zero" in {
     val base = RationalNumber(Rational(1, 2))
-    val offset = squareRoot(RationalNumber(Rational(5, 4)))
+    val offset = (RationalNumber(Rational(5, 4))).squareRoot
     val solution = QuadraticSolution(base, offset, 1, false)
     val normalized = solution.normalize
 
@@ -197,7 +196,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "not identify as pure number when offset is non-zero" in {
-    val notPure = QuadraticSolution(RationalNumber(Rational(5)), squareRoot(RationalNumber(2)), 1, false)
+    val notPure = QuadraticSolution(RationalNumber(Rational(5)), RationalNumber(2).squareRoot, 1, false)
     notPure.isPureNumber shouldBe false
   }
 
@@ -210,12 +209,12 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
     val notUnity1 = QuadraticSolution(RationalNumber(Rational(2)), RationalNumber.zero, 1, false)
     notUnity1.isUnity shouldBe false
 
-    val notUnity2 = QuadraticSolution(RationalNumber.one, squareRoot(RationalNumber(2)), 1, false)
+    val notUnity2 = QuadraticSolution(RationalNumber.one, RationalNumber(2).squareRoot, 1, false)
     notUnity2.isUnity shouldBe false
   }
 
   it should "always report as exact" in {
-    val solution = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
+    val solution = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
     solution.isExact shouldBe true
   }
 
@@ -301,50 +300,50 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
   behavior of "QuadraticSolution equality"
 
   it should "be equal to itself" in {
-    val solution = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
+    val solution = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
     solution.eqv(solution).get shouldBe true
   }
 
   it should "be equal to another solution with same base, offset, and branch" in {
-    val solution1 = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
-    val solution2 = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
+    val solution1 = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
+    val solution2 = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
     solution1.eqv(solution2).get shouldBe true
   }
 
   it should "not be equal if branches differ" in {
-    val solution1 = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
-    val solution2 = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), -1, false)
+    val solution1 = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
+    val solution2 = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, -1, false)
     solution1.eqv(solution2).get shouldBe false
   }
 
   it should "not be equal if bases differ" in {
-    val solution1 = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
-    val solution2 = QuadraticSolution(RationalNumber.one, squareRoot(RationalNumber(2)), 1, false)
+    val solution1 = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
+    val solution2 = QuadraticSolution(RationalNumber.one, RationalNumber(2).squareRoot, 1, false)
     solution1.eqv(solution2).get shouldBe false
   }
 
   it should "not be equal if offsets differ" in {
-    val solution1 = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
-    val solution2 = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(3)), 1, false)
+    val solution1 = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
+    val solution2 = QuadraticSolution(RationalNumber.half, RationalNumber(3).squareRoot, 1, false)
     solution1.eqv(solution2).get shouldBe false
   }
 
   behavior of "QuadraticSolution fuzzy equality"
 
   it should "be fuzzy equal to itself" in {
-    val solution = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
+    val solution = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
     solution.fuzzyEqv(0.01)(solution).get shouldBe true
   }
 
   it should "be fuzzy equal to similar solution" in {
-    val solution1 = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
-    val solution2 = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
+    val solution1 = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
+    val solution2 = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
     solution1.fuzzyEqv(0.01)(solution2).get shouldBe true
   }
 
   it should "not be fuzzy equal if branches differ" in {
-    val solution1 = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
-    val solution2 = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), -1, false)
+    val solution1 = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
+    val solution2 = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, -1, false)
     solution1.fuzzyEqv(0.01)(solution2).get shouldBe false
   }
 
@@ -367,7 +366,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "render with + for branch 0" in {
     val base = RationalNumber(Rational(1, 2))
-    val offset = squareRoot(RationalNumber(2))
+    val offset = RationalNumber(2).squareRoot
     val solution = QuadraticSolution(base, offset, 1, false)
     val rendered = solution.render
     rendered should include("+")
@@ -375,14 +374,14 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "render with - for branch 1" in {
     val base = RationalNumber(Rational(1, 2))
-    val offset = squareRoot(RationalNumber(2))
+    val offset = RationalNumber(2).squareRoot
     val solution = QuadraticSolution(base, offset, -1, false)
     val rendered = solution.render
     rendered should include("-")
   }
 
   it should "render complex solutions with appropriate prefix" in {
-    val solution = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, imaginary = true)
+    val solution = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, imaginary = true)
     val rendered = solution.render
     rendered should startWith("Complex quadratic solution:")
   }
@@ -405,7 +404,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "handle large rational values" in {
     val base = WholeNumber(10000)
-    val offset = squareRoot(WholeNumber(10000))
+    val offset = WholeNumber(10000).squareRoot
     val solution = QuadraticSolution(base, offset, 1, false)
     solution.base shouldBe base
     solution.offset shouldBe WholeNumber(100)
@@ -413,7 +412,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "handle negative base values" in {
     val base = RationalNumber(Rational(-3, 2))
-    val offset = squareRoot(RationalNumber(2))
+    val offset = RationalNumber(2).squareRoot
     val solution = QuadraticSolution(base, offset, 1, false)
     solution.base shouldBe base
     solution.signum should be < 0
@@ -422,7 +421,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
   behavior of "QuadraticSolution.approximation"
 
   it should "provide approximation for non-exact solutions" in {
-    val solution = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
+    val solution = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
     val approx = solution.approximate
     approx shouldBe a[Real]
   }
@@ -440,14 +439,14 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
   behavior of "QuadraticSolution with imaginary flag integration"
 
   it should "distinguish between real and imaginary solutions in rendering" in {
-    val realSolution = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, false)
-    val imaginarySolution: QuadraticSolution = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, imaginary = true)
+    val realSolution = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, false)
+    val imaginarySolution: QuadraticSolution = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, imaginary = true)
     realSolution.render should not startWith "Complex"
     imaginarySolution.render should startWith("Complex")
   }
 
   it should "preserve imaginary flag through conjugate" in {
-    val solution = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(2)), 1, imaginary = true)
+    val solution = QuadraticSolution(RationalNumber.half, RationalNumber(2).squareRoot, 1, imaginary = true)
     val conjugate = solution.conjugate
     conjugate.imaginary shouldBe true
   }
@@ -506,7 +505,7 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
   // DERIVED: 2 - 1 = 1, a root of x² - 4x + 3.
   private val one: QuadraticSolution = QuadraticSolution(WholeNumber(2), WholeNumber(1), -1, false)(None)
   private val i: QuadraticSolution = QuadraticSolution(WholeNumber(0), WholeNumber(1), 1, true)(None)
-  private val iRootTwo: QuadraticSolution = QuadraticSolution(WholeNumber(0), squareRoot(2), 1, true)(None)
+  private val iRootTwo: QuadraticSolution = QuadraticSolution(WholeNumber(0), WholeNumber(2).squareRoot, 1, true)(None)
 
   it should "describe a rational root as a pure number" in {
     one.maybeRep(AnyContext) shouldBe Some(PureNumber)
@@ -799,18 +798,18 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
   behavior of "QuadraticSolution.render with a coefficient other than ±1"
 
   it should "show the magnitude of the coefficient" in {
-    val solution = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(Rational(5, 4))), 3, false)
+    val solution = QuadraticSolution(RationalNumber.half, (RationalNumber(Rational(5, 4))).squareRoot, 3, false)
     solution.render should include("3·")
   }
 
   it should "show a negative coefficient with a minus sign and its magnitude" in {
-    val solution = QuadraticSolution(RationalNumber.half, squareRoot(RationalNumber(Rational(5, 4))), -3, false)
+    val solution = QuadraticSolution(RationalNumber.half, (RationalNumber(Rational(5, 4))).squareRoot, -3, false)
     solution.render should include("- 3·")
   }
 
   it should "render a zero coefficient as the base alone" in {
     val base = RationalNumber.half
-    val solution = QuadraticSolution(base, squareRoot(RationalNumber(Rational(5, 4))), 0, false)
+    val solution = QuadraticSolution(base, (RationalNumber(Rational(5, 4))).squareRoot, 0, false)
     solution.render shouldBe base.render
   }
 

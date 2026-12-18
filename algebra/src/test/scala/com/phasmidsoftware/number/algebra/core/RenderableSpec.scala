@@ -5,7 +5,6 @@
 package com.phasmidsoftware.number.algebra.core
 
 import cats.Show
-import com.phasmidsoftware.number.algebra.eager.InversePower.squareRoot
 import com.phasmidsoftware.number.algebra.eager.{Angle, Exponential, InversePower, NaturalExponential, RationalNumber, Real, WholeNumber}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Gaussian, Rational}
 import org.scalatest.flatspec.AnyFlatSpec
@@ -49,7 +48,7 @@ class RenderableSpec extends AnyFlatSpec with Matchers {
     Show[Angle].show(Angle.piBy2) shouldBe Angle.piBy2.render
     Show[Exponential].show(e) shouldBe e.render
     Show[NaturalExponential].show(e) shouldBe e.render
-    Show[InversePower].show(squareRoot(4)) shouldBe squareRoot(4).render
+    Show[InversePower].show(WholeNumber(4).squareRoot) shouldBe WholeNumber(4).squareRoot.render
     Show[RationalNumber].show(RationalNumber(Rational.half)) shouldBe RationalNumber(Rational.half).render
     Show[Real].show(Real(2)) shouldBe Real(2).render
     Show[WholeNumber].show(WholeNumber(42)) shouldBe "42"

@@ -9,7 +9,6 @@ import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.core.Valuable.valuableToMaybeField
-import com.phasmidsoftware.number.algebra.eager.InversePower.squareRoot
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.CoreExceptionWithCause
@@ -426,7 +425,7 @@ object Eager {
     * The `Eager` type supports numerical representations and operations,
     * enabling mathematical expressions and computations involving this constant.
     */
-  lazy val root2: Eager = squareRoot(2)
+  lazy val root2: Eager = WholeNumber(2).squareRoot
   /**
     * Represents the square root of 1/2, lazily initialized.
     *
@@ -438,7 +437,7 @@ object Eager {
     * The creation of this value demonstrates the use of lazy initialization
     * to defer computation until it is first accessed.
     */
-  lazy val rootHalf: Eager = squareRoot(Eager.half)
+  lazy val rootHalf: Eager = Eager.half.squareRoot
   /**
     * Represents the square root of 3 as a lazy initialization of an `Eager` type.
     *
@@ -446,7 +445,7 @@ object Eager {
     * providing an efficient representation of √3. Optionally tagged with a string
     * descriptor `"√3"` for identification.
     */
-  lazy val root3: Eager = squareRoot(3)
+  lazy val root3: Eager = WholeNumber(3).squareRoot
   /**
     * Represents the golden ratio, commonly denoted as φ (phi), in the `Eager` context.
     *

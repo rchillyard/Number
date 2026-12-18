@@ -656,47 +656,19 @@ object InversePower {
 
 
   /**
-    * Computes the square root of a given number by creating an `InversePower`
-    * instance where the exponent is set to 2.
+    * The square or cube root of `x`, unnormalized, and named √x or ∛x when `x` is exact.
+    * `Number.squareRoot` and `Number.cubeRoot` call it, since the constructor is private.
     *
-    * TODO move this to Eager. (#503)
+    * NOTE until 1.14.0 these were the public factories `squareRoot(x)` and `cubeRoot(x)` (#503).
     *
-    * @param x The number for which the square root is to be computed.
-    * @return An instance of `InversePower` representing the square root of the input number.
+    * @param n 2 or 3.
+    * @param x the radicand.
+    * @return an `InversePower` of `n` and `x`.
     */
-  def squareRoot(x: Number): InversePower =
-    new InversePower(2, x)(Option.when(x.isExact)(s"$sSquareRoot${x.show}"))
-
-  /**
-    * Computes the square root of a given rational number by creating an instance of `InversePower`.
-    *
-    * @param x The rational number for which the square root is to be computed.
-    * @return An instance of `InversePower` representing the square root of the input rational number.
-    */
-  def squareRoot(x: Int): InversePower =
-    squareRoot(WholeNumber(x))
-
-  /**
-    * Computes the cube root of a given number by creating an `InversePower` instance where
-    * the exponent is set to 3.
-    *
-    * TODO move this to Eager. (#503)
-    *
-    * @param x The number for which the cube root is to be computed.
-    * @return An instance of `InversePower` representing the cube root of the input number.
-    */
-  def cubeRoot(x: Number): InversePower =
-    new InversePower(3, x)(Option.when(x.isExact)(s"$sCubeRoot${x.show}"))
-
-  /**
-    * Computes the cube root of a given rational number by creating an instance of `InversePower`
-    * where the exponent is set to 3.
-    *
-    * @param x The rational number for which the cube root is to be computed.
-    * @return An instance of `InversePower` representing the cube root of the input rational number.
-    */
-  def cubeRoot(x: Int): InversePower =
-    cubeRoot(WholeNumber(x))
+  private[eager] def namedRoot(n: Int, x: Number): InversePower = {
+    val symbol = if (n == 2) sSquareRoot else sCubeRoot
+    new InversePower(n, x)(Option.when(x.isExact)(s"$symbol${x.show}"))
+  }
 
   /**
     * Creates a new instance of `InversePower` using the provided parameters.

@@ -4,7 +4,6 @@
 
 package com.phasmidsoftware.number.algebra.eager
 
-import com.phasmidsoftware.number.algebra.eager.InversePower.{cubeRoot, squareRoot}
 import com.phasmidsoftware.number.algebra.eager.{Angle, BinaryExponential, Complex, Exponential, InversePower, NaturalExponential, RationalNumber, Real, WholeNumber}
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical.ComplexCartesian
@@ -106,7 +105,7 @@ class NormalizeSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "normalize the base number" in {
-    val ip = squareRoot(RationalNumber(Rational(4, 2)))
+    val ip = (RationalNumber(Rational(4, 2))).squareRoot
     val result = ip.normalize
     result shouldBe a[InversePower]
     val normalized = result.asInstanceOf[InversePower]
@@ -115,7 +114,7 @@ class NormalizeSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "return same instance if base doesn't normalize" in {
-    val ip = cubeRoot(WholeNumber(7))
+    val ip = WholeNumber(7).cubeRoot
     val result = ip.normalize
     result should be theSameInstanceAs ip
   }

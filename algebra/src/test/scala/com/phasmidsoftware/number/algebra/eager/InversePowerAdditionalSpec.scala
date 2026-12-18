@@ -5,7 +5,6 @@
 package com.phasmidsoftware.number.algebra.eager
 
 import com.phasmidsoftware.number.algebra.core.AnyContext
-import com.phasmidsoftware.number.algebra.eager.InversePower.{cubeRoot, squareRoot}
 import com.phasmidsoftware.number.core.inner.{CubeRoot, PureNumber, Rational, SquareRoot}
 import com.phasmidsoftware.number.core.inner.{Box, RelativeFuzz}
 import org.scalatest.flatspec.AnyFlatSpec
@@ -28,17 +27,17 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "construct with named values" in {
-    val root = squareRoot(WholeNumber(2))
+    val root = WholeNumber(2).squareRoot
     root.maybeName shouldBe Some("√2")
     root.render shouldBe "√2"
   }
 
   it should "construct via apply methods" in {
-    val root1 = squareRoot(WholeNumber(4))
+    val root1 = WholeNumber(4).squareRoot
     root1.n shouldBe 2
     root1.number shouldBe WholeNumber(4)
 
-    val root2 = cubeRoot(8)
+    val root2 = WholeNumber(8).cubeRoot
     root2.n shouldBe 3
     root2.number shouldBe WholeNumber(8)
   }
@@ -114,31 +113,31 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
 
   it should "normalize rational perfect squares" in {
     // √(4/9) = 2/3
-    squareRoot(RationalNumber(4, 9)).normalize shouldBe RationalNumber(2, 3)
+    RationalNumber(4, 9).squareRoot.normalize shouldBe RationalNumber(2, 3)
 
     // √(1/4) = 1/2
-    squareRoot(RationalNumber(1, 4)).normalize shouldBe RationalNumber(1, 2)
+    RationalNumber(1, 4).squareRoot.normalize shouldBe RationalNumber(1, 2)
 
     // √(9/16) = 3/4
-    squareRoot(RationalNumber(9, 16)).normalize shouldBe RationalNumber(3, 4)
+    RationalNumber(9, 16).squareRoot.normalize shouldBe RationalNumber(3, 4)
   }
 
   it should "normalize rational perfect cubes" in {
     // ∛(8/27) = 2/3
-    cubeRoot(RationalNumber(8, 27)).normalize shouldBe RationalNumber(2, 3)
+    RationalNumber(8, 27).cubeRoot.normalize shouldBe RationalNumber(2, 3)
 
     // ∛(1/8) = 1/2
-    cubeRoot(RationalNumber(1, 8)).normalize shouldBe RationalNumber(1, 2)
+    RationalNumber(1, 8).cubeRoot.normalize shouldBe RationalNumber(1, 2)
   }
 
   it should "keep imperfect rational roots as InversePower" in {
-    val root = squareRoot(RationalNumber(2, 3))
+    val root = RationalNumber(2, 3).squareRoot
     root.normalize should matchPattern { case InversePower(2, RationalNumber(Rational(2, 3), _)) => }
   }
 
   it should "handle negative rational bases with odd roots" in {
     // ∛(-8/27) = -2/3
-    cubeRoot(RationalNumber(-8, 27)).normalize shouldBe RationalNumber(-2, 3)
+    RationalNumber(-8, 27).cubeRoot.normalize shouldBe RationalNumber(-2, 3)
   }
 
   behavior of "InversePower edge cases for normalize"
@@ -151,45 +150,45 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
 
   it should "handle complex normalizations" in {
     // √(16/4) = √4 = 2
-    squareRoot(RationalNumber(16, 4)).normalize shouldBe WholeNumber(2)
+    RationalNumber(16, 4).squareRoot.normalize shouldBe WholeNumber(2)
 
     // ∛(64/8) = ∛8 = 2
-    cubeRoot(RationalNumber(64, 8)).normalize shouldBe WholeNumber(2)
+    RationalNumber(64, 8).cubeRoot.normalize shouldBe WholeNumber(2)
   }
 
   it should "normalize nested simplifications" in {
     // Create a RationalNumber that will normalize to WholeNumber first
-    squareRoot(RationalNumber(16, 1)).normalize shouldBe WholeNumber(4)
+    RationalNumber(16, 1).squareRoot.normalize shouldBe WholeNumber(4)
   }
 
   behavior of "InversePower comparison operations"
 
   it should "compare equal roots" in {
-    val root1 = squareRoot(4)
-    val root2 = squareRoot(4)
+    val root1 = WholeNumber(4).squareRoot
+    val root2 = WholeNumber(4).squareRoot
 
     root1.compareTo(root2) shouldBe 0
   }
 
   it should "compare different roots with same degree" in {
-    val root1 = squareRoot(2) // √2
-    val root2 = squareRoot(3) // √3
+    val root1 = WholeNumber(2).squareRoot // √2
+    val root2 = WholeNumber(3).squareRoot // √3
 
     root1.compareTo(root2) should be < 0
     root2.compareTo(root1) should be > 0
   }
 
   it should "compare equivalent roots with different representations" in {
-    val root1 = squareRoot(4) // √4 = 2
-    val root2 = squareRoot(16) // √16 = 4
+    val root1 = WholeNumber(4).squareRoot // √4 = 2
+    val root2 = WholeNumber(16).squareRoot // √16 = 4
 
     root1.compareTo(root2) should be < 0
   }
 
   it should "handle Ordered trait properly" in {
-    val root1 = squareRoot(2)
-    val root2 = squareRoot(3)
-    val root3 = squareRoot(2)
+    val root1 = WholeNumber(2).squareRoot
+    val root2 = WholeNumber(3).squareRoot
+    val root3 = WholeNumber(2).squareRoot
 
     (root1 < root2) shouldBe true
     (root2 > root1) shouldBe true
@@ -200,12 +199,12 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   behavior of "InversePower conversion operations"
 
   it should "convert to RationalNumber for perfect roots" in {
-    squareRoot(9).convert[RationalNumber](RationalNumber.zero) shouldBe Some(RationalNumber(3, 1))
-    cubeRoot(8).convert[RationalNumber](RationalNumber.zero) shouldBe Some(RationalNumber(2, 1))
+    WholeNumber(9).squareRoot.convert[RationalNumber](RationalNumber.zero) shouldBe Some(RationalNumber(3, 1))
+    WholeNumber(8).cubeRoot.convert[RationalNumber](RationalNumber.zero) shouldBe Some(RationalNumber(2, 1))
   }
 
   it should "convert to Real for imperfect roots" in {
-    val root = squareRoot(2)
+    val root = WholeNumber(2).squareRoot
     val real = root.convert[Real](Real.zero)
 
     real.isDefined shouldBe true
@@ -213,21 +212,21 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "convert to same type returns self" in {
-    val root = squareRoot(2)
-    val converted = root.convert[InversePower](squareRoot(3))
+    val root = WholeNumber(2).squareRoot
+    val converted = root.convert[InversePower](WholeNumber(3).squareRoot)
 
     converted shouldBe Some(root)
   }
 
   it should "return None for unsupported conversions" in {
-    val root = squareRoot(2)
+    val root = WholeNumber(2).squareRoot
     root.convert[WholeNumber](WholeNumber.zero) shouldBe None
   }
 
   behavior of "InversePower transformation"
 
   it should "transform to Real" in {
-    val root = squareRoot(2)
+    val root = WholeNumber(2).squareRoot
     val real = root.transformation[Real]
 
     real.isDefined shouldBe true
@@ -235,7 +234,7 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "transform perfect roots to exact values" in {
-    val root = squareRoot(4)
+    val root = WholeNumber(4).squareRoot
     val real = root.transformation[Real]
 
     real.isDefined shouldBe true
@@ -245,14 +244,14 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   behavior of "InversePower power operations"
 
   it should "handle pow operation with exact numbers" in {
-    val root = squareRoot(4) // √4 = 2
+    val root = WholeNumber(4).squareRoot // √4 = 2
     val result = root pow RationalNumber(2, 1)
 
     result shouldBe Some(WholeNumber(4))
   }
 
   it should "handle pow with fractional exponents" in {
-    val root = squareRoot(16) // √16 = 4
+    val root = WholeNumber(16).squareRoot // √16 = 4
     val result = root pow RationalNumber(1, 2)
 
     result.isDefined shouldBe true
@@ -263,7 +262,7 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
     println(Real(2.0).pow(RationalNumber(1, 1)).map(_.fuzz))
     val two = Real(2.0, Some(RelativeFuzz(0.01, Box)))
     println(s"${two.maybeFuzz}")
-    val root: InversePower = squareRoot(two)
+    val root: InversePower = two.squareRoot
     root.scaleFunction(2.0) shouldBe 1.4142135623730951
     root.derivativeFunction(2.0) shouldBe 0.3535533905932738
     val fuzz = root.maybeFuzz
@@ -276,14 +275,14 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   behavior of "InversePower scale operations"
 
   it should "scale by rational numbers" in {
-    val root = squareRoot(4)
+    val root = WholeNumber(4).squareRoot
     val scaled = root * Rational.two
 
-    scaled shouldBe squareRoot(16)
+    scaled shouldBe WholeNumber(16).squareRoot
   }
 
   it should "scale cube roots" in {
-    val root = cubeRoot(8)
+    val root = WholeNumber(8).cubeRoot
     val scaled = root * Rational.two
 
     scaled shouldBe InversePower(3, 64)
@@ -299,43 +298,43 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   behavior of "InversePower exactness and properties"
 
   it should "be exact for whole number bases" in {
-    squareRoot(2).isExact shouldBe true
-    cubeRoot(3).isExact shouldBe true
-    squareRoot(100).isExact shouldBe true
+    WholeNumber(2).squareRoot.isExact shouldBe true
+    WholeNumber(3).cubeRoot.isExact shouldBe true
+    WholeNumber(100).squareRoot.isExact shouldBe true
   }
 
   it should "be exact for rational bases" in {
-    squareRoot(RationalNumber(1, 2)).isExact shouldBe true
-    cubeRoot(RationalNumber(8, 27)).isExact shouldBe true
+    RationalNumber(1, 2).squareRoot.isExact shouldBe true
+    RationalNumber(8, 27).cubeRoot.isExact shouldBe true
   }
 
   it should "not be exact for fuzzy real bases" in {
-    squareRoot(Real(2.0, 0.05)).isExact shouldBe false
+    Real(2.0, 0.05).squareRoot.isExact shouldBe false
   }
 
   it should "never be zero" in {
-    squareRoot(2).isZero shouldBe false
-    cubeRoot(1000).isZero shouldBe false
-    squareRoot(RationalNumber(1, 100)).isZero shouldBe false
+    WholeNumber(2).squareRoot.isZero shouldBe false
+    WholeNumber(1000).cubeRoot.isZero shouldBe false
+    RationalNumber(1, 100).squareRoot.isZero shouldBe false
   }
 
   it should "determine signum correctly" in {
-    squareRoot(4).signum shouldBe 1
-    cubeRoot(-8).signum shouldBe -1
+    WholeNumber(4).squareRoot.signum shouldBe 1
+    WholeNumber(-8).cubeRoot.signum shouldBe -1
     InversePower(5, -32).signum shouldBe -1
-    squareRoot(RationalNumber(1, 4)).signum shouldBe 1
+    RationalNumber(1, 4).squareRoot.signum shouldBe 1
   }
 
   behavior of "InversePower maybeRep"
 
   it should "return SquareRoot representation for n=2" in {
-    squareRoot(4).maybeRep(AnyContext) shouldBe Some(SquareRoot)
-    squareRoot(2).maybeRep(AnyContext) shouldBe Some(SquareRoot)
+    WholeNumber(4).squareRoot.maybeRep(AnyContext) shouldBe Some(SquareRoot)
+    WholeNumber(2).squareRoot.maybeRep(AnyContext) shouldBe Some(SquareRoot)
   }
 
   it should "return CubeRoot representation for n=3" in {
-    cubeRoot(8).maybeRep(AnyContext) shouldBe Some(CubeRoot)
-    cubeRoot(27).maybeRep(AnyContext) shouldBe Some(CubeRoot)
+    WholeNumber(8).cubeRoot.maybeRep(AnyContext) shouldBe Some(CubeRoot)
+    WholeNumber(27).cubeRoot.maybeRep(AnyContext) shouldBe Some(CubeRoot)
   }
 
   it should "return PureNumber for n=1" in {
@@ -345,24 +344,24 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   behavior of "InversePower toRational"
 
   it should "convert perfect square roots to Rational" in {
-    squareRoot(4).toRational shouldBe Some(Rational(2))
-    squareRoot(9).toRational shouldBe Some(Rational(3))
-    squareRoot(25).toRational shouldBe Some(Rational(5))
+    WholeNumber(4).squareRoot.toRational shouldBe Some(Rational(2))
+    WholeNumber(9).squareRoot.toRational shouldBe Some(Rational(3))
+    WholeNumber(25).squareRoot.toRational shouldBe Some(Rational(5))
   }
 
   it should "convert perfect cube roots to Rational" in {
-    cubeRoot(8).toRational shouldBe Some(Rational(2))
-    cubeRoot(27).toRational shouldBe Some(Rational(3))
+    WholeNumber(8).cubeRoot.toRational shouldBe Some(Rational(2))
+    WholeNumber(27).cubeRoot.toRational shouldBe Some(Rational(3))
   }
 
   it should "convert rational perfect roots" in {
-    squareRoot(RationalNumber(4, 9)).toRational shouldBe Some(Rational(2, 3))
-    cubeRoot(RationalNumber(8, 27)).toRational shouldBe Some(Rational(2, 3))
+    RationalNumber(4, 9).squareRoot.toRational shouldBe Some(Rational(2, 3))
+    RationalNumber(8, 27).cubeRoot.toRational shouldBe Some(Rational(2, 3))
   }
 
   it should "return None for imperfect roots" in {
-    squareRoot(2).toRational shouldBe None
-    cubeRoot(10).toRational shouldBe None
+    WholeNumber(2).squareRoot.toRational shouldBe None
+    WholeNumber(10).cubeRoot.toRational shouldBe None
   }
 
   behavior of "InversePower rendering and display"
@@ -373,8 +372,8 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "render cube roots with superscript" in {
-    cubeRoot(2).render should include("∛")
-    cubeRoot(8).render should include("∛")
+    WholeNumber(2).cubeRoot.render should include("∛")
+    WholeNumber(8).cubeRoot.render should include("∛")
   }
 
   it should "render fourth and higher roots" in {
@@ -388,35 +387,35 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   // radicand, and that is the branch `render` takes. The general `apply` sets none, and then
   // `render` computes the string instead. Both halves are checked here (#677).
   it should "use maybeName when present" in {
-    squareRoot(4).maybeName shouldBe Some("√4")
-    squareRoot(4).render shouldBe "√4"
-    cubeRoot(8).maybeName shouldBe Some("∛8")
-    cubeRoot(8).render shouldBe "∛8"
+    WholeNumber(4).squareRoot.maybeName shouldBe Some("√4")
+    WholeNumber(4).squareRoot.render shouldBe "√4"
+    WholeNumber(8).cubeRoot.maybeName shouldBe Some("∛8")
+    WholeNumber(8).cubeRoot.render shouldBe "∛8"
     InversePower(2, 2).maybeName shouldBe None
   }
 
   behavior of "InversePower equality and fuzzy equality"
 
   it should "be equal to itself" in {
-    val root = squareRoot(2)
+    val root = WholeNumber(2).squareRoot
     (root == root) shouldBe true
   }
 
   it should "be equal to equivalent roots" in {
-    val root1 = squareRoot(4)
-    val root2 = squareRoot(4)
+    val root1 = WholeNumber(4).squareRoot
+    val root2 = WholeNumber(4).squareRoot
     (root1 == root2) shouldBe true
   }
 
   it should "not be equal to different roots" in {
-    val root1 = squareRoot(2)
-    val root2 = squareRoot(3)
+    val root1 = WholeNumber(2).squareRoot
+    val root2 = WholeNumber(3).squareRoot
     (root1 == root2) shouldBe false
   }
 
   it should "handle fuzzy equality" in {
-    val root1 = squareRoot(2)
-    val root2 = squareRoot(2)
+    val root1 = WholeNumber(2).squareRoot
+    val root2 = WholeNumber(2).squareRoot
 
     root1.fuzzyEqv(0.95)(root2).get shouldBe true
   }
@@ -424,14 +423,14 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   behavior of "InversePower approximation"
 
   it should "approximate perfect roots exactly" in {
-    val root = squareRoot(4)
+    val root = WholeNumber(4).squareRoot
     val approx = root.approximation
 
     approx shouldBe Some(Real(2.0, None))
   }
 
   it should "approximate imperfect roots with uncertainty" in {
-    val root = squareRoot(2)
+    val root = WholeNumber(2).squareRoot
     val approx = root.approximation
 
     approx.isDefined shouldBe true
@@ -439,7 +438,7 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "approximate cube roots" in {
-    val root = cubeRoot(2)
+    val root = WholeNumber(2).cubeRoot
     val approx = root.approximation
 
     approx.isDefined shouldBe true
@@ -449,13 +448,13 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   behavior of "InversePower maybeDouble"
 
   it should "return exact doubles for perfect roots" in {
-    squareRoot(4).maybeDouble shouldBe Some(2.0)
-    cubeRoot(8).maybeDouble shouldBe Some(2.0)
-    squareRoot(9).maybeDouble shouldBe Some(3.0)
+    WholeNumber(4).squareRoot.maybeDouble shouldBe Some(2.0)
+    WholeNumber(8).cubeRoot.maybeDouble shouldBe Some(2.0)
+    WholeNumber(9).squareRoot.maybeDouble shouldBe Some(3.0)
   }
 
   it should "return doubles for imperfect but exact roots" in {
-    val sqrt2 = squareRoot(2).maybeDouble
+    val sqrt2 = WholeNumber(2).squareRoot.maybeDouble
     sqrt2.isDefined shouldBe true
     sqrt2.get shouldBe math.sqrt(2.0) +- 1e-10
   }
@@ -463,13 +462,13 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   behavior of "InversePower asJavaNumber"
 
   it should "convert perfect roots to Java numbers" in {
-    val javaNum = squareRoot(4).asJavaNumber
+    val javaNum = WholeNumber(4).squareRoot.asJavaNumber
     javaNum.isDefined shouldBe true
     javaNum.get.doubleValue() shouldBe 2.0
   }
 
   it should "convert imperfect roots to Java doubles" in {
-    val javaNum = squareRoot(2).asJavaNumber
+    val javaNum = WholeNumber(2).squareRoot.asJavaNumber
     javaNum.isDefined shouldBe true
     javaNum.get.doubleValue() shouldBe math.sqrt(2.0) +- 1e-10
   }
@@ -477,27 +476,27 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
   behavior of "InversePower scaleFunction and derivativeFunction"
 
   it should "have correct scaleFunction for square roots" in {
-    val root = squareRoot(4)
+    val root = WholeNumber(4).squareRoot
     root.scaleFunction(4.0) shouldBe 2.0
     root.scaleFunction(9.0) shouldBe 3.0
     root.scaleFunction(16.0) shouldBe 4.0
   }
 
   it should "have correct scaleFunction for cube roots" in {
-    val root = cubeRoot(8)
+    val root = WholeNumber(8).cubeRoot
     root.scaleFunction(8.0) shouldBe 2.0
     root.scaleFunction(27.0) shouldBe 3.0
   }
 
   it should "have correct derivativeFunction for square roots" in {
-    val root = squareRoot(4)
+    val root = WholeNumber(4).squareRoot
     // d/dx(√x) = 1/(2√x)
     val expected = 1.0 / (2.0 * 2.0) // at x=4, √4=2
     root.derivativeFunction(4.0) shouldBe expected +- 1e-10
   }
 
   it should "have correct derivativeFunction for cube roots" in {
-    val root = cubeRoot(8)
+    val root = WholeNumber(8).cubeRoot
     // d/dx(∛x) = 1/(3 * x^(2/3))
     val expected = 1.0 / (3.0 * math.pow(8.0, 2.0 / 3.0))
     root.derivativeFunction(8.0) shouldBe expected +- 1e-10
@@ -516,20 +515,20 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
 
   it should "simplify √(x²) to x" in {
     // This tests that consecutive operations work correctly
-    squareRoot(WholeNumber(4)).normalize shouldBe WholeNumber(2)
-    squareRoot(WholeNumber(36)).normalize shouldBe WholeNumber(6)
+    WholeNumber(4).squareRoot.normalize shouldBe WholeNumber(2)
+    WholeNumber(36).squareRoot.normalize shouldBe WholeNumber(6)
   }
 
   it should "handle mixed operations" in {
     // √8 should simplify to 2√2, but since we can't represent that as a single
     // WholeNumber, it should remain as InversePower
-    val root = squareRoot(WholeNumber(8))
+    val root = WholeNumber(8).squareRoot
     root.normalize should matchPattern { case InversePower(2, WholeNumber(8)) => }
   }
 
   it should "normalize chains properly" in {
     // If we have a rational that normalizes, the root should follow
-    val root = squareRoot(RationalNumber(4, 1))
+    val root = RationalNumber(4, 1).squareRoot
     root.normalize shouldBe WholeNumber(2)
   }
 }
