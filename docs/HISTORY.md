@@ -2,7 +2,7 @@
 
 ## Versions
 * Version 1.14.0 (in progress): a breaking release. It removes what 1.13.5 deprecated and code that does not belong in the library, with a MiMa filter for each break.
-  - **Removed: packages and classes unrelated to numbers** (#838). The package `com.phasmidsoftware.number.problems` (`PotHoles`) is gone from core, and `SetGame` and `Natural` from top, with their specs. Nothing in the library used them.
+  - **Removed: packages and classes unrelated to numbers** (#838). The package `com.phasmidsoftware.number.problems` (`PotHoles`) is gone from core, and `SetGame` and `Natural` from top, with their specs. So are core.misc's `Lab`, `Lab2`, `Pi` (with `PiMain`), `RNG` (with `BaseRNG` and `RandomLong`) and `XXX`, and `RandomLongSpec`; `BenchmarkSpec` now estimates π itself. Nothing in the library used them.
   - **Removed: algebra `Real.power(Rational)`** (#567), deprecated in 1.13.5. Use `pow`, which gives the same result.
   - **Removed: `Fuzziness.MinimumStatableAbsoluteFuzz`** (#866), deprecated in 1.13.5. Nothing used it after #591. The threshold is `Fuzziness.minimumStatableFuzzAt(value)`.
   - **Removed: `ExpressionBiFunction.isExact`** (#852), with the constructor argument of `Sum`, `Product`, `Power`, `Atan` and `Log`. Nothing read it, and three of its values were wrong. Exactness is decided per evaluation, from the arguments.

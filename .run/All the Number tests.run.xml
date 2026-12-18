@@ -165,7 +165,6 @@
         <option value="com.phasmidsoftware.number.core.misc.LazyNumberFuzzySpec" />
         <option value="com.phasmidsoftware.number.core.misc.LazyNumberRationalSpec" />
         <option value="com.phasmidsoftware.number.core.misc.NewtonSpec" />
-        <option value="com.phasmidsoftware.number.core.misc.RandomLongSpec" />
         <option value="com.phasmidsoftware.number.core.misc.VarianceSpec" />
         <option value="com.phasmidsoftware.number.core.inner.ContextSpec" />
         <option value="com.phasmidsoftware.number.core.inner.FactorSpec" />
