@@ -5,7 +5,6 @@
 package com.phasmidsoftware.number.algebra.util
 
 import com.phasmidsoftware.number.algebra.eager.*
-import com.phasmidsoftware.number.algebra.eager.InversePower.squareRoot
 import com.phasmidsoftware.number.algebra.util.LatexRenderer
 import com.phasmidsoftware.number.core.inner.Rational
 import org.scalatest.flatspec.AnyFlatSpec
@@ -94,12 +93,12 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
   behavior of "InversePower LatexRenderer"
 
   it should "render square roots" in {
-    val sqrt2 = squareRoot(RationalNumber(Rational(2)))
+    val sqrt2 = (RationalNumber(Rational(2))).squareRoot
     sqrt2.toLatex shouldBe "\\sqrt{2}"
   }
 
   it should "render square roots of fractions" in {
-    val sqrtHalf = squareRoot(RationalNumber(Rational(1, 2)))
+    val sqrtHalf = (RationalNumber(Rational(1, 2))).squareRoot
     sqrtHalf.toLatex shouldBe "\\sqrt{\\tfrac{1}{2}}"
   }
 
@@ -114,7 +113,7 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "render nested roots properly" in {
-    val innerSqrt = squareRoot(RationalNumber(Rational(5, 4)))
+    val innerSqrt = (RationalNumber(Rational(5, 4))).squareRoot
     innerSqrt.toLatex shouldBe "\\sqrt{1.25}"
   }
 
@@ -145,7 +144,7 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
 
   it should "render real solution with positive branch (branch 0)" in {
     val base = RationalNumber(Rational(1, 2))
-    val offset = squareRoot(RationalNumber(Rational(2)))
+    val offset = (RationalNumber(Rational(2))).squareRoot
     val solution = QuadraticSolution(base, offset, 1, imaginary = false)
 
     solution.toLatex shouldBe "\\tfrac{1}{2} + \\sqrt{2}"
@@ -153,7 +152,7 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
 
   it should "render real solution with negative branch (branch 1)" in {
     val base = RationalNumber(Rational(1, 2))
-    val offset = squareRoot(RationalNumber(Rational(2)))
+    val offset = (RationalNumber(Rational(2))).squareRoot
     val solution = QuadraticSolution(base, offset, -1, imaginary = false)
 
     solution.toLatex shouldBe "\\tfrac{1}{2} - \\sqrt{2}"
@@ -161,7 +160,7 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
 
   it should "render complex solution with positive branch" in {
     val base = RationalNumber(Rational(1, 2))
-    val offset = squareRoot(RationalNumber(Rational(3, 4)))
+    val offset = (RationalNumber(Rational(3, 4))).squareRoot
     val solution = QuadraticSolution(base, offset, 1, imaginary = true)
 
     solution.toLatex shouldBe "\\tfrac{1}{2} + i \\sqrt{\\tfrac{3}{4}}"
@@ -169,7 +168,7 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
 
   it should "render complex solution with negative branch" in {
     val base = RationalNumber(Rational(1, 2))
-    val offset = squareRoot(RationalNumber(Rational(3, 4)))
+    val offset = (RationalNumber(Rational(3, 4))).squareRoot
     val solution = QuadraticSolution(base, offset, -1, imaginary = true)
 
     solution.toLatex shouldBe "\\tfrac{1}{2} - i \\sqrt{\\tfrac{3}{4}}"
@@ -177,7 +176,7 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
 
   it should "render solution with integer base and irrational offset" in {
     val base = RationalNumber(Rational(3))
-    val offset = squareRoot(RationalNumber(Rational(5)))
+    val offset = (RationalNumber(Rational(5))).squareRoot
     val solution = QuadraticSolution(base, offset, 1, false)
 
     solution.toLatex shouldBe "3 + \\sqrt{5}"
@@ -185,7 +184,7 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
 
   it should "render negative base correctly" in {
     val base = RationalNumber(Rational(-2))
-    val offset = squareRoot(RationalNumber(Rational(3)))
+    val offset = (RationalNumber(Rational(3))).squareRoot
     val solution = QuadraticSolution(base, offset, 1, false)
 
     solution.toLatex shouldBe "-2 + \\sqrt{3}"
@@ -204,7 +203,7 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "render linear solution with irrational value" in {
-    val value = squareRoot(RationalNumber(Rational(2)))
+    val value = (RationalNumber(Rational(2))).squareRoot
     val solution = LinearSolution(value)
     solution.toLatex shouldBe "\\sqrt{2}"
   }
@@ -214,7 +213,7 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
   it should "handle QuadraticSolution through Algebraic type" in {
     val solution: Algebraic = QuadraticSolution(
       RationalNumber.half,
-      squareRoot(RationalNumber(Rational(5, 4))),
+      (RationalNumber(Rational(5, 4))).squareRoot,
       1, false
     )
     solution.toLatex shouldBe "\\varphi"
@@ -251,7 +250,7 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
 
     // Verify it's the correct value structure
     phi.base shouldBe RationalNumber.half
-    phi.offset shouldBe squareRoot(RationalNumber(Rational(5, 4)))
+    phi.offset shouldBe (RationalNumber(Rational(5, 4))).squareRoot
   }
 
   it should "handle both roots of x² - x - 1 = 0" in {
@@ -269,7 +268,7 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
   it should "provide LaTeX rendering separate from display rendering" in {
     val solution = QuadraticSolution(
       RationalNumber.half,
-      squareRoot(RationalNumber(Rational(2))),
+      (RationalNumber(Rational(2))).squareRoot,
       1, false
     )
 

@@ -42,6 +42,26 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
   def normalize: Number
 
   /**
+    * The square root of this `Number`, as an `InversePower` of 2, named √x when this is exact.
+    *
+    * NOTE until 1.14.0 this was the factory `InversePower.squareRoot(x)` (#503).
+    *
+    * @return an `InversePower` representing the square root of this number.
+    */
+  def squareRoot: InversePower =
+    InversePower.namedRoot(2, this)
+
+  /**
+    * The cube root of this `Number`, as an `InversePower` of 3, named ∛x when this is exact.
+    *
+    * NOTE until 1.14.0 this was the factory `InversePower.cubeRoot(x)` (#503).
+    *
+    * @return an `InversePower` representing the cube root of this number.
+    */
+  def cubeRoot: InversePower =
+    InversePower.namedRoot(3, this)
+
+  /**
     * Multiplies the current number with another number using the defined multiplicative group.
     *
     * @param other The number to be multiplied with the current number.

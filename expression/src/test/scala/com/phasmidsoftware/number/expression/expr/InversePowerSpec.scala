@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.expression.expr
 
-import com.phasmidsoftware.number.algebra.eager.{Eager, InversePower, RationalNumber, Real}
+import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber, Real, WholeNumber}
 import com.phasmidsoftware.number.core.inner.Rational.RationalOps
 import com.phasmidsoftware.number.core.inner.{Inverse, Rational}
 import org.scalatest.flatspec.AnyFlatSpec
@@ -133,7 +133,8 @@ class InversePowerSpec extends AnyFlatSpec with Matchers {
 
   behavior of "normalize"
   it should "normalize the cube root of 8" in {
-    InversePower.cubeRoot(8).normalize
+    // DERIVED: 2³ = 8. NOTE this line asserted nothing until #503.
+    WholeNumber(8).cubeRoot.normalize shouldBe WholeNumber(2)
   }
 
   it should "handle fifth root" in {

@@ -1,6 +1,5 @@
 package com.phasmidsoftware.number.algebra.core
 
-import com.phasmidsoftware.number.algebra.eager.InversePower.squareRoot
 import com.phasmidsoftware.number.algebra.eager.{Angle, NaturalExponential, Real, WholeNumber}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Gaussian, RelativeFuzz}
 import org.scalatest.flatspec.AnyFlatSpec
@@ -99,7 +98,7 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   behavior of "MaybeFuzzy rendering of InversePower"
 
   it should "render an exact InversePower the same way with asAbsolute" in {
-    val ip = squareRoot(Real(2).fuzzy.asNumber.get) // √2
+    val ip = (Real(2).fuzzy.asNumber.get).squareRoot // √2
     // NOTE: "Real(2)", not "Real(2.0)": `Real.toString` now renders its `Rational` value with
     // `renderLossless`, and an exact 2 is whole.
     ip.toString shouldBe "InversePower(2,Real(2))"
@@ -111,7 +110,7 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
 
   // DERIVED: d√x = dx / 2√x, so u = 0.001 / 2.828427 = 0.000354 on 1.414214: 1.41421(35).
   it should "render and asAbsolute a fuzzy InversePower with absolute fuzz" in {
-    val ip = squareRoot(Real(2, Some(AbsoluteFuzz(0.001, Gaussian))))
+    val ip = (Real(2, Some(AbsoluteFuzz(0.001, Gaussian)))).squareRoot
     ip.render shouldBe "√2.0000(10)" // #203: was "√2.000(1)"
     ip.asAbsolute shouldBe "1.41421(35)"
   }
@@ -120,7 +119,7 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   // 1.414(35). `render` and `show` give the radicand, with its own 5%.
   it should "render, show and asAbsolute a fuzzy InversePower with relative fuzz" in {
     // Test for Issue #204
-    val ip = squareRoot(Real(2, Some(RelativeFuzz(0.05, Gaussian))))
+    val ip = (Real(2, Some(RelativeFuzz(0.05, Gaussian)))).squareRoot
     ip.render shouldBe "√2.0±5%"
     ip.show shouldBe "√2.0±5%"
     ip.asAbsolute shouldBe "1.414(35)"

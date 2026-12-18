@@ -8,7 +8,6 @@ import com.phasmidsoftware.number.algebra
 import com.phasmidsoftware.number.algebra.core.Context.{AnyLog, AnyRoot, AnyScalar}
 import com.phasmidsoftware.number.algebra.core.{AnyContext, ImpossibleContext, RestrictedContext, *}
 import com.phasmidsoftware.number.algebra.eager
-import com.phasmidsoftware.number.algebra.eager.Eager.eagerToField
 import com.phasmidsoftware.number.algebra.eager.Functional.logger
 import com.phasmidsoftware.number.algebra.eager.{Algebraic, Angle, Eager, RationalNumber, Solution}
 import com.phasmidsoftware.number.core.misc.FP
@@ -71,11 +70,11 @@ object ExpressionFunction {
     *         `Valuable` after applying the underlying `Field => Field` transformation.
     */
   def lift1(f: Field => Field): Eager => Eager = {
-    v => Eager(f(eagerToField(v)))
+    v => Eager(f(v.toField))
   }
 
   def lift2(f: (Field, Field) => Field): (Eager, Eager) => Eager = {
-    (v1, v2) => Eager(f(eagerToField(v1), eagerToField(v2)))
+    (v1, v2) => Eager(f(v1.toField, v2.toField))
   }
 
   val logger: Logger = LoggerFactory.getLogger(getClass)
@@ -191,8 +190,8 @@ sealed abstract class ExpressionMonoFunction(val name: String, val f: Eager => E
       case Sinh => z.complex.sinh
       case Cosh => z.complex.cosh
       case Exp => z.complex.exp
-      case Negate => -eagerToField(z)
-      case Reciprocal => eagerToField(z).invert
+      case Negate => -z.toField
+      case Reciprocal => z.toField.invert
       case Ln => z.complex.ln
       case _ => return None
     }

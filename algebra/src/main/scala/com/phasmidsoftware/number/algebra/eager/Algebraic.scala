@@ -184,20 +184,44 @@ object Algebraic {
 }
 
 /**
-  * Represents a solution to a quadratic equation in the context of a specific Representation.
+  * Represents a root of a monic quadratic x&#94;2 + px + q = 0, with rational p and q.
   *
-  * @constructor Creates a new instance of QuadraticSolution.
-  * @param base   The base Value component of the solution.
-  * @param offset The offset Value component of the solution, usually derived from the discriminant.
+  * The value is `base + coefficient * offset` when `imaginary` is false, and
+  * `base + coefficient * i * offset` when it is true. By the quadratic formula the root is
+  * -p/2 ± √(p&#94;2/4 - q), so `base` is -p/2, `offset` is the square root, and `coefficient`
+  * picks the branch.
   *
-  *               QuadraticSolution models the structure of solutions to equations of the form:
-  *               x&#94;2 + px + q = 0.
-  *               It encapsulates components necessary for representing and interpreting the result
-  *               in terms of its `base`, the `offset` typically arising from the quadratic formula's discriminant,
-  *               and any contextual modifications by a `representation`.
+  * What each part can be:
   *
-  *               Instances of this class are designed to interact with the `Representation` type in performing various
-  *               operations such as evaluating, converting, or rendering the solution accurately in diverse contexts.
+  *  - `base` is an exact rational number, a `RationalNumber` or a `WholeNumber`. The type
+  *    is `Structure`, but `add` and `*` match only an `eager.Number` base, and an inexact
+  *    base under an exact surd is not an algebraic number (#805).
+  *  - `offset` takes one of three forms:
+  *    1. a surd, `InversePower(2, r)` with r a positive rational that is not a perfect
+  *       square, such as √(5/4) in `QuadraticSolution.phi`;
+  *    2. a rational number, when the radicand is a perfect square. `QuadraticSolution.squareRoot`
+  *       reduces √(1/4) to 1/2, so x&#94;2 - 3x + 2 = 0 gives the roots 3/2 ± 1/2 (#914);
+  *    3. zero, for a repeated root, or once arithmetic has cancelled the surd.
+  *
+  *    The offset is never negative. An `InversePower` is a principal root, so the sign is
+  *    carried by `coefficient`, never by the offset (#655). When `imaginary` is true, the offset
+  *    is the magnitude of the imaginary part, and is again a surd, a rational or zero.
+  *  - `coefficient` is +1 or -1 for the two branches, or 0 when the offset has been
+  *    cancelled. Any `Int` is accepted and rendered as a multiplier, but arithmetic produces
+  *    only these three.
+  *  - `imaginary` is true for the roots of a negative discriminant. `QuadraticEquation.solve`
+  *    returns those as `Complex`, so only direct construction makes an imaginary instance.
+  *
+  * The companion's `apply` normalizes `base` and `offset`. When both reduce to a `Scalar` it
+  * keeps the reduced forms, so a surd whose radicand is a perfect square becomes a rational.
+  * The case-class constructor stores them as given.
+  *
+  * @constructor Creates a new instance of QuadraticSolution, storing `base` and `offset` as given.
+  * @param base        the rational part, -p/2.
+  * @param offset      the square-root part: a surd, a rational, or zero; never negative.
+  * @param coefficient the sign of the offset term: +1 or -1, or 0 when it has been cancelled.
+  * @param imaginary   true if the offset term is imaginary.
+  * @param maybeName   an optional name used for rendering, such as φ.
   */
 case class QuadraticSolution(base: Structure, offset: Structure, coefficient: Int, imaginary: Boolean = false)(val maybeName: Option[String] = None) extends Algebraic {
 
@@ -211,6 +235,11 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     * @return the simplest `Valuable` representation of this value
     */
   lazy val normalize: Eager = (base.normalize, offset.normalize) match {
+    // NOTE every case below this one reads the offset term as real. Until 1.14.0 an imaginary
+    // solution fell into them too, so `0 + i·1` normalized to the real 1 (#915). It reduces only
+    // when its offset term vanishes; otherwise it has no simpler form here.
+    case (x, y) if imaginary =>
+      if (y.isZero || coefficient == 0) x else this
     case (x: eager.Number, y: eager.Number) =>
       x.add(y * coefficient).getOrElse(this)
     // NOTE the sign is applied by negating, not by scaling (#655). `Scalable.*` on an
@@ -244,8 +273,10 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     // NOTE the coefficient used to be dropped here (#655), so `QuadraticSolution(0, √5, -1)`
     // came back as `√5`. Only a coefficient of 1 may be dropped; anything else cannot be folded
     // into a principal root without losing it, so there is no monotone form. See #523.
-    case (b, o) if b.isZero && coefficient == 1 => Some(o)
-    case _ if isPureNumber => throw AlgebraException("toMonotone: this case not yet implemented")
+    // NOTE an imaginary offset is not a real Structure, so it cannot be returned as one (#915).
+    case (b, o) if b.isZero && coefficient == 1 && !imaginary => Some(o)
+    // NOTE this threw "not yet implemented" until 1.14.0 (#914): a pure-number offset can be added in.
+    case _ if isPureNumber => realSum.flatMap(_.maybeStructure)
     case _ => None
   }
 
@@ -299,12 +330,31 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
   /**
     * Checks if the solution represented by this instance is equivalent to zero.
     *
-    * A solution is considered zero if both its `base` and `offset` components are zero values.
+    * NOTE until 1.14.0 this was `base.isZero && isPureNumber`, and `isPureNumber` is also true for an
+    * offset that is itself a pure number, so `0 + 3` was zero (#914).
     *
-    * @return true if both the `base` and `offset` are zero, otherwise false.
+    * @return true if `base + coefficient * offset` is zero, otherwise false.
     */
   lazy val isZero: Boolean =
-    base.isZero && isPureNumber
+    if (offsetVanishes) base.isZero else realSum.exists(_.isZero)
+
+  /**
+    * Determines whether the offset term contributes nothing: its coefficient or the offset itself is zero.
+    */
+  private lazy val offsetVanishes: Boolean =
+    coefficient == 0 || offset.isZero
+
+  /**
+    * The value of a real solution whose base and offset are both numbers, that is, whose offset is
+    * not a surd: `Some(base + coefficient * offset)`. Otherwise `None`: a surd offset, which cannot
+    * cancel a rational base, or an imaginary offset, which cannot cancel a real one (#914).
+    */
+  private lazy val realSum: Option[Eager] =
+    if (imaginary) None
+    else (base.normalize, offset.normalize) match {
+      case (x: eager.Number, y: eager.Number) => x.add(y * coefficient).toOption
+      case _ => None
+    }
 
   /**
     * Determines the representation associated with this solution based on certain conditions.
@@ -323,34 +373,40 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
         Some(PureNumber)
       case (x, y) if y.isZero =>
         x.maybeRep(context)
-      case (x, y) if x.isZero =>
+      // NOTE until 1.14.0 an imaginary offset took its representation from this case, so `i·√2`
+      // was described as a real square root (#915).
+      case (x, y) if x.isZero && !imaginary =>
         y.maybeRep(context)
+      // NOTE until 1.14.0 a rational root such as 2 - 1 fell through to Composite (#915).
+      case _ if realSum.isDefined =>
+        realSum.flatMap(_.maybeRep(context))
       case _ =>
         Some(Composite)
     }
 
   /**
-    * Determines if the current quadratic solution represents a pure number.
+    * Determines if the current quadratic solution represents a pure number: its base is a pure number,
+    * and its offset term either vanishes or is a real pure number.
     *
-    * A solution is considered a pure number if its offset component is zero.
-    * This method relies on the `Value.isZero` utility to check whether the
-    * offset is zero.
+    * NOTE until 1.14.0 the base was not examined, so an angle base made a pure number, and an
+    * imaginary offset could too (#914).
     *
-    * @return true if the offset of the solution is zero, otherwise false.
+    * @return true if the solution is a pure number, otherwise false.
     */
-  lazy val isPureNumber: Boolean =
-    coefficient == 0 || offset.isZero || offset.maybeRep(RestrictedContext(PureNumber)).isDefined
+  lazy val isPureNumber: Boolean = {
+    def isPure(x: Structure): Boolean = x.maybeRep(RestrictedContext(PureNumber)).isDefined
+    isPure(base) && (offsetVanishes || (!imaginary && isPure(offset)))
+  }
 
   /**
     * Determines if the current QuadraticSolution instance represents unity (1).
     *
-    * The solution is considered unity if its `base` component is equivalent to one
-    * (as verified by the conversion to a Rational) and its `offset` is zero.
+    * NOTE until 1.14.0 this was `isPureNumber && base.isUnity`, so `1 + 3` was unity (#914).
     *
-    * @return true if the solution represents unity, otherwise false.
+    * @return true if `base + coefficient * offset` is one, otherwise false.
     */
   lazy val isUnity: Boolean =
-    isPureNumber && base.isUnity
+    if (offsetVanishes) base.isUnity else realSum.exists(_.isUnity)
 
   /**
     * Determines the "sign" of the current quadratic solution.

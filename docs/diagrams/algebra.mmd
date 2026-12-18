@@ -161,7 +161,7 @@ classDiagram
     -def eqv(that:Eager) Try~Boolean~
     -def fuzzy Eager
     -def fuzzyCompare(p:Double) _
-    ...(7 more)
+    ...(8 more)
   }
   class Exact {
     <<trait>>
@@ -368,9 +368,9 @@ classDiagram
     -def add(other:Number) Try~Number~
     -def compare(that:Number) Int
     -def compare(that:Scalar) Int
+    -def cubeRoot InversePower
     -def divide(other:Number) Try~Number~
-    -def eqv(that:Eager) Try~Boolean~
-    ...(5 more)
+    ...(7 more)
   }
   class Numeric {
     <<trait>>
@@ -411,7 +411,7 @@ classDiagram
     -def approximation(force:Boolean) Option~Real~
     -def conjugate QuadraticSolution
     -def eqv(that:Eager) Try~Boolean~
-    ...(17 more)
+    ...(19 more)
   }
   class R {
     <<trait>>

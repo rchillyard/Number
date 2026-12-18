@@ -9,7 +9,6 @@ import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.core.Valuable.valuableToMaybeField
-import com.phasmidsoftware.number.algebra.eager.InversePower.squareRoot
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.CoreExceptionWithCause
@@ -72,6 +71,17 @@ trait Eager extends Valuable with Approximate with DyadicOps {
     */
   def fuzzy: Eager =
     approximate
+
+  /**
+    * Converts this `Eager` into a core `Field`.
+    *
+    * NOTE until 1.14.0 this was the companion object's `eagerToField(eager)` (#541).
+    *
+    * @return the `Field` representation of this value.
+    * @note Throws [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the conversion is not possible.
+    */
+  def toField: Field =
+    FP.recover(valuableToMaybeField(this))(AlgebraException(s"Eager.toField: Cannot convert $this to a Field"))
 
   /**
     * If this `Valuable` is exact, it returns the exact value as a `Double`.
@@ -415,7 +425,7 @@ object Eager {
     * The `Eager` type supports numerical representations and operations,
     * enabling mathematical expressions and computations involving this constant.
     */
-  lazy val root2: Eager = squareRoot(2)
+  lazy val root2: Eager = WholeNumber(2).squareRoot
   /**
     * Represents the square root of 1/2, lazily initialized.
     *
@@ -427,7 +437,7 @@ object Eager {
     * The creation of this value demonstrates the use of lazy initialization
     * to defer computation until it is first accessed.
     */
-  lazy val rootHalf: Eager = squareRoot(Eager.half)
+  lazy val rootHalf: Eager = Eager.half.squareRoot
   /**
     * Represents the square root of 3 as a lazy initialization of an `Eager` type.
     *
@@ -435,7 +445,7 @@ object Eager {
     * providing an efficient representation of √3. Optionally tagged with a string
     * descriptor `"√3"` for identification.
     */
-  lazy val root3: Eager = squareRoot(3)
+  lazy val root3: Eager = WholeNumber(3).squareRoot
   /**
     * Represents the golden ratio, commonly denoted as φ (phi), in the `Eager` context.
     *
@@ -548,22 +558,6 @@ object Eager {
       */
     lazy val i: Eager = imaginary(WholeNumber(x))
   }
-
-  /**
-    * Converts an `Eager` instance into a `Field` representation.
-    * If the conversion fails, it recovers by throwing a `AlgebraException`
-    * with an appropriate error message indicating the failure.
-    *
-    * CONSIDER making this an instance method of `Eager`. (#541)
-    *
-    * @param eager the `Eager` instance to be converted into a `Field`.
-    *              This is expected to represent a numerical value.
-    * @return the `Field` representation of the input `Valuable`.
-    * @note Throws [[com.phasmidsoftware.number.algebra.util.AlgebraException]]
-    *       If conversion is not possible.
-    */
-  def eagerToField(eager: Eager): Field =
-    FP.recover(valuableToMaybeField(eager))(AlgebraException(s"Valuable:eagerToField: Cannot convert $eager to a Field"))
 
   /**
     * LatexRenderer for Eager (general case).

@@ -660,7 +660,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     case (a: Real, b: Real) =>
       // Compute difference and check if probably zero
       val diff = realIsRing.minus(a, b)
-      Eager.eagerToField(diff) match {
+      diff.toField match {
         case numerical.RealField(x) =>
           Success(x.isProbablyZero(confidence))
         case _ =>

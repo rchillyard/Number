@@ -84,7 +84,7 @@ case class Aggregate(function: ExpressionBiFunction, xs: Seq[Expression]) extend
     for {
       op <- combine
       zs <- xs.foldRight(Option(List.empty[Eager]))((x, acc) => for (z <- x.approximationComplex(force); a <- acc) yield z :: a)
-      fs = zs map Eager.eagerToField
+      fs = zs map (_.toField)
       result <- fs.reduceOption(op)
     } yield Eager(result)
   }

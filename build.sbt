@@ -440,7 +440,14 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Structure.compareExact(com.phasmidsoftware.number.algebra.eager.Structure)scala.Option"),
     // #397: two matcher functions move onto the function types.
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ExpressionMatchers.complementaryExpressions(com.phasmidsoftware.number.expression.expr.ExpressionBiFunction,com.phasmidsoftware.number.expression.expr.Expression,com.phasmidsoftware.number.expression.expr.Expression)scala.Option"),
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ExpressionMatchers.complementaryMonadic(com.phasmidsoftware.number.expression.expr.ExpressionMonoFunction,com.phasmidsoftware.number.expression.expr.ExpressionMonoFunction)Boolean")
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ExpressionMatchers.complementaryMonadic(com.phasmidsoftware.number.expression.expr.ExpressionMonoFunction,com.phasmidsoftware.number.expression.expr.ExpressionMonoFunction)Boolean"),
+    // #541: Eager.eagerToField(e) becomes the instance method e.toField.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Eager.eagerToField(com.phasmidsoftware.number.algebra.eager.Eager)com.phasmidsoftware.number.core.numerical.Field"),
+    // #503: InversePower.squareRoot(x) and cubeRoot(x) become the instance methods x.squareRoot and x.cubeRoot on Number.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.cubeRoot(Int)com.phasmidsoftware.number.algebra.eager.InversePower"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.cubeRoot(com.phasmidsoftware.number.algebra.eager.Number)com.phasmidsoftware.number.algebra.eager.InversePower"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.squareRoot(Int)com.phasmidsoftware.number.algebra.eager.InversePower"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.squareRoot(com.phasmidsoftware.number.algebra.eager.Number)com.phasmidsoftware.number.algebra.eager.InversePower")
   )
 )
 

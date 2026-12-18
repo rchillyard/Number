@@ -154,7 +154,7 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
   behavior of "a root times a factor (#830, #834)"
 
   private def cartesian(x: Expression): (Double, Double) = {
-    val c = Eager.eagerToField(x.materialize).asComplex.asCartesian
+    val c = x.materialize.toField.asComplex.asCartesian
     (c.real.scale(PureNumber).toNominalDouble.get, c.imag.scale(PureNumber).toNominalDouble.get)
   }
 

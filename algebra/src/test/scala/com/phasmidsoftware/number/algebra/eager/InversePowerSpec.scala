@@ -6,7 +6,6 @@ package com.phasmidsoftware.number.algebra.eager
 
 import com.phasmidsoftware.number.algebra.core.AnyContext
 import com.phasmidsoftware.number.algebra.eager.*
-import com.phasmidsoftware.number.algebra.eager.InversePower.{cubeRoot, squareRoot}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Rational, RelativeFuzz, SquareRoot}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
@@ -21,69 +20,69 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
   val three: InversePower = InversePower(1, 3)
 
   it should "compareTo" in {
-    squareRoot(4).compareTo(two) shouldBe 0
-    squareRoot(9).compareTo(three) shouldBe 0
-    squareRoot(4).compareTo(three) should be < 0
-    squareRoot(9).compareTo(two) should be > 0
-    cubeRoot(8).compareTo(two) shouldBe 0
+    WholeNumber(4).squareRoot.compareTo(two) shouldBe 0
+    WholeNumber(9).squareRoot.compareTo(three) shouldBe 0
+    WholeNumber(4).squareRoot.compareTo(three) should be < 0
+    WholeNumber(9).squareRoot.compareTo(two) should be > 0
+    WholeNumber(8).cubeRoot.compareTo(two) shouldBe 0
   }
 
   it should "convert" in {
-    squareRoot(4).convert[RationalNumber](RationalNumber.zero).get shouldBe RationalNumber(2, 1)
-    squareRoot(9).convert[RationalNumber](RationalNumber.zero).get shouldBe RationalNumber(3, 1)
-    cubeRoot(8).convert[RationalNumber](RationalNumber.zero).get shouldBe RationalNumber(2, 1)
-    squareRoot(2).convert[Real](Real.zero).map(_.toDouble).get shouldBe math.sqrt(2.0) +- 1e-10
+    WholeNumber(4).squareRoot.convert[RationalNumber](RationalNumber.zero).get shouldBe RationalNumber(2, 1)
+    WholeNumber(9).squareRoot.convert[RationalNumber](RationalNumber.zero).get shouldBe RationalNumber(3, 1)
+    WholeNumber(8).cubeRoot.convert[RationalNumber](RationalNumber.zero).get shouldBe RationalNumber(2, 1)
+    WholeNumber(2).squareRoot.convert[Real](Real.zero).map(_.toDouble).get shouldBe math.sqrt(2.0) +- 1e-10
   }
 
   it should "toDouble" in {
-    squareRoot(4).toDouble shouldBe 2.0
-    squareRoot(9).toDouble shouldBe 3.0
-    cubeRoot(8).toDouble shouldBe 2.0
-    squareRoot(2).toDouble shouldBe math.sqrt(2.0) +- 1e-10
-    cubeRoot(27).toDouble shouldBe 3.0
+    WholeNumber(4).squareRoot.toDouble shouldBe 2.0
+    WholeNumber(9).squareRoot.toDouble shouldBe 3.0
+    WholeNumber(8).cubeRoot.toDouble shouldBe 2.0
+    WholeNumber(2).squareRoot.toDouble shouldBe math.sqrt(2.0) +- 1e-10
+    WholeNumber(27).cubeRoot.toDouble shouldBe 3.0
   }
 
   it should "signum" in {
-    squareRoot(4).signum shouldBe 1
-    cubeRoot(-8).signum shouldBe -1
+    WholeNumber(4).squareRoot.signum shouldBe 1
+    WholeNumber(-8).cubeRoot.signum shouldBe -1
   }
 
   it should "approximation" in {
-    squareRoot(4).approximation should matchPattern { case Some(Real(r, None)) if r == Rational(2) => }
-    squareRoot(2).approximation.get.toDouble shouldBe math.sqrt(2.0)
-    cubeRoot(27).approximation.get.toDouble shouldBe 3.0
+    WholeNumber(4).squareRoot.approximation should matchPattern { case Some(Real(r, None)) if r == Rational(2) => }
+    WholeNumber(2).squareRoot.approximation.get.toDouble shouldBe math.sqrt(2.0)
+    WholeNumber(27).cubeRoot.approximation.get.toDouble shouldBe 3.0
   }
 
   it should "asJavaNumber" in {
-    squareRoot(4).asJavaNumber.get shouldBe java.lang.Double.valueOf(2.0)
-    squareRoot(2).asJavaNumber.get.doubleValue() shouldBe math.sqrt(2.0) +- 1e-10
+    WholeNumber(4).squareRoot.asJavaNumber.get shouldBe java.lang.Double.valueOf(2.0)
+    WholeNumber(2).squareRoot.asJavaNumber.get.doubleValue() shouldBe math.sqrt(2.0) +- 1e-10
   }
 
   it should "maybeDouble" in {
-    squareRoot(4).maybeDouble shouldBe Some(2)
-    squareRoot(2).maybeDouble shouldBe Some(1.4142135623730951)
-    cubeRoot(8).maybeDouble shouldBe Some(2)
+    WholeNumber(4).squareRoot.maybeDouble shouldBe Some(2)
+    WholeNumber(2).squareRoot.maybeDouble shouldBe Some(1.4142135623730951)
+    WholeNumber(8).cubeRoot.maybeDouble shouldBe Some(2)
   }
 
   it should "scale" in {
-    squareRoot(4) * Rational.two shouldBe squareRoot(16)
-    cubeRoot(8) * Rational.two shouldBe cubeRoot(64)
+    WholeNumber(4).squareRoot * Rational.two shouldBe WholeNumber(16).squareRoot
+    WholeNumber(8).cubeRoot * Rational.two shouldBe WholeNumber(64).cubeRoot
   }
 
-  // NOTE this was commented out as `squareRoot(4) * WholeNumber(3) shouldBe WholeNumber(6)`, and
+  // NOTE this was commented out as `WholeNumber(4).squareRoot * WholeNumber(3) shouldBe WholeNumber(6)`, and
   // it does not compile: `*` is `Scalable`'s, taking a Rational or an Int, not another Eager. The
   // arithmetic it asserts is right, so it is written here against the method that exists. Note
   // that the factor goes INSIDE the root — √4 scaled by 3 is √36, not 2×3 as a WholeNumber — so
   // the comparison has to be after `normalize`. The third line of the original,
-  // `squareRoot(2) * squareRoot(2)`, is root-times-root, which `*` cannot express at all: there
+  // `WholeNumber(2).squareRoot * WholeNumber(2).squareRoot`, is root-times-root, which `*` cannot express at all: there
   // is no multiplication of two InversePowers anywhere, so it is left out rather than faked (#677).
   it should "$times" in {
-    squareRoot(4) * Rational(3) shouldBe squareRoot(36)
-    (squareRoot(4) * Rational(3)).normalize shouldBe WholeNumber(6)
-    (squareRoot(9) * Rational.two).normalize shouldBe WholeNumber(6)
+    WholeNumber(4).squareRoot * Rational(3) shouldBe WholeNumber(36).squareRoot
+    (WholeNumber(4).squareRoot * Rational(3)).normalize shouldBe WholeNumber(6)
+    (WholeNumber(9).squareRoot * Rational.two).normalize shouldBe WholeNumber(6)
   }
 
-  // NOTE the commented-out `$div` test used `squareRoot(4) / WholeNumber(2)`. `InversePower` has
+  // NOTE the commented-out `$div` test used `WholeNumber(4).squareRoot / WholeNumber(2)`. `InversePower` has
   // no `/` at all, by any operand type, so there was nothing to re-enable; and its expectations
   // were wrong even as arithmetic (it asserted √4 / 2 is 1, and ∛8 / 2 is 1, which are 1 and 1
   // only if you read the root as its degree). Deleted (#677). The scaling it was reaching for is
@@ -97,16 +96,16 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
   // the original wanted, by the route that does work; the second states what #549 should make
   // true, and reports pending until it does.
   it should "compare a root with a whole number by the route that works" in {
-    squareRoot(4).normalize shouldBe WholeNumber(2)
-    squareRoot(4).toDouble should be < WholeNumber(3).toDouble
-    squareRoot(9).toDouble should be > WholeNumber(2).toDouble
+    WholeNumber(4).squareRoot.normalize shouldBe WholeNumber(2)
+    WholeNumber(4).squareRoot.toDouble should be < WholeNumber(3).toDouble
+    WholeNumber(9).squareRoot.toDouble should be > WholeNumber(2).toDouble
   }
 
   // NOTE this was pendingUntilFixed until compareExact handled any degree and exact rationals (#549).
   it should "compare a root with a whole number exactly (#549)" in {
-    squareRoot(4).compareExact(WholeNumber(2)) shouldBe Some(0)
-    squareRoot(4).compareExact(WholeNumber(3)) shouldBe Some(-1)
-    squareRoot(9).compareExact(WholeNumber(2)) shouldBe Some(1)
+    WholeNumber(4).squareRoot.compareExact(WholeNumber(2)) shouldBe Some(0)
+    WholeNumber(4).squareRoot.compareExact(WholeNumber(3)) shouldBe Some(-1)
+    WholeNumber(9).squareRoot.compareExact(WholeNumber(2)) shouldBe Some(1)
   }
 
   // DERIVED: √2 ≈ 1.414 and ∛3 ≈ 1.442; √4, ⁴√16 and 2 are all 2; ∛-8 is -2.
@@ -116,7 +115,7 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
     InversePower(2, 4).compareExact(InversePower(4, 16)) shouldBe Some(0)
     InversePower(3, -8).compareExact(WholeNumber(-2)) shouldBe Some(0)
     InversePower(3, -8).compareExact(InversePower(5, -1)) shouldBe Some(-1)
-    InversePower(3, -8).compareExact(squareRoot(4)) shouldBe Some(-1)
+    InversePower(3, -8).compareExact(WholeNumber(4).squareRoot) shouldBe Some(-1)
   }
 
   it should "compare roots of different degree with compare (#549)" in {
@@ -132,21 +131,21 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
 
   it should "find a root equal to a whole number and to a root of another degree (#549)" in {
     // NOTE the first two were a Failure, "unimplemented compare", and the third was false.
-    squareRoot(4).eqv(WholeNumber(2)) shouldBe Success(true)
-    WholeNumber(2).eqv(squareRoot(4)) shouldBe Success(true)
+    WholeNumber(4).squareRoot.eqv(WholeNumber(2)) shouldBe Success(true)
+    WholeNumber(2).eqv(WholeNumber(4).squareRoot) shouldBe Success(true)
     InversePower(2, 4).eqv(InversePower(4, 16)) shouldBe Success(true)
-    squareRoot(4).eqv(WholeNumber(3)) shouldBe Success(false)
+    WholeNumber(4).squareRoot.eqv(WholeNumber(3)) shouldBe Success(false)
     InversePower(2, 2).eqv(InversePower(3, 3)) shouldBe Success(false)
   }
 
   it should "isZero" in {
-    squareRoot(4).isZero shouldBe false
+    WholeNumber(4).squareRoot.isZero shouldBe false
   }
 
   it should "isExact" in {
-    squareRoot(4).isExact shouldBe true
-    squareRoot(2).isExact shouldBe true
-    cubeRoot(8).isExact shouldBe true
+    WholeNumber(4).squareRoot.isExact shouldBe true
+    WholeNumber(2).squareRoot.isExact shouldBe true
+    WholeNumber(8).cubeRoot.isExact shouldBe true
   }
 
   // NOTE isExact forwards to the operand, and that is the whole of it: a root is exact exactly
@@ -156,7 +155,7 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
     InversePower(2, -4).isExact shouldBe true
     InversePower(4, 16).isExact shouldBe true
     InversePower(3, 7).isExact shouldBe true
-    squareRoot(Real(4)).isExact shouldBe true
+    Real(4).squareRoot.isExact shouldBe true
   }
 
   // NOTE a Real is fuzzy only when its fuzz is stated or its scale exceeds 2, so the fuzz here
@@ -165,35 +164,35 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
   it should "be inexact when the radicand is a fuzzy Real" in {
     val fuzzy = Real(4.0, 0.05)
     fuzzy.isExact shouldBe false
-    squareRoot(fuzzy).isExact shouldBe false
-    squareRoot(Real(2.0, 0.05)).isExact shouldBe false
+    fuzzy.squareRoot.isExact shouldBe false
+    Real(2.0, 0.05).squareRoot.isExact shouldBe false
   }
 
   it should "be exact when the radicand is a Real of low scale" in {
     Real(4.0).isExact shouldBe true
-    squareRoot(Real(4.0)).isExact shouldBe true
+    Real(4.0).squareRoot.isExact shouldBe true
   }
 
   it should "maybeRep" in {
-    squareRoot(4).maybeRep(AnyContext) shouldBe Some(SquareRoot)
-    squareRoot(2).maybeRep(AnyContext) shouldBe Some(SquareRoot)
+    WholeNumber(4).squareRoot.maybeRep(AnyContext) shouldBe Some(SquareRoot)
+    WholeNumber(2).squareRoot.maybeRep(AnyContext) shouldBe Some(SquareRoot)
   }
 
-  // NOTE the commented-out form of this asserted `squareRoot(4).doScale(WholeNumber(3))` is
+  // NOTE the commented-out form of this asserted `WholeNumber(4).squareRoot.doScale(WholeNumber(3))` is
   // `WholeNumber(6)`, i.e. that it multiplies. It does not. `doScale` takes the root of its own
   // radicand and raises the ARGUMENT to that power: √4 doScale 3 is 3², not 2×3. It also returns
   // an `Option[Eager]`, so the original could never have passed even if the arithmetic agreed.
   // Written here against what it does (#677); whether "scale" is the right name for
   // exponentiation is a separate question and not one this PR settles.
   it should "doScale" in {
-    squareRoot(4).doScale(WholeNumber(3)) shouldBe Some(WholeNumber(9))
-    squareRoot(9).doScale(WholeNumber(2)) shouldBe Some(WholeNumber(8))
+    WholeNumber(4).squareRoot.doScale(WholeNumber(3)) shouldBe Some(WholeNumber(9))
+    WholeNumber(9).squareRoot.doScale(WholeNumber(2)) shouldBe Some(WholeNumber(8))
   }
 
   it should "toRational" in {
-    squareRoot(4).toRational.get shouldBe Rational(2)
-    squareRoot(9).toRational.get shouldBe Rational(3)
-    cubeRoot(8).toRational.get shouldBe Rational(2)
+    WholeNumber(4).squareRoot.toRational.get shouldBe Rational(2)
+    WholeNumber(9).squareRoot.toRational.get shouldBe Rational(3)
+    WholeNumber(8).cubeRoot.toRational.get shouldBe Rational(2)
   }
 
   // NOTE until #755 this reached the instance by NAME, `InversePower.showInversePower.show(...)`,
@@ -201,14 +200,14 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
   // #732's ambiguity: the one test covering this never took the route that was broken. It asks
   // for the instance now, which is the route a caller takes.
   it should "showInversePower" in {
-    cats.Show[InversePower].show(squareRoot(4)) should include("√4")
-    cats.Show[InversePower].show(cubeRoot(8)) should include("∛8")
+    cats.Show[InversePower].show(WholeNumber(4).squareRoot) should include("√4")
+    cats.Show[InversePower].show(WholeNumber(8).cubeRoot) should include("∛8")
   }
 
   it should "render" in {
     Eager.root2.render shouldBe "√2"
     Eager.root3.render shouldBe "√3"
-    cubeRoot(2).render shouldBe "∛2"
+    WholeNumber(2).cubeRoot.render shouldBe "∛2"
     InversePower(4, 3).render shouldBe "∜3"
     InversePower(5, 3).render shouldBe "5th root of 3"
   }
@@ -218,7 +217,7 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
     w1 shouldBe "√2"
     val w2: String = Eager.root3
     w2 shouldBe "√3"
-    val w3: String = cubeRoot(2)
+    val w3: String = WholeNumber(2).cubeRoot
     w3 shouldBe "∛2"
   }
 
@@ -226,29 +225,29 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
 
   it should "normalize" in {
     // Perfect square roots
-    squareRoot(4).normalize shouldBe WholeNumber(2)
-    squareRoot(9).normalize shouldBe WholeNumber(3)
-    squareRoot(16).normalize shouldBe WholeNumber(4)
-    squareRoot(1).normalize shouldBe WholeNumber(1)
+    WholeNumber(4).squareRoot.normalize shouldBe WholeNumber(2)
+    WholeNumber(9).squareRoot.normalize shouldBe WholeNumber(3)
+    WholeNumber(16).squareRoot.normalize shouldBe WholeNumber(4)
+    WholeNumber(1).squareRoot.normalize shouldBe WholeNumber(1)
 
     // Perfect cube roots
-    cubeRoot(8).normalize shouldBe WholeNumber(2)
-    cubeRoot(27).normalize shouldBe WholeNumber(3)
-    cubeRoot(1).normalize shouldBe WholeNumber(1)
+    WholeNumber(8).cubeRoot.normalize shouldBe WholeNumber(2)
+    WholeNumber(27).cubeRoot.normalize shouldBe WholeNumber(3)
+    WholeNumber(1).cubeRoot.normalize shouldBe WholeNumber(1)
 
     // Non-perfect roots (should remain as InversePower)
-    squareRoot(5).normalize shouldBe squareRoot(WholeNumber(5))
-    cubeRoot(10).normalize shouldBe InversePower(3, WholeNumber(10))
+    WholeNumber(5).squareRoot.normalize shouldBe WholeNumber(5).squareRoot
+    WholeNumber(10).cubeRoot.normalize shouldBe InversePower(3, WholeNumber(10))
 
     // n = 1 (should just return the number normalized)
     InversePower(1, 5).normalize shouldBe WholeNumber(5)
     InversePower(1, RationalNumber(6, 2)).normalize shouldBe WholeNumber(3)
 
     // RationalNumber that normalizes to WholeNumber, then perfect root
-    squareRoot(RationalNumber(16, 1)).normalize shouldBe WholeNumber(4)
+    RationalNumber(16, 1).squareRoot.normalize shouldBe WholeNumber(4)
 
     // Nested normalization
-    squareRoot(RationalNumber(9, 1)).normalize shouldBe WholeNumber(3)
+    RationalNumber(9, 1).squareRoot.normalize shouldBe WholeNumber(3)
 
     // Higher degree roots
     InversePower(4, 16).normalize shouldBe WholeNumber(2)
@@ -274,14 +273,14 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "not order a square root equal to a smaller one" in {
-    squareRoot(8).compare(squareRoot(2)) should be > 0
-    squareRoot(2).compare(squareRoot(8)) should be < 0
-    squareRoot(12).compare(squareRoot(3)) should be > 0
+    WholeNumber(8).squareRoot.compare(WholeNumber(2).squareRoot) should be > 0
+    WholeNumber(2).squareRoot.compare(WholeNumber(8).squareRoot) should be < 0
+    WholeNumber(12).squareRoot.compare(WholeNumber(3).squareRoot) should be > 0
   }
 
   it should "still order equal roots equal" in {
-    squareRoot(8).compare(squareRoot(8)) shouldBe 0
-    squareRoot(2).compare(squareRoot(2)) shouldBe 0
+    WholeNumber(8).squareRoot.compare(WholeNumber(8).squareRoot) shouldBe 0
+    WholeNumber(2).squareRoot.compare(WholeNumber(2).squareRoot) shouldBe 0
   }
 
   // NOTE InversePower.* scales the radicand by factor^n, and it does that by multiplying the

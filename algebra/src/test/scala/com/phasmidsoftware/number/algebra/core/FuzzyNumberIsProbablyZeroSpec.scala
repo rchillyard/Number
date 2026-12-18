@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.algebra.core
 
-import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber, Real, Structure, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{RationalNumber, Real, Structure, WholeNumber}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
@@ -212,7 +212,7 @@ class FuzzyNumberIsProbablyZeroSpec extends AnyFlatSpec with Matchers with Table
   it should "work with WholeNumber, RationalNumber, Real, and Scalar types" in {
     forAll(algebraTypeCases) { (description, eager, probability, expected) =>
       withClue(s"$description: ") {
-        Eager.eagerToField(eager).asNumber match {
+        eager.toField.asNumber match {
           case Some(number) => number.isProbablyZero(probability) shouldBe expected
           case None => fail("unexpected result: " + eager + " is not a Number")
         }
@@ -343,8 +343,8 @@ class FuzzyNumberIsProbablyZeroSpec extends AnyFlatSpec with Matchers with Table
     val zeros = List(
       FuzzyNumber(0.0),
       FuzzyNumber.zero,
-      convertToNumber(Eager.eagerToField(WholeNumber(0))),
-      convertToNumber(Eager.eagerToField(RationalNumber(Rational.zero)))
+      convertToNumber((WholeNumber(0)).toField),
+      convertToNumber((RationalNumber(Rational.zero)).toField)
     )
 
     val probabilities = List(0.01, 0.1, 0.5, 0.9, 0.99, 1.0)

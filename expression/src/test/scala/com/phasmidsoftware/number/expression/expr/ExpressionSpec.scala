@@ -9,7 +9,6 @@ import com.phasmidsoftware.number.algebra
 import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.FuzzyEq.~=
 import com.phasmidsoftware.number.algebra.eager.*
-import com.phasmidsoftware.number.algebra.eager.Eager.eagerToField
 import com.phasmidsoftware.number.algebra.eager.RationalNumber.half
 import com.phasmidsoftware.number.algebra.eager.Real.∞
 import com.phasmidsoftware.number.core.inner.Rational
@@ -212,7 +211,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     val x2 = Eager.pi
     val e = BiFunction(Literal(x1), Literal(x2), Sum)
     val result: Eager = e.materialize
-    eagerToField(result) shouldEqual numerical.RealField(numerical.FuzzyNumber(Math.PI + 1))
+    result.toField shouldEqual numerical.RealField(numerical.FuzzyNumber(Math.PI + 1))
   }
   it should "render" in {
     val e = BiFunction(Literal(1), Pi, Sum)
@@ -356,7 +355,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   behavior of "various operations"
   it should "evaluate E * 2" in {
     val z: Eager = (E * 2).materialize
-    val q = eagerToField(z).normalize
+    val q = z.toField.normalize
     // NOTE one digit wider since #702: a product states its own rounding, and 2e is a product.
     // NOTE (#706) narrows from [14] to [12]: Rule 1 combines in quadrature rather than applying
     // sqrt(2) to the larger magnitude whatever the ratio. Same figure as ExpressionMatchersSpec's
