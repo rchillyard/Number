@@ -169,6 +169,9 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
     // DERIVED: 1/t has t² (2/t³) / (1/t) = 2; sqrt has -¼; exp has t²
     MonadicOperationInvert.relativeCurvature(3.0) shouldBe 2.0
     MonadicOperationSqrt.relativeCurvature(3.0) shouldBe -0.25
+    // DERIVED: t^(1/n) has (1/n)(1/n - 1): -¼ for n = 2, -2/9 for n = 3 (#917)
+    MonadicOperationRoot(2).relativeCurvature(3.0) shouldBe -0.25
+    MonadicOperationRoot(3).relativeCurvature(3.0) shouldBe -2.0 / 9 +- 1E-15
     MonadicOperationExp.relativeCurvature(3.0) shouldBe 9.0
     // DERIVED: cosh'' = cosh, so t² at t = 2
     MonadicOperationCosh.relativeCurvature(2.0) shouldBe 4.0 +- 1E-15
@@ -200,9 +203,31 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
     // DERIVED: d(x^⅓) = ⅓ x^-⅔ dx, so ∛(2 ± 0.1) has fuzz 0.1 / (3 · 2^⅔) = 0.020999.
     val x = FuzzyNumber(2, CubeRoot, Some(AbsoluteFuzz(0.1, Gaussian))).scale(PureNumber)
     x.toNominalDouble.get shouldBe math.cbrt(2) +- 1E-15
-    pendingUntilFixed {
-      (absoluteFuzz(x).get shouldBe 0.1 / (3 * math.pow(2, 2.0 / 3)) +- 1E-4): Unit
-    }
+    absoluteFuzz(x).get shouldBe 0.1 / (3 * math.pow(2, 2.0 / 3)) +- 1E-4
+    // DERIVED: ∛(8 ± 0.1) has fuzz 0.1 / (3 · 4) = 0.008333.
+    val y = FuzzyNumber(8, CubeRoot, Some(AbsoluteFuzz(0.1, Gaussian))).scale(PureNumber)
+    absoluteFuzz(y).get shouldBe 0.1 / 12 +- 1E-4
+  }
+
+  it should "propagate a fourth root's fuzz (#917)" in {
+    // DERIVED: d(x^¼) = ¼ x^-¾ dx, so ⁴√(16 ± 0.1) = 2 ± 0.1 / (4 · 8) = 0.003125.
+    val x = FuzzyNumber(16, AnyRoot(Rational(4)), Some(AbsoluteFuzz(0.1, Gaussian))).scale(PureNumber)
+    x.toNominalDouble.get shouldBe 2.0 +- 1E-15
+    absoluteFuzz(x).get shouldBe 0.1 / 32 +- 1E-5
+  }
+
+  it should "keep an exact root exact (#917)" in {
+    // DERIVED: 2³ = 8, (3/2)³ = 27/8, 3⁴ = 81
+    FuzzyNumber(8, CubeRoot).scale(PureNumber) shouldBe FuzzyNumber(2)
+    FuzzyNumber(Rational(27, 8), CubeRoot).scale(PureNumber) shouldBe FuzzyNumber(Rational(3, 2))
+    FuzzyNumber(81, AnyRoot(Rational(4))).scale(PureNumber) shouldBe FuzzyNumber(3)
+  }
+
+  it should "give an inexact exact root the rounding of the Double (#917)" in {
+    val x = FuzzyNumber(2, CubeRoot).scale(PureNumber)
+    x.toNominalDouble.get shouldBe math.cbrt(2) +- 1E-15
+    x.isExact shouldBe false
+    absoluteFuzz(x).get should be < 1E-14
   }
 
   behavior of "MonadicOperationSinh/Cosh/Tanh"

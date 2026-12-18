@@ -2469,8 +2469,13 @@ object FuzzyNumber {
         FuzzyNumber.NaN
       case (SquareRoot, PureNumber) =>
         prepare(n.transformMonadic(rep)(MonadicOperationSqrt)) // CONSIDER use of convert (#353)
+      // NOTE until 1.14.0 every root but the square root took the power path below, which copies the
+      // radicand's fuzz unchanged, so ∛(2 ± 0.1) was 1.26 ± 0.1 (#917).
+      case (InversePower(r), PureNumber) if Rational.toIntOption(r).exists(_ >= 2) =>
+        prepare(n.transformMonadic(rep)(MonadicOperationRoot(r.toInt)))
+      // CONSIDER a root of non-integral degree still copies the fuzz unchanged here (#917).
       case (InversePower(r), PureNumber) =>
-        prepare(n.composeDyadic(r.invert, rep)(DyadicOperationPower)) // CHECK that this handles fuzz correctly
+        prepare(n.composeDyadic(r.invert, rep)(DyadicOperationPower))
       case (NatLog, Scalar(_)) | (Scalar(_), NatLog) | (Logarithmic(_), NthRoot(_)) =>
         scale(scale(n, PureNumber), rep)
       case (PureNumber, Logarithmic(_)) =>
