@@ -14,7 +14,6 @@ import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.numerical.FuzzyDouble
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness, RelativeFuzz, WithFuzziness}
 import org.slf4j.{Logger, LoggerFactory}
 
@@ -259,8 +258,9 @@ trait Functional extends Structure with MaybeFuzzy with Ordered[Functional] {
     *         of the current instance.
     */
   def toReal: Real = {
-    val fd: FuzzyDouble = FuzzyDouble(nominalValue, maybeFuzz).addFuzz(Fuzziness.doublePrecision).asInstanceOf[FuzzyDouble]
-    Real(fd.x, fd.fuzz)
+    // NOTE this went through core's FuzzyDouble until 1.14.0 (#326), whose addFuzz is this combination.
+    val precision = Fuzziness.doublePrecision
+    Real(nominalValue, Fuzziness.combine(nominalValue, 0.0, precision.style, independent = false)((maybeFuzz, Some(precision))))
   }
 
   /**

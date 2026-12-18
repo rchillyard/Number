@@ -11,9 +11,9 @@ import scala.language.implicitConversions
 /**
   * Represents a numeric value with an optional level of fuzziness or uncertainty.
   * Fuzziness quantifies the margin of error or uncertainty associated with the value.
-  * NOTE that this class has no obvious "raison d'etre."
-  * It is structurally the same as `RealField` in the algebra module, but missing a lot of functionality.
-  * CONSIDER eliminating this class. (#326)
+  * NOTE this was in the library until 1.14.0, where its one use was a single fuzz combination in
+  * algebra's `Structure.toReal` (#326). It now lives in the tests, as a simple `Fuzz[Double]` with a
+  * `Numeric` instance for the series specs.
   *
   * @param x    The numeric value represented by this instance.
   * @param fuzz An optional fuzziness object that describes the level and type of uncertainty.
