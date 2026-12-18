@@ -1096,8 +1096,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @return the sum.
     */
   infix def doAdd(x: FuzzyNumber): FuzzyNumber =
-    if (fuzz.isEmpty) GeneralNumber.plus(this, x)
-    else FuzzyNumber.plus(this, x) // NOTE: required but why?
+    GeneralNumber.plus(this, x)
 
   /**
     * Multiply a Number by this FuzzyNumber.
@@ -1106,8 +1105,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @return the product.
     */
   infix def doMultiply(x: FuzzyNumber): FuzzyNumber =
-    if (fuzz.isEmpty) GeneralNumber.times(this, x)
-    else FuzzyNumber.times(this, x)
+    GeneralNumber.times(this, x)
 
   /**
     * Raise this Number to the power p.
@@ -1588,9 +1586,12 @@ object FuzzyNumber {
 
 
   /**
-    * Method to add a FuzzyNumber and a (general) Number.
+    * The fuzzy half of addition: the sum of two Numbers, at least one of which has fuzz.
     *
-    * @param x a FuzzyNumber.
+    * NOTE (#885) there is one sum, GeneralNumber.plus, which doAdd calls. It deals with the exact cases (zero, the
+    * representations, the rounding of #898) and sends a pair with fuzz here, where the fuzz is propagated.
+    *
+    * @param x a Number.
     * @param y a Number.
     * @return the sum of x and y.
     */
@@ -1610,14 +1611,12 @@ object FuzzyNumber {
       case (_, n) if n.fuzz.isDefined =>
         composeDyadic(n, p, q.rep, DyadicOperationPlus, independent = true, None)
       case (_, _) =>
-        p `doAdd` q
+        GeneralNumber.plus(p, q)
     }
 
   /**
     * Evaluate a dyadic operator, defined by op, on n and q.
     * Parameter independent relates to the calculation of the error bounds of the result.
-    *
-    * CONSIDER removing this method (merging it with code in GeneralNumber). (#885)
     *
     * @param n            the first operand.
     * @param q            the second operand.
@@ -1635,26 +1634,34 @@ object FuzzyNumber {
   }
 
   /**
-    * Method to multiply two Numbers, the first a GeneralNumber.
+    * The fuzzy half of multiplication: the product of two Numbers, at least one of which has fuzz.
     *
-    * CONSIDER why do we have this as well as the times method in GeneralNumber? (#885)
-    * Perhaps the type of x should be FuzzyNumber.
+    * NOTE (#885) there is one product, GeneralNumber.times, which doMultiply calls. It deals with the exact cases
+    * (zero, one, the representations) and sends a pair with fuzz here, where the fuzz is propagated.
     *
-    * @param x a GeneralNumber.
+    * @param x a Number.
     * @param y a Number.
     * @return the product of x and y.
     */
   def times(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber =
-    val (a, b) = x.alignRepresentations(y)
+    // NOTE the nominal values may be multiplied only where that multiplies the quantities: a scalar (pi, degrees, a
+    // pure number) by a pure number, or two roots of the same order (the radicands multiply). Any other pair is
+    // multiplied as pure numbers: before #885, alignRepresentations let a fuzzy root times pi give the root divided by
+    // pi, and a fuzzy logarithm multiplied the exponents.
+    val (a, b, rep) = (x.rep, y.rep) match {
+      case (s: Scalar, PureNumber) => (x, y, s)
+      case (PureNumber, s: Scalar) => (x, y, s)
+      case (r@NthRoot(_), s) if r == s => (x, y, r)
+      case _ => (x.scale(PureNumber), y.scale(PureNumber), PureNumber)
+    }
     val (p, q) = a.alignValueTypes(b)
     (p, q) match {
-      // NOTE these tested the class, which meant "has fuzz" until #330.
       case (n, _) if n.fuzz.isDefined =>
-        composeDyadic(n, q, p.rep, DyadicOperationTimes, independent = x != y, None)
+        composeDyadic(n, q, rep, DyadicOperationTimes, independent = x != y, None)
       case (_, n) if n.fuzz.isDefined =>
-        composeDyadic(n, p, q.rep, DyadicOperationTimes, independent = x != y, None)
+        composeDyadic(n, p, rep, DyadicOperationTimes, independent = x != y, None)
       case (_, _) =>
-        p `doMultiply` q
+        GeneralNumber.times(p, q)
     }
 
   /**

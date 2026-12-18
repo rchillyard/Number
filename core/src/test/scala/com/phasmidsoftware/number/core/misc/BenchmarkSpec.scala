@@ -4,7 +4,6 @@
 
 package com.phasmidsoftware.number.core.misc
 
-import com.phasmidsoftware.number.core.misc.Pi.getPoints
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -37,7 +36,7 @@ class BenchmarkSpec extends AnyFlatSpec with should.Matchers {
   // NOTE this was commented out, tagged Slow, with a TODO saying it "takes a long time and may
   // fail" (#606). It failed every time, and for a reason worth having found: `Pi.getPoints` held
   // its coordinate in a `lazy val`, so all n points were the same point and the estimate was 4.0
-  // or 0.0, never pi. That is fixed in `Pi` and this now checks the estimate. Restored without
+  // or 0.0, never pi. That was fixed in `Pi` and this now checks the estimate. Restored without
   // its second assertion, `milliseconds shouldBe 800.0 +- 650`, which measures the machine and
   // not the code, and without the Slow tag: at N = 100,000 it takes well under a second (#677).
   //
@@ -59,9 +58,15 @@ class BenchmarkSpec extends AnyFlatSpec with should.Matchers {
     result shouldBe 3.141592653589793 +- 1E-2
   }
 
+  // NOTE `Pi`, which supplied the points, was removed from the library in 1.14.0 as not belonging to it; the
+  // estimator, which is only the workload being timed, now lives here.
   def calculatePi(n: Int)(implicit r: Random): Double = {
-    val points: List[(Double, Double)] = getPoints(n).toList
-    4.0 * points.length / n
+    val inside = (1 to n).count { _ =>
+      val x = r.nextDouble()
+      val y = r.nextDouble()
+      x * x + y * y <= 1
+    }
+    4.0 * inside / n
   }
 
 }

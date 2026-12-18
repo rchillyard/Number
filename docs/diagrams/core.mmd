@@ -79,13 +79,6 @@ classDiagram
     -def optionalNumber(ro:Option~ValuableNumber~,fo:Option~Representation~) 
     ...(7 more)
   }
-  class BaseRNG {
-    <<abstract>>
-    +def nextRandom T
-    -def flatMap~..~ _
-    -def next RNG~T~
-    -val get T
-  }
   class BaseRationalParser {
     <<abstract>>
     -def WholeNumber WholeNumber$
@@ -754,19 +747,6 @@ classDiagram
     <<trait>>
     +def getFunctions QueryFunctions~T~
   }
-  class RNG {
-    <<trait>>
-    +def flatMap~..~ _
-    +def get T
-    +def next RNG~T~
-    +def unit~..~ _
-    -def map~..~ _
-  }
-  class RandomLong {
-    -def unit~..~ _
-    -val nextRandom Long
-    -val value Long
-  }
   class RandomState {
     -def value(bits:Int) BigInt
     -def value(x:BigInt) BigInt
@@ -981,7 +961,6 @@ classDiagram
   Complex <|-- BaseComplex
   BaseRationalParser <|-- BaseNumberParser
   Spellings <|-- BaseNumberParser
-  RNG <|-- BaseRNG
   SignificantSpaceParsers <|-- BaseRationalParser
   FuzzyBase <|-- Bounded
   Multivariate <|-- Complex
@@ -1034,7 +1013,6 @@ classDiagram
   NumberLike <|-- Numerical
   DiFuncBase <|-- Power
   Known <|-- Product
-  BaseRNG <|-- RandomLong
   Polynomial <|-- RationalPolynomial
   Field <|-- RealField
   Fuzziness <|-- RelativeFuzz

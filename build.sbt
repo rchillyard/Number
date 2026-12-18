@@ -161,6 +161,23 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Zero"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.Zero$"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.top.main"),
+    // 16a87b34: core.misc's Lab, Lab2, Pi (and PiMain), RNG (BaseRNG, RandomLong) and XXX, which are not library code, are removed.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.BaseRNG"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Lab"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Lab$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Lab2"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Lab2$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Pi"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Pi$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.PiMain"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.PiMain$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.RNG"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.RandomLong"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.RandomLong$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.XXX"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.XXX$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.XXX$Cicada"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.XXX$Cicada$"),
     // #567: algebra Real.power, deprecated in 1.13.5, is removed.
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.power(com.phasmidsoftware.number.core.inner.Rational)scala.Option"),
     // #866: Fuzziness.MinimumStatableAbsoluteFuzz, deprecated in 1.13.5, is removed.
