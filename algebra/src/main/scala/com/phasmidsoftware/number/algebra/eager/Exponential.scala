@@ -37,7 +37,7 @@ import scala.util.Try
   * @constructor Creates a new instance of `Exponential` with the specified value.
   * @param number the numerical value defined as the logarithm of this.
   */
-abstract class Exponential(val number: Number) extends Transformed with CanAdd[Exponential, Exponential] {
+abstract class Exponential(val number: Number) extends Transformed with CanAdd[Exponential] {
 
   /**
     * Returns the base of the exponentiation, viz. `e` for NaturalExponential and `2` for BinaryExponential

@@ -53,7 +53,7 @@ import scala.util.{Failure, Success, Try}
   * @param degrees whether the angle is in radians or degrees.
   *                In the latter case, the `number` attribute is unchanged (1 is still half of a full circle).
   */
-case class Angle private[algebra](number: Number, degrees: Boolean = false)(val maybeName: Option[String] = None) extends Radians with Circle with Scalable[Angle] with CanAdd[Angle, Angle] with MaybeFuzzy {
+case class Angle private[algebra](number: Number, degrees: Boolean = false)(val maybeName: Option[String] = None) extends Radians with Circle with Scalable[Angle] with CanAdd[Angle] with MaybeFuzzy {
 
   /**
     * Normalizes an angle instance to its equivalent value within the standard range of radians.

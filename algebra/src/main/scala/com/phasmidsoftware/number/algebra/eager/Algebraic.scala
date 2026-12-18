@@ -900,9 +900,9 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
     *         and the given solution, or None if the operation is not valid
     */
   override def add(addend: Eager): Try[Algebraic] = (value, addend) match {
-    case (v: CanAdd[eager.Number, eager.Number] @unchecked, LinearSolution(x: eager.Number)) =>
+    case (v: CanAdd[eager.Number] @unchecked, LinearSolution(x: eager.Number)) =>
       Success(LinearSolution(v + x))
-    case (v: CanAdd[eager.Number, eager.Number], y: eager.Number) =>
+    case (v: CanAdd[eager.Number], y: eager.Number) =>
       Success(LinearSolution(v + y))
     case _ =>
       Failure(AlgebraException(s"LinearSolution.add($addend)"))

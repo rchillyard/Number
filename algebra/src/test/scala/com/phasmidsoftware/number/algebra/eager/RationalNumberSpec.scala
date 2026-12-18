@@ -59,11 +59,9 @@ class RationalNumberSpec extends AnyFlatSpec with Matchers with AssertionHelpers
   // code threw. It now lives in `AngleSpec` as a commutativity regression test.
   //
   // The other two added a `RationalNumber` or a `Real` to an `Angle`, which `+` cannot express:
-  // `Can.plus` took any `Structure`, where `+` takes the `U` of `CanAdd[T, U]` and every
-  // implementor fixes `U` to its own type. Nothing in production did cross-`Structure` addition,
-  // and these two never ran, so nothing is lost here that was working -- but the capability is
-  // genuinely narrower, and the givens that would support it (`Convertible[Real, Angle]`,
-  // `Convertible[Angle, Real]`) are now unreachable. That is the subject of #509.
+  // `Can.plus` took any `Structure`, where `+` takes a `T`. Nothing in production did
+  // cross-`Structure` addition, and these two never ran, so nothing is lost here that was
+  // working. Since 1.14.0 `CanAdd` has no addend type at all (#509).
 
   // Basic arithmetic operations
   it should "perform addition correctly" in {
