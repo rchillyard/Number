@@ -2,9 +2,8 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.misc
+package com.phasmidsoftware.number.expression.expr
 
-import com.phasmidsoftware.number.core.misc.Bumperator
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 

@@ -103,17 +103,6 @@ classDiagram
     -val delta Double
     -val mu Double
   }
-  class Bumperator {
-    -def fillThePipeline() Unit
-    -def hasNext Boolean
-    -def maybeCurrent Option~T~
-    -def maybeCurrent_=(x$1:Option~T~) Unit
-    -def maybeFollowing Option~T~
-    -def maybeFollowing_=(x$1:Option~T~) Unit
-    -def next() T
-    -val f Function2~T,T,Boolean~
-    -val xs Iterator~T~
-  }
   class CF {
     -def render(depth:Int) String
     -val a Long
@@ -319,6 +308,7 @@ classDiagram
     +def cosh Field
     +def divide(x:Field) Field
     +def exp Field
+    +def invert Field
     +def isAlgebraic Boolean
     +def isComplex Boolean
     +def isImaginary Boolean
@@ -671,7 +661,6 @@ classDiagram
     +def abs Numerical
     +def asComplex Complex
     +def asReal Option~RealField~
-    +def invert Field
     +def isInfinite Boolean
     +def isProbablyZero(confidence:Double) Boolean
     +def isSame(x:Numerical,confidence:Double) Boolean

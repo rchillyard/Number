@@ -430,22 +430,6 @@ object FP {
       log(x)
       None
   }
-
-  /**
-    * Computes the power of a given number by raising it to the specified exponent.
-    *
-    * CONSIDER moving this somewhere else more aligned to Numeric ops (#298)
-    *
-    * @param x the base number
-    * @param n the exponent to which the base number is raised
-    * @return the result of raising the base number to the specified exponent
-    */
-  def power[X: math.Numeric](x: X, n: Int): X =
-    if n == 0 then
-      summon[math.Numeric[X]].one
-    else
-      summon[math.Numeric[X]].times(x, power(x, n - 1))
-
 }
 
 object TryUsing {

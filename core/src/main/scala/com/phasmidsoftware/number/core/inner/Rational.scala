@@ -1331,24 +1331,6 @@ object Rational {
     Option.when(x.isWhole && x.n.isValidInt)(x.n.toInt)
 
   /**
-    * Checks if the given Rational number has the correct ratio defined by the provided numerator (top)
-    * and denominator (bottom).
-    *
-    * @param r      the Rational number to verify
-    * @param top    the expected numerator of the ratio
-    * @param bottom the expected denominator of the ratio
-    * @return true if the Rational number has the correct ratio, false otherwise
-    * @note Throws RationalException if the ratio is incorrect
-    */// CONSIDER making this private or moving back into RationalSpec (#276)
-  def hasCorrectRatio(r: Rational, top: BigInt, bottom: BigInt): Boolean = {
-    val _a = r * bottom
-    val result = bottom == 0 || _a.isInfinite || (_a.isWhole && _a.toBigInt == top)
-    if (!result)
-      throw RationalException(s"incorrect ratio: r=${r.n}/${r.d}, top=$top, bottom=$bottom, _a=${_a}, gcd=${top.gcd(bottom)}")
-    result
-  }
-
-  /**
     * Method to get the (integral) xth root of b.
     *
     * @param b a BigInt.

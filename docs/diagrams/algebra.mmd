@@ -29,9 +29,9 @@ classDiagram
     -def convert~..~ _
     -def divide(n:Number) Try~Angle~
     -def divide(other:Angle) Try~Number~
-    -def doPlus(that:Scalar) Option~Scalar~
     -def eqv(that:Eager) Try~Boolean~
-    ...(19 more)
+    -def multiply(n:Number) Try~Angle~
+    ...(18 more)
   }
   class Approximate {
     <<trait>>
@@ -104,10 +104,6 @@ classDiagram
   class CanNegate {
     <<trait>>
     -def negate(x$1:AdditiveCommutativeGroup~T~) T
-  }
-  class CanNormalize {
-    <<trait>>
-    +def normalize T
   }
   class CanPower {
     <<trait>>
@@ -454,7 +450,7 @@ classDiagram
     -def compare(that:Number) Int
     -def compareExact(that:Scalar) Option~Int~
     -def convert~..~ _
-    ...(36 more)
+    ...(35 more)
   }
   class Renderable {
     <<trait>>
@@ -603,7 +599,6 @@ classDiagram
   Scalable <|-- Angle
   Can <|-- Angle
   CanAdd <|-- Angle
-  CanNormalize <|-- Angle
   MaybeFuzzy <|-- Angle
   BaseNumberParser <|-- BaseMillParser
   Exponential <|-- BinaryExponential

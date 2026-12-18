@@ -16,7 +16,7 @@ import org.typelevel.discipline.scalatest.FunSuiteDiscipline
   *
   * Covered instances and laws:
   * - Rational: Order laws (total ordering via `Rational.compare`).
-  * - ExactNumber: Order laws (delegates to `Number.doCompare` while remaining exact).
+  * - ExactNumber: Order laws (delegates to `NumberIsOrdering.compare` while remaining exact).
   * - Number: Eq laws (structural equality) and PartialOrder laws (to reflect fuzz/NaN comparability limits).
   *
   * Generator strategy:
@@ -52,9 +52,9 @@ class CatsKernelLawSpec
   // Arbitrary exact numbers: lift a Rational into an exact Value with PureNumber representation.
   // NOTE until #330 these were typed ExactNumber, a class of its own, and the library supplied
   // Order[ExactNumber]. An exact number is now a FuzzyNumber with no fuzz, so the generator is typed
-  // FuzzyNumber, and the order is declared here, as the removed instance was: Number.doCompare, whose laws
+  // FuzzyNumber, and the order is declared here, as the removed instance was: NumberIsOrdering.compare, whose laws
   // hold on exact numbers. These generators make only exact ones.
-  implicit val exactNumberOrder: Order[FuzzyNumber] = Order.from((x, y) => FuzzyNumber.doCompare(x, y))
+  implicit val exactNumberOrder: Order[FuzzyNumber] = Order.from((x, y) => FuzzyNumber.NumberIsOrdering.compare(x, y))
 
   implicit val arbitraryExactNumber: Arbitrary[FuzzyNumber] = Arbitrary {
     for {

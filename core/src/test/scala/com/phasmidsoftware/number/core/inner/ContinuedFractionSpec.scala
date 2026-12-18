@@ -106,7 +106,7 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
   }
 
   it should "get convergents for e" in {
-    val target = ConFrac.E
+    val target = ConFracConstants.E
     val rs = target.convergents.take(5).toList
     rs.head shouldBe Rational.two
     rs(1) shouldBe Rational(3)
@@ -249,10 +249,10 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
     q.toDouble shouldBe math.Pi / 4 +- 2.5E-4
   }
 
-  behavior of "ConFrac.phi"
+  behavior of "ConFracConstants.phi"
 
   it should "toDouble" in {
-    ConFrac.phi.toDouble(1E-9).get shouldBe goldenRatio +- 1E-9
+    ConFracConstants.phi.toDouble(1E-9).get shouldBe goldenRatio +- 1E-9
   }
 
   import Ordering.Double.TotalOrdering
@@ -260,7 +260,7 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
   it should "implement toDouble(Double)" in {
     def checkValue(epsilon: Double): Unit = {
       // NOTE: we need a fairly large power because phi converges so slowly.
-      val maybeDouble = ConFrac.phi.toDouble(epsilon)
+      val maybeDouble = ConFracConstants.phi.toDouble(epsilon)
       maybeDouble match {
         case Some(x) => math.abs(x - goldenRatio) should be < epsilon: Unit
         case None => fail("unable to get Double from phi")
@@ -281,7 +281,7 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
   behavior of "ConFrac.e"
 
   it should "define ConFrac" in {
-    val z: ConFrac = ConFrac.E.take(20)
+    val z: ConFrac = ConFracConstants.E.take(20)
     val q: Rational = z.toRational
     q shouldBe r"410105312/150869313"
     q.toDouble shouldBe math.E +- 1E-10
@@ -295,10 +295,10 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
     q.toDouble shouldBe math.Pi +- 1E-10
   }
 
-  behavior of "ConFrac.root2"
+  behavior of "ConFracConstants.root2"
 
   it should "define ConFrac" in {
-    val z: ConFrac = ConFrac.root2.take(20)
+    val z: ConFrac = ConFracConstants.root2.take(20)
     val q: Rational = z.toRational
     q.toDouble shouldBe math.sqrt(2) +- 1E-10
   }
@@ -311,7 +311,7 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
     // which obeys the Pell equation = Y∧2 - 2 X∧2 = 1 (see https://en.wikipedia.org/wiki/Pell%27s_equation).
     // Incidentally, the even numbers of terms result in solutions to the complementary Pell equation: Y∧2 - 2 X∧2 = - 1
     // Obviously, if we solve Y∧2 - = 2 X∧2, we get the square root of 2, but this is an irrational number, not a rational number.
-    val cf: ConFrac = ConFrac.root2
+    val cf: ConFrac = ConFracConstants.root2
     cf.take(1).toRational shouldBe r"3/2" // NOTE: house # 1 on street of 1 houses
     cf.take(3).toRational shouldBe r"17/12" // NOTE: house # 6 on street of 8 houses
     cf.take(5).toRational shouldBe r"99/70" // NOTE: house # 35 on street of 49 houses
@@ -319,20 +319,20 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
     cf.take(9).toRational shouldBe r"3363/2378" // NOTE: house # 1189 on street of 1681 houses
   }
 
-  behavior of "ConFrac.root3"
+  behavior of "ConFracConstants.root3"
 
   it should "define ConFrac" in {
-    val z: ConFrac = ConFrac.root3.take(20)
+    val z: ConFrac = ConFracConstants.root3.take(20)
     val q: Rational = z.toRational
     q.toDouble shouldBe math.sqrt(3) +- 1E-10
   }
 
-  behavior of "ConFrac.root19"
+  behavior of "ConFracConstants.root19"
 
   val root19: Double = math.sqrt(19)
 
   it should "define ConFrac" in {
-    val z: ConFrac = ConFrac.root19.take(20)
+    val z: ConFrac = ConFracConstants.root19.take(20)
     val q: Rational = z.toRational
     q shouldBe r"512445947/117563163"
     (q * q).toDouble shouldBe 19.0 +- 1E-10
@@ -342,14 +342,14 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
     // NOTE: #248 (the missing precision, and the divisor of 6 below) was the Hurwitz estimate
     // being applied to a single convergent, where it is not a bound at all. The gap between
     // successive convergents is a bound at every step, so epsilon is now honoured exactly.
-    val maybeDouble = ConFrac.root19.toDouble(1E-6)
+    val maybeDouble = ConFracConstants.root19.toDouble(1E-6)
     maybeDouble.nonEmpty shouldBe true
     maybeDouble.get shouldBe root19 +- 1.0E-6
   }
 
   it should "implement toDouble(Double)" in {
     def checkValue(epsilon: Double): Unit = {
-      ConFrac.root19.toDouble(epsilon) match {
+      ConFracConstants.root19.toDouble(epsilon) match {
         case Some(x) => math.abs(x - root19) should be < epsilon: Unit
         case None => fail(s"unable to get Double from root19 for epsilon $epsilon")
       }
@@ -369,7 +369,7 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
   behavior of "ConFrac.unapply"
 
   it should "work" in {
-    val target: ConFrac = ConFrac.root19
+    val target: ConFrac = ConFracConstants.root19
     ConFrac.unapply(target) should matchPattern { case Some((4, Some(CF(1, _)))) => }
   }
 
@@ -426,25 +426,25 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
   behavior of "ConFrac.errorBounds"
 
   it should "give the gaps between successive convergents of phi" in {
-    ConFrac.phi.errorBounds.take(5).toList shouldBe List(Rational.one, r"1/2", r"1/6", r"1/15", r"1/40")
+    ConFracConstants.phi.errorBounds.take(5).toList shouldBe List(Rational.one, r"1/2", r"1/6", r"1/15", r"1/40")
   }
 
   it should "equal 1/(q_n q_n+1) for a simple continued fraction" in {
-    val cs: LazyList[Rational] = ConFrac.root2.convergents
+    val cs: LazyList[Rational] = ConFracConstants.root2.convergents
     val expected: LazyList[Rational] =
       cs.zip(cs.tail).map { case (x, y) => Rational(BigInt(1), x.d * y.d) }
-    ConFrac.root2.errorBounds.take(12).toList shouldBe expected.take(12).toList
+    ConFracConstants.root2.errorBounds.take(12).toList shouldBe expected.take(12).toList
   }
 
   it should "bound the error of every convergent of root2" in {
     val root2 = math.sqrt(2)
-    ConFrac.root2.convergents.zip(ConFrac.root2.errorBounds).take(15).foreach {
+    ConFracConstants.root2.convergents.zip(ConFracConstants.root2.errorBounds).take(15).foreach {
       case (c, e) => math.abs(c.toDouble - root2) should be < e.toDouble
     }
   }
 
   it should "bound the error of every convergent of root19" in {
-    ConFrac.root19.convergents.zip(ConFrac.root19.errorBounds).take(15).foreach {
+    ConFracConstants.root19.convergents.zip(ConFracConstants.root19.errorBounds).take(15).foreach {
       case (c, e) => math.abs(c.toDouble - root19) should be < e.toDouble
     }
   }
@@ -468,11 +468,11 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
   behavior of "ConFrac.qualities"
 
   it should "tend to phi for the golden ratio" in {
-    ConFrac.phi.qualities(20) shouldBe goldenRatio +- 1E-6
+    ConFracConstants.phi.qualities(20) shouldBe goldenRatio +- 1E-6
   }
 
   it should "tend to 1 + root2 for root2" in {
-    ConFrac.root2.qualities(20) shouldBe 1 + math.sqrt(2) +- 1E-6
+    ConFracConstants.root2.qualities(20) shouldBe 1 + math.sqrt(2) +- 1E-6
   }
 
   behavior of "ConFrac.markovEstimate"
@@ -480,13 +480,13 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
   it should "yield Hurwitz for the golden ratio" in {
     // NOTE: phi is the unique (up to equivalence) worst-approximable irrational, so its Markov
     // constant is exactly the Hurwitz bound.
-    ConFrac.phi.markovEstimate(20) shouldBe Hurwitz +- 1E-6
+    ConFracConstants.phi.markovEstimate(20) shouldBe Hurwitz +- 1E-6
   }
 
   it should "yield twice the root for root2, root3 and root19" in {
-    ConFrac.root2.markovEstimate(20) shouldBe 2 * math.sqrt(2) +- 1E-6
-    ConFrac.root3.markovEstimate(20) shouldBe 2 * math.sqrt(3) +- 1E-6
-    ConFrac.root19.markovEstimate(20) shouldBe 2 * math.sqrt(19) +- 1E-6
+    ConFracConstants.root2.markovEstimate(20) shouldBe 2 * math.sqrt(2) +- 1E-6
+    ConFracConstants.root3.markovEstimate(20) shouldBe 2 * math.sqrt(3) +- 1E-6
+    ConFracConstants.root19.markovEstimate(20) shouldBe 2 * math.sqrt(19) +- 1E-6
   }
 
   it should "be large for pi, whose partial quotients are unbounded" in {
@@ -495,7 +495,7 @@ class ContinuedFractionSpec extends flatspec.AnyFlatSpec with should.Matchers {
   }
 
   it should "reject a non-positive n" in {
-    an[IllegalArgumentException] should be thrownBy ConFrac.phi.markovEstimate(0)
+    an[IllegalArgumentException] should be thrownBy ConFracConstants.phi.markovEstimate(0)
   }
 
   behavior of "ContinuedFraction.apply(Int => Pair)"

@@ -5,7 +5,6 @@
 package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.misc.FP
 
 /**
   * Represents a polynomial function with a numeric type parameter X.
@@ -45,14 +44,14 @@ trait Polynomial[X] extends (X => X) {
     * @param x the input value of type X at which the polynomial is to be evaluated
     * @return the value of the polynomial at the given input value
     */
-  def apply(x: X): X =
+  def apply(x: X): X = {
+    // NOTE this was FP.power, which nothing else used (#298).
+    def power(n: Int): X = if n == 0 then numeric.one else numeric.times(x, power(n - 1))
     coefficients.zipWithIndex.foldLeft(numeric.zero) {
       case (a, (z, i)) =>
-        implicit val xn: Numeric[X] = this.numeric
-        val q = FP.power(x, i)
-        val y: X = numeric.times(q, z)
-        numeric.plus(a, y)
+        numeric.plus(a, numeric.times(power(i), z))
     }
+  }
 
   /**
     * Constructs a polynomial with the given degree and coefficients.

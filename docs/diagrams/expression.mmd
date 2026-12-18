@@ -74,6 +74,17 @@ classDiagram
     -val isExact Boolean
     -val terms Seq~Expression~
   }
+  class Bumperator {
+    -def fillThePipeline() Unit
+    -def hasNext Boolean
+    -def maybeCurrent Option~T~
+    -def maybeCurrent_=(x$1:Option~T~) Unit
+    -def maybeFollowing Option~T~
+    -def maybeFollowing_=(x$1:Option~T~) Unit
+    -def next() T
+    -val f Function2~T,T,Boolean~
+    -val xs Iterator~T~
+  }
   class CommutativeExtractor {
     <<abstract>>
     +def extractLeft(e:Expression) Option~A~
@@ -137,11 +148,11 @@ classDiagram
     -def applyExact(p:Tuple2~Eager,Eager~) Option~Eager~
     -def evaluate(a:Expression,b:Expression) _
     -def evaluateAsIs(x:Expression,y:Expression) Option~Eager~
+    -def isIdentity(z:Expression) Boolean
     -val commutes Boolean
     -val f Function2~Eager,Eager,Eager~
     -val maybeIdentityL Option~Eager~
-    -val maybeIdentityR Option~Eager~
-    ...(1 more)
+    ...(2 more)
   }
   class ExpressionException {
     -val str String
@@ -210,10 +221,6 @@ classDiagram
     -def simplifyAtomic AutoMatcher~Expression~
     -val maybeName Option~String~
     -val value Eager
-  }
-  class MatchersExtras {
-    <<trait>>
-    -def matchOptionFunc2~..~ _
   }
   class MathematicalEq {
     <<trait>>
@@ -364,7 +371,6 @@ classDiagram
   Lazy <|-- Expression
   Approximate <|-- Expression
   ExpressionFunction <|-- ExpressionBiFunction
-  MatchersExtras <|-- ExpressionMatchers
   ExpressionFunction <|-- ExpressionMonoFunction
   ExpressionMonoFunction <|-- Hyperbolic
   Equation <|-- LinearEquation

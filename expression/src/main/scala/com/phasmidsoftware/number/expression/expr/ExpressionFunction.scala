@@ -247,6 +247,29 @@ sealed abstract class ExpressionBiFunction(
   lazy val commutes: Boolean = maybeIdentityL.isDefined && maybeIdentityR.isEmpty
 
   /**
+    * Determines whether the expression `z` is an identity element for this function: whether it
+    * evaluates, as it is, to the left identity. A `Functional` is compared by its number (#434).
+    * CONSIDER comparing with maybeIdentityR if this is not true (#399).
+    *
+    * @param z the expression to be evaluated as a potential identity element.
+    * @return true if `z` is an identity element for this function, false otherwise.
+    */
+  def isIdentity(z: Expression): Boolean = {
+    import cats.syntax.eq.*
+    val functionalAndNumber = new CommutativeTypes[eager.Functional, eager.Number]
+    def equivalent(a: Eager, b: Eager): Boolean = (a, b) match {
+      case functionalAndNumber(x, y) =>
+        x.number === y
+      case _ =>
+        a === b
+    }
+    (for {
+      a <- z.evaluateAsIs
+      b <- maybeIdentityL
+    } yield equivalent(a, b)).getOrElse(false)
+  }
+
+  /**
     * Evaluate this function on x.
     *
     * @param a the first parameter to the function.
@@ -353,27 +376,6 @@ sealed abstract class ExpressionBiFunction(
     * @return a String.
     */
   override def toString: String = name
-}
-
-/**
-  * Companion object for the `ExpressionBiFunction` class.
-  *
-  * Provides an extractor method to deconstruct `ExpressionBiFunction` instances
-  * into their associated function and name.
-  */
-object ExpressionBiFunction {
-  /**
-    * Extracts the components of an `ExpressionBiFunction` instance.
-    * CONSIDER returning other Valuables. (#440)
-    *
-    * @param f the binary function of type `((Valuable, Valuable)) => Valuable` to be matched and deconstructed.
-    * @return an `Option` containing a tuple of the function `(Valuable, Valuable) => Valuable` and its associated name `String`
-    *         if the input matches an `ExpressionBiFunction`, or `None` otherwise.
-    */
-  def unapply(f: ExpressionBiFunction): Option[((Eager, Eager) => Eager, String, Option[Eager], Option[Eager])] = f match {
-    case e: ExpressionBiFunction =>
-      Some(e.f, e.name, e.maybeIdentityL, e.maybeIdentityR)
-  }
 }
 
 /**

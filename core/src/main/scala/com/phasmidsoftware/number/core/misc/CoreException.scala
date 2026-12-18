@@ -8,7 +8,7 @@ package com.phasmidsoftware.number.core.misc
   * The general-purpose exception of the core module.
   *
   * NOTE: this used to be declared at the foot of `Number.scala`, which put every
-  * bottom-level utility that throws one -- `FP`, `Bumperator`, `ContinuedFraction` --
+  * bottom-level utility that throws one -- `FP`, `ContinuedFraction` --
   * in a dependency cycle with the numeric tower (issue #632). It has no dependencies
   * of its own, so it belongs below everything that uses it.
   *

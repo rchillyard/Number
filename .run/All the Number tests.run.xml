@@ -67,6 +67,7 @@
         <option value="com.phasmidsoftware.number.expression.parse.SignificantSpaceParsersSpec" />
         <option value="com.phasmidsoftware.number.expression.expr.AtomicExpressionSpec" />
         <option value="com.phasmidsoftware.number.expression.expr.BiFunctionTableSpec" />
+        <option value="com.phasmidsoftware.number.expression.expr.BumperatorSpec" />
         <option value="com.phasmidsoftware.number.expression.expr.ComplexFunctionSpec" />
         <option value="com.phasmidsoftware.number.expression.expr.ComplexRootSpec" />
         <option value="com.phasmidsoftware.number.expression.expr.ComplexRootTableSpec" />
@@ -75,6 +76,7 @@
         <option value="com.phasmidsoftware.number.expression.expr.EagerOpsSpec" />
         <option value="com.phasmidsoftware.number.expression.expr.EmptySpec" />
         <option value="com.phasmidsoftware.number.expression.expr.EulerSpec" />
+        <option value="com.phasmidsoftware.number.expression.expr.ExpressionConfigSpec" />
         <option value="com.phasmidsoftware.number.expression.expr.ExpressionEdgeCasesSpec" />
         <option value="com.phasmidsoftware.number.expression.expr.ExpressionEqSpec" />
         <option value="com.phasmidsoftware.number.expression.expr.ExpressionMatchersSpec" />
@@ -154,7 +156,6 @@
         <option value="com.phasmidsoftware.number.core.mill.MillSpec" />
         <option value="com.phasmidsoftware.number.core.misc.BaselSpec" />
         <option value="com.phasmidsoftware.number.core.misc.BenchmarkSpec" />
-        <option value="com.phasmidsoftware.number.core.misc.BumperatorSpec" />
         <option value="com.phasmidsoftware.number.core.misc.ContinuedFractionSpec" />
         <option value="com.phasmidsoftware.number.core.misc.FPSpec" />
         <option value="com.phasmidsoftware.number.core.misc.FactorialSpec" />

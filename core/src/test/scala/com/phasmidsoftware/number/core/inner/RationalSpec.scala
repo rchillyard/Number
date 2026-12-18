@@ -62,19 +62,19 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     val a: BigInt = 355
     val b: Int = 113
     val r = Rational(a, b)
-    Rational.hasCorrectRatio(r, a, b) shouldBe true
+    RationalTesting.hasCorrectRatio(r, a, b) shouldBe true
   }
   it should "work for 355*2, 113*2" in {
     val a: BigInt = 355 * 2
     val b: Int = 113 * 2
     val r = Rational(a, b)
-    Rational.hasCorrectRatio(r, a, b) shouldBe true
+    RationalTesting.hasCorrectRatio(r, a, b) shouldBe true
   }
   it should "work for -355, -113" in {
     val a: BigInt = -355
     val b: Int = -113
     val r = Rational(a, b)
-    Rational.hasCorrectRatio(r, a, b) shouldBe true
+    RationalTesting.hasCorrectRatio(r, a, b) shouldBe true
   }
   it should "work for -355 (2)" in {
     val a: Rational = Rational(BigInt(355), negative = true)
@@ -331,25 +331,25 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     val r1 = Rational(0)
     val r2 = Rational(BigInt("18050442446843353054"))
     val r = r1 + r2
-    Rational.hasCorrectRatio(r, BigInt("18050442446843353054"), 1L) shouldBe true
+    RationalTesting.hasCorrectRatio(r, BigInt("18050442446843353054"), 1L) shouldBe true
   }
   it should "add 0 to large number (2)" in {
     val r1 = Rational(0)
     val r2 = BigInt("18050442446843353054")
     val r = r1 + r2
-    Rational.hasCorrectRatio(r, BigInt("18050442446843353054"), 1L) shouldBe true
+    RationalTesting.hasCorrectRatio(r, BigInt("18050442446843353054"), 1L) shouldBe true
   }
   it should "add 1 to large number" in {
     val r1 = Rational(1)
     val r2 = Rational(BigInt("18050442446843353054"), 2)
     val r = r1 + r2
-    Rational.hasCorrectRatio(r, 2 + BigInt("18050442446843353054"), 2L) shouldBe true
+    RationalTesting.hasCorrectRatio(r, 2 + BigInt("18050442446843353054"), 2L) shouldBe true
   }
   it should "add large number to smaller one" in {
     val r1 = Rational(BigInt("-9223372036854775808"), 1)
     val r2 = Rational(BigInt("816512980"), -1)
     val r = r1 + r2
-    Rational.hasCorrectRatio(r, 816512980 - BigInt("-9223372036854775808"), -1) shouldBe true
+    RationalTesting.hasCorrectRatio(r, 816512980 - BigInt("-9223372036854775808"), -1) shouldBe true
   }
 
   behavior of "*"

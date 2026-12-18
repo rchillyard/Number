@@ -148,6 +148,14 @@ trait Field extends Numerical with Approximatable {
   def square: Field
 
   /**
+    * Yields the inverse of this Field.
+    * A Number is first normalized so that its representation is PureNumber, since we cannot directly invert Numbers with other
+    * representations.
+    * NOTE this was declared in Numerical until 1.14.0 (#362).
+    */
+  def invert: Field
+
+  /**
     * Raises this Field to the power of the specified number.
     *
     * @param p the exponent, provided as a Number.

@@ -4,15 +4,14 @@
 
 package com.phasmidsoftware.number.expression.expr
 
-import com.phasmidsoftware.matchers.{LogInfo, MatchLogger, ~}
+import com.phasmidsoftware.matchers.{LogInfo, MatchLogger, Matchers, ~}
 import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.{AnyContext, RestrictedContext, Valuable}
 import com.phasmidsoftware.number.algebra.eager.{Angle, Number, Structure}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Radian}
 import com.phasmidsoftware.number.expression.expr.BiFunction.asAggregate
-import com.phasmidsoftware.number.expression.expr.Expression.{em, isIdentityFunction, matchSimpler}
+import com.phasmidsoftware.number.expression.expr.Expression.{em, matchSimpler}
 import com.phasmidsoftware.number.expression.expr.{Aggregate, BiFunction, UniFunction}
-import com.phasmidsoftware.number.expression.matchers.MatchersExtras
 import com.phasmidsoftware.number.expression
 
 import scala.language.implicitConversions
@@ -29,7 +28,7 @@ import scala.util.{Failure, Success}
   * (2) Some matches return non-exact match results -- these should be passed to flatMap simplifier;
   * NOTE: do not pass anything to flatMap simplifier if it could possibly be the same as the input (else stack overflow).
   */
-class ExpressionMatchers(using val matchLogger: MatchLogger) extends MatchersExtras {
+class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
 
   self =>
 
@@ -184,7 +183,7 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends MatchersExt
     Matcher[BiFunction, Expression]("ExpressionMatchers:matchBiFunctionAsAggregate")(
       biFunction =>
         // NOTE that, because we are changing Expression type, we must invoke simplify here.
-        matchOptionFunc2(asAggregate)(biFunction)) `map` (_.simplify)
+        matchOptionFunc(asAggregate)(biFunction)) `map` (_.simplify)
 
   /**
     * Simplifies a `Aggregate` expression by combining its terms in a more compact form.
@@ -368,8 +367,7 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends MatchersExt
     * @return true if the bi-function is complementary for the given expressions, false otherwise
     */
   def isComplementary(f: ExpressionBiFunction, x: Expression, y: Expression): Boolean = {
-    val identityCheck: Expression => Boolean = isIdentityFunction(f)
-    (matchComplementaryExpressions(f ~ x ~ y) & filter(identityCheck)).successful
+    (matchComplementaryExpressions(f ~ x ~ y) & filter(f.isIdentity)).successful
   }
 
   /**

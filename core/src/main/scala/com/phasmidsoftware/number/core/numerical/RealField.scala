@@ -661,16 +661,6 @@ object RealField {
   }
 
   /**
-    * CONSIDER inlining this method or making it private. (#237)
-    *
-    * @param x the first number.
-    * @param y the second number.
-    * @return the order.
-    */
-  def doCompare(x: RealField, y: RealField): Int =
-    RealFieldIsOrdering.compare(x, y)
-
-  /**
     * Following are the definitions required by Fractional[RealField]
     */
   trait RealFieldIsFractional extends Fractional[RealField] with RealFieldIsNumeric {

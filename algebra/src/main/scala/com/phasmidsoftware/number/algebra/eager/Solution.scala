@@ -370,7 +370,7 @@ object Complex {
 
   private val logger: Logger = LoggerFactory.getLogger(getClass)
 
-  // CONSIDER do we need this? (#502)
+  // NOTE Eager's DyadicOperator summons this for a pair of Complex values (#502).
   given DyadicOperator[Complex] = new DyadicOperator[Complex] {
     def op[B <: Complex, Z](f: (Complex, B) => Try[Z])(x: Complex, y: B): Try[Z] = f(x, y)
   }
