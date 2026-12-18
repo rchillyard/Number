@@ -51,7 +51,6 @@ trait Valuable extends Renderable with Numeric with Zeroable with Unitary with E
     * Obtains the product of this `Valuable` instance and another `Valuable` instance.
     * The behavior of the method is determined by whether the instances are of type `Lazy` or `Eager`.
     * If the provided instances do not conform to the expected types, an `AlgebraException` is thrown.
-    * CONSIDER supporting `sum` also. (#517)
     *
     * CONSIDER using lazify (#518)
     *
@@ -70,6 +69,27 @@ trait Valuable extends Renderable with Numeric with Zeroable with Unitary with E
       a.multiply(b).get // NOTE this should never fail. Famous last words!
     case _ => // NOTE this can never happen since the only two subtypes of Valuable are Eager and Lazy.
       throw AlgebraException(s"product: expected Lazy/Eager values but got $this and $other")
+  }
+
+  /**
+    * Obtains the sum of this `Valuable` instance and another `Valuable` instance (#517).
+    * As for `product`, if either is `Lazy` the sum is `Lazy`; two `Eager` instances are added eagerly.
+    *
+    * @param other the other `Valuable` instance to add to this one
+    * @return a `Valuable` instance representing the sum of this and the other instance
+    * @note throws AlgebraException if two `Eager` instances cannot be added, such as two Euler numbers
+    */
+  def sum(other: Valuable): Valuable = (this, other) match {
+    case (a: Lazy, b: Lazy) =>
+      a.add(b)
+    case (a: Lazy, b: Eager) =>
+      a.add(a.unit(b))
+    case (b: Eager, a: Lazy) =>
+      a.unit(b).add(a)
+    case (a: Eager, b: Eager) =>
+      a.add(b).get
+    case _ => // NOTE this can never happen since the only two subtypes of Valuable are Eager and Lazy.
+      throw AlgebraException(s"sum: expected Lazy/Eager values but got $this and $other")
   }
 
   /**
@@ -142,12 +162,19 @@ trait Lazy extends Valuable {
     * Multiplies this `Lazy` instance with another `Lazy` instance, producing
     * a new `Lazy` result that represents the product of the two inputs.
     *
-    * CONSIDER we should probably orivude an `add` method as well. (#520)
-    *
     * @param other the `Lazy` instance to multiply with this instance
     * @return a new `Lazy` instance representing the product of the two inputs
     */
   def multiply(other: Lazy): Lazy
+
+  /**
+    * Adds another `Lazy` instance to this one, producing a new `Lazy` result
+    * that represents the sum of the two inputs (#520).
+    *
+    * @param other the `Lazy` instance to add to this instance
+    * @return a new `Lazy` instance representing the sum of the two inputs
+    */
+  def add(other: Lazy): Lazy
 
   /**
     * Transforms an instance of the `Eager` type into a `Lazy` instance, allowing for deferred

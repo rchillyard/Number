@@ -654,13 +654,13 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
 
   it should "add expression to aggregate" in {
     val target = Aggregate.total(One, Two)
-    val newAgg = target.add(Two plus One)
+    val newAgg = target.append(Two plus One)
     newAgg.xs.length shouldBe 3
   }
 
   it should "add multiple expressions to aggregate" in {
     val target = Aggregate.total(One, Two)
-    val newAgg = target.addAll(Seq(Two plus One, Two * Two))
+    val newAgg = target.appendAll(Seq(Two plus One, Two * Two))
     newAgg.xs.length shouldBe 4
   }
 
