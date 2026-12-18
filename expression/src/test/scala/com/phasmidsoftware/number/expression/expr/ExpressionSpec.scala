@@ -438,7 +438,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   // TODO Issue #140
   it should "simplify biFunction expressions" in {
     val em: ExpressionMatchers = Expression.em
-    Expression.simplifyExpand(BiFunction(Literal(Angle.twoPi, None), RationalNumber.half, Product)) should matchPattern { case em.Match(IsEager(Angle.pi)) => }
+    Expression.simplifyExpand(BiFunction(Literal(Angle.twoPi)(None), RationalNumber.half, Product)) should matchPattern { case em.Match(IsEager(Angle.pi)) => }
   }
 
   behavior of "simplify"
@@ -603,7 +603,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     Expression.fromString("sin(𝛑) * (1 chs)") match {
       case expression: CompositeExpression =>
         val simplified = expression.simplify
-        simplified shouldBe Literal(WholeNumber(0), Some("0")) // NOTE this should be Zero, not Literal(WholeNumber(0))
+        simplified shouldBe Literal(WholeNumber(0))(Some("0")) // NOTE this should be Zero, not Literal(WholeNumber(0))
       case x =>
         fail(s"expected CompositeExpression, got $x")
     }

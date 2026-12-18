@@ -137,8 +137,8 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     val f = em.matchValue(Eager.one)
     val g = f | em.matchValue(Eager.pi)
     f(Literal(one)).successful shouldBe true
-    g(Literal(Eager.pi, Some("π"))).successful shouldBe true
-    g(Literal(Eager.e, Some("e"))).successful shouldBe false
+    g(Literal(Eager.pi)(Some("π"))).successful shouldBe true
+    g(Literal(Eager.e)(Some("e"))).successful shouldBe false
   }
 
   import Expression.ExpressionOps
@@ -314,7 +314,7 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     val x = (One :+ E - E) * (Pi / 4)
     val simpler = matchSimpler(x).get
     simpler.materialize.render shouldBe "¼𝛑"
-    simpler shouldBe Literal(Angle(Rational.quarter), Some("¼𝛑"))
+    simpler shouldBe Literal(Angle(Rational.quarter))(Some("¼𝛑"))
   }
 
   behavior of "matchSimpler 2"
@@ -337,7 +337,7 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     import BiFunction.*
     val p = Expression.matchSimpler
     val e: Eager = Eager.e
-    val x: Expression = Literal(e, Some("e")) * Eager.two
+    val x: Expression = Literal(e)(Some("e")) * Eager.two
     val y: Expression = Expression(Eager.two).reciprocal
     val actual = p(Product ~ y ~ x)
     val expected = Expression(e)
@@ -373,7 +373,7 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     val a = BiFunction(One, Two, Sum)
     val b = BiFunction(Two, One, Sum)
     val z = p(Product ~ a ~ b)
-    z shouldBe em.Match(Literal(WholeNumber(9), None))
+    z shouldBe em.Match(Literal(WholeNumber(9))(None))
   }
   it should "distributeProductSum a" in {
     import BiFunction.*
@@ -720,7 +720,7 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
   it should "work for multi-levels 2" in {
     val x = (One :+ E - E) * (Pi / 4)
     val simpler = x.simplify
-    simpler shouldBe Literal(Angle(Rational.quarter), Some("¼𝛑"))
+    simpler shouldBe Literal(Angle(Rational.quarter))(Some("¼𝛑"))
   }
 
   behavior of "complementaryTermsEliminatorAggregate"
@@ -931,7 +931,7 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
   behavior of "biFunctionAggregator"
   it should "work for 7 :+ 2 - 3 a" in {
     val x: Expression = Expression(7) :+ 2 - 3
-    x shouldBe BiFunction(Literal(WholeNumber(7), Some("7")), MinusOne, Sum)
+    x shouldBe BiFunction(Literal(WholeNumber(7))(Some("7")), MinusOne, Sum)
     x.materialize shouldBe Eager(6)
   }
   it should "work for 7 :+ 2 - 3 b" in {

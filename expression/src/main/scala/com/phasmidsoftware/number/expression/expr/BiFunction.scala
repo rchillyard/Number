@@ -155,7 +155,7 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     case BiFunction(BiFunction(a, b, Power), p, Power) =>
       em.Match(a ∧ (b * p))
     case BiFunction(NthRoot(radicand, n, _), IsIntegral(exp), Power) if n == exp =>
-      em.Match(Literal(radicand, None))
+      em.Match(Literal(radicand)(None))
     case BiFunction(a, UniFunction(b, Negate), Product) if a == b =>
       minusXSquared(a)
     case BiFunction(UniFunction(b, Negate), a, Product) if b == a =>

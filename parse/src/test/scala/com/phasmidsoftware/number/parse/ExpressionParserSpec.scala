@@ -18,34 +18,34 @@ class ExpressionParserSpec extends AnyFlatSpec with should.Matchers {
 
   it should "puremath number expressions" in {
     puremath"-1" shouldBe UniFunction(One, Negate)
-    puremath"-(42)" shouldBe UniFunction(Literal(WholeNumber(42), Some("42")), Negate)
+    puremath"-(42)" shouldBe UniFunction(Literal(WholeNumber(42))(Some("42")), Negate)
     puremath"1+2" shouldBe BiFunction(One, Two, Sum)
-    puremath"6*7" shouldBe BiFunction(Literal(WholeNumber(6), Some("6")), Literal(WholeNumber(7), Some("7")), Product)
-    puremath"42/7" shouldBe BiFunction(Literal(WholeNumber(42), Some("42")), UniFunction(Literal(WholeNumber(7), Some("7")), Reciprocal), Product)
-    puremath"6*(3+4)" shouldBe BiFunction(Literal(WholeNumber(6), Some("6")), BiFunction(Literal(WholeNumber(3), Some("3")), Literal(WholeNumber(4), Some("4")), Sum), Product)
-    puremath"\frac{42}{6}" shouldBe BiFunction(Literal(WholeNumber(42), Some("42")), UniFunction(Literal(WholeNumber(6), Some("6")), Reciprocal), Product)
-    puremath"3^2" shouldBe BiFunction(Literal(WholeNumber(3), Some("3")), Literal(WholeNumber(2), Some("2")), Power)
+    puremath"6*7" shouldBe BiFunction(Literal(WholeNumber(6))(Some("6")), Literal(WholeNumber(7))(Some("7")), Product)
+    puremath"42/7" shouldBe BiFunction(Literal(WholeNumber(42))(Some("42")), UniFunction(Literal(WholeNumber(7))(Some("7")), Reciprocal), Product)
+    puremath"6*(3+4)" shouldBe BiFunction(Literal(WholeNumber(6))(Some("6")), BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(4))(Some("4")), Sum), Product)
+    puremath"\frac{42}{6}" shouldBe BiFunction(Literal(WholeNumber(42))(Some("42")), UniFunction(Literal(WholeNumber(6))(Some("6")), Reciprocal), Product)
+    puremath"3^2" shouldBe BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(2))(Some("2")), Power)
     // NOTE this pinned the defect: -3^2 was (-3)^2. It is -(3^2) (#776).
-    puremath"-3^2" shouldBe UniFunction(BiFunction(Literal(WholeNumber(3), Some("3")), Literal(WholeNumber(2), Some("2")), Power), Negate)
-    puremath"2+3*4" shouldBe BiFunction(Two, BiFunction(Literal(WholeNumber(3), Some("3")), Literal(WholeNumber(4), Some("4")), Product), Sum)
-    puremath"3^2+4" shouldBe BiFunction(BiFunction(Literal(WholeNumber(3), Some("3")), Literal(WholeNumber(2), Some("2")), Power), Literal(WholeNumber(4), Some("4")), Sum)
-    puremath"3^2+4*5" shouldBe BiFunction(BiFunction(Literal(WholeNumber(3), Some("3")), Literal(WholeNumber(2), Some("2")), Power), BiFunction(Literal(WholeNumber(4), Some("4")), Literal(WholeNumber(5), Some("5")), Product), Sum)
+    puremath"-3^2" shouldBe UniFunction(BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(2))(Some("2")), Power), Negate)
+    puremath"2+3*4" shouldBe BiFunction(Two, BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(4))(Some("4")), Product), Sum)
+    puremath"3^2+4" shouldBe BiFunction(BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(2))(Some("2")), Power), Literal(WholeNumber(4))(Some("4")), Sum)
+    puremath"3^2+4*5" shouldBe BiFunction(BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(2))(Some("2")), Power), BiFunction(Literal(WholeNumber(4))(Some("4")), Literal(WholeNumber(5))(Some("5")), Product), Sum)
   }
   it should "lazymath number expressions" in {
     lazymath"1" shouldBe One
     lazymath"-1" shouldBe MinusOne
-    lazymath"-(42)" shouldBe Literal(WholeNumber(-42), Some("-42"))
-    lazymath"1+2" shouldBe Literal(WholeNumber(3), Some("3"))
-    lazymath"6*7" shouldBe Literal(WholeNumber(42), Some("42"))
-    lazymath"42/7" shouldBe Literal(WholeNumber(6), Some("6"))
-    lazymath"6*(3+4)" shouldBe Literal(WholeNumber(42), Some("42"))
-    lazymath"\frac{42}{6}" shouldBe Literal(WholeNumber(7), Some("7"))
-    lazymath"3^2" shouldBe Literal(WholeNumber(9), Some("9"))
+    lazymath"-(42)" shouldBe Literal(WholeNumber(-42))(Some("-42"))
+    lazymath"1+2" shouldBe Literal(WholeNumber(3))(Some("3"))
+    lazymath"6*7" shouldBe Literal(WholeNumber(42))(Some("42"))
+    lazymath"42/7" shouldBe Literal(WholeNumber(6))(Some("6"))
+    lazymath"6*(3+4)" shouldBe Literal(WholeNumber(42))(Some("42"))
+    lazymath"\frac{42}{6}" shouldBe Literal(WholeNumber(7))(Some("7"))
+    lazymath"3^2" shouldBe Literal(WholeNumber(9))(Some("9"))
     // NOTE this pinned the defect: -3^2 was (-3)^2 = 9. It is -(3^2) = -9 (#776).
-    lazymath"-3^2" shouldBe Literal(WholeNumber(-9), Some("-9"))
-    lazymath"2+3*4" shouldBe Literal(WholeNumber(14), Some("14"))
-    lazymath"3^2+4" shouldBe Literal(WholeNumber(13), Some("13"))
-    lazymath"3^2+4*5" shouldBe Literal(WholeNumber(29), Some("29"))
+    lazymath"-3^2" shouldBe Literal(WholeNumber(-9))(Some("-9"))
+    lazymath"2+3*4" shouldBe Literal(WholeNumber(14))(Some("14"))
+    lazymath"3^2+4" shouldBe Literal(WholeNumber(13))(Some("13"))
+    lazymath"3^2+4*5" shouldBe Literal(WholeNumber(29))(Some("29"))
   }
   // NOTE don't worry about highlighting issues here. The code is good.
   it should "puremath pi" in {

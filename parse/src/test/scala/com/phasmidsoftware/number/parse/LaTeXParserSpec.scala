@@ -37,19 +37,19 @@ class LaTeXParserSpec extends AnyFlatSpec with should.Matchers {
   it should "apply number expressions" in {
     assertParses("1", One)
     assertParses("-1", UniFunction(One, Negate))
-    assertParses("-(42)", UniFunction(Literal(WholeNumber(42), Some("42")), Negate))
+    assertParses("-(42)", UniFunction(Literal(WholeNumber(42))(Some("42")), Negate))
     assertParses("1+2", BiFunction(One, Two, Sum))
     assertFails("1 2")
-    assertParses("6*7", BiFunction(Literal(WholeNumber(6), Some("6")), Literal(WholeNumber(7), Some("7")), Product))
-    assertParses("42/7", BiFunction(Literal(WholeNumber(42), Some("42")), UniFunction(Literal(WholeNumber(7), Some("7")), Reciprocal), Product))
-    assertParses("6*(3+4)", BiFunction(Literal(WholeNumber(6), Some("6")), BiFunction(Literal(WholeNumber(3), Some("3")), Literal(WholeNumber(4), Some("4")), Sum), Product))
-    assertParses("""\frac{42}{6}""", BiFunction(Literal(WholeNumber(42), Some("42")), UniFunction(Literal(WholeNumber(6), Some("6")), Reciprocal), Product))
-    assertParses("3^2", BiFunction(Literal(WholeNumber(3), Some("3")), Literal(WholeNumber(2), Some("2")), Power))
+    assertParses("6*7", BiFunction(Literal(WholeNumber(6))(Some("6")), Literal(WholeNumber(7))(Some("7")), Product))
+    assertParses("42/7", BiFunction(Literal(WholeNumber(42))(Some("42")), UniFunction(Literal(WholeNumber(7))(Some("7")), Reciprocal), Product))
+    assertParses("6*(3+4)", BiFunction(Literal(WholeNumber(6))(Some("6")), BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(4))(Some("4")), Sum), Product))
+    assertParses("""\frac{42}{6}""", BiFunction(Literal(WholeNumber(42))(Some("42")), UniFunction(Literal(WholeNumber(6))(Some("6")), Reciprocal), Product))
+    assertParses("3^2", BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(2))(Some("2")), Power))
     // NOTE this pinned the defect: -3^2 was (-3)^2. It is -(3^2) (#776).
-    assertParses("-3^2", UniFunction(BiFunction(Literal(WholeNumber(3), Some("3")), Literal(WholeNumber(2), Some("2")), Power), Negate))
-    assertParses("2+3*4", BiFunction(Two, BiFunction(Literal(WholeNumber(3), Some("3")), Literal(WholeNumber(4), Some("4")), Product), Sum))
-    assertParses("3^2+4", BiFunction(BiFunction(Literal(WholeNumber(3), Some("3")), Literal(WholeNumber(2), Some("2")), Power), Literal(WholeNumber(4), Some("4")), Sum))
-    assertParses("3^2+4*5", BiFunction(BiFunction(Literal(WholeNumber(3), Some("3")), Literal(WholeNumber(2), Some("2")), Power), BiFunction(Literal(WholeNumber(4), Some("4")), Literal(WholeNumber(5), Some("5")), Product), Sum))
+    assertParses("-3^2", UniFunction(BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(2))(Some("2")), Power), Negate))
+    assertParses("2+3*4", BiFunction(Two, BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(4))(Some("4")), Product), Sum))
+    assertParses("3^2+4", BiFunction(BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(2))(Some("2")), Power), Literal(WholeNumber(4))(Some("4")), Sum))
+    assertParses("3^2+4*5", BiFunction(BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(2))(Some("2")), Power), BiFunction(Literal(WholeNumber(4))(Some("4")), Literal(WholeNumber(5))(Some("5")), Product), Sum))
   }
 
   it should "parse infinity, and parse back what it renders as (#765)" in {
@@ -134,7 +134,7 @@ class LaTeXParserSpec extends AnyFlatSpec with should.Matchers {
     assertParses("""2\pi""", BiFunction(Two, Pi, Product))
     assertParses("""2*\pi""", BiFunction(Two, Pi, Product))
     assertParses("""\pi^2""", BiFunction(Pi, Two, Power))
-    assertParses("""\pi+3-3""", BiFunction(BiFunction(Pi, Literal(WholeNumber(3), Some("3")), Sum), UniFunction(Literal(WholeNumber(3), Some("3")), Negate), Sum))
+    assertParses("""\pi+3-3""", BiFunction(BiFunction(Pi, Literal(WholeNumber(3))(Some("3")), Sum), UniFunction(Literal(WholeNumber(3))(Some("3")), Negate), Sum))
   }
 
   it should "apply e" in {
@@ -178,7 +178,7 @@ class LaTeXParserSpec extends AnyFlatSpec with should.Matchers {
       BiFunction(E,
         BiFunction(
           BiFunction(I, Pi, Product),
-          UniFunction(Literal(WholeNumber(2), Some("2")), Reciprocal),
+          UniFunction(Literal(WholeNumber(2))(Some("2")), Reciprocal),
           Product),
         Power))
     // e^(i*π) parses as BiFunction(E, BiFunction(I, Pi, Product), Power)
@@ -191,7 +191,7 @@ class LaTeXParserSpec extends AnyFlatSpec with should.Matchers {
           E,
           BiFunction(
             BiFunction(I, Pi, Product),
-            UniFunction(Literal(WholeNumber(2), Some("2")), Reciprocal),
+            UniFunction(Literal(WholeNumber(2))(Some("2")), Reciprocal),
             Product
           ),
           Power
@@ -245,8 +245,8 @@ class LaTeXParserSpec extends AnyFlatSpec with should.Matchers {
   behavior of "degrees and percentages"
 
   it should "parse percentages and degrees" in {
-    assertParses("50%", Literal(RationalNumber(Rational.half, true)(), Some("50%")))
-    assertParses("90°", Literal(Angle.degrees(90), Some("90°")))
+    assertParses("50%", Literal(RationalNumber(Rational.half, true)())(Some("50%")))
+    assertParses("90°", Literal(Angle.degrees(90))(Some("90°")))
   }
 
   // NOTE that the latex parser cannot understand uncertainty.
