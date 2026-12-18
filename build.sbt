@@ -326,7 +326,14 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.inner.MonadicOperation.relativeCurvature"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.MonadicOperationFunc.this"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.MonadicOperationFunc.copy"),
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.MonadicOperationFunc.apply")
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.MonadicOperationFunc.apply"),
+    // #868: SignificantSpaceParsers loses its unused implicit enabled flag and debug method, and the two parser objects their static forwarders.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.parse.SignificantSpaceParsers.enabled"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.parse.SignificantSpaceParsers.debug"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.grammar.mill.MillParser.enabled"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.grammar.mill.ShuntingYardParser.enabled"),
+    // #868: Flog is a test dependency, so algebra's unused Loggable[Valuable] instance is removed.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.Valuable$LoggableValuable$")
   )
 )
 
@@ -427,7 +434,8 @@ lazy val core = (project in file("core"))
     testScalacOptions,
 
     libraryDependencies ++= Seq(
-      "com.phasmidsoftware" %% "flog" % flogVersion,
+      // NOTE Test (#868): no library code uses Flog, so it is not published to users.
+      "com.phasmidsoftware" %% "flog" % flogVersion % Test,
       "com.phasmidsoftware" %% "matchers" % matchersVersion,
       "org.apache.commons" % "commons-math3" % apacheCommonsVersion,
       "org.scala-lang.modules" %% "scala-parser-combinators" % scalaParserCombinatorsVersion,
@@ -557,6 +565,8 @@ lazy val worksheets = (project in file("worksheets"))
     Test / scalacOptions ~= (_.filterNot(Set("-Werror", "-Wvalue-discard", "-Wnonunit-statement", "-Wunused:all"))),
 
     Test / sourceGenerators += generateWorksheetWrappers.taskValue,
+    // Flog template.sc uses Flog, which core takes only for its tests (#868).
+    libraryDependencies += "com.phasmidsoftware" %% "flog" % flogVersion % Test,
 
     generateWorksheetWrappers := {
       val log = streams.value.log

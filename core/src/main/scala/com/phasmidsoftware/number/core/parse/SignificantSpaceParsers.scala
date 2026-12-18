@@ -4,6 +4,8 @@
 
 package com.phasmidsoftware.number.core.parse
 
+import com.typesafe.config.ConfigFactory
+import org.slf4j.LoggerFactory
 import scala.util.Try
 import scala.util.matching.Regex
 import scala.util.parsing.combinator.JavaTokenParsers
@@ -104,8 +106,9 @@ abstract class SignificantSpaceParsers extends JavaTokenParsers {
   /**
     * (Internal) log method which expands on the capabilities of Parsers.log.
     * If ll is LogOff, p is returned unchanged, other than that on failure of p, the parser failure(name) is invoked.
-    * If ll is LogInfo, a parser based on p, which on successful parsing logging with println will occur, is returned.
-    * If ll is LogDebug, then the value of log(p)(name) is returned.
+    * If ll is LogInfo, a parser based on p, which logs each successful parse at SLF4J's info level, is returned.
+    * If ll is LogDebug, then the value of log(p)(name) is returned, which logs at SLF4J's debug level.
+    * The level is number.logging.core-parsers (#868).
     *
     * @param p    a parser[T].
     * @param name a String to identify this parser.
@@ -121,7 +124,7 @@ abstract class SignificantSpaceParsers extends JavaTokenParsers {
       Parser { in =>
         tee(q(in)) {
           case this.Success(x, _) =>
-            println(s"$name: matched $x")
+            LoggerFactory.getLogger(getClass).info(s"$name: matched $x")
           case _
           =>
         }
@@ -145,13 +148,20 @@ abstract class SignificantSpaceParsers extends JavaTokenParsers {
     x
   }
 
-  // NOTE enabled and debug are not currently used.
-  implicit val enabled: Boolean = false
-
-  // NOTE enabled and debug are not currently used.
-  protected def debug[X](x: X, w: => String)(implicit enabled: Boolean): X = {
-    if (enabled) println(s"debug: $w: $x")
-    x
+  /**
+    * Parsers.log, but through SLF4J at the debug level, where Parsers.log prints to the console (#868).
+    *
+    * @param p    a Parser[T].
+    * @param name a String to identify p.
+    * @tparam T the underlying type of p.
+    * @return a Parser[T] that behaves as p does.
+    */
+  override def log[T](p: => Parser[T])(name: String): Parser[T] = Parser { in =>
+    val logger = LoggerFactory.getLogger(getClass)
+    logger.debug(s"trying $name at $in")
+    val r = p(in)
+    logger.debug(s"$name --> $r")
+    r
   }
 
   /**
@@ -207,6 +217,7 @@ case class SignificantSpaceParserException(m: String) extends Exception(m)
 
 /**
   * Trait which is used to define a logging level for the logit method of SignificantSpaceParsers.
+  * The implicit level is number.logging.core-parsers: off (the default), info or debug (#868).
   */
 trait LogLevel
 
@@ -217,5 +228,9 @@ case object LogInfo extends LogLevel
 case object LogOff extends LogLevel
 
 object LogLevel {
-  implicit val ll: LogLevel = LogOff
+  implicit val ll: LogLevel = ConfigFactory.load().getString("number.logging.core-parsers").toLowerCase match {
+    case "debug" => LogDebug
+    case "info" => LogInfo
+    case _ => LogOff
+  }
 }

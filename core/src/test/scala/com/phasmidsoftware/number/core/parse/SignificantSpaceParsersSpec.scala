@@ -94,4 +94,43 @@ class SignificantSpaceParsersSpec extends AnyFlatSpec with should.Matchers {
     val p = new Tester()
     p.stringParser(p.ys, "y y".stripMargin) should matchPattern { case Success(List("y", "y")) => }
   }
+
+  behavior of "logging (#868)"
+
+  it should "read its level from number.logging.core-parsers, off by default" in {
+    com.typesafe.config.ConfigFactory.load().getString("number.logging.core-parsers") shouldBe "off"
+    LogLevel.ll shouldBe LogOff
+  }
+
+  it should "trace through SLF4J, and print nothing, at every level" in {
+    import ch.qos.logback.classic.{Level, Logger}
+    import ch.qos.logback.classic.spi.ILoggingEvent
+    import ch.qos.logback.core.read.ListAppender
+    import scala.jdk.CollectionConverters.*
+    class Tester(implicit val level: LogLevel) extends SignificantSpaceParsers {
+      def y: Parser[String] = "y".r :| "y"
+    }
+    def trace(level: LogLevel): (Seq[String], String) = {
+      val logger = org.slf4j.LoggerFactory.getLogger(classOf[Tester]).asInstanceOf[Logger]
+      val appender = new ListAppender[ILoggingEvent]()
+      appender.start()
+      logger.addAppender(appender)
+      logger.setLevel(Level.DEBUG)
+      val out = new java.io.ByteArrayOutputStream()
+      try {
+        Console.withOut(out) {
+          val p = new Tester()(using level)
+          p.stringParser(p.y, "y") should matchPattern { case Success("y") => }
+        }
+        (appender.list.asScala.toSeq.map(e => s"${e.getLevel} ${e.getFormattedMessage}"), out.toString)
+      }
+      finally logger.detachAppender(appender): Unit
+    }
+    trace(LogOff) shouldBe(Nil, "")
+    trace(LogInfo) shouldBe(Seq("INFO y: matched y"), "")
+    val (debug, printed) = trace(LogDebug)
+    printed shouldBe ""
+    debug.map(_.takeWhile(_ != ' ')).distinct shouldBe Seq("DEBUG")
+    debug.exists(_.contains("trying y")) shouldBe true
+  }
 }

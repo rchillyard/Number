@@ -6,6 +6,7 @@ package com.phasmidsoftware.number.core.misc
 
 import com.phasmidsoftware.number.core.misc.Fuzzy.parser
 import org.apache.commons.math3.distribution.*
+import org.slf4j.LoggerFactory
 
 import scala.annotation.tailrec
 import scala.language.implicitConversions
@@ -90,7 +91,7 @@ sealed trait Fuzzy {
       case f: FuzzyBase =>
         (f - y).prob(0, epsilon) match {
           case Success(p) => if (p > threshold) 0 else x.get.compare(y.get)
-          case Failure(z) => System.err.println(s"exception thrown in prob method: $z"); 0
+          case Failure(z) => LoggerFactory.getLogger(getClass).warn(s"exception thrown in prob method: $z"); 0
         }
     }
   }

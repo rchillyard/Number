@@ -4,7 +4,6 @@
 
 package com.phasmidsoftware.number.algebra.core
 
-import com.phasmidsoftware.flog.Loggable
 import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, Nat, NaturalExponential, Number, RationalNumber, Real, Structure, WholeNumber}
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.inner.{Fuzziness, PureNumber, Rational, Representation, Value}
@@ -274,17 +273,6 @@ object Valuable {
     * @return the string representation of the provided `Valuable` object, as rendered by its `render` method.
     */
   implicit def toString(v: Valuable): String = v.render
-
-  /**
-    * Implicit object `LoggableValuable` provides a `Loggable` implementation for the `Valuable` type.
-    * This allows `Valuable` instances to be formatted as strings suitable for logging purposes.
-    *
-    * The implementation utilizes the `toString` method of the `Valuable` instance
-    * to generate the log representation.
-    */
-  implicit object LoggableValuable extends Loggable[Valuable] {
-    def toLog(t: Valuable): String = t.toString
-  }
 
   /**
     * Converts a `Number` into a corresponding `Field` representation.
