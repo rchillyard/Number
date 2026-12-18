@@ -184,20 +184,44 @@ object Algebraic {
 }
 
 /**
-  * Represents a solution to a quadratic equation in the context of a specific Representation.
+  * Represents a root of a monic quadratic x&#94;2 + px + q = 0, with rational p and q.
   *
-  * @constructor Creates a new instance of QuadraticSolution.
-  * @param base   The base Value component of the solution.
-  * @param offset The offset Value component of the solution, usually derived from the discriminant.
+  * The value is `base + coefficient * offset` when `imaginary` is false, and
+  * `base + coefficient * i * offset` when it is true. By the quadratic formula the root is
+  * -p/2 ± √(p&#94;2/4 - q), so `base` is -p/2, `offset` is the square root, and `coefficient`
+  * picks the branch.
   *
-  *               QuadraticSolution models the structure of solutions to equations of the form:
-  *               x&#94;2 + px + q = 0.
-  *               It encapsulates components necessary for representing and interpreting the result
-  *               in terms of its `base`, the `offset` typically arising from the quadratic formula's discriminant,
-  *               and any contextual modifications by a `representation`.
+  * What each part can be:
   *
-  *               Instances of this class are designed to interact with the `Representation` type in performing various
-  *               operations such as evaluating, converting, or rendering the solution accurately in diverse contexts.
+  *  - `base` is an exact rational number, a `RationalNumber` or a `WholeNumber`. The type
+  *    is `Structure`, but `add` and `*` match only an `eager.Number` base, and an inexact
+  *    base under an exact surd is not an algebraic number (#805).
+  *  - `offset` takes one of three forms:
+  *    1. a surd, `InversePower(2, r)` with r a positive rational that is not a perfect
+  *       square, such as √(5/4) in `QuadraticSolution.phi`;
+  *    2. a rational number, when the radicand is a perfect square. `QuadraticSolution.squareRoot`
+  *       reduces √(1/4) to 1/2, so x&#94;2 - 3x + 2 = 0 gives the roots 3/2 ± 1/2 (#914);
+  *    3. zero, for a repeated root, or once arithmetic has cancelled the surd.
+  *
+  *    The offset is never negative. An `InversePower` is a principal root, so the sign is
+  *    carried by `coefficient`, never by the offset (#655). When `imaginary` is true, the offset
+  *    is the magnitude of the imaginary part, and is again a surd, a rational or zero.
+  *  - `coefficient` is +1 or -1 for the two branches, or 0 when the offset has been
+  *    cancelled. Any `Int` is accepted and rendered as a multiplier, but arithmetic produces
+  *    only these three.
+  *  - `imaginary` is true for the roots of a negative discriminant. `QuadraticEquation.solve`
+  *    returns those as `Complex`, so only direct construction makes an imaginary instance.
+  *
+  * The companion's `apply` normalizes `base` and `offset`. When both reduce to a `Scalar` it
+  * keeps the reduced forms, so a surd whose radicand is a perfect square becomes a rational.
+  * The case-class constructor stores them as given.
+  *
+  * @constructor Creates a new instance of QuadraticSolution, storing `base` and `offset` as given.
+  * @param base        the rational part, -p/2.
+  * @param offset      the square-root part: a surd, a rational, or zero; never negative.
+  * @param coefficient the sign of the offset term: +1 or -1, or 0 when it has been cancelled.
+  * @param imaginary   true if the offset term is imaginary.
+  * @param maybeName   an optional name used for rendering, such as φ.
   */
 case class QuadraticSolution(base: Structure, offset: Structure, coefficient: Int, imaginary: Boolean = false)(val maybeName: Option[String] = None) extends Algebraic {
 
