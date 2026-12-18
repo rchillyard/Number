@@ -127,4 +127,9 @@ class ExpressionParserSpec extends AnyFlatSpec with should.Matchers {
     lazymath"∞" shouldBe Infinity
   }
 
+  it should "give a Noop, not throw, when only part of the input parses (#588)" in {
+    ExpressionParser.parse("1)") shouldBe a[Noop]
+    ExpressionParser.parse("1+") shouldBe a[Noop]
+  }
+
 }
