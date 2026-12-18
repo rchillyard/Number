@@ -74,6 +74,17 @@ trait Eager extends Valuable with Approximate with DyadicOps {
     approximate
 
   /**
+    * Converts this `Eager` into a core `Field`.
+    *
+    * NOTE until 1.14.0 this was the companion object's `eagerToField(eager)` (#541).
+    *
+    * @return the `Field` representation of this value.
+    * @note Throws [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the conversion is not possible.
+    */
+  def toField: Field =
+    FP.recover(valuableToMaybeField(this))(AlgebraException(s"Eager.toField: Cannot convert $this to a Field"))
+
+  /**
     * If this `Valuable` is exact, it returns the exact value as a `Double`.
     * Otherwise, it returns `None`.
     * NOTE: do NOT implement this method to return a Double for a fuzzy Real--only for exact numbers.
@@ -548,22 +559,6 @@ object Eager {
       */
     lazy val i: Eager = imaginary(WholeNumber(x))
   }
-
-  /**
-    * Converts an `Eager` instance into a `Field` representation.
-    * If the conversion fails, it recovers by throwing a `AlgebraException`
-    * with an appropriate error message indicating the failure.
-    *
-    * CONSIDER making this an instance method of `Eager`. (#541)
-    *
-    * @param eager the `Eager` instance to be converted into a `Field`.
-    *              This is expected to represent a numerical value.
-    * @return the `Field` representation of the input `Valuable`.
-    * @note Throws [[com.phasmidsoftware.number.algebra.util.AlgebraException]]
-    *       If conversion is not possible.
-    */
-  def eagerToField(eager: Eager): Field =
-    FP.recover(valuableToMaybeField(eager))(AlgebraException(s"Valuable:eagerToField: Cannot convert $eager to a Field"))
 
   /**
     * LatexRenderer for Eager (general case).

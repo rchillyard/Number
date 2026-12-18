@@ -7,7 +7,6 @@ package com.phasmidsoftware.number.expression.expr
 import cats.implicits.catsSyntaxEq
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager
-import com.phasmidsoftware.number.algebra.eager.Eager.eagerToField
 import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, IsInfinite, IsInteger, QuadraticSolution, RationalNumber, WholeNumber}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Radian, Rational, Representation}
 import com.phasmidsoftware.number.core.numerical
@@ -669,11 +668,11 @@ abstract class BinaryFunction(a: Expression, b: Expression, f: ExpressionBiFunct
       zb <- b.approximationComplex(force)
       result <- f match {
         case Sum =>
-          Some(Eager(eagerToField(za) + eagerToField(zb)))
+          Some(Eager(za.toField + zb.toField))
         case Product =>
-          Some(Eager(eagerToField(za) `multiply` eagerToField(zb)))
+          Some(Eager(za.toField `multiply` zb.toField))
         case Power =>
-          Some(Eager(eagerToField(za) `power` eagerToField(zb)))
+          Some(Eager(za.toField `power` zb.toField))
         case _ => None
       }
     } yield result

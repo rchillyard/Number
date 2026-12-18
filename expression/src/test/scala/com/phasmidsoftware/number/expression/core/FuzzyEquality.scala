@@ -1,7 +1,6 @@
 package com.phasmidsoftware.number.expression.core
 
 import com.phasmidsoftware.number.algebra.core.FuzzyEq.~=
-import com.phasmidsoftware.number.algebra.eager.Eager.eagerToField
 import com.phasmidsoftware.number.algebra.eager.{Eager, Solution}
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical
@@ -36,9 +35,9 @@ trait FuzzyEquality {
 
     def areEqual(a: OldNumberLike, b: Any): Boolean = a match {
       case e: Expression =>
-        FieldEquality.areEqual(eagerToField(e.materialize), b)
+        FieldEquality.areEqual(e.materialize.toField, b)
       case s: Solution =>
-        FieldEquality.areEqual(eagerToField(s), b)
+        FieldEquality.areEqual(s.toField, b)
       // NOTE: a `case r: Rational` was here until 1.12.0, and went with
       // `Rational extends NumberLike` (#653): a Rational can no longer be a NumberLike.
       case f: Field =>

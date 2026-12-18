@@ -5,7 +5,6 @@
 package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra
-import com.phasmidsoftware.number.algebra.eager.Eager
 import com.phasmidsoftware.number.algebra.grammar.PlainGrammar
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational}
 import com.phasmidsoftware.number.expression.expr.Expression.given
@@ -31,7 +30,7 @@ class RenderRoundTripSpec extends AnyFlatSpec with should.Matchers {
     Try(plain.parse(w)).toOption.filter(_.successful).map(_.get)
 
   private def value(e: Expression): (Double, Double) = {
-    val c = Eager.eagerToField(e.materialize).asComplex.asCartesian
+    val c = e.materialize.toField.asComplex.asCartesian
     (c.real.scale(PureNumber).toNominalDouble.get, c.imag.scale(PureNumber).toNominalDouble.get)
   }
 

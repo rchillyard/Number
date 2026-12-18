@@ -9,7 +9,6 @@ import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra
 import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.*
-import com.phasmidsoftware.number.algebra.eager.Eager.eagerToField
 import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.{LatexRendererOps, nthRoot}
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
@@ -220,7 +219,7 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     * @return an `Option` containing the `Fuzziness[Double]` value if defined, or `None` if no fuzziness is specified.
     */
   def fuzz: Option[Fuzziness[Double]] =
-    Eager(Eager.eagerToField(number).power(numerical.FuzzyNumber(Rational(n).invert))) match {
+    Eager(number.toField.power(numerical.FuzzyNumber(Rational(n).invert))) match {
       case fuzzy: WithFuzziness =>
         fuzzy.fuzz
       case _ =>
@@ -512,7 +511,7 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     *         otherwise None
     */
   private def numberToRealComplex(x: Number): Option[Complex] = {
-    val maybeNumber = eagerToField(x).asNumber
+    val maybeNumber = x.toField.asNumber
     maybeNumber map (n => Complex(ComplexCartesian(n, numerical.FuzzyNumber.zero)))
   }
 

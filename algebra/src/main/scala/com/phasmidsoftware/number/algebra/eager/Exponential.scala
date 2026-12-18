@@ -115,7 +115,7 @@ abstract class Exponential(val number: Number) extends Transformed with CanAdd[E
     * @return an `Option` containing the `Fuzziness[Double]` value if defined, or `None` if no fuzziness is specified.
     */
   def fuzz: Option[Fuzziness[Double]] =
-    Eager(Eager.eagerToField(number).exp) match {
+    Eager(number.toField.exp) match {
       case fuzzy: WithFuzziness =>
         fuzzy.fuzz
       case _ =>
