@@ -41,8 +41,16 @@ sealed trait Algebraic extends Solution with Unitary with Scalable[Algebraic] {
     */
   def base: Structure
 
-  // NOTE offset, coefficient and isPureNumber were declared here until 1.14.0, which made LinearSolution
-  // define them as constants (#526). They describe a quadratic's surd term, so only QuadraticSolution has them.
+  // NOTE offset and coefficient were declared here until 1.14.0, which made LinearSolution define them
+  // as constants (#526). They describe a quadratic's surd term, so only QuadraticSolution has them.
+
+  /**
+    * Determines whether the solution is a pure number, that is, one with no representation
+    * such as a root or an angle.
+    *
+    * @return true if the solution is a pure number, false otherwise
+    */
+  def isPureNumber: Boolean
 
   /**
     * Adds a `Rational` value to the current solution and returns a new `Algebraic` as the result.
@@ -795,6 +803,16 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
     * @return an `Option[Structure]`.
     */
   def toMonotone: Option[Structure] = Some(value)
+
+  /**
+    * Determines whether the solution is a pure number: whether its value has a representation
+    * in a context restricted to `PureNumber`.
+    *
+    * NOTE this was the constant `true` until 1.14.0, which was wrong for a value such as an angle (#526).
+    *
+    * @return true if the value is a pure number, false otherwise
+    */
+  def isPureNumber: Boolean = value.maybeRep(RestrictedContext(PureNumber)).isDefined
 
   /**
     * Determines the representation of this solution: `PureNumber` if it is zero, otherwise that of its value.

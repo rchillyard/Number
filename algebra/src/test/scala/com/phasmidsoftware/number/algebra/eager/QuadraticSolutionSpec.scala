@@ -536,7 +536,13 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
     nonZero.isZero shouldBe false
   }
 
-  // NOTE this tested isPureNumber, a constant true on LinearSolution until 1.14.0 (#526).
+  // NOTE isPureNumber was a constant true on LinearSolution until 1.14.0 (#526).
+  it should "be a pure number only when its value is one" in {
+    LinearSolution(RationalNumber(Rational(5))).isPureNumber shouldBe true
+    LinearSolution(RationalNumber.zero).isPureNumber shouldBe true
+    LinearSolution(Angle.pi).isPureNumber shouldBe false
+  }
+
   it should "have the representation of its value" in {
     LinearSolution(RationalNumber(Rational(5))).maybeRep(AnyContext) shouldBe Some(PureNumber)
     LinearSolution(RationalNumber.zero).maybeRep(AnyContext) shouldBe Some(PureNumber)
@@ -643,12 +649,14 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
   it should "handle zero base and zero offset" in {
     val solution = LinearSolution(RationalNumber.zero)
     solution.isZero shouldBe true
+    solution.isPureNumber shouldBe true
     solution.isUnity shouldBe false
   }
 
   it should "handle unity base with zero offset" in {
     val solution = LinearSolution(RationalNumber.one)
     solution.isZero shouldBe false
+    solution.isPureNumber shouldBe true
     solution.isUnity shouldBe true
   }
 

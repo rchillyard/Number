@@ -10,6 +10,7 @@ classDiagram
     +def *(other:Algebraic) Algebraic
     +def add(addend:Rational) Algebraic
     +def base Structure
+    +def isPureNumber Boolean
     -def fuzzyEqv(confidence:Double) _
     -def isExact Boolean
   }
@@ -264,7 +265,7 @@ classDiagram
     -def base Structure
     -def branches Int
     -def conjugate Solution
-    ...(11 more)
+    ...(12 more)
   }
   class ListMill {
     -def isEmpty Boolean

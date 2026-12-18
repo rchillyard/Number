@@ -21,7 +21,7 @@
   - **The algebra module's type hierarchy is tidied** (#326, #397, #504, #509, #511, #517, #519, #520, #526, #570, #588).
     - `CanAdd[T, U]` is `CanAdd[T]`: every implementor fixed `U` to `T`, and `+` no longer needs a `Convertible` (#509). `Can.asT` is checked by the compiler, through a self-type, where it was a cast that could throw (#511).
     - `Structure` declares `compareExact(that: Structure)`, which `Scalar`, `Exponential` and `InversePower` each declared for themselves (#504). `Scalar.apply` and `Scalar.createScalar`, which return a `Structure`, are `Structure.apply` and `Structure.createStructure` (#504, #570).
-    - `offset`, `coefficient`, `isPureNumber` and `maybeRep`'s offset logic belong to `QuadraticSolution`; `LinearSolution` no longer defines them as constants (#526).
+    - `offset`, `coefficient` and `maybeRep`'s offset logic belong to `QuadraticSolution`; `LinearSolution` no longer defines them as constants (#526). `isPureNumber` stays on `Algebraic`, but `LinearSolution`'s now looks at its value: it was always `true`, even for an angle.
     - `Valuable.asMonotone`, which threw for anything not a `Structure`, is `maybeStructure: Option[Structure]` (#519).
     - New: `Valuable.sum` and `Lazy.add`, beside `product` and `multiply` (#517, #520). To keep `add` meaning a sum, `Aggregate.add` and `addAll`, which append a term, are renamed `append` and `appendAll`.
     - `ExpressionMatchers.complementaryMonadic` is `ExpressionMonoFunction.isComplementary`, and `complementaryExpressions` is `ExpressionBiFunction.complementaryResult` (#397).

@@ -393,13 +393,11 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber.+(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid,com.phasmidsoftware.number.algebra.core.Convertible)com.phasmidsoftware.number.algebra.eager.Structure"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.+(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid,com.phasmidsoftware.number.algebra.core.Convertible)com.phasmidsoftware.number.algebra.eager.Structure"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.+(com.phasmidsoftware.number.algebra.eager.Structure,algebra.ring.AdditiveCommutativeMonoid,com.phasmidsoftware.number.algebra.core.Convertible)com.phasmidsoftware.number.algebra.eager.Structure"),
-    // #526: offset, coefficient, isPureNumber and maybeRep leave Algebraic.
+    // #526: offset, coefficient and maybeRep leave Algebraic.
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Algebraic.coefficient()Int"),
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Algebraic.isPureNumber()Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Algebraic.maybeRep(com.phasmidsoftware.number.algebra.core.Context)scala.Option"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Algebraic.offset()com.phasmidsoftware.number.algebra.eager.Structure"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.LinearSolution.coefficient()Int"),
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.LinearSolution.isPureNumber()Boolean"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.LinearSolution.offset()com.phasmidsoftware.number.algebra.eager.Structure"),
     // #517/#520: Lazy.add and Valuable.sum; Aggregate.add/addAll become append/appendAll.
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Aggregate.addAll(scala.collection.immutable.Seq)com.phasmidsoftware.number.expression.expr.Aggregate"),
