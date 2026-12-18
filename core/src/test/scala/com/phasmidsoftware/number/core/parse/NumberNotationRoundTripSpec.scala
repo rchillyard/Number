@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.core.parse
 
-import com.phasmidsoftware.number.core.inner.{NatLog, Rational}
+import com.phasmidsoftware.number.core.inner.{NatLog, PureNumber, Rational, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.AbsoluteFuzz
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.NumberIsFractional.mkNumericOps
@@ -202,16 +202,36 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     }
   }
 
-  it should "round-trip a fuzzy power of e" in {
-    for (x <- Seq(numerical.FuzzyNumber.e doMultiply numerical.FuzzyNumber.two, numerical.FuzzyNumber.parse("1.5*𝜀").get)) {
-      val rendered = x.render
-      rendered should startWith("𝜀∧")
-      // NOTE e x 2's exponent, 1 + ln 2, carries only noise, so it is marked "≈" since #900.
-      rendered should (include("*") or include("≈"))
-      val back = numerical.FuzzyNumber.parse(rendered).get
-      back.rep shouldBe NatLog
-      back.render shouldBe rendered
-    }
+  // NOTE until #873 a fuzzy power of e rendered as one, "𝜀∧1.693147180559945≈" for e x 2, and this checked that it
+  // parsed back to NatLog. It now renders as its value, a decimal, which round-trips as a decimal; and "1.5*𝜀",
+  // which was e∧1.5*, is 1.5* times e.
+  it should "round-trip a fuzzy power of e as its value (#873)" in {
+    val eTimesTwo = (numerical.FuzzyNumber.e doMultiply numerical.FuzzyNumber.two).render
+    eTimesTwo should not include "𝜀"
+    numerical.FuzzyNumber.parse(eTimesTwo).get.render shouldBe eTimesTwo
+    // NOTE e∧(1.5 ± 0.05) is 4.48 ± 5.1%, a fuzz coarse enough to be written as a percentage, which does not
+    // parse (#201); so it is only checked to render as a value.
+    numerical.FuzzyNumber.parse("𝜀∧1.5*").get.render shouldBe "4.4816890703380645±5.1%"
+    // NOTE an exact exponent keeps the form, and round-trips exactly.
+    for (s <- Seq("𝜀²", "√𝜀", "𝜀∧⅔", "𝜀∧1.5")) numerical.FuzzyNumber.parse(s).get.render shouldBe s
+  }
+
+  it should "read a multiple of e as that multiple, not a power (#873)" in {
+    // NOTE until #873 "2𝜀" was e², which Robin called a bug. No representation holds 2e exactly, so it is a decimal.
+    // Wolfram: N[2 E, 17] = 5.4365636569180905
+    numerical.FuzzyNumber.parse("2𝜀").get.toNominalDouble.get shouldBe 5.4365636569180905 +- 1E-15
+    numerical.FuzzyNumber.parse("2𝜀").get.rep shouldBe PureNumber
+    // NOTE e x 2 and 2 x e are the same number, rendered the same way.
+    val (e, two) = (numerical.FuzzyNumber.e, numerical.FuzzyNumber.two)
+    (e doMultiply two).render shouldBe (two doMultiply e).render
+    // NOTE "1𝜀" and a bare "𝜀" are e itself.
+    numerical.FuzzyNumber.parse("1𝜀").get shouldBe e
+    numerical.FuzzyNumber.parse("𝜀").get shouldBe e
+  }
+
+  it should "render an exact Double power of e with its exponent (#904)" in {
+    // NOTE until #904 this rendered as the bare "𝜀". An exact Double is marked to half its last place, as it is elsewhere.
+    numerical.FuzzyNumber(Value.fromDouble(Some(0.3)), NatLog, None).render shouldBe "𝜀∧0.3*"
   }
 
   // ========== ACCEPTABLE NON-ROUND-TRIPS ==========

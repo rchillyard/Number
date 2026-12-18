@@ -392,6 +392,10 @@ sealed trait Logarithmic extends Representation {
       Some(base + sPower + x)
     case Left(Right(_)) =>
       Some(base + sPower + Value.valueToString(v, skipOne = false))
+    // NOTE an exact Double exponent (#904): until then it fell to None, and the number rendered as the
+    // bare base, so e∧0.3 was "𝜀", which parses back as e.
+    case Left(Left(Some(x))) if java.lang.Double.isFinite(x) =>
+      Some(base + sPower + Value.valueToString(v, skipOne = false))
     case _ =>
       None
   }

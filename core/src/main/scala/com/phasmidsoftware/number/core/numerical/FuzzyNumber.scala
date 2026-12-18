@@ -1237,6 +1237,8 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @return a String representation of this FuzzyNumber.
     */
   private[number] def renderWith(strict: Boolean): String = {
+    // NOTE the rendering of every number but a fuzzy power of e.
+    def renderValue: String = {
     val sb = new mutable.StringBuilder()
     lazy val valueAsString = Value.valueToString(nominalValue, skipOne = false, exact = fuzz.isEmpty, strict)
     // A Box or Trapezoid marked with an asterisk: the value, to as many places as the fuzz allows.
@@ -1345,6 +1347,12 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
         throw CoreException(s"representation is not matched: $rep")
     }
     sb.toString
+    }
+
+    // NOTE a power of e whose exponent is fuzzy renders as its value (#873): e∧(1 + ln 2), from e x 2,
+    // rendered "𝜀∧1.693147180559945≈", which no reader takes for 2e. An exact exponent keeps 𝜀∧y.
+    if (rep == NatLog && fuzz.nonEmpty) scale(PureNumber).renderWith(strict)
+    else renderValue
   }
 
   /**

@@ -508,7 +508,10 @@ Note that the __e__ and __pi__ symbols are, respectively,
 A root is written the way it renders, with its sign before the radicand: "√2" is the square root of 2, and "∛5" the cube root of 5
 ("³√", the cube-root sign before 1.13.3, is also read).
 A power of e is written the way it renders, too (#855): "𝜀²" is e², "√𝜀" is the square root of e, and "𝜀∧-1", "𝜀∧⅔" or "𝜀∧1.5*" is e raised to that value.
-A suffixed "𝜀" means the same thing: "2𝜀" is e², not 2e.
+A bare "𝜀", or "1𝜀", is e itself; any other value before "𝜀" is that multiple of e, so "2𝜀" is 2e (#873).
+No representation holds 2e exactly, so it is the decimal 5.43656365691809, and renders as one.
+A power of e renders as 𝜀∧y only while its exponent is exact; e × 2, whose exponent would be the fuzzy 1 + ln 2, is
+the same decimal as 2 × e. (In an _Expression_, 2 * e is kept as it is, and renders as 2·e.)
 Every other representation follows the value.
 A number must have at least one of either the value or the representation components.
 If no explicit representation is specified, then the number will be a _PureNumber_ (an ordinary number).

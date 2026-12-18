@@ -164,7 +164,8 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     target.render should startWith("2.7182818284590") // #874: was substring(0, 17), "2.718281828459045"
   }
   it should "work for E∧2 as RealField" in {
-    val target = FuzzyNumber("2\uD835\uDF00").normalize.asInstanceOf[RealField]
+    // NOTE (#873) e² is "𝜀²": until #873 this was written "2𝜀", which is now 2e.
+    val target = FuzzyNumber("\uD835\uDF00²").normalize.asInstanceOf[RealField]
     target.x.scale(PureNumber).render shouldBe "7.3890560989307*" // #874: a Box is marked; was "7.3890560989306500[95]"
   }
   it should "work for E, SquareRoot" in {
