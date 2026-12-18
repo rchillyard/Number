@@ -824,7 +824,7 @@ object InversePower {
     * - \sqrt[n]{base} for other powers
     */
   implicit val inversePowerLatexRenderer: LatexRenderer[InversePower] = LatexRenderer.instance { ip =>
-    val baseLatex = ip.number.asMonotone.toLatex
+    val baseLatex = (ip.number: Structure).toLatex
 
     if (ip.n == 2) 
       LatexRenderer.sqrt(baseLatex) 

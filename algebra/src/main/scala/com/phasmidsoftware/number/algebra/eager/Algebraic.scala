@@ -447,14 +447,14 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     // way, so it is written as 0. Sums that reinforce now fall through to the InversePower case
     // below, which folds `nx + ny` into the offset instead of discarding it.
     case (QuadraticSolution(bx: eager.Number, ox, cx, ix), QuadraticSolution(by: eager.Number, oy, cy, iy)) if ox === oy && ix == iy && cx + cy == 0 =>
-      Success(QuadraticSolution((bx + by).asMonotone, Eager.zero.asMonotone, 0, ix)(None))
+      Success(QuadraticSolution(bx + by, eager.Number.zero, 0, ix)(None))
     case (QuadraticSolution(bx: eager.Number, ox: Scalar, nx, ix), QuadraticSolution(by: eager.Number, oy: Scalar, ny, iy)) if ix == iy =>
-      val basePart: Eager = bx + by
+      val basePart: eager.Number = bx + by
       val qx = ox * Rational(nx)
       val qy = oy * Rational(ny)
       (qx, qy) match {
         case (q: RationalNumber, r: RationalNumber) if q.isZero && r.isZero =>
-          Success(QuadraticSolution(basePart.asMonotone, (q + r).asMonotone, 1, ix)(None))
+          Success(QuadraticSolution(basePart, q + r, 1, ix)(None))
         case _ =>
           Failure(AlgebraException(s"QuadraticSolution.add($solution)"))
       }
@@ -475,18 +475,18 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     // answer looked right while every numeric one was the base alone. It is now the sign, which
     // is ±1, and the magnitude is in the offset.
     case (QuadraticSolution(bx: eager.Number, ox: InversePower, nx, ix), QuadraticSolution(by: eager.Number, oy: InversePower, ny, iy)) if ox == oy && ix == iy =>
-      val basePart: Eager = bx + by
+      val basePart: eager.Number = bx + by
       val n = nx + ny
       if (n == 0)
-        Success(QuadraticSolution(basePart.asMonotone, Eager.zero.asMonotone, 0, ix)(None))
+        Success(QuadraticSolution(basePart, eager.Number.zero, 0, ix)(None))
       else {
-        val offsetPart: Eager = ox.*(Rational(math.abs(n)))
-        Success(QuadraticSolution(basePart.asMonotone, offsetPart.asMonotone, math.signum(n), ix)(None))
+        val offsetPart: InversePower = ox.*(Rational(math.abs(n)))
+        Success(QuadraticSolution(basePart, offsetPart, math.signum(n), ix)(None))
       }
     // NOTE an inexact addend, such as gamma, would leave a fuzzy base under an exact surd, which is
     // not an algebraic number, so it falls through to the Failure and the caller approximates (#805).
     case (QuadraticSolution(bx: eager.Number, ox: Scalable[eager.Number] @unchecked, nx, ix), y: eager.Number) if y.isExact =>
-      Success(QuadraticSolution((bx + y).asMonotone, ox, nx, ix)(None))
+      Success(QuadraticSolution(bx + y, ox, nx, ix)(None))
     // TODO add more cases (see commented code below) (#507)
       // Issue #147
     case _ =>
@@ -518,7 +518,7 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
       val t1: eager.Number = bx * by
       val t2: eager.Number = bx * ry * oy + by * rx * ox
       val t3: eager.Number = rx * ry * ox * oy
-      QuadraticSolution((t1 + t2 + t3).asMonotone, eager.Number.zero.asMonotone, 1, false).normalize
+      QuadraticSolution(t1 + t2 + t3, eager.Number.zero, 1, false).normalize
     case _ =>
       throw AlgebraException(s"QuadraticSolution: $this*$other not supported")
   }
@@ -692,7 +692,7 @@ object QuadraticSolution {
     * @return a monotone representation of the square root of the given rational number.
     */
   def squareRoot(r: RationalNumber): Structure =
-    InversePower(2, r).normalize.asMonotone
+    InversePower(2, r).normalize
 
   private val logger: Logger = LoggerFactory.getLogger(getClass)
 
@@ -787,7 +787,7 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
     *
     * @return the base value of type Value
     */
-  def base: Structure = normalize.asMonotone
+  def base: Structure = normalize.maybeStructure.getOrElse(value)
 
   /**
     * If this `Solution` can be represented as a `Structure`, return it wrapped in `Some`, otherwise return `None`.

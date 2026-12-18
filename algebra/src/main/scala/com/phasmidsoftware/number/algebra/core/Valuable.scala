@@ -102,16 +102,15 @@ trait Valuable extends Renderable with Numeric with Zeroable with Unitary with E
   def maybeRep(context: Context): Option[Representation]
 
   /**
-    * Casts this `Valuable` instance into a `Structure` type if it already is a `Structure`.
-    * If the instance is not a `Structure`, an `AlgebraException` is thrown.
-    * CONSIDER returning Option[Structure] instead. (#519)
+    * This `Valuable` instance as a `Structure`, if it is one.
     *
-    * @return the current instance as a `Structure`
-    * @note Throws [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the instance is not of type `Structure`
+    * NOTE until 1.14.0 this was `asMonotone: Structure`, which threw where this is `None` (#519).
+    *
+    * @return `Some` of the current instance if it is a `Structure`, otherwise `None`.
     */
-  lazy val asMonotone: Structure = this match
-    case m: Structure => m
-    case _ => throw AlgebraException(s"asMonotone: expected Structure value but got $this")
+  lazy val maybeStructure: Option[Structure] = this match
+    case m: Structure => Some(m)
+    case _ => None
 
   /**
     * Attempts to cast this instance to a `Number`.

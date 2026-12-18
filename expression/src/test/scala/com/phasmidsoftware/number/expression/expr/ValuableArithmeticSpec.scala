@@ -10,7 +10,8 @@ import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
 /**
-  * `Valuable.sum` and `Lazy.add` (#517, #520), beside the `product` and `multiply` they mirror.
+  * `Valuable.sum` and `Lazy.add` (#517, #520), beside the `product` and `multiply` they mirror;
+  * and `Valuable.maybeStructure` (#519).
   * The expected values are DERIVED: 2 + 3 = 5 and 2 × 3 = 6.
   */
 class ValuableArithmeticSpec extends AnyFlatSpec with should.Matchers {
@@ -61,5 +62,12 @@ class ValuableArithmeticSpec extends AnyFlatSpec with should.Matchers {
       case x => fail(s"expected a Lazy value but got $x")
     }
     (eagerTwo: Valuable).product(eagerThree) shouldBe WholeNumber(6)
+  }
+
+  behavior of "Valuable.maybeStructure"
+
+  it should "be the value itself for a Structure, and None for an expression (#519)" in {
+    eagerTwo.maybeStructure shouldBe Some(WholeNumber(2))
+    two.maybeStructure shouldBe None
   }
 }

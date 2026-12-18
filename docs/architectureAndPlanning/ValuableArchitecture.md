@@ -172,7 +172,7 @@ case class Complex(
   // Solution interface implementations
   def conjugate: Solution = copy(complex = complex.conjugate)(None)
   def toMonotone: Option[Monotone] = 
-    if (complex.isReal) complex.asReal.map(Eager(_).asMonotone) else None
+    if (complex.isReal) complex.asReal.flatMap(Eager(_).maybeStructure) else None
   def +(other: Solution): Solution = other match {
     case Complex(c) => Complex(complex + c)
     case _ => throw AlgebraException(...)
