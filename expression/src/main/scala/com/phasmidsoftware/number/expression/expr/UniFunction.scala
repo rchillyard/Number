@@ -291,7 +291,7 @@ case class UniFunction(x: Expression, f: ExpressionMonoFunction) extends Composi
         val theta = remaining.reduce((a, b) => BiFunction(a, b, Product))
         em.Match(Euler(One, theta))
 
-      case UniFunction(UniFunction(x, f), g) if em.complementaryMonadic(f, g) =>
+      case UniFunction(UniFunction(x, f), g) if f.isComplementary(g) =>
         em.Match(x)
 
       case x: Expression =>
