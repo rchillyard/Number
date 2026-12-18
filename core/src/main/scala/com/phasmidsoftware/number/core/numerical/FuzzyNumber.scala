@@ -2050,21 +2050,17 @@ object FuzzyNumber {
     */
   implicit def convertDouble(x: Double): FuzzyNumber = FuzzyNumber(x)
 
-
-  def createFromDouble(x: Double): FuzzyNumber =
-    createFromDouble(x, PureNumber)
-
   /**
-    * CONSIDER why do we need this method? (#348)
+    * A pure number formed from x with standard double-precision fuzziness. Its one caller is Approximation; the
+    * overload that took a Representation was used only by this method (#348).
     *
     * NOTE not all double values should be given fuzz.
     *
-    * @param x      a Double.
-    * @param rep    a Representation.
-    * @return a Number formed from x and representation using standard double precision fuzziness.
+    * @param x a Double.
+    * @return a Number formed from x using standard double precision fuzziness.
     */
-  def createFromDouble(x: Double, rep: Representation): FuzzyNumber =
-    apply(x, rep, Some(Fuzziness.doublePrecision))
+  def createFromDouble(x: Double): FuzzyNumber =
+    apply(x, PureNumber, Some(Fuzziness.doublePrecision))
 
   /**
     * Method to construct a Number from a Double.
@@ -2435,16 +2431,6 @@ object FuzzyNumber {
     */
   def apply(x: Double, rep: Representation): FuzzyNumber =
     FuzzyNumber(x, rep, None)
-
-  /**
-    * CONSIDER inlining this method or making it private. (#237)
-    *
-    * @param x the first number.
-    * @param y the second number.
-    * @return the order.
-    */
-  def doCompare(x: FuzzyNumber, y: FuzzyNumber): Int =
-    NumberIsOrdering.compare(x, y)
 
   /**
     * Prepares and specializes a given optional number.

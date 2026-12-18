@@ -9,7 +9,7 @@ import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.Representation
 import com.phasmidsoftware.number.core.numerical.Field
-import com.phasmidsoftware.number.core.misc.{Bumperator, FP}
+import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.expression.expr.Expression.{ExpressionOps, em}
 import com.phasmidsoftware.number.expression.expr.ExpressionMatchers.componentsSimplifier
 import com.phasmidsoftware.number.{algebra, expression}

@@ -678,10 +678,7 @@ object Eager {
           Failure(AlgebraException(s"Unexpected tryConvertAndOp: ${s.getClass.getSimpleName} === ${e.getClass.getSimpleName}"))
       }
     case n: Nat =>
-      // NOTE n.toInt cannot overflow in practice (#542): a Nat is unary, so one past Int.MaxValue
-      // means 2^31 nested Succ objects, tens of gigabytes of heap. Whether toInt should promise
-      // an Int at all is #555.
-      f(WholeNumber(n.toInt), s.asInstanceOf[T])
+      f(WholeNumber(n.toBigInt), s.asInstanceOf[T])
     case _ =>
       Failure(AlgebraException(s"Unexpected tryConvertAndCompare: ${s.getClass.getSimpleName} === ${e.getClass.getSimpleName}"))
   }

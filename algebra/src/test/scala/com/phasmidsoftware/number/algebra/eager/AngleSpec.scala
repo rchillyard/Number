@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.algebra.eager
 
 import algebra.ring.AdditiveCommutativeGroup
-import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real, Scalar}
+import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real}
 import com.phasmidsoftware.number.core.inner.Value
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Rational, RelativeFuzz}
 import org.scalatest.flatspec.AnyFlatSpec
@@ -76,8 +76,7 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
   }
 
   it should "test compareExact" in {
-    val xo: Option[Scalar] = piBy2.doPlus(piBy2)
-    xo flatMap (x => pi.compareExact(x)) shouldBe Some(0)
+    pi.compareExact(piBy2 + piBy2) shouldBe Some(0)
   }
   it should "test arithmetic operations" in {
     // NOTE since 1.12.0 addition keeps whole turns (#670). Two half-turns make a whole turn,
@@ -117,8 +116,7 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
     zero.isZero shouldBe true
   }
   it should "test compareExact" in {
-    val xo: Option[Scalar] = degrees90.doPlus(degrees90)
-    xo flatMap (x => pi.compareExact(x)) shouldBe Some(0)
+    pi.compareExact(degrees90 + degrees90) shouldBe Some(0)
   }
   it should "test arithmetic operations" in {
     // NOTE as above: a whole turn, not zero, until the normal form is asked for (#670).

@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.algebra.core
 
-import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, Nat, NaturalExponential, Number, RationalNumber, Real, Structure, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, NaturalExponential, Number, RationalNumber, Real, Structure, WholeNumber}
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.inner.{Fuzziness, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical.{Field, FuzzyNumber}
@@ -237,8 +237,6 @@ object Valuable {
   def valuableToMaybeField(v: Valuable): Option[Field] = v match {
     case Complex(complex) =>
       Some(complex)
-    case nat: Nat =>
-      Some(intToField(nat.toInt, PureNumber))
     case Real(x, fo) =>
       Some(numerical.RealField(realToNumber(x, fo)))
     case q: Q =>
@@ -322,15 +320,5 @@ object Valuable {
     case None =>
       FuzzyNumber(Value.fromRational(x), PureNumber, None)
   }
-
-  /**
-    * Converts an integer value into a `Field` representation, encapsulated as a `Real`,
-    * based on the provided `Representation`.
-    *
-    * @param x      the integer value to be converted into a `Field`.
-    * @param rep    the representation to be applied in the `Real` representation.
-    * @return a `Real` representing the converted integer value.
-    */
-  private def intToField(x: Int, rep: Representation) = numerical.RealField(FuzzyNumber(Value.fromInt(x), rep, None))
 
 }

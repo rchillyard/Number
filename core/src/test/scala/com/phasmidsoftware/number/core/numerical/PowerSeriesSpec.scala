@@ -25,6 +25,14 @@ class PowerSeriesSpec extends AnyFlatSpec with should.Matchers {
     result should matchPattern { case FuzzyDouble(5, _) => }
   }
 
+  behavior of "LazyPowerSeries"
+  it should "sum the first terms of the geometric series (#365)" in {
+    object Geometric extends LazyPowerSeries[FuzzyNumber, FuzzyNumber](LazyList.continually(FuzzyNumber.one))(identity)
+    val series: Series[FuzzyNumber] = Geometric(FuzzyNumber(Rational.half))
+    // DERIVED: 1 + 1/2 + 1/4 = 7/4
+    series.evaluate(Some(3)).flatMap(_.toNominalDouble).get shouldBe 1.75 +- 1E-12
+  }
+
   behavior of "TaylorSeries"
   it should "approximate sine about x = 0" in {
     val point = FuzzyNumber.zeroR

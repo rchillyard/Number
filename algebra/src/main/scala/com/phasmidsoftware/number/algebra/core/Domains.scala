@@ -55,17 +55,17 @@ trait Q extends R {
 }
 
 /**
-  * Trait `Z` represents a structure that can potentially be converted to an integer representation.
-  * This abstraction can be used in scenarios where values may or may not fit within the bounds of
-  * a 32-bit signed integer.
+  * Trait `Z` represents a structure that can be converted to an integer representation.
   */
 trait Z extends Q {
   /**
     * Converts this instance into its integer representation.
     *
-    * @return the integer value corresponding to this instance
+    * NOTE this was `toInt: Int` until 1.14.0, which could not always deliver an `Int` (#555).
+    *
+    * @return the integer value corresponding to this instance.
     */
-  def toInt: Int
+  def toBigInt: BigInt
 }
 
 /**

@@ -478,28 +478,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     Some(copy(value = value * Real.rationalOf(that))(None))
 
   /**
-    * Performs an addition operation between the current scalar and another scalar.
-    *
-    * This method attempts to add the given `Scalar` to the current one. If the
-    * provided scalar is a `Real` instance, it directly computes the sum using
-    * the `realIsRing.plus` method. For other scalar types, it attempts
-    * to convert them to a compatible type with this scalar and computes the
-    * result if the conversion is successful.
-    *
-    * CONSIDER eliminating this method. (#565)
-    *
-    * @param that the `Scalar` to be added to the current scalar
-    * @return an `Option[Scalar]` containing the result of the addition,
-    *         or `None` if the operation cannot be performed
-    */
-  infix def doPlus(that: Scalar): Option[Scalar] = that match {
-    case f@Real(_, _) =>
-      Some(realIsRing.plus(this, f))
-    case n =>
-      n.convert(this) map (x => realIsRing.plus(this, x))
-  }
-
-  /**
     * Computes the additive inverse of this instance.
     *
     * This method returns a new instance representing the negation of this value,

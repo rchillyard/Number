@@ -59,7 +59,7 @@ flowchart TB
   parses, because a parser and its type are mutually dependent by nature —
   `Rational.apply(String)` is *implemented* in terms of `RationalParser` — so the package boundary
   that used to run across that tower was cutting a real cycle in half rather than removing it.
-- **`core.misc`** is the dependency-free utility layer: `FP`, `RNG`, `Bumperator` and friends. It
+- **`core.misc`** is the dependency-free utility layer: `FP`, `Newton`, `Variance` and friends. It
   really is dependency-free as of [#641](https://github.com/rchillyard/Number/issues/641), which
   moved out the two files that were not.
 - **`core.inner`** is the representation layer: `Value`, `Rational`, `Representation`, the fuzz

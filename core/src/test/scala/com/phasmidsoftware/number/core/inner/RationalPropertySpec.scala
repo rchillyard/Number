@@ -39,7 +39,7 @@ class RationalPropertySpec extends AnyFunSuite with Checkers {
   test("FromString") {
     check(forAll { (a: Int, b: Short) =>
       val r: Rational = r"$a/$b"
-      Rational.hasCorrectRatio(r, a, b.toLong)
+      RationalTesting.hasCorrectRatio(r, a, b.toLong)
     })
   }
 
@@ -47,7 +47,7 @@ class RationalPropertySpec extends AnyFunSuite with Checkers {
     check(forAll { (a: Int, b: Short) =>
       val _a: BigInt = BigInt(a) * 1000
       val r = Rational(_a, b)
-      Rational.hasCorrectRatio(r, _a, b.toLong)
+      RationalTesting.hasCorrectRatio(r, _a, b.toLong)
     })
   }
 
@@ -56,7 +56,7 @@ class RationalPropertySpec extends AnyFunSuite with Checkers {
       val r1 = Rational(a, b)
       val r2 = Rational(c, d)
       val r = r1 + r2
-      try Rational.hasCorrectRatio(r, (BigInt(a) * d.toInt) + (BigInt(c) * b.toInt), b.toLong * d)
+      try RationalTesting.hasCorrectRatio(r, (BigInt(a) * d.toInt) + (BigInt(c) * b.toInt), b.toLong * d)
       catch {
         case NonFatal(x) => throw new Exception(s"a=$a, b=$b, c=$c, d=$d => $r1 + $r2 = $r (${r.n}/${r.d}) caused by ${x.getLocalizedMessage}")
       }

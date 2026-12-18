@@ -8,7 +8,7 @@ import cats.Show
 import com.phasmidsoftware.matchers.{LogLevel, MatchLogger}
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager
-import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, Functional, InversePower, RationalNumber, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, InversePower, RationalNumber, WholeNumber}
 import com.phasmidsoftware.number.algebra.grammar.MathAlgebra
 import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.LatexRenderer
@@ -763,16 +763,6 @@ object Expression {
     Expression(RationalNumber(x))
 
   /**
-    * Method to yield a function which can determine if a given expression is an identity for the provided binary function.
-    *
-    * @param f the binary function for which the identity property is to be checked.
-    * @return a function that takes an `Expression` and returns true if the expression
-    *         is an identity element for the binary function `f`, otherwise false.
-    */
-  def isIdentityFunction(f: ExpressionBiFunction): Expression => Boolean =
-    Expression.isIdentity(f)
-
-  /**
     * Matches and simplifies expressions based on their type.
     * For `AtomicExpression` instances, it applies `simplifyAtomic` specific to the atomic expression.
     * For `CompositeExpression`, it uses a compound matcher that attempts simplifications
@@ -968,39 +958,6 @@ object Expression {
     case _: LinearRoot => 9
     case _: QuadraticRoot => 10
     case _: AbstractTranscendental => 11
-
-  /**
-    * Determines whether the provided expression `z` is an identity element
-    * for the given binary function `f`.
-    *
-    * TODO move this so that it is an instance method of ExpressionBiFunction. (#434)
-    *
-    * @param f the binary function for which the identity property is to be checked.
-    * @param z the expression to be evaluated as a potential identity element for the function `f`.
-    * @return true if the expression `z` is an identity element for the binary function `f`, false otherwise.
-    */
-  private val FunctionalAndNumber = new CommutativeTypes[Functional, eager.Number]
-
-  private def isIdentity(f: ExpressionBiFunction)(z: Expression): Boolean =
-    (for {
-      a <- z.evaluateAsIs
-      b <- f.maybeIdentityL
-    } yield equivalent(a, b)).getOrElse(false) // CONSIDER comparing with maybeIdentityR if this is not true (#399)
-
-  /**
-    * Compares two `Eager` instances for equivalence based on their types and values.
-    * In particular, this method handles the case where one of the instances is a `Functional` and the other is a `Number`.
-    *
-    * @param a The first instance of `Eager` to compare.
-    * @param b The second instance of `Eager` to compare.
-    * @return A boolean indicating whether the two instances are equivalent.
-    */
-  private def equivalent(a: Eager, b: Eager) = (a, b) match {
-    case FunctionalAndNumber(x, y) =>
-      x.number === y
-    case _ =>
-      a === b
-  }
 
   /**
     * LatexRenderer for Expression - delegates to specific implementations.

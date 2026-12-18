@@ -42,7 +42,7 @@ class ScalarSpec extends AnyFlatSpec with should.Matchers {
     number.render shouldBe "42"
   }
 
-  it should "perform addition using doPlus" in {
+  it should "perform addition" in {
     val n1: WholeNumber = WholeNumber(3)
     val n2: WholeNumber = WholeNumber(4)
     n1.+(n2) shouldBe WholeNumber(7)

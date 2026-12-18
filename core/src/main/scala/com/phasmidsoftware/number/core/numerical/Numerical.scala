@@ -75,14 +75,6 @@ trait Numerical extends NumberLike {
   def unary_- : Field
 
   /**
-    * Yields the inverse of this Field.
-    * This Number is first normalized so that its representation is PureNumber, since we cannot directly invert Numbers with other
-    * representations.
-    * TODO note that this method does not belong in Numerical: it belongs in Field. (#362)
-    */
-  def invert: Field
-
-  /**
     * Method to "normalize" a field.
     *
     * @return a Field which is in canonical form.

@@ -12,7 +12,6 @@ import com.phasmidsoftware.number.algebra.eager.WholeNumber.WholeNumberIsCommuta
 import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.inner.Rational.toIntOption
 
 import scala.language.implicitConversions
 import scala.reflect.ClassTag
@@ -50,11 +49,11 @@ case class WholeNumber(x: BigInt)(val maybeName: Option[String] = None) extends 
   /**
     * Converts this instance to its corresponding integer representation.
     *
-    * @return the integer value corresponding to this instance
-    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the conversion is not possible.
+    * NOTE this was `toInt: Int`, which threw if the value did not fit, until 1.14.0 (#555).
+    *
+    * @return the integer value corresponding to this instance.
     */
-  lazy val toInt: Int =
-    FP.recover(toIntOption(toRational))(AlgebraException("WholeNumber.toInt: cannot convert $this to Int"))
+  def toBigInt: BigInt = x
 
   /**
     * Converts the WholeNumber instance into a Rational equivalent.

@@ -13,7 +13,7 @@ import scala.util.Random
 class NatSpec extends AnyFlatSpec with should.Matchers {
 
   implicit val customPrettifier: Prettifier = Prettifier {
-    case myObj: Nat => s"Nat:${myObj.toInt}"
+    case myObj: Nat => s"Nat:${myObj.toBigInt}"
     case other => Prettifier.default(other)
   }
 
@@ -26,8 +26,8 @@ class NatSpec extends AnyFlatSpec with should.Matchers {
   it should "have correct constant elements" in {
     natIsSemiring.zero shouldBe Nat(0)
     natIsSemiring.one shouldBe Nat(1)
-    natIsSemiring.zero.toInt shouldBe 0
-    natIsSemiring.one.toInt shouldBe 1
+    natIsSemiring.zero.toBigInt shouldBe BigInt(0)
+    natIsSemiring.one.toBigInt shouldBe BigInt(1)
   }
 
   it should "inc" in {
@@ -53,7 +53,7 @@ class NatSpec extends AnyFlatSpec with should.Matchers {
     val max = 100_000
     val r1 = Nat(random.between(0, max))
     val r2 = Nat(random.between(0, max))
-    val expected = Nat(r1.toInt + r2.toInt)
+    val expected = Nat((r1.toBigInt + r2.toBigInt).toInt)
     r1 + r2 shouldBe expected
     r2 + r1 shouldBe expected
   }

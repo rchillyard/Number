@@ -715,12 +715,6 @@ object QuadraticSolution {
 
   private val logger: Logger = LoggerFactory.getLogger(getClass)
 
-  // CONSIDER do we need this? (#502)
-  given DyadicOperator[QuadraticSolution] = new DyadicOperator[QuadraticSolution] {
-    def op[B <: QuadraticSolution, Z](f: (QuadraticSolution, B) => Try[Z])(x: QuadraticSolution, y: B): Try[Z] =
-      f(x, y)
-  }
-
   given Eq[QuadraticSolution] = Eq.instance {
     (x, y) =>
       FP.toOptionWithLog(logger.warn("Eq[QuadraticSolution]", _))(x.eqv(y)).getOrElse(false)
@@ -1045,12 +1039,6 @@ object LinearSolution {
     }
 
   private val logger: Logger = LoggerFactory.getLogger(getClass)
-
-  // CONSIDER do we need this? (#502)
-  given DyadicOperator[LinearSolution] = new DyadicOperator[LinearSolution] {
-    def op[B <: LinearSolution, Z](f: (LinearSolution, B) => Try[Z])(x: LinearSolution, y: B): Try[Z] =
-      f(x, y)
-  }
 
   given Eq[LinearSolution] = Eq.instance {
     (x, y) =>

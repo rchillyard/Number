@@ -333,7 +333,54 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.grammar.mill.MillParser.enabled"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.grammar.mill.ShuntingYardParser.enabled"),
     // #868: Flog is a test dependency, so algebra's unused Loggable[Valuable] instance is removed.
-    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.Valuable$LoggableValuable$")
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.Valuable$LoggableValuable$"),
+    // #535, #565: Angle.doPlus and Real.doPlus, used only by tests, are removed.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Angle.doPlus"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.doPlus"),
+    // #502: the DyadicOperator givens for QuadraticSolution and LinearSolution, which nothing summoned, are removed.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.given_DyadicOperator_QuadraticSolution"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.LinearSolution.given_DyadicOperator_LinearSolution"),
+    // #514: CanNormalize, which only Angle extended, is removed.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.CanNormalize"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Angle"),
+    // #473: MatchersExtras is removed; ExpressionMatchers uses Matchers' own matchOptionFunc.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.matchers.MatchersExtras"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.ExpressionMatchers"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ExpressionMatchers.matchOptionFunc2"),
+    // #440, #434: ExpressionBiFunction's unused extractor is removed, and isIdentity becomes its instance method.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.expression.expr.ExpressionBiFunction$"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Expression.isIdentityFunction"),
+    // #237: doCompare, used only by tests, is removed; use NumberIsOrdering.compare or RealFieldIsOrdering.compare.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.RealField.doCompare"),
+    // #276: Rational.hasCorrectRatio moves into the tests.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Rational.hasCorrectRatio"),
+    // #298: FP.power becomes a local def of Polynomial.apply.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.misc.FP.power"),
+    // #289: Bumperator moves to expression.expr, beside Aggregate, its only user.
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Bumperator"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Bumperator$"),
+    // #292: the continued fractions that only the specs used move into the tests.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ConFrac.lRoot19"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ConFrac.lRoot3"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ConFrac.lRoot2"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ConFrac.root19"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ConFrac.root2"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ConFrac.root3"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ConFrac.phi"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ConFrac.E"),
+    // #362: invert is declared by Field, not Numerical.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Numerical.invert"),
+    // #401: Equation.shiftOrigin is renamed translate.
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.expression.algebraic.Equation.translate"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.algebraic.Equation.shiftOrigin"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.algebraic.LinearEquation.shiftOrigin"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.algebraic.QuadraticEquation.shiftOrigin"),
+    // #555: Z.toInt: Int becomes Z.toBigInt: BigInt.
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Z.toBigInt"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Z.toInt"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Succ.toInt"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.toInt"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.NatZero.toInt")
   )
 )
 

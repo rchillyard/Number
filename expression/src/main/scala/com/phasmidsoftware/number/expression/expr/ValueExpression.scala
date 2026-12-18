@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager
-import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, Nat, NaturalExponential, Number, RationalNumber, Real, Scalar, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, NaturalExponential, Number, RationalNumber, Real, Scalar, WholeNumber}
 import com.phasmidsoftware.number.algebra.util.LatexRenderer
 import com.phasmidsoftware.number.core.inner.Notation.{sELatin, sHalf, sI, sInfinity, sPi}
 import com.phasmidsoftware.number.core.inner.{Rational, Representation}
@@ -104,21 +104,10 @@ sealed abstract class ValueExpression(val value: Eager, val maybeName: Option[St
     * @return `Some(Valuable)` if the Valuable qualifies within the given context, otherwise `None`.
     */
   def evaluate(context: Context): Option[Eager] =
-    if (context.valuableQualifies(value))
-      Some(value) // NOTE probably not a good idea to invoke normalize here.
-    else
-      value match {
-        case nat: Nat =>
-          Some(nat)
-        // NOTE the conditions are guards now (#470). A CanNormalize that fails its guard reaches the
-        // Eager case, whose guard is the same test of the same value, and so ends at None as before.
-        case normalizable: CanNormalize[?] if normalizable.maybeRep(context).isDefined && context.valuableQualifies(normalizable) =>
-          Some(normalizable.normalize)
-        case eager: Eager if eager.maybeRep(context).isDefined && context.valuableQualifies(eager) =>
-          Some(value)
-        case _ =>
-          None
-      }
+    // NOTE (#514) there used to be an else branch matching a Nat, a CanNormalize or an Eager. None of its cases
+    // could run: valuableQualifies is true for every Nat, and the other two guards repeated the test that had
+    // just failed, on the same value. It always gave None. Normalizing here is probably not a good idea anyway.
+    Option.when(context.valuableQualifies(value))(value)
 
   /**
     * Provides an approximation of this number, if applicable.

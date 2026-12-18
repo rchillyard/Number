@@ -419,13 +419,13 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   it should "find 1.* equivalent to 1.*" in {
     val xy: Try[FuzzyNumber] = FuzzyNumber.parse("1.*")
     val yy: Try[FuzzyNumber] = FuzzyNumber.parse("1.05*")
-    val zy = for (x <- xy; y <- yy) yield FuzzyNumber.doCompare(x, y)
+    val zy = for (x <- xy; y <- yy) yield FuzzyNumber.NumberIsOrdering.compare(x, y)
     zy should matchPattern { case Success(0) => }
   }
   it should "find 1 smaller than 2" in {
     val xy: Try[FuzzyNumber] = FuzzyNumber.parse("1.*")
     val yy: Try[FuzzyNumber] = FuzzyNumber.parse("2.*")
-    val zy = for (x <- xy; y <- yy) yield FuzzyNumber.doCompare(x, y)
+    val zy = for (x <- xy; y <- yy) yield FuzzyNumber.NumberIsOrdering.compare(x, y)
     zy should matchPattern { case Success(-1) => }
   }
 
@@ -982,7 +982,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     val x = FuzzyNumber(Value.fromInt(3), SquareRoot, None)
     val y = FuzzyNumber(Value.fromDouble(Some(1.5)), Radian, Some(AbsoluteFuzz(0.01, Box)))
     // DERIVED: sqrt(3) = 1.732 < 1.5 pi = 4.712
-    within(5)(FuzzyNumber.doCompare(x, y)) shouldBe -1
+    within(5)(FuzzyNumber.NumberIsOrdering.compare(x, y)) shouldBe -1
   }
 
   behavior of "Infinity (#878)"

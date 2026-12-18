@@ -45,7 +45,8 @@ class NumberSpec extends AnyFlatSpec with Matchers {
     val z: eager.Number = 2
     x + y shouldBe three
     y + x shouldBe three
-    x doPlus z shouldBe Some(three)
+    // NOTE this was x doPlus z, which gave Real(3) (#565). An exact sum normalizes to the exact Number it equals (#563).
+    x + z shouldBe WholeNumber(3)
 //    val expected2plusPi = Some(Real(5.141592653589793, Some(AbsoluteFuzz(5.02654824574367E-16, Box))))
 //    summon[AdditiveCommutativeMonoid[Number]].plus(z, pi) shouldBe expected2plusPi
 //    plus(pi, z) shouldBe expected2plusPi

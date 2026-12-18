@@ -191,7 +191,7 @@ class NumberTestmeSpec extends AnyFlatSpec with Matchers {
   it should "compare two Numbers with NatLog representation" in {
     val x = FuzzyNumber(2, NatLog) // e^2
     val y = FuzzyNumber(3, NatLog) // e^3
-    val result = FuzzyNumber.doCompare(x, y)
+    val result = FuzzyNumber.NumberIsOrdering.compare(x, y)
 
     result should be < 0 // e^2 < e^3
   }
@@ -199,7 +199,7 @@ class NumberTestmeSpec extends AnyFlatSpec with Matchers {
   it should "compare equal Numbers with NatLog representation" in {
     val x = FuzzyNumber(5, NatLog)
     val y = FuzzyNumber(5, NatLog)
-    val result = FuzzyNumber.doCompare(x, y)
+    val result = FuzzyNumber.NumberIsOrdering.compare(x, y)
 
     result shouldBe 0
   }
@@ -207,7 +207,7 @@ class NumberTestmeSpec extends AnyFlatSpec with Matchers {
   it should "compare with negative NatLog values" in {
     val x = FuzzyNumber(-1, NatLog) // e^(-1)
     val y = FuzzyNumber(1, NatLog) // e^1
-    val result = FuzzyNumber.doCompare(x, y)
+    val result = FuzzyNumber.NumberIsOrdering.compare(x, y)
 
     result should be < 0 // e^(-1) < e^1
   }
@@ -219,7 +219,7 @@ class NumberTestmeSpec extends AnyFlatSpec with Matchers {
     val y = FuzzyNumber(3, NatLog)
 
     // Compare by converting to PureNumber (what the code does)
-    val resultViaConversion = FuzzyNumber.doCompare(x.make(PureNumber), y.make(PureNumber))
+    val resultViaConversion = FuzzyNumber.NumberIsOrdering.compare(x.make(PureNumber), y.make(PureNumber))
 
     // Direct comparison of the underlying values
     val resultDirect = (for {
@@ -238,7 +238,7 @@ class NumberTestmeSpec extends AnyFlatSpec with Matchers {
   it should "compare two Numbers with Euler representation" in {
     val x = FuzzyNumber(1, Euler) // represents an angle/phase
     val y = FuzzyNumber(2, Euler)
-    val result = FuzzyNumber.doCompare(x, y)
+    val result = FuzzyNumber.NumberIsOrdering.compare(x, y)
 
     result should be < 0 // 1 < 2 in Euler representation
   }
@@ -246,15 +246,15 @@ class NumberTestmeSpec extends AnyFlatSpec with Matchers {
   it should "compare equal Numbers with Euler representation" in {
     val x = FuzzyNumber(0.5, Euler)
     val y = FuzzyNumber(0.5, Euler)
-    val result = FuzzyNumber.doCompare(x, y)
+    val result = FuzzyNumber.NumberIsOrdering.compare(x, y)
 
     result shouldBe 0
   }
 
-  it should "doCompare with negative Euler values" in {
+  it should "compare negative Euler values" in {
     val x = FuzzyNumber(-0.5, Euler)
     val y = FuzzyNumber(0.5, Euler)
-    val result = FuzzyNumber.doCompare(x, y)
+    val result = FuzzyNumber.NumberIsOrdering.compare(x, y)
 
     result should be < 0 // -0.5 < 0.5
   }
@@ -265,8 +265,8 @@ class NumberTestmeSpec extends AnyFlatSpec with Matchers {
     val x = FuzzyNumber(0.25, Euler)
     val y = FuzzyNumber(0.75, Euler)
 
-    // doCompare by converting to Radian (what the code does)
-    val resultViaConversion = FuzzyNumber.doCompare(x.make(Radian), y.make(Radian))
+    // compare by converting to Radian (what the code does)
+    val resultViaConversion = FuzzyNumber.NumberIsOrdering.compare(x.make(Radian), y.make(Radian))
 
     resultViaConversion should be < 0
   }
@@ -274,7 +274,7 @@ class NumberTestmeSpec extends AnyFlatSpec with Matchers {
   it should "handle boundary cases for Euler representation comparison" in {
     val x = FuzzyNumber(0, Euler)
     val y = FuzzyNumber(1, Euler)
-    val result = FuzzyNumber.doCompare(x, y)
+    val result = FuzzyNumber.NumberIsOrdering.compare(x, y)
 
     result should be < 0
   }

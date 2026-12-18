@@ -2,11 +2,14 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.core.misc
+package com.phasmidsoftware.number.expression.expr
 
+import com.phasmidsoftware.number.core.misc.FP
 import scala.annotation.tailrec
 
 /**
+  * NOTE this lived in core.misc until 1.14.0, but only Aggregate uses it (#289).
+  *
   * Bumperator is a concrete `Iterator` that selectively filters
   * out elements based on a user-supplied function. Elements are compared
   * using a binary predicate, and if the function returns true for a pair
@@ -52,7 +55,7 @@ case class Bumperator[T](xs: Iterator[T])(f: (T, T) => Boolean) extends Iterator
     */
   def next(): T = {
     // NOTE we expect to throw an exception here if maybeCurrent is None
-    val result = FP.recover(maybeCurrent)(CoreException("Bumperator.next: logic error: no more elements"))
+    val result = FP.recover(maybeCurrent)(ExpressionException("Bumperator.next: logic error: no more elements"))
     maybeCurrent = maybeFollowing
     maybeFollowing = None
     result

@@ -84,7 +84,8 @@ object IsInteger {
     */
   def unapply(eager: Eager): Option[Int] = eager match {
     case z: Z =>
-      Some(z.toInt)
+      val x = z.toBigInt
+      Option.when(x.isValidInt)(x.toInt)
     case q: Q =>
       q.toRational.maybeInt
     case _ =>

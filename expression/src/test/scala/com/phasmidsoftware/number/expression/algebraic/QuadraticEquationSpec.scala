@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.expression.algebraic
 
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.numerical.ComplexCartesian
+import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, FuzzyNumber}
 import com.phasmidsoftware.number.expression.expr.ExpressionException
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -207,7 +207,7 @@ class QuadraticEquationSpec extends AnyFlatSpec with Matchers {
 
   it should "shift origin by c = 1" in {
     val equation = QuadraticEquation(Rational(4), Rational(3))
-    val shifted = equation.shiftOrigin(Rational(1))
+    val shifted = equation.translate(Rational(1))
 
     // New p = p - 2c = 4 - 2 = 2
     // New q = c² - p*c + q = 1 - 4 + 3 = 0
@@ -217,7 +217,7 @@ class QuadraticEquationSpec extends AnyFlatSpec with Matchers {
 
   it should "shift origin by c = -1" in {
     val equation = QuadraticEquation(Rational(2), Rational(1))
-    val shifted = equation.shiftOrigin(Rational(-1))
+    val shifted = equation.translate(Rational(-1))
 
     // New p = p - 2c = 2 - (-2) = 4
     // New q = c² - p*c + q = 1 + 2 + 1 = 4
@@ -227,7 +227,7 @@ class QuadraticEquationSpec extends AnyFlatSpec with Matchers {
 
   it should "shift origin by c = 0 (identity)" in {
     val equation = QuadraticEquation(Rational(3), Rational(2))
-    val shifted = equation.shiftOrigin(Rational.zero)
+    val shifted = equation.translate(Rational.zero)
 
     shifted shouldBe equation
   }
@@ -507,6 +507,42 @@ class QuadraticEquationSpec extends AnyFlatSpec with Matchers {
     val root0 = equation.solve(0)
     root0 shouldBe a[QuadraticSolution]
   }
+  behavior of "QuadraticEquation.solveAsComplex"
+
+  // DERIVED: x² + 2x + 5 = 0 has roots -1 ± 2i, since -p/2 = -1 and √(-Δ/4) = √((20 - 4)/4) = 2.
+  it should "give -1 ± 2i when the imaginary coefficient is a Scalar (#405)" in {
+    val equation = QuadraticEquation(Rational(2), Rational(5))
+    val c0 = QuadraticEquation.solveAsComplex(0, 2, Rational(-1), WholeNumber(2), equation)
+    val c1 = QuadraticEquation.solveAsComplex(1, 2, Rational(-1), WholeNumber(2), equation)
+    c0.isSame(ComplexCartesian(-1, 2)) shouldBe true
+    c1.isSame(ComplexCartesian(-1, -2)) shouldBe true
+  }
+
+  // DERIVED: x² + 2x + 3 = 0 has roots -1 ± i√2, since -p/2 = -1 and √(-Δ/4) = √((12 - 4)/4) = √2.
+  it should "give -1 ± i√2 when the imaginary coefficient is a square root (#405)" in {
+    val equation = QuadraticEquation(Rational(2), Rational(3))
+    val root2 = InversePower(2, WholeNumber(2))
+    val c0 = QuadraticEquation.solveAsComplex(0, 2, Rational(-1), root2, equation)
+    val c1 = QuadraticEquation.solveAsComplex(1, 2, Rational(-1), root2, equation)
+    c0.isSame(ComplexCartesian(FuzzyNumber(-1), FuzzyNumber.root2)) shouldBe true
+    c1.isSame(ComplexCartesian(FuzzyNumber(-1), FuzzyNumber.root2.doMultiple(-1))) shouldBe true
+  }
+
+  it should "agree with solve for complex roots (#405)" in {
+    val equation = QuadraticEquation(Rational(2), Rational(3))
+    equation.solve(0) match {
+      case Complex(c) =>
+        c.isSame(ComplexCartesian(FuzzyNumber(-1), FuzzyNumber.root2)) shouldBe true
+      case x =>
+        fail(s"Expected Complex solution but got $x")
+    }
+  }
+
+  it should "throw for an imaginary coefficient that is neither a Scalar nor a square root (#405)" in {
+    val equation = QuadraticEquation(Rational(2), Rational(3))
+    an[ExpressionException] should be thrownBy
+      QuadraticEquation.solveAsComplex(0, 2, Rational(-1), InversePower(3, WholeNumber(2)), equation)
+  }
 }
 
 // =========================
@@ -745,7 +781,7 @@ class LinearEquationSpec extends AnyFlatSpec with Matchers {
 
   it should "shift origin correctly" in {
     val eq = LinearEquation(Rational(5))
-    val shifted = eq.shiftOrigin(Rational(2))
+    val shifted = eq.translate(Rational(2))
 
     // Original: x + 5 = 0, solution x = -5
     // After shift by c=2: y + (5-2) = 0, solution y = -3
@@ -755,7 +791,7 @@ class LinearEquationSpec extends AnyFlatSpec with Matchers {
 
   it should "shift origin by negative value" in {
     val eq = LinearEquation(Rational(3))
-    val shifted = eq.shiftOrigin(Rational(-4))
+    val shifted = eq.translate(Rational(-4))
 
     // Original: x + 3 = 0, solution x = -3
     // After shift by c=-4: y + (3-(-4)) = 0 = y + 7 = 0, solution y = -7
@@ -765,14 +801,14 @@ class LinearEquationSpec extends AnyFlatSpec with Matchers {
 
   it should "shift origin by zero (identity)" in {
     val eq = LinearEquation(Rational(2))
-    val shifted = eq.shiftOrigin(Rational.zero)
+    val shifted = eq.translate(Rational.zero)
 
     shifted shouldBe eq // No change
   }
 
   it should "shift origin by fractional value" in {
     val eq = LinearEquation(Rational(5))
-    val shifted = eq.shiftOrigin(Rational(1, 2))
+    val shifted = eq.translate(Rational(1, 2))
 
     // y + (5 - 1/2) = 0, y + 9/2 = 0
     shifted shouldBe LinearEquation(Rational(9, 2))
@@ -780,9 +816,9 @@ class LinearEquationSpec extends AnyFlatSpec with Matchers {
 
   it should "compose shift operations correctly" in {
     val eq = LinearEquation(Rational(10))
-    val shift1 = eq.shiftOrigin(Rational(3))
-    val shift2 = shift1.shiftOrigin(Rational(2))
-    val directShift = eq.shiftOrigin(Rational(5))
+    val shift1 = eq.translate(Rational(3))
+    val shift2 = shift1.translate(Rational(2))
+    val directShift = eq.translate(Rational(5))
 
     shift2 shouldBe directShift
   }
@@ -792,7 +828,7 @@ class LinearEquationSpec extends AnyFlatSpec with Matchers {
     val originalSol = eq.solve(0).asInstanceOf[LinearSolution]
 
     val c = Rational(3)
-    val shifted = eq.shiftOrigin(c)
+    val shifted = eq.translate(c)
     val shiftedSol = shifted.solve(0).asInstanceOf[LinearSolution]
 
     // originalSol.value + c should equal shiftedSol.x

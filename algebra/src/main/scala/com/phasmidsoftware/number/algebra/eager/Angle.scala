@@ -53,7 +53,7 @@ import scala.util.{Failure, Success, Try}
   * @param degrees whether the angle is in radians or degrees.
   *                In the latter case, the `number` attribute is unchanged (1 is still half of a full circle).
   */
-case class Angle private[algebra](number: Number, degrees: Boolean = false)(val maybeName: Option[String] = None) extends Radians with Circle with Scalable[Angle] with CanAdd[Angle, Angle] with CanNormalize[Angle] with MaybeFuzzy {
+case class Angle private[algebra](number: Number, degrees: Boolean = false)(val maybeName: Option[String] = None) extends Radians with Circle with Scalable[Angle] with CanAdd[Angle, Angle] with MaybeFuzzy {
 
   /**
     * Normalizes an angle instance to its equivalent value within the standard range of radians.
@@ -236,11 +236,11 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
 
   /**
     * Converts the current instance to a Double representation.
-    * CONSIDER may be able to eliminate this method and use nominalValue instead. (#533)
+    * NOTE it cannot be eliminated, since R declares it, but it is the nominal value (#533).
     *
     * @return the Double value corresponding to the current instance
     */
-  lazy val asDouble: Double = scaleFactor * number.toDouble
+  lazy val asDouble: Double = nominalValue
 
   /**
     * Represents the derivative function associated with this `Functional` instance.
@@ -326,23 +326,6 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     */
   def +(a: Angle): Angle =
     angleIsCommutativeGroup.plus(this, a)
-
-  /**
-    * Adds the specified `Scalar` to the current `Scalar` and returns the result as an `Option[Scalar]`.
-    * This method handles addition based on the type of `Scalar` provided. If the input is an `Angle`,
-    * it computes the sum of the current `Angle` and the provided `Angle`. If the input is a `Number`,
-    * the addition is delegated to the `doPlus` implementation of the `Number`.
-    * CONSIDER eliminating this method (only used by unit tests). (#535)
-    *
-    * @param that the `Scalar` to be added to the current instance
-    * @return an `Option[Scalar]` containing the result of the addition, or `None` if the operation is not valid
-    */
-  infix def doPlus(that: Scalar): Option[Scalar] = that match {
-    case a: Angle =>
-      Some(this + a)
-    case x: Scalar =>
-      convert(Real.zero) flatMap (r => r doPlus x)
-  }
 
   /**
     * Scales the current instance by the given factor.

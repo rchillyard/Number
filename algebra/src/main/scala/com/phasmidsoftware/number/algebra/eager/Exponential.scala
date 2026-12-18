@@ -49,7 +49,6 @@ abstract class Exponential(val number: Number) extends Transformed with CanAdd[E
 
   /**
     * Computes an Exponential instance based on the input number.
-    * CONSIDER promoting this into `Transformed`. (#543)
     *
     * @param x the number to transform, of type `Number`
     * @return a new `Exponential` instance representing the transformed value

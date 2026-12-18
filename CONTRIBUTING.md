@@ -224,15 +224,11 @@ When contributing code:
 ### Expression Matchers
 
 It can be useful to debug the behavior of the expression matchers by setting
-the implicit logger to use either `LogInfo` or `LogDebug`.
+`number.logging.expression-matchers` to `info` or `debug` (#868), in an `application.conf`
+or with `-Dnumber.logging.expression-matchers=debug`.
 The former will only log the results of successful matches, while the latter will
-also log all the start of each match attempt.
-
-To do this you can add:
-
-```scala
-implicit val logger: MatchLogger = MatchLogger(LogDebug, classOf[Expression])
-```
+also log the start of each match attempt. The messages go through SLF4J, so your logging
+backend must let that level through.
 
 in the `Expression` companion object.
 

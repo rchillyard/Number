@@ -79,6 +79,10 @@ classDiagram
     -def optionalNumber(ro:Option~ValuableNumber~,fo:Option~Representation~) 
     ...(7 more)
   }
+  class BasePolynomial {
+    <<abstract>>
+    -val numeric Numeric~X~
+  }
   class BaseRationalParser {
     <<abstract>>
     -def WholeNumber WholeNumber$
@@ -102,17 +106,6 @@ classDiagram
     -def newFuzzy(x:Double,delta:Double) Fuzzy
     -val delta Double
     -val mu Double
-  }
-  class Bumperator {
-    -def fillThePipeline() Unit
-    -def hasNext Boolean
-    -def maybeCurrent Option~T~
-    -def maybeCurrent_=(x$1:Option~T~) Unit
-    -def maybeFollowing Option~T~
-    -def maybeFollowing_=(x$1:Option~T~) Unit
-    -def next() T
-    -val f Function2~T,T,Boolean~
-    -val xs Iterator~T~
   }
   class CF {
     -def render(depth:Int) String
@@ -319,6 +312,7 @@ classDiagram
     +def cosh Field
     +def divide(x:Field) Field
     +def exp Field
+    +def invert Field
     +def isAlgebraic Boolean
     +def isComplex Boolean
     +def isImaginary Boolean
@@ -654,7 +648,6 @@ classDiagram
     -def show String
   }
   class NumberPolynomial {
-    -def numeric Numeric~FuzzyNumber~
     -def unit(degree:Int,coefficients:Seq~FuzzyNumber~) _
     -val coefficients Seq~FuzzyNumber~
     -val degree Int
@@ -671,7 +664,6 @@ classDiagram
     +def abs Numerical
     +def asComplex Complex
     +def asReal Option~RealField~
-    +def invert Field
     +def isInfinite Boolean
     +def isProbablyZero(confidence:Double) Boolean
     +def isSame(x:Numerical,confidence:Double) Boolean
@@ -778,7 +770,6 @@ classDiagram
     -val m String
   }
   class RationalPolynomial {
-    -def numeric Numeric~Rational~
     -def unit(degree:Int,coefficients:Seq~Rational~) _
     -val coefficients Seq~Rational~
     -val degree Int
@@ -961,6 +952,7 @@ classDiagram
   Complex <|-- BaseComplex
   BaseRationalParser <|-- BaseNumberParser
   Spellings <|-- BaseNumberParser
+  Polynomial <|-- BasePolynomial
   SignificantSpaceParsers <|-- BaseRationalParser
   FuzzyBase <|-- Bounded
   Multivariate <|-- Complex
@@ -1009,11 +1001,11 @@ classDiagram
   Field <|-- Multivariate
   LazyFunction <|-- Named
   InversePower <|-- NthRoot
-  Polynomial <|-- NumberPolynomial
+  BasePolynomial <|-- NumberPolynomial
   NumberLike <|-- Numerical
   DiFuncBase <|-- Power
   Known <|-- Product
-  Polynomial <|-- RationalPolynomial
+  BasePolynomial <|-- RationalPolynomial
   Field <|-- RealField
   Fuzziness <|-- RelativeFuzz
   ValuableNumber <|-- RepeatingDecimal

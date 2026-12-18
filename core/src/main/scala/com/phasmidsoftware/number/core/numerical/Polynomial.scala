@@ -5,13 +5,11 @@
 package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.misc.FP
 
 /**
   * Represents a polynomial function with a numeric type parameter X.
   * Supports evaluation, differentiation, and construction of new polynomials.
-  *
-  * TODO create an abstract Polynomial which will have the implicit Numeric[X] value (#363)
+  * Concrete polynomials extend [[BasePolynomial]], which holds the `Numeric[X]` instance.
   */
 trait Polynomial[X] extends (X => X) {
 
@@ -45,14 +43,14 @@ trait Polynomial[X] extends (X => X) {
     * @param x the input value of type X at which the polynomial is to be evaluated
     * @return the value of the polynomial at the given input value
     */
-  def apply(x: X): X =
+  def apply(x: X): X = {
+    // NOTE this was FP.power, which nothing else used (#298).
+    def power(n: Int): X = if n == 0 then numeric.one else numeric.times(x, power(n - 1))
     coefficients.zipWithIndex.foldLeft(numeric.zero) {
       case (a, (z, i)) =>
-        implicit val xn: Numeric[X] = this.numeric
-        val q = FP.power(x, i)
-        val y: X = numeric.times(q, z)
-        numeric.plus(a, y)
+        numeric.plus(a, numeric.times(power(i), z))
     }
+  }
 
   /**
     * Constructs a polynomial with the given degree and coefficients.
@@ -105,6 +103,17 @@ trait Polynomial[X] extends (X => X) {
 }
 
 /**
+  * Abstract base class for the concrete polynomials: it holds their `Numeric[X]` instance
+  * and renders them for `toString` (#363).
+  *
+  * @param numeric the Numeric instance providing numeric operations for the coefficient type.
+  * @tparam X the coefficient type.
+  */
+abstract class BasePolynomial[X](implicit val numeric: Numeric[X]) extends Polynomial[X] {
+  override def toString(): String = render
+}
+
+/**
   * A case class representing a polynomial of numbers, extending the generic Polynomial trait.
   * This polynomial includes a specific degree and a sequence of coefficients.
   *
@@ -113,7 +122,7 @@ trait Polynomial[X] extends (X => X) {
   * @param coefficients a sequence of coefficients where the ith element corresponds to the coefficient of the `x∧i` term.
   * @param ev           an implicit Numeric instance providing numeric operations for the coefficient type.
   */
-case class NumberPolynomial(degree: Int, coefficients: Seq[FuzzyNumber])(implicit ev: Numeric[FuzzyNumber]) extends Polynomial[FuzzyNumber] {
+case class NumberPolynomial(degree: Int, coefficients: Seq[FuzzyNumber])(implicit ev: Numeric[FuzzyNumber]) extends BasePolynomial[FuzzyNumber] {
   /**
     * Constructs a polynomial with the given degree and coefficients.
     *
@@ -125,14 +134,6 @@ case class NumberPolynomial(degree: Int, coefficients: Seq[FuzzyNumber])(implici
   def unit(degree: Int, coefficients: Seq[FuzzyNumber])(implicit xn: Numeric[FuzzyNumber]): Polynomial[FuzzyNumber] =
     copy(degree = degree, coefficients = coefficients)(using xn)
 
-  /**
-    * Retrieves the implicit Numeric instance associated with the polynomial.
-    *
-    * @return the Numeric instance of type X, which provides numeric operations for the coefficients
-    */
-  def numeric: Numeric[FuzzyNumber] = ev
-
-  override def toString(): String = render
 }
 
 object NumberPolynomial {
@@ -148,7 +149,7 @@ object NumberPolynomial {
   * @param coefficients A sequence of coefficients of type Rational, where the ith element corresponds to the coefficient of the `x∧i` term.
   * @param ev           An implicit Numeric instance for Rational, providing numeric operations for the coefficients.
   */
-case class RationalPolynomial(degree: Int, coefficients: Seq[Rational])(implicit ev: Numeric[Rational]) extends Polynomial[Rational] {
+case class RationalPolynomial(degree: Int, coefficients: Seq[Rational])(implicit ev: Numeric[Rational]) extends BasePolynomial[Rational] {
   /**
     * Constructs a polynomial with the given degree and coefficients.
     *
@@ -160,14 +161,6 @@ case class RationalPolynomial(degree: Int, coefficients: Seq[Rational])(implicit
   def unit(degree: Int, coefficients: Seq[Rational])(implicit xn: Numeric[Rational]): Polynomial[Rational] =
     copy(degree = degree, coefficients = coefficients)(using xn)
 
-  /**
-    * Retrieves the implicit Numeric instance associated with the polynomial.
-    *
-    * @return the Numeric instance of type X, which provides numeric operations for the coefficients
-    */
-  def numeric: Numeric[Rational] = ev
-
-  override def toString(): String = render
 }
 
 object RationalPolynomial {

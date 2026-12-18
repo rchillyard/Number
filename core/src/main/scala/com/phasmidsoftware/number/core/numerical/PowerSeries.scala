@@ -26,7 +26,7 @@ trait PowerSeries[X, Y] extends (X => Series[Y]) {
   * Represents a lazy power series that is computed on demand, using a sequence of pre-specified
   * coefficients and a transformation function for powers of the input variable.
   *
-  * TESTME (not currently used) (#365)
+  * NOTE nothing in the library extends this; it is for users to extend, and PowerSeriesSpec tests it (#365).
   *
   * This class allows defining power series where the terms are calculated as required, combining
   * both the provided coefficients and a transformation of the powers of the input.

@@ -63,17 +63,15 @@ trait Equation extends Branched[Expression] with Scalable[Equation] with Rendera
   def invert: Equation
 
   /**
-    * Shifts the origin of the given equation by the specified rational value.
-    * This method adjusts the equation's reference point, effectively translating
-    * it to a new position in its domain.
+    * Translates the equation by the specified rational value.
     *
     * Given this equation `P(x) = 0`, such that `z` is a solution,
     * this method returns the equation `P(y) = 0` such that `z + c` is a solution.
     *
-    * CONSIDER a better name for this. (#401)
+    * NOTE this was called `shiftOrigin` until 1.14.0 (#401).
     *
-    * @param c the rational value by which to shift the origin of the equation.
-    * @return a new `Equation` instance with its origin shifted by the specified value.
+    * @param c the rational value by which to translate the equation.
+    * @return a new `Equation` instance whose solutions are those of this one, plus `c`.
     */
-  def shiftOrigin(c: Rational): Equation
+  def translate(c: Rational): Equation
 }
