@@ -8,7 +8,7 @@ import com.phasmidsoftware.number.algebra.eager.InversePower.squareRoot
 import com.phasmidsoftware.number.algebra.eager.QuadraticSolution.{phi, psi}
 import com.phasmidsoftware.number.algebra.eager.Solution.quadraticOffsetCoefficient
 import com.phasmidsoftware.number.algebra.core.AnyContext
-import com.phasmidsoftware.number.core.inner.{PureNumber, Rational}
+import com.phasmidsoftware.number.core.inner.{Composite, PureNumber, Rational}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -463,6 +463,81 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
     val solution = phi
     solution.toString shouldBe "QuadraticSolution(RationalNumber(½),InversePower(2,RationalNumber(1.25)),1,false)"
   }
+
+  behavior of "QuadraticSolution with a rational offset (#914)"
+
+  // NOTE each solution below is exactly what QuadraticEquation(p, q).solve(branch) gives for x² + px + q = 0:
+  // base -p/2, offset √(p²/4 - q), which squareRoot reduces to a number when the roots are rational.
+  // DERIVED: the roots, by factoring.
+  private val rootsOfXSquaredMinusOne = (QuadraticSolution(WholeNumber(0), WholeNumber(1), 1, false)(None), QuadraticSolution(WholeNumber(0), WholeNumber(1), -1, false)(None)) // 1, -1
+  private val rootsOfXSquaredMinusTwoX = (QuadraticSolution(WholeNumber(1), WholeNumber(1), 1, false)(None), QuadraticSolution(WholeNumber(1), WholeNumber(1), -1, false)(None)) // 2, 0
+  private val rootsOfXSquaredMinusThreeXPlusTwo = (QuadraticSolution(RationalNumber(3, 2), RationalNumber(1, 2), 1, false)(None), QuadraticSolution(RationalNumber(3, 2), RationalNumber(1, 2), -1, false)(None)) // 2, 1
+
+  it should "be zero only for a zero root" in {
+    rootsOfXSquaredMinusOne._1.isZero shouldBe false
+    rootsOfXSquaredMinusOne._2.isZero shouldBe false
+    rootsOfXSquaredMinusTwoX._1.isZero shouldBe false
+    rootsOfXSquaredMinusTwoX._2.isZero shouldBe true
+    phi.isZero shouldBe false
+  }
+
+  it should "be unity only for a unit root" in {
+    rootsOfXSquaredMinusOne._1.isUnity shouldBe true
+    rootsOfXSquaredMinusOne._2.isUnity shouldBe false
+    rootsOfXSquaredMinusTwoX._1.isUnity shouldBe false
+    rootsOfXSquaredMinusTwoX._2.isUnity shouldBe false
+    rootsOfXSquaredMinusThreeXPlusTwo._1.isUnity shouldBe false
+    rootsOfXSquaredMinusThreeXPlusTwo._2.isUnity shouldBe true
+    phi.isUnity shouldBe false
+  }
+
+  it should "be a pure number for a rational root, but not for phi" in {
+    rootsOfXSquaredMinusOne._1.isPureNumber shouldBe true
+    phi.isPureNumber shouldBe false
+  }
+
+  it should "have the root for its monotone form" in {
+    rootsOfXSquaredMinusTwoX._1.toMonotone shouldBe Some(WholeNumber(2))
+    rootsOfXSquaredMinusThreeXPlusTwo._2.toMonotone shouldBe Some(WholeNumber(1))
+  }
+
+  behavior of "QuadraticSolution representation and imaginary offsets (#915)"
+
+  // DERIVED: 2 - 1 = 1, a root of x² - 4x + 3.
+  private val one: QuadraticSolution = QuadraticSolution(WholeNumber(2), WholeNumber(1), -1, false)(None)
+  private val i: QuadraticSolution = QuadraticSolution(WholeNumber(0), WholeNumber(1), 1, true)(None)
+  private val iRootTwo: QuadraticSolution = QuadraticSolution(WholeNumber(0), squareRoot(2), 1, true)(None)
+
+  it should "describe a rational root as a pure number" in {
+    one.maybeRep(AnyContext) shouldBe Some(PureNumber)
+    rootsOfXSquaredMinusThreeXPlusTwo._1.maybeRep(AnyContext) shouldBe Some(PureNumber)
+  }
+
+  it should "still describe phi as composite" in {
+    phi.maybeRep(AnyContext) shouldBe Some(Composite)
+  }
+
+  it should "not describe an imaginary offset as real" in {
+    i.maybeRep(AnyContext) shouldBe Some(Composite)
+    iRootTwo.maybeRep(AnyContext) shouldBe Some(Composite)
+  }
+
+  it should "not normalize an imaginary solution to a real number" in {
+    i.normalize shouldBe i
+    iRootTwo.normalize shouldBe iRootTwo
+    i.copy(base = WholeNumber(3))(None).normalize shouldBe i.copy(base = WholeNumber(3))(None)
+  }
+
+  it should "normalize an imaginary solution whose offset term vanishes to its base" in {
+    QuadraticSolution(WholeNumber(3), WholeNumber(0), 1, true)(None).normalize shouldBe WholeNumber(3)
+    QuadraticSolution(WholeNumber(3), WholeNumber(1), 0, true)(None).normalize shouldBe WholeNumber(3)
+  }
+
+  it should "have no monotone form for an imaginary offset" in {
+    i.toMonotone shouldBe None
+    iRootTwo.toMonotone shouldBe None
+  }
+
 }
 
 
@@ -642,43 +717,6 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
     val rendered = solution.render
     // Should normalize to just the base
     rendered shouldBe "5"
-  }
-
-  behavior of "QuadraticSolution with a rational offset (#914)"
-
-  // NOTE each solution below is exactly what QuadraticEquation(p, q).solve(branch) gives for x² + px + q = 0:
-  // base -p/2, offset √(p²/4 - q), which squareRoot reduces to a number when the roots are rational.
-  // DERIVED: the roots, by factoring.
-  private val rootsOfXSquaredMinusOne = (QuadraticSolution(WholeNumber(0), WholeNumber(1), 1, false)(None), QuadraticSolution(WholeNumber(0), WholeNumber(1), -1, false)(None)) // 1, -1
-  private val rootsOfXSquaredMinusTwoX = (QuadraticSolution(WholeNumber(1), WholeNumber(1), 1, false)(None), QuadraticSolution(WholeNumber(1), WholeNumber(1), -1, false)(None)) // 2, 0
-  private val rootsOfXSquaredMinusThreeXPlusTwo = (QuadraticSolution(RationalNumber(3, 2), RationalNumber(1, 2), 1, false)(None), QuadraticSolution(RationalNumber(3, 2), RationalNumber(1, 2), -1, false)(None)) // 2, 1
-
-  it should "be zero only for a zero root" in {
-    rootsOfXSquaredMinusOne._1.isZero shouldBe false
-    rootsOfXSquaredMinusOne._2.isZero shouldBe false
-    rootsOfXSquaredMinusTwoX._1.isZero shouldBe false
-    rootsOfXSquaredMinusTwoX._2.isZero shouldBe true
-    phi.isZero shouldBe false
-  }
-
-  it should "be unity only for a unit root" in {
-    rootsOfXSquaredMinusOne._1.isUnity shouldBe true
-    rootsOfXSquaredMinusOne._2.isUnity shouldBe false
-    rootsOfXSquaredMinusTwoX._1.isUnity shouldBe false
-    rootsOfXSquaredMinusTwoX._2.isUnity shouldBe false
-    rootsOfXSquaredMinusThreeXPlusTwo._1.isUnity shouldBe false
-    rootsOfXSquaredMinusThreeXPlusTwo._2.isUnity shouldBe true
-    phi.isUnity shouldBe false
-  }
-
-  it should "be a pure number for a rational root, but not for phi" in {
-    rootsOfXSquaredMinusOne._1.isPureNumber shouldBe true
-    phi.isPureNumber shouldBe false
-  }
-
-  it should "have the root for its monotone form" in {
-    rootsOfXSquaredMinusTwoX._1.toMonotone shouldBe Some(WholeNumber(2))
-    rootsOfXSquaredMinusThreeXPlusTwo._2.toMonotone shouldBe Some(WholeNumber(1))
   }
 
   behavior of "LinearSolution edge cases"

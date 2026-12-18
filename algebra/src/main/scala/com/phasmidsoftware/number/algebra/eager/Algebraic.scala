@@ -235,6 +235,11 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     * @return the simplest `Valuable` representation of this value
     */
   lazy val normalize: Eager = (base.normalize, offset.normalize) match {
+    // NOTE every case below this one reads the offset term as real. Until 1.14.0 an imaginary
+    // solution fell into them too, so `0 + i·1` normalized to the real 1 (#915). It reduces only
+    // when its offset term vanishes; otherwise it has no simpler form here.
+    case (x, y) if imaginary =>
+      if (y.isZero || coefficient == 0) x else this
     case (x: eager.Number, y: eager.Number) =>
       x.add(y * coefficient).getOrElse(this)
     // NOTE the sign is applied by negating, not by scaling (#655). `Scalable.*` on an
@@ -268,7 +273,8 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     // NOTE the coefficient used to be dropped here (#655), so `QuadraticSolution(0, √5, -1)`
     // came back as `√5`. Only a coefficient of 1 may be dropped; anything else cannot be folded
     // into a principal root without losing it, so there is no monotone form. See #523.
-    case (b, o) if b.isZero && coefficient == 1 => Some(o)
+    // NOTE an imaginary offset is not a real Structure, so it cannot be returned as one (#915).
+    case (b, o) if b.isZero && coefficient == 1 && !imaginary => Some(o)
     // NOTE this threw "not yet implemented" until 1.14.0 (#914): a pure-number offset can be added in.
     case _ if isPureNumber => realSum.flatMap(_.maybeStructure)
     case _ => None
@@ -367,8 +373,13 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
         Some(PureNumber)
       case (x, y) if y.isZero =>
         x.maybeRep(context)
-      case (x, y) if x.isZero =>
+      // NOTE until 1.14.0 an imaginary offset took its representation from this case, so `i·√2`
+      // was described as a real square root (#915).
+      case (x, y) if x.isZero && !imaginary =>
         y.maybeRep(context)
+      // NOTE until 1.14.0 a rational root such as 2 - 1 fell through to Composite (#915).
+      case _ if realSum.isDefined =>
+        realSum.flatMap(_.maybeRep(context))
       case _ =>
         Some(Composite)
     }
