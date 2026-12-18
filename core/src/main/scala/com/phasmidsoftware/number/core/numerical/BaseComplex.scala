@@ -13,6 +13,7 @@ import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
 import com.phasmidsoftware.number.core.inner.Notation.{sELatin, sPlusMinus, sPower}
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{negate, two, zero, zeroR}
+import org.slf4j.LoggerFactory
 
 /**
   * Abstract base class which implements Complex.
@@ -854,7 +855,7 @@ case class ComplexPolar(r: FuzzyNumber, theta: FuzzyNumber, n: Int = 1) extends 
 
   //  require(!r.isZero, "polar radius is zero")
   if (r.isZero)
-    System.err.println(s"Warning: Polar r is zero: $this") // TODO make this a requirement (#256)
+    LoggerFactory.getLogger(getClass).warn(s"Polar r is zero: $this") // TODO make this a requirement (#256)
 
   /**
     * Method to determine if this Complex is imaginary-valued (i.e., the point lies on the imaginary axis).

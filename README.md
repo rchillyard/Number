@@ -1388,6 +1388,21 @@ as seven of them have. See `worksheets/README.md`.
 
 For version history and migration notes, see the [HISTORY](docs/HISTORY.md).
 
+## Logging
+
+The library logs through SLF4J and writes nothing to the console, so your own backend configuration
+(a `logback.xml`, for example) decides where its messages go and which levels appear. It publishes no
+backend of its own. Two tracers, off by default, are switched on in your `application.conf`, each with
+`off`, `info` or `debug`:
+
+```
+number.logging.expression-matchers = debug   # the matchers that simplify an Expression
+number.logging.core-parsers = info           # the parsers that read numbers and rationals
+```
+
+Before 1.14.0 the first was `number.expression.match-log-level`, which is still read through 1.14.x if
+it is set. The defaults, with every other setting of the library, are in core's `reference.conf`.
+
 ## Testing
 See [Testing Conventions](docs/testing/TESTING_CONVENTIONS.md) for comprehensive testing guidelines.
 

@@ -311,7 +311,7 @@ trait Expression extends Lazy with Approximate {
   */
 object Expression {
 
-  // NOTE The LogLevel is configured in application.conf.
+  // NOTE The LogLevel is number.logging.expression-matchers (#868).
   lazy val matchLogLevel: LogLevel = ExpressionConfig.matchLogLevel
   implicit val logger: MatchLogger = MatchLogger(matchLogLevel, classOf[Expression])
   implicit val em: ExpressionMatchers = new ExpressionMatchers {}
@@ -321,13 +321,6 @@ object Expression {
     * builds one (#780).
     */
   given MathAlgebra[Expression] = ExpressionAlgebra
-
-  //  trait LoggableExpression extends Loggable[Expression] {
-  //    def toLog(t: Expression): String = t.render
-  //  }
-  //  implicit object LoggableExpression extends LoggableExpression
-  //
-  //  val flog = Flog[ExpressionMatchers]
 
   import cats.Eq
   import cats.syntax.eq.*
