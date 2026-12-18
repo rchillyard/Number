@@ -507,6 +507,23 @@ class QuadraticEquationSpec extends AnyFlatSpec with Matchers {
     val root0 = equation.solve(0)
     root0 shouldBe a[QuadraticSolution]
   }
+  behavior of "QuadraticEquation roots that are rational (#914)"
+
+  // DERIVED: x² - 1 = (x - 1)(x + 1) and x² - 2x = x(x - 2).
+  it should "know which of its rational roots are zero and unity" in {
+    def root(equation: QuadraticEquation, branch: Int): QuadraticSolution = equation.solve(branch) match {
+      case q: QuadraticSolution => q
+      case x => fail(s"expected a QuadraticSolution but got $x")
+    }
+    val xSquaredMinusOne = QuadraticEquation(Rational.zero, Rational(-1))
+    val xSquaredMinusTwoX = QuadraticEquation(Rational(-2), Rational.zero)
+    root(xSquaredMinusOne, 0).isUnity shouldBe true // 1
+    root(xSquaredMinusOne, 0).isZero shouldBe false
+    root(xSquaredMinusOne, 1).isZero shouldBe false // -1
+    root(xSquaredMinusTwoX, 0).isUnity shouldBe false // 2
+    root(xSquaredMinusTwoX, 1).isZero shouldBe true // 0
+  }
+
   behavior of "QuadraticEquation.solveAsComplex"
 
   // DERIVED: x² + 2x + 5 = 0 has roots -1 ± 2i, since -p/2 = -1 and √(-Δ/4) = √((20 - 4)/4) = 2.

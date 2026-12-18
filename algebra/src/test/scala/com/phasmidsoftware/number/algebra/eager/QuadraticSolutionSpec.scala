@@ -644,6 +644,43 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
     rendered shouldBe "5"
   }
 
+  behavior of "QuadraticSolution with a rational offset (#914)"
+
+  // NOTE each solution below is exactly what QuadraticEquation(p, q).solve(branch) gives for x² + px + q = 0:
+  // base -p/2, offset √(p²/4 - q), which squareRoot reduces to a number when the roots are rational.
+  // DERIVED: the roots, by factoring.
+  private val rootsOfXSquaredMinusOne = (QuadraticSolution(WholeNumber(0), WholeNumber(1), 1, false)(None), QuadraticSolution(WholeNumber(0), WholeNumber(1), -1, false)(None)) // 1, -1
+  private val rootsOfXSquaredMinusTwoX = (QuadraticSolution(WholeNumber(1), WholeNumber(1), 1, false)(None), QuadraticSolution(WholeNumber(1), WholeNumber(1), -1, false)(None)) // 2, 0
+  private val rootsOfXSquaredMinusThreeXPlusTwo = (QuadraticSolution(RationalNumber(3, 2), RationalNumber(1, 2), 1, false)(None), QuadraticSolution(RationalNumber(3, 2), RationalNumber(1, 2), -1, false)(None)) // 2, 1
+
+  it should "be zero only for a zero root" in {
+    rootsOfXSquaredMinusOne._1.isZero shouldBe false
+    rootsOfXSquaredMinusOne._2.isZero shouldBe false
+    rootsOfXSquaredMinusTwoX._1.isZero shouldBe false
+    rootsOfXSquaredMinusTwoX._2.isZero shouldBe true
+    phi.isZero shouldBe false
+  }
+
+  it should "be unity only for a unit root" in {
+    rootsOfXSquaredMinusOne._1.isUnity shouldBe true
+    rootsOfXSquaredMinusOne._2.isUnity shouldBe false
+    rootsOfXSquaredMinusTwoX._1.isUnity shouldBe false
+    rootsOfXSquaredMinusTwoX._2.isUnity shouldBe false
+    rootsOfXSquaredMinusThreeXPlusTwo._1.isUnity shouldBe false
+    rootsOfXSquaredMinusThreeXPlusTwo._2.isUnity shouldBe true
+    phi.isUnity shouldBe false
+  }
+
+  it should "be a pure number for a rational root, but not for phi" in {
+    rootsOfXSquaredMinusOne._1.isPureNumber shouldBe true
+    phi.isPureNumber shouldBe false
+  }
+
+  it should "have the root for its monotone form" in {
+    rootsOfXSquaredMinusTwoX._1.toMonotone shouldBe Some(WholeNumber(2))
+    rootsOfXSquaredMinusThreeXPlusTwo._2.toMonotone shouldBe Some(WholeNumber(1))
+  }
+
   behavior of "LinearSolution edge cases"
 
   it should "handle zero base and zero offset" in {
