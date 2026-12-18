@@ -1048,4 +1048,39 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     e.getMessage should include("Euler")
     e.getMessage should include("PureNumber")
   }
+
+  behavior of "one sum and one product (#885)"
+  private val fuzzyE = FuzzyNumber(Value.fromInt(1), NatLog, Some(RelativeFuzz(0.001, Gaussian)))
+  it should "multiply a fuzzy root by pi, not divide it" in {
+    // Wolfram: N[Sqrt[2] Pi, 17] = 4.4428829381583662
+    (FuzzyNumber("√2.000*") `doMultiply` FuzzyNumber.pi).scale(PureNumber).toNominalDouble.get shouldBe 4.4428829381583662 +- 1E-12
+    (FuzzyNumber.pi `doMultiply` FuzzyNumber("√2.000*")).scale(PureNumber).toNominalDouble.get shouldBe 4.4428829381583662 +- 1E-12
+  }
+  it should "multiply a fuzzy NatLog number by multiplying the quantities, not the exponents" in {
+    // Wolfram: N[E^2, 17] = 7.3890560989306502
+    (fuzzyE `doMultiply` fuzzyE).scale(PureNumber).toNominalDouble.get shouldBe 7.3890560989306502 +- 1E-12
+    (fuzzyE `doMultiply` FuzzyNumber.e).scale(PureNumber).toNominalDouble.get shouldBe 7.3890560989306502 +- 1E-12
+    // Wolfram: N[E Pi, 17] = 8.5397342226735671
+    (FuzzyNumber.pi `doMultiply` fuzzyE).scale(PureNumber).toNominalDouble.get shouldBe 8.5397342226735671 +- 1E-12
+  }
+  it should "scale the fuzz of a fuzzy first operand" in {
+    // DERIVED: 2 x (2.5 ± 0.05) = 5.0 ± 0.1, the same relative fuzz, whichever operand comes first
+    FuzzyNumber("2.5*").doMultiple(2).fuzz shouldBe Some(RelativeFuzz(0.02, Box))
+    FuzzyNumber.two.doMultiply(FuzzyNumber("2.5*")).fuzz shouldBe Some(RelativeFuzz(0.02, Box))
+  }
+  it should "keep a fuzzy angle an angle when multiplied by a pure number" in {
+    val theta = FuzzyNumber(Value.fromDouble(Some(0.25)), Radian, Some(AbsoluteFuzz(0.01, Box)))
+    (theta `doMultiply` FuzzyNumber.two).rep shouldBe Radian
+  }
+  it should "return a fuzzy number unchanged when adding exact zero or multiplying by exact one" in {
+    // DERIVED: x + 0 = x and x × 1 = x exactly, whatever the representation or fuzz of x
+    val x = FuzzyNumber("√2.000*")
+    (x `doAdd` FuzzyNumber.zero) shouldBe x
+    (x `doMultiply` FuzzyNumber.one) shouldBe x
+    (fuzzyE `doAdd` FuzzyNumber.zero) shouldBe fuzzyE
+  }
+  it should "give exact zero for a fuzzy number times exact zero" in {
+    // DERIVED: x × 0 = 0 exactly
+    (FuzzyNumber("2.5*") `doMultiply` FuzzyNumber.zero) shouldBe FuzzyNumber.zero
+  }
 }

@@ -151,9 +151,10 @@ object GeneralNumber {
           FuzzyNumber.zero
         case FuzzyNumber.one =>
           x
-        // NOTE this tested the class, which meant "has fuzz" until #330.
-        case n@FuzzyNumber(_, _, Some(_)) =>
-          n `doMultiply` x
+        // NOTE (#885) a fuzzy operand on either side takes the fuzzy product: before, only y was tested, and a
+        // fuzzy x took the cases below, which multiply the nominal values but not the fuzz.
+        case _ if a.fuzz.isDefined || y.fuzz.isDefined =>
+          FuzzyNumber.times(a, y)
         case z: FuzzyNumber =>
           val (p, q) = a.alignValueTypes(z)
           (p.rep, q.rep) match {
@@ -386,10 +387,8 @@ object GeneralNumber {
     */
   private def plusAligned(x: FuzzyNumber, y: FuzzyNumber): FuzzyNumber = (x, y) match {
     // NOTE these tested the class, which meant "has fuzz" until #330.
-    case (n@FuzzyNumber(_, _, Some(_)), _) =>
-      n `doAdd` y
-    case (_, n@FuzzyNumber(_, _, Some(_))) =>
-      n `doAdd` x
+    case (FuzzyNumber(_, _, Some(_)), _) | (_, FuzzyNumber(_, _, Some(_))) =>
+      FuzzyNumber.plus(x, y)
     case _ =>
       val (p, q) = x.alignValueTypes(y)
       // NOTE the rounding is recorded before specialize, which would take a whole Double for exact (#898).
