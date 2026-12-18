@@ -121,13 +121,13 @@ case class QuadraticEquation(p: Rational, q: Rational) extends Equation {
   }
 
   /**
-    * Shifts the origin of the equation by transforming its `p` and `q` components
-    * based on the provided transformation functions dependent on the parameter `c`.
+    * Translates the equation by `c`, transforming its `p` and `q` components
+    * so that each solution `z` of this equation becomes the solution `z + c` of the result.
     *
-    * @param c the `Rational` value used to determine the shift applied to the equation.
-    * @return a new `Quadratic` instance with its origin shifted according to the transformations.
+    * @param c the `Rational` value by which to translate the equation.
+    * @return a new `QuadraticEquation` whose solutions are those of this one, plus `c`.
     */
-  def shiftOrigin(c: Rational): QuadraticEquation = transform((p, _) => p - 2 * c, (p, q) => c ∧ 2 - p * c + q)
+  def translate(c: Rational): QuadraticEquation = transform((p, _) => p - 2 * c, (p, q) => c ∧ 2 - p * c + q)
 
   /**
     * Returns the number of branches for this instance.
@@ -312,19 +312,15 @@ case class LinearEquation(r: Rational) extends Equation {
     LinearEquation(r.invert.negate)
 
   /**
-    * Shifts the origin of the given equation by the specified rational value.
-    * This method adjusts the equation's reference point, effectively translating
-    * it to a new position in its domain.
+    * Translates the equation by the specified rational value.
     *
     * Given this equation `P(x) = 0`, such that `z` is a solution,
     * this method returns the equation `P(y) = 0` such that `z + c` is a solution.
     *
-    * CONSIDER a better name for this. (#401)
-    *
-    * @param c the rational value by which to shift the origin of the equation.
-    * @return a new `Equation` instance with its origin shifted by the specified value.
+    * @param c the rational value by which to translate the equation.
+    * @return a new `LinearEquation` whose solution is that of this one, plus `c`.
     */
-  def shiftOrigin(c: Rational): LinearEquation = LinearEquation(r - c)
+  def translate(c: Rational): LinearEquation = LinearEquation(r - c)
 
   /**
     * Method to render this `Valuable` for presentation to the user.
@@ -409,7 +405,7 @@ object QuadraticEquation {
           for (x <- realPart; y <- imaginaryPart) yield ComplexCartesian(x, y))(
           ExpressionException(s"Quadratic equation has bad complex roots: $equation")
         )
-      case InversePower(2, q: Q) => // CONSIDER replacing this case (and logic) with SquareRoot(z) keeping in mind that q = z^2. (#405)
+      case InversePower(2, q: Q) =>
         val imag = FuzzyNumber(Value.fromRational(q.toRational), SquareRoot, None).doMultiple(coefficient)
         FP.recover(
           for (x <- realPart) yield ComplexCartesian(x, imag))(

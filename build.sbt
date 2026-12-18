@@ -369,7 +369,18 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ConFrac.phi"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.ConFrac.E"),
     // #362: invert is declared by Field, not Numerical.
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Numerical.invert")
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.Numerical.invert"),
+    // #401: Equation.shiftOrigin is renamed translate.
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.expression.algebraic.Equation.translate"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.algebraic.Equation.shiftOrigin"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.algebraic.LinearEquation.shiftOrigin"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.algebraic.QuadraticEquation.shiftOrigin"),
+    // #555: Z.toInt: Int becomes Z.toBigInt: BigInt.
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Z.toBigInt"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Z.toInt"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Succ.toInt"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.toInt"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.NatZero.toInt")
   )
 )
 

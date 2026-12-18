@@ -92,7 +92,7 @@ sealed trait Nat extends Eager with N {
     */
   def approximation(force: Boolean): Option[Real] =
 //    summon[Convertible[Real,Nat]].convert()
-    Some(Real(toInt))
+    Some(Real(Rational(toBigInt)))
 
   override def eqv(that: Eager): Try[Boolean] = (this, that) match {
     case (a: Nat, b: Nat) =>
@@ -113,7 +113,7 @@ sealed trait Nat extends Eager with N {
     *
     * @return a String
     */
-  lazy val render: String = toInt.toString
+  lazy val render: String = toBigInt.toString
 
   /**
     * Determines whether this `Valuable` is exact, i.e., has no approximation.
@@ -134,14 +134,14 @@ sealed trait Nat extends Eager with N {
     *
     * @return a Rational instance representing the current value
     */
-  lazy val toRational: Rational = Rational(toInt)
+  lazy val toRational: Rational = Rational(toBigInt)
 
   /**
     * Computes a potential representation of this `Nat` instance as `Z`.
     *
     * @return an `Option[Z]` containing a corresponding instance of `Z` if available; otherwise, `None`.
     */
-  lazy val maybeZ: Option[Z] = Some(WholeNumber(toInt))
+  lazy val maybeZ: Option[Z] = Some(WholeNumber(toBigInt))
 
   /**
     * Converts the current instance to a Double representation.
@@ -153,7 +153,7 @@ sealed trait Nat extends Eager with N {
     *
     * @return the Double value corresponding to the current instance
     */
-  lazy val asDouble: Double = toInt.toDouble
+  lazy val asDouble: Double = toBigInt.toDouble
 
   /**
     * Constructs an optional instance of `Q` for this `Nat`.
@@ -186,7 +186,7 @@ case object NatZero extends Nat {
     *
     * @return 0
     */
-  val toInt: Int = 0
+  val toBigInt: BigInt = BigInt(0)
 
   /**
     * Determines if the current number is equal to zero.
@@ -285,18 +285,16 @@ case class Succ(pred: Nat) extends Nat {
   /**
     * Converts this natural number into an integer.
     *
-    * We should CONSIDER making this either a BigInt or an Option[Long] or perhaps a SafeLong. (#555)
-    *
     * @return the integer value corresponding to this natural number
     */
-  lazy val toInt: Int = {
+  lazy val toBigInt: BigInt = {
     @tailrec
-    def inner(r: Int)(n: Nat): Int = n match {
+    def inner(r: BigInt)(n: Nat): BigInt = n match {
       case NatZero => r
       case Succ(nPred) => inner(r + 1)(nPred)
     }
 
-    inner(0)(this)
+    inner(BigInt(0))(this)
   }
 }
 
@@ -431,7 +429,7 @@ object Nat {
       // NOTE if either `Nat` object is greater than ten (arbitrary),
       //  then we use `Int` multiplication instead (for performance reasons)
       if compare(x, ten) > 0 || compare(y, ten) > 0 then
-        Nat(x.toInt * y.toInt)
+        Nat((x.toBigInt * y.toBigInt).toInt)
       else
         inner(zero)(x, y)
     }

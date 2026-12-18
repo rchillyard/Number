@@ -109,9 +109,9 @@ classDiagram
     <<trait>>
     +def evaluate(s:Solution) Eager
     +def invert Equation
-    +def shiftOrigin(c:Rational) Equation
     +def solve(branch:Int) Solution
     +def transform(fP:Function2~Rational,Rational,Rational~,fQ:Function2~Rati
+    +def translate(c:Rational) Equation
   }
   class Euler {
     -def approximation(force:Boolean) Option~Real~
@@ -199,9 +199,9 @@ classDiagram
     -def branches Int
     -def evaluate(s:Solution) Eager
     -def invert Equation
-    -def shiftOrigin(c:Rational) LinearEquation
     -def solve(branch:Int) Solution
     -def transform(fP:Function2~Rational,Rational,Rational~,fQ:Function2~Rati
+    -def translate(c:Rational) LinearEquation
     -val r Rational
     -val render String
   }
@@ -261,9 +261,9 @@ classDiagram
     -def conjugateSum Rational
     -def evaluate(solution:Solution) Eager
     -def invert QuadraticEquation
-    -def shiftOrigin(c:Rational) QuadraticEquation
     -def solve(branch:Int) Solution
     -def transform(fP:Function2~Rational,Rational,Rational~,fQ:Function2~Rati
+    -def translate(c:Rational) QuadraticEquation
     ...(4 more)
   }
   class QuadraticRoot {

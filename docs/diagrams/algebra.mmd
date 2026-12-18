@@ -526,7 +526,7 @@ classDiagram
     -def isZero Boolean
     -def signum Int
     -val pred Nat
-    -val toInt Int
+    -val toBigInt BigInt
   }
   class Transformed {
     <<trait>>
@@ -560,13 +560,13 @@ classDiagram
     -def eqv(that:Eager) Try~Boolean~
     -def scale(scalar:Scalar) Option~Number~
     -def signum Int
+    -def toBigInt BigInt
     -def toReal~..~ Real
-    -def unary_- WholeNumber
     ...(10 more)
   }
   class Z {
     <<trait>>
-    +def toInt Int
+    +def toBigInt BigInt
   }
   class Zeroable {
     <<trait>>

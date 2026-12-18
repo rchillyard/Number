@@ -79,6 +79,10 @@ classDiagram
     -def optionalNumber(ro:Option~ValuableNumber~,fo:Option~Representation~) 
     ...(7 more)
   }
+  class BasePolynomial {
+    <<abstract>>
+    -val numeric Numeric~X~
+  }
   class BaseRationalParser {
     <<abstract>>
     -def WholeNumber WholeNumber$
@@ -644,7 +648,6 @@ classDiagram
     -def show String
   }
   class NumberPolynomial {
-    -def numeric Numeric~FuzzyNumber~
     -def unit(degree:Int,coefficients:Seq~FuzzyNumber~) _
     -val coefficients Seq~FuzzyNumber~
     -val degree Int
@@ -767,7 +770,6 @@ classDiagram
     -val m String
   }
   class RationalPolynomial {
-    -def numeric Numeric~Rational~
     -def unit(degree:Int,coefficients:Seq~Rational~) _
     -val coefficients Seq~Rational~
     -val degree Int
@@ -950,6 +952,7 @@ classDiagram
   Complex <|-- BaseComplex
   BaseRationalParser <|-- BaseNumberParser
   Spellings <|-- BaseNumberParser
+  Polynomial <|-- BasePolynomial
   SignificantSpaceParsers <|-- BaseRationalParser
   FuzzyBase <|-- Bounded
   Multivariate <|-- Complex
@@ -998,11 +1001,11 @@ classDiagram
   Field <|-- Multivariate
   LazyFunction <|-- Named
   InversePower <|-- NthRoot
-  Polynomial <|-- NumberPolynomial
+  BasePolynomial <|-- NumberPolynomial
   NumberLike <|-- Numerical
   DiFuncBase <|-- Power
   Known <|-- Product
-  Polynomial <|-- RationalPolynomial
+  BasePolynomial <|-- RationalPolynomial
   Field <|-- RealField
   Fuzziness <|-- RelativeFuzz
   ValuableNumber <|-- RepeatingDecimal

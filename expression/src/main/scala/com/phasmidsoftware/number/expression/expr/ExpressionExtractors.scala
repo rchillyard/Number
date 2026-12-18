@@ -118,7 +118,7 @@ object IsIntegral {
   def unapply(expr: Expression): Option[Int] = expr match {
     case v: ValueExpression =>
       v.value match {
-        case w: WholeNumber => Some(w.toInt)
+        case w: WholeNumber => Option.when(w.x.isValidInt)(w.x.toInt)
         case r: Rational if r.isWhole => Some(r.toInt)
         case _ => None
       }

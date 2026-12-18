@@ -17,7 +17,7 @@ class QuantityParserSpec extends AnyFlatSpec with Matchers {
       case Right(quantity) =>
         quantity.unit shouldBe Meter
         quantity.value match {
-          case IsEager(w: WholeNumber) => w.toInt shouldBe 5
+          case IsEager(w: WholeNumber) => w.toBigInt shouldBe BigInt(5)
           case x => fail(s"Expected WholeNumber but got $x")
         }
       case Left(err) => fail(s"Parse failed: $err")
@@ -135,7 +135,7 @@ class QuantityParserSpec extends AnyFlatSpec with Matchers {
       case Right(quantity) =>
         quantity.unit shouldBe Dimensionless
         quantity.value match {
-          case IsEager(w: WholeNumber) => w.toInt shouldBe 42
+          case IsEager(w: WholeNumber) => w.toBigInt shouldBe BigInt(42)
           case _ => fail("Expected WholeNumber")
         }
       case Left(err) => fail(s"Parse failed: $err")
