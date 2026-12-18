@@ -41,27 +41,8 @@ sealed trait Algebraic extends Solution with Unitary with Scalable[Algebraic] {
     */
   def base: Structure
 
-  /**
-    * Retrieves the offset value of the solution.
-    *
-    * @return the offset value of type Value
-    */
-  def offset: Structure
-
-  /**
-    * This is the coefficient of the offset (square root term) the solution of a quadratic equation.
-    *
-    * @return the coefficient.
-    */
-  def coefficient: Int
-
-  /**
-    * Determines whether the solution is a pure number.
-    * A pure number is defined as one without any associated representations or offsets.
-    *
-    * @return true if the solution is a pure number, false otherwise
-    */
-  def isPureNumber: Boolean
+  // NOTE offset, coefficient and isPureNumber were declared here until 1.14.0, which made LinearSolution
+  // define them as constants (#526). They describe a quadratic's surd term, so only QuadraticSolution has them.
 
   /**
     * Adds a `Rational` value to the current solution and returns a new `Algebraic` as the result.
@@ -70,29 +51,6 @@ sealed trait Algebraic extends Solution with Unitary with Scalable[Algebraic] {
     * @return a new `Algebraic` instance representing the sum of the current solution and the given `addend`
     */
   def add(addend: Rational): Algebraic
-
-  /**
-    * Determines the representation associated with this solution based on certain conditions.
-    * If the solution is a pure number, it returns `Some(PureNumber)`.
-    * If the base value of the solution is zero, it returns `Some(representation)`.
-    * Otherwise, it returns `None`.
-    *
-    * CONSIDER invoke `normalize` and then apply `maybeRep` to the result. (#522)
-    *
-    * @return an `Option` of type `Representation`, where `Some` may contain the representation
-    *         depending on the conditions, or `None` if no representation is applicable
-    */
-  def maybeRep(context: Context): Option[Representation] =
-    (base, offset) match {
-      case (x, y) if x.isZero && y.isZero =>
-        Some(PureNumber)
-      case (x, y) if y.isZero =>
-        x.maybeRep(context)
-      case (x, y) if x.isZero =>
-        y.maybeRep(context)
-      case _ =>
-        Some(Composite)
-    }
 
   /**
     * Method to determine if this NumberLike object is exact.
@@ -339,6 +297,29 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     */
   lazy val isZero: Boolean =
     base.isZero && isPureNumber
+
+  /**
+    * Determines the representation associated with this solution based on certain conditions.
+    * If the solution is a pure number, it returns `Some(PureNumber)`.
+    * If the base value of the solution is zero, it returns `Some(representation)`.
+    * Otherwise, it returns `None`.
+    *
+    * CONSIDER invoke `normalize` and then apply `maybeRep` to the result. (#522)
+    *
+    * @return an `Option` of type `Representation`, where `Some` may contain the representation
+    *         depending on the conditions, or `None` if no representation is applicable
+    */
+  def maybeRep(context: Context): Option[Representation] =
+    (base, offset) match {
+      case (x, y) if x.isZero && y.isZero =>
+        Some(PureNumber)
+      case (x, y) if y.isZero =>
+        x.maybeRep(context)
+      case (x, y) if x.isZero =>
+        y.maybeRep(context)
+      case _ =>
+        Some(Composite)
+    }
 
   /**
     * Determines if the current quadratic solution represents a pure number.
@@ -766,9 +747,7 @@ object QuadraticSolution {
 
 /**
   * Represents a linear solution characterized by a single `value`.
-  * Implements the `Algebraic` trait where the `base` is equal to the `value`,
-  * the `offset` is `Value.zero`, and the `representation` is `PureNumber`.
-  * CONSIDER we should not have to deal with `offset, representation, negative` attributes here. (#526)
+  * Implements the `Algebraic` trait where the `base` is equal to the `value`.
   *
   * @param value the base value of the solution
   */
@@ -811,13 +790,6 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
   def base: Structure = normalize.asMonotone
 
   /**
-    * Retrieves the offset value of the solution.
-    *
-    * @return the offset value of type Value
-    */
-  def offset: Structure = eager.Number.zero
-
-  /**
     * If this `Solution` can be represented as a `Structure`, return it wrapped in `Some`, otherwise return `None`.
     *
     * @return an `Option[Structure]`.
@@ -825,20 +797,12 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
   def toMonotone: Option[Structure] = Some(value)
 
   /**
-    * Determines whether the solution is a pure number.
-    * A pure number is defined as one without any associated representations or offsets.
+    * Determines the representation of this solution: `PureNumber` if it is zero, otherwise that of its value.
     *
-    * @return true if the solution is a pure number, false otherwise
+    * @return an `Option` of type `Representation`.
     */
-  def isPureNumber: Boolean = true
-
-  /**
-    * Determines if the offset is negative.
-    * A negative value may not be expressible with just `Value` and `Representation`, for example, if `representation` is `SquareRoot`.
-    *
-    * @return true if the offset is negative, false otherwise
-    */
-  def coefficient: Int = 0
+  def maybeRep(context: Context): Option[Representation] =
+    if base.isZero then Some(PureNumber) else base.maybeRep(context)
 
   // NOTE: scale(Rational) is gone (#528, which asked for exactly this merge). Its body was a
   // second copy of `*(r: Rational)` below, differing only in the exception message.
