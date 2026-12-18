@@ -603,6 +603,16 @@ classDiagram
     -val ratBoundaryBehavior BoundaryBehavior~Rational~
     ...(2 more)
   }
+  class MonadicOperationRoot {
+    -val functions MonadicFunctions
+    -val fuzz Option~Int~
+    -val n Int
+    -val relativeCurvature Function1~Double,Double~
+    -val relativeFuzz Function1~Double,Double~
+    -val rootDouble Function1~Double,Double~
+    -val rootInt Function1~Int,Try~Int~~
+    -val rootRat Function1~Rational,Try~Rational~~
+  }
   class MonadicOperationScale {
     -val c Double
     -val functions MonadicFunctions
@@ -991,6 +1001,7 @@ classDiagram
   MonadicOperation <|-- MonadicOperationAtan
   MonadicOperation <|-- MonadicOperationFunc
   MonadicOperation <|-- MonadicOperationModulate
+  MonadicOperation <|-- MonadicOperationRoot
   MonadicOperation <|-- MonadicOperationScale
   Field <|-- Multivariate
   LazyFunction <|-- Named
