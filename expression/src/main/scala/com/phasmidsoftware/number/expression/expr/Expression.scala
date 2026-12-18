@@ -90,6 +90,22 @@ trait Expression extends Lazy with Approximate {
   }
 
   /**
+    * Adds another `Lazy` instance to this `Expression` (#520).
+    * If the other instance is of type `Expression`, a sum operation is performed, and the result is simplified.
+    * If the other instance is not of type `Expression`, an `ExpressionException` is thrown.
+    *
+    * @param other the `Lazy` instance to add to this `Expression`
+    * @return a new `Lazy` instance representing the sum of this `Expression` and the supplied `Lazy` instance
+    * @throws ExpressionException if the provided `other` is not of type `Expression`
+    */
+  def add(other: Lazy): Lazy = other match {
+    case x: Expression =>
+      BiFunction(this, x, Sum).simplify
+    case _ =>
+      throw ExpressionException(s"add: logic error on $other")
+  }
+
+  /**
     * Transforms an instance of the `Eager` type into a `Lazy` instance, allowing for deferred
     * computation or evaluation.
     * NOTE that this method ignores `this`.

@@ -6,30 +6,31 @@ package com.phasmidsoftware.number.algebra.core
 
 import algebra.ring.*
 import com.phasmidsoftware.number.algebra.eager.{ExactNumber, Structure}
-import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.inner.Rational
 
 import scala.annotation.nowarn
 import scala.reflect.ClassTag
 
 /**
-  * Represents a type class for types `T` and `U`, both of which extend `Structure`, enabling addition operations
-  * between these types with specific constraints. This trait provides functionality for adding instances
-  * of type `T` to each other and for attempting to add instances of type `U` to `T`.
+  * Represents a type class for a type `T` extending `Structure`, enabling instances of `T` to be added
+  * to each other.
   *
   * The operations are designed to work within the context of an `AdditiveCommutativeMonoid`, ensuring
   * that the defined addition operations respect the algebraic properties of associativity, commutativity, and identity.
   *
-  * CONSIDER could we do without the U type parameter. (#509)
+  * NOTE until 1.14.0 this had a second type parameter `U`, the type of the addend, converted to `T` by a
+  * `Convertible[T, U]` (#509). Every implementor fixed `U` to `T`, and every `Convertible[T, T]` was the
+  * identity, so both are gone.
   *
   * Type Parameters:
   * - `T`: A type extending `Structure` that supports addition operations and satisfies the properties
   *   of an additive commutative monoid.
-  * - `U`: A type extending `Structure` that is potentially compatible with `T` in certain addition operations.
   */
 // The ClassTag bound stays, so that the signature doesn't change.
 @nowarn("msg=unused implicit parameter")
-trait CanAdd[T <: Structure : ClassTag, U <: Structure] extends Can[T] {
+trait CanAdd[T <: Structure : ClassTag] extends Can[T] {
+  self: T =>
+
 
   /**
     * Returns the zero value of type T.
@@ -43,14 +44,12 @@ trait CanAdd[T <: Structure : ClassTag, U <: Structure] extends Can[T] {
     * Adds the given instance of the same type to this instance, leveraging the properties
     * of an `AdditiveCommutativeMonoid` to ensure associativity, commutativity, and identity.
     * CONSIDER keeping percentage if both are percentages. (#510)
-    * CONSIDER rewriting this in such a way that no exception will ever be thrown (use compiler to check, not runtime). (#511)
     *
     * @param that The instance of the same type to be added to this instance.
     * @return The result of adding this instance and the provided instance.
     */
-  def +(that: U)(using AdditiveCommutativeMonoid[T], Convertible[T, U]): T =
-    val t = summon[Convertible[T, U]].convert(this.asT, that)
-    acm.additive.combine(asT, t)
+  def +(that: T)(using AdditiveCommutativeMonoid[T]): T =
+    acm.additive.combine(asT, that)
 
   // NOTE there was a second addition method here until 1.12.0, `plus(that: Structure): Option[T]`,
   // with a CONSIDER asking for it to be eliminated in favour of `+` (#512). It is gone, and the
@@ -71,6 +70,8 @@ trait CanAdd[T <: Structure : ClassTag, U <: Structure] extends Can[T] {
 }
 
 trait CanNegate[T <: Structure] extends Can[T] {
+  self: T =>
+
   /**
     * Computes the additive inverse (negation) of an instance of type `T`.
     *
@@ -93,7 +94,9 @@ trait CanNegate[T <: Structure] extends Can[T] {
   */
 // The ClassTag bound stays, so that the signature doesn't change.
 @nowarn("msg=unused implicit parameter")
-trait CanAddAndSubtract[T <: Structure : ClassTag] extends CanAdd[T, T] with CanNegate[T] {
+trait CanAddAndSubtract[T <: Structure : ClassTag] extends CanAdd[T] with CanNegate[T] {
+  self: T =>
+
 
   /**
     * Subtracts the given instance of type `T` from the current instance.
@@ -134,6 +137,8 @@ trait CanAddAndSubtract[T <: Structure : ClassTag] extends CanAdd[T, T] with Can
 // The ClassTag bound stays, so that the signature doesn't change.
 @nowarn("msg=unused implicit parameter")
 trait CanMultiply[T <: Structure : ClassTag, U <: Structure] extends Can[T] {
+  self: T =>
+
 
   /**
     * Returns the multiplicative identity element of type `T` in the context
@@ -181,6 +186,8 @@ trait CanMultiply[T <: Structure : ClassTag, U <: Structure] extends Can[T] {
 // The ClassTag bound stays, so that the signature doesn't change.
 @nowarn("msg=unused implicit parameter")
 trait CanMultiplyAndDivide[T <: Structure : ClassTag] extends CanMultiply[T, T] {
+  self: T =>
+
 
   /**
     * Calculates the reciprocal of the given value `t` within the context of a multiplicative group.
@@ -284,22 +291,19 @@ trait CanPower[T] {
   *
   * @tparam T the type parameter which must be a subtype of `Structure`
   */
+// The ClassTag bound stays, so that the signature doesn't change.
+@nowarn("msg=unused implicit parameter")
 sealed trait Can[T <: Structure : ClassTag] {
+  self: T =>
+
   /**
-    * Casts the current instance to the type parameter `T` of the enclosing `Can` trait.
+    * Returns the current instance as an instance of type `T`.
     *
-    * This method performs a type-safe cast using the ClassTag to verify at runtime that
-    * the cast is valid. If the current instance cannot be cast to type T, an AlgebraException
-    * is thrown.
+    * NOTE until 1.14.0 this was a cast, checked at run time against a `ClassTag`, which threw if
+    * this was not a `T` (#511). The self-type now makes every implementor a `T`, so the compiler
+    * checks it instead and nothing can throw.
     *
     * @return the current instance as an instance of type `T`
-    * @throws com.phasmidsoftware.number.algebra.util.AlgebraException if the cast is invalid
     */
-  def asT: T = {
-    val clazz = summon[ClassTag[T]].runtimeClass
-    if (clazz.isAssignableFrom(this.getClass))
-      this.asInstanceOf[T]
-    else
-      throw AlgebraException(s"Logic error: Can.asT failed to cast ${this.getClass} to $clazz")
-  }
+  def asT: T = self
 }

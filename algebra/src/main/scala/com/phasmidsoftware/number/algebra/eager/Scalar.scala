@@ -12,9 +12,6 @@ import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.{Rational, Representation}
-import com.phasmidsoftware.number.core.numerical.FuzzyNumber
-import com.phasmidsoftware.number.core.inner.Fuzziness
-import com.phasmidsoftware.number.core.{inner, numerical}
 
 import scala.annotation.unused
 import scala.reflect.ClassTag
@@ -31,21 +28,6 @@ import scala.util.{Failure, Try}
   * Multidimensional mathematical quantities such as Complex cannot be represented by a `Scalar` object.
   */
 trait Scalar extends Structure {
-  /**
-    * Compares this `Scalar` with another `Scalar` for exact equivalence.
-    * This method checks if both instances can be compared exactly.
-    *
-    * CONSIDER moving this up into Structure and having `that` be a `Structure` (#504)
-    *
-    * @param that the `Scalar` instance to compare against
-    * @return an `Option[Int]` value:
-    *         - `Some(-1)` if this `Scalar` is less than `that`
-    *         - `Some(0)` if this `Scalar` is equal to `that`
-    *         - `Some(1)` if this `Scalar` is greater than `that`
-    *         - `None` if the exact comparison is not possible
-    */
-  def compareExact(that: Scalar): Option[Int]
-
   /**
     * Compares two instances of `Eager` and determines their relative ordering.
     * This method is not yet implemented and will raise an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if called.
@@ -199,27 +181,10 @@ trait Scalar extends Structure {
   * and optional fuzziness (uncertainty or imprecision).
   */
 object Scalar {
-  /**
-    * Creates a `Scalar` instance based on the input `core.Number`.
-    * Converts the number into an appropriate scalar representation,
-    * either exact or fuzzy, depending on the properties of the input.
-    *
-    * CONSIDER moving this up into Structure. (#504)
-    *
-    * @param x the `core.Number` to be converted into a `Scalar`.
-    *          It can be an `ExactNumber` or a `FuzzyNumber`, each with specific
-    *          properties such as value, representation, and optional fuzziness.
-    * @return the resulting `Scalar` based on the input number's properties, which
-    *         encapsulates its exact value, representation, and optional fuzziness.
-    */
-  def apply(x: numerical.FuzzyNumber): Structure = x match {
-    case FuzzyNumber(value, representation, None) =>
-      createScalar(value, representation, None)
-    case FuzzyNumber(value, representation, fuzz) =>
-      createScalar(value, representation, fuzz)
-  }
+  // NOTE apply and createScalar, which give a Structure that need not be a Scalar, are Structure.apply
+  // and Structure.createStructure since 1.14.0 (#504, #570).
 
-  val zero: Scalar = createScalar(Right(0), inner.PureNumber, None).asInstanceOf[Scalar]
+  val zero: Scalar = WholeNumber.zero
 
   import org.slf4j.{Logger, LoggerFactory}
 
@@ -266,59 +231,6 @@ object Scalar {
 
   private def tryConvertAndCompareScalar[B <: Scalar, Z](@unused f: (Scalar, B) => Try[Z])(s: Scalar, e: B): Try[Z] =
     FP.fail(s"Scalar: unsupported cross-type operation: ${s.getClass.getSimpleName} op ${e.getClass.getSimpleName}")
-
-  /**
-    * Creates a `Scalar` instance based on the given input parameters.
-    * The method evaluates the input value and optional fuzziness to determine
-    * the appropriate numerical representation (e.g., `WholeNumber`, `Real`, `RationalNumber`)
-    * and associates it with the provided representation (e.g., `PureNumber`, `Radian`).
-    *
-    * CONSIDER this should return a Scalar. Alternatively, it shoul be moved to Structure and renamed to createStructure. (#570)
-    *
-    * @param value  the numerical value, which can either be a right value for exact numbers
-    *               (e.g., integers, floating-point values) or a left value for rational
-    *               or other representations.
-    * @param representation the dimensional representation associated with the scalar, such as
-    *               `PureNumber`, `Radian`, or other domain-specific representations.
-    * @param fuzz   an optional fuzziness component representing the uncertainty
-    *               or imprecision in the numerical value.
-    * @return the resulting `Scalar` based on the input values, representation, and optional fuzziness.
-    *         @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if called with unsupported representations.
-    */
-  def createScalar(value: inner.Value, representation: inner.Representation, fuzz: Option[Fuzziness[Double]]): Structure = {
-    val number: Number = (value, fuzz) match {
-      case (Right(x), None) =>
-        WholeNumber(x)
-      case (Right(x), _) =>
-        Real(x, fuzz)
-      case (Left(Right(x)), None) =>
-        RationalNumber(x)
-      case (Left(Right(x)), _) =>
-        Real(x.toDouble, fuzz)
-      case (Left(Left(Some(x))), _) =>
-        Real(x, fuzz)
-      case (Left(Left(None)), _) =>
-        Real(Double.NaN, fuzz)
-    }
-    representation match {
-      case inner.PureNumber =>
-        number
-      case inner.Radian =>
-        Angle(number)
-      case inner.NatLog =>
-        NaturalExponential(number)
-      case inner.InversePower(r) =>
-        r.maybeInt match {
-          case Some(n) =>
-            InversePower(n, number)
-          case _ =>
-            throw AlgebraException(s"Scalar.createScalar: unsupported inverse power $representation")
-        }
-      case _ =>
-        // TODO implement other representations (%, and degrees) (#571)
-        throw AlgebraException(s"Scalar.createScalar: unsupported representation $representation")
-    }
-  }
 }
 
 /**
@@ -351,9 +263,7 @@ case object NoScalar extends Scalar with Exact {
     * Compares this `Scalar` with another `Scalar` for exact equivalence.
     * This method checks if both instances can be compared exactly.
     *
-    * CONSIDER moving this up into Structure and having `that` be a `Structure` (#504)
-    *
-    * @param that the `Scalar` instance to compare against
+    * @param that the `Structure` to compare against
     * @return an `Option[Int]` value:
     *         - `Some(-1)` if this `Scalar` is less than `that`
     *         - `Some(0)` if this `Scalar` is equal to `that`
@@ -362,7 +272,7 @@ case object NoScalar extends Scalar with Exact {
     *         -
     * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if called
     */
-  def compareExact(that: Scalar): Option[Int] = throw AlgebraException(s"NoScalar.compareExact: unsupported operation")
+  def compareExact(that: Structure): Option[Int] = throw AlgebraException(s"NoScalar.compareExact: unsupported operation")
 
   /**
     * Represents the scaleFactor of a scalar value as a `Double`.

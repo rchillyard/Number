@@ -139,6 +139,22 @@ sealed abstract class ExpressionMonoFunction(val name: String, val f: Eager => E
   def paramContext(context: Context): Context
 
   /**
+    * Determines whether this function and `g` are complementary, that is, applying one after the
+    * other is the identity: exponential and logarithm, or either of negation and reciprocal twice.
+    *
+    * NOTE this was `ExpressionMatchers.complementaryMonadic` until 1.14.0 (#397).
+    *
+    * @param g the other function.
+    * @return true if the functions are complementary, otherwise false.
+    */
+  def isComplementary(g: ExpressionMonoFunction): Boolean = (this, g) match {
+    case (Exp, Ln) | (Ln, Exp) => true
+    case (Negate, Negate) => true
+    case (Reciprocal, Reciprocal) => true
+    case _ => false
+  }
+
+  /**
     * Evaluates the given `Expression` in the specified `Context` and attempts to derive an `Eager` result.
     * This method relies on the `Expression` being evaluated as-is and applies this function's
     * exact logic if applicable.
@@ -245,6 +261,26 @@ sealed abstract class ExpressionBiFunction(
     * This is determined based on the absence of a right-hand identity (`maybeIdentityR`).
     */
   lazy val commutes: Boolean = maybeIdentityL.isDefined && maybeIdentityR.isEmpty
+
+  /**
+    * Evaluates `x` and `y` with this function and gives the result if it is this function's identity:
+    * a zero for `Sum`, or a unit for `Product` (although, in practice, we shortcut that logic a little).
+    *
+    * NOTE this was `ExpressionMatchers.complementaryExpressions` until 1.14.0 (#397).
+    *
+    * @param x the first operand.
+    * @param y the second operand.
+    * @return an `Option[Expression]` containing the identity if `x` and `y` are complementary, otherwise `None`.
+    */
+  def complementaryResult(x: Expression, y: Expression): Option[Expression] =
+    evaluate(x, y)(AnyContext) match {
+      case Some(z: eager.Structure) if z.isZero && this == Sum =>
+        Some(Literal(z))
+      case Some(z: eager.Number) if z.isUnity && this == Product =>
+        Some(Literal(z))
+      case _ =>
+        None
+    }
 
   /**
     * Determines whether the expression `z` is an identity element for this function: whether it
@@ -747,7 +783,7 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), Some(e
       q.asInstanceOf[Option[Eager]]
     case (x: Algebraic, y: Algebraic) =>
       x.add(y).toOption
-    case (x: CanAdd[eager.Number, eager.Number] @unchecked, y: eager.Number) =>
+    case (x: CanAdd[eager.Number] @unchecked, y: eager.Number) =>
       import com.phasmidsoftware.number.algebra.eager.Number.NumberIsAdditiveCommutativeMonoid
       Some((x + y).normalize)
     case SolutionAndNumber(x, y) => // CONSIDER having Solution extend CanAdd (#449)

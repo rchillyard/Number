@@ -14,8 +14,9 @@ import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.numerical.FuzzyDouble
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness, RelativeFuzz, WithFuzziness}
+import com.phasmidsoftware.number.core.numerical.FuzzyNumber
+import com.phasmidsoftware.number.core.{inner, numerical}
 import org.slf4j.{Logger, LoggerFactory}
 
 import scala.annotation.{tailrec, unused}
@@ -33,6 +34,21 @@ import scala.util.{Failure, Try}
   * Multidimensional mathematical quantities like `Solution` cannot be represented by a `Structure` object.
   */
 trait Structure extends Eager with WithFuzziness with Negatable[Structure] {
+
+  /**
+    * Compares this `Structure` with another for exact equivalence.
+    *
+    * NOTE until 1.14.0 this was declared separately, by `Scalar` for a `Scalar` and by `Exponential`
+    * for an `Exponential`, and `InversePower` declared its own (#504).
+    *
+    * @param that the `Structure` to compare against
+    * @return an `Option[Int]` value:
+    *         - `Some(-1)` if this is less than `that`
+    *         - `Some(0)` if this is equal to `that`
+    *         - `Some(1)` if this is greater than `that`
+    *         - `None` if the exact comparison is not possible
+    */
+  def compareExact(that: Structure): Option[Int]
 
   /**
     * Attempts to approximate the current instance to a `Real` value.
@@ -259,8 +275,9 @@ trait Functional extends Structure with MaybeFuzzy with Ordered[Functional] {
     *         of the current instance.
     */
   def toReal: Real = {
-    val fd: FuzzyDouble = FuzzyDouble(nominalValue, maybeFuzz).addFuzz(Fuzziness.doublePrecision).asInstanceOf[FuzzyDouble]
-    Real(fd.x, fd.fuzz)
+    // NOTE this went through core's FuzzyDouble until 1.14.0 (#326), whose addFuzz is this combination.
+    val precision = Fuzziness.doublePrecision
+    Real(nominalValue, Fuzziness.combine(nominalValue, 0.0, precision.style, independent = false)((maybeFuzz, Some(precision))))
   }
 
   /**
@@ -334,6 +351,81 @@ trait Transformed extends Functional {
   * interoperation.
   */
 object Structure {
+
+  /**
+    * Creates a `Structure` based on the input `core.Number`.
+    * Converts the number into an appropriate representation,
+    * either exact or fuzzy, depending on the properties of the input.
+    *
+    * NOTE this was `Scalar.apply` until 1.14.0 (#504): the result need not be a `Scalar`.
+    *
+    * @param x the `core.Number` to be converted into a `Scalar`.
+    *          It can be an `ExactNumber` or a `FuzzyNumber`, each with specific
+    *          properties such as value, representation, and optional fuzziness.
+    * @return the resulting `Structure` based on the input number's properties, which
+    *         encapsulates its exact value, representation, and optional fuzziness.
+    */
+  def apply(x: numerical.FuzzyNumber): Structure = x match {
+    case FuzzyNumber(value, representation, None) =>
+      createStructure(value, representation, None)
+    case FuzzyNumber(value, representation, fuzz) =>
+      createStructure(value, representation, fuzz)
+  }
+
+  /**
+    * Creates a `Structure` based on the given input parameters.
+    * The method evaluates the input value and optional fuzziness to determine
+    * the appropriate numerical representation (e.g., `WholeNumber`, `Real`, `RationalNumber`)
+    * and associates it with the provided representation (e.g., `PureNumber`, `Radian`).
+    *
+    * NOTE this was `Scalar.createScalar` until 1.14.0 (#570). A `NaturalExponential` or an `InversePower`
+    * is not a `Scalar`, so the result is a `Structure`, and it lives here.
+    *
+    * @param value  the numerical value, which can either be a right value for exact numbers
+    *               (e.g., integers, floating-point values) or a left value for rational
+    *               or other representations.
+    * @param representation the dimensional representation associated with the scalar, such as
+    *               `PureNumber`, `Radian`, or other domain-specific representations.
+    * @param fuzz   an optional fuzziness component representing the uncertainty
+    *               or imprecision in the numerical value.
+    * @return the resulting `Structure` based on the input values, representation, and optional fuzziness.
+    *         @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if called with unsupported representations.
+    */
+  def createStructure(value: inner.Value, representation: inner.Representation, fuzz: Option[Fuzziness[Double]]): Structure = {
+    val number: Number = (value, fuzz) match {
+      case (Right(x), None) =>
+        WholeNumber(x)
+      case (Right(x), _) =>
+        Real(x, fuzz)
+      case (Left(Right(x)), None) =>
+        RationalNumber(x)
+      case (Left(Right(x)), _) =>
+        Real(x.toDouble, fuzz)
+      case (Left(Left(Some(x))), _) =>
+        Real(x, fuzz)
+      case (Left(Left(None)), _) =>
+        Real(Double.NaN, fuzz)
+    }
+    representation match {
+      case inner.PureNumber =>
+        number
+      case inner.Radian =>
+        Angle(number)
+      case inner.NatLog =>
+        NaturalExponential(number)
+      case inner.InversePower(r) =>
+        r.maybeInt match {
+          case Some(n) =>
+            InversePower(n, number)
+          case _ =>
+            throw AlgebraException(s"Structure.createStructure: unsupported inverse power $representation")
+        }
+      case _ =>
+        // TODO implement other representations (%, and degrees) (#571)
+        throw AlgebraException(s"Structure.createStructure: unsupported representation $representation")
+    }
+  }
+
 
   import scala.util.Try
 

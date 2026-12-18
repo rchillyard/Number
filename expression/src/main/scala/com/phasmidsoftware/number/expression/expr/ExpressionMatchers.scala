@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.matchers.{LogInfo, MatchLogger, Matchers, ~}
 import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.{AnyContext, RestrictedContext, Valuable}
-import com.phasmidsoftware.number.algebra.eager.{Angle, Number, Structure}
+import com.phasmidsoftware.number.algebra.eager.Angle
 import com.phasmidsoftware.number.core.inner.{PureNumber, Radian}
 import com.phasmidsoftware.number.expression.expr.BiFunction.asAggregate
 import com.phasmidsoftware.number.expression.expr.Expression.{em, matchSimpler}
@@ -117,7 +117,7 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
     case Power ~ BiFunction(w, x, Power) ~ z if x :* z == One =>
       Match(w)
     case f ~ x ~ y =>
-      ExpressionMatchers.complementaryExpressions(f, x, y) match {
+      f.complementaryResult(x, y) match {
         case Some(z) =>
           Match(z)
         case None =>
@@ -255,7 +255,7 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
     * The method assumes that the provided aggregate function `f` typically involves
     * operations where complementary terms can be identified (e.g., summation).
     *
-    * TODO refactor and move what we can into Aggregate. (#397)
+    * NOTE the work is `Aggregate.eliminateComplementaryTerms`; what is left here is the matching (#397).
     *
     * @return A `Matcher[Aggregate, Expression]` that either matches an aggregate
     *         expression with reduced complementary terms or returns a miss description
@@ -341,22 +341,7 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
       Miss(s"complementaryTermsEliminatorBiFunction: not complementary", x)
   }
 
-  /**
-    * Determines whether the provided pair of `ExpressionMonoFunction` values are complementary
-    * monadic functions such as exponential and logarithmic.
-    *
-    * TODO move this into ExpressionMonoFunction. (#397)
-    *
-    * @param f The first `ExpressionMonoFunction` value to compare.
-    * @param g The second `ExpressionMonoFunction` value to compare.
-    * @return True if the functions are complementary, otherwise false.
-    */
-  def complementaryMonadic(f: ExpressionMonoFunction, g: ExpressionMonoFunction): Boolean = (f, g) match {
-    case (Exp, Ln) | (Ln, Exp) => true
-    case (Negate, Negate) => true
-    case (Reciprocal, Reciprocal) => true
-    case _ => false
-  }
+  // NOTE complementaryMonadic is ExpressionMonoFunction.isComplementary since 1.14.0 (#397).
 
   /**
     * Determines if the given bi-function is complementary for the specified expressions.
@@ -411,7 +396,7 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
     * If the list is shorter than the original, a `Match` on a new `Aggregate` is returned.
     * If the list is the same length as the original, a `Miss` is returned.
     *
-    * TODO refactor and move what we can into ExpressionBiFunction (#397)
+    * NOTE this stays here, because it builds `MatchResult`s (#397).
     *
     * @param f    A function combining two expressions into a composite expression.
     * @param list The list of the remaining (non-complementary) expressions to be processed.
@@ -481,31 +466,7 @@ object ExpressionMatchers {
       em.Match(grouper(simplifiedExpressions))
   }
 
-  /**
-    * Evaluates whether two `Expression` instances, when combined using the provided
-    * `ExpressionBiFunction`, yield the appropriate identity value (although, in practice, we shortcut that logic a little).
-    *
-    * This method is designed to identify cases where the resulting `Expression` meets
-    * particular characteristics, such as being a zero-valued `Structure` or a unit-valued `Unitary`.
-    *
-    * TODO Move this into ExpressionBiFunction. (#397)
-    *
-    * @param f The binary function (`ExpressionBiFunction`) applied to evaluate the relationship
-    *          between the two `Expression` instances.
-    * @param x The first `Expression` operand used in the evaluation.
-    * @param y The second `Expression` operand used in the evaluation.
-    * @return An `Option[Expression]` containing the complementary result if the specified
-    *         conditions are met, or `None` if no such complement is identified.
-    */
-  def complementaryExpressions(f: ExpressionBiFunction, x: Expression, y: Expression): Option[Expression] =
-    f.evaluate(x, y)(AnyContext) match {
-      case Some(z: Structure) if z.isZero && f == Sum =>
-      Some(Literal(z))
-      case Some(z: Number) if z.isUnity && f == Product =>
-        Some(Literal(z))
-      case _ =>
-        None
-    }
+  // NOTE complementaryExpressions is ExpressionBiFunction.complementaryResult since 1.14.0 (#397).
 
   def getApproximateDouble(x: Expression): Double =
     x.approximate.maybeDouble getOrElse Double.NaN

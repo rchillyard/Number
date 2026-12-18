@@ -111,7 +111,7 @@ case class RationalNumber(r: Rational, percentage: Boolean = false)(val maybeNam
     *         - `Some(1)` if this `RationalNumber` is greater than `that`
     *         - `None` if the exact comparison is not possible
     */
-  def compareExact(that: Scalar): Option[Int] = that match {
+  def compareExact(that: Structure): Option[Int] = that match {
     case RationalNumber(o, _) =>
       Some(r.compareTo(o))
     case WholeNumber(x) =>

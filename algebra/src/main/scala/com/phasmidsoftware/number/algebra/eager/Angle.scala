@@ -53,7 +53,7 @@ import scala.util.{Failure, Success, Try}
   * @param degrees whether the angle is in radians or degrees.
   *                In the latter case, the `number` attribute is unchanged (1 is still half of a full circle).
   */
-case class Angle private[algebra](number: Number, degrees: Boolean = false)(val maybeName: Option[String] = None) extends Radians with Circle with Scalable[Angle] with CanAdd[Angle, Angle] with MaybeFuzzy {
+case class Angle private[algebra](number: Number, degrees: Boolean = false)(val maybeName: Option[String] = None) extends Radians with Circle with Scalable[Angle] with CanAdd[Angle] with MaybeFuzzy {
 
   /**
     * Normalizes an angle instance to its equivalent value within the standard range of radians.
@@ -157,7 +157,7 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     *         `Some(0)` indicates that both angles are equal, `Some(1)` indicates that the current `Angle` is greater,
     *         and `None` is returned if the comparison cannot be made
     */
-  def compareExact(that: Scalar): Option[Int] = that match {
+  def compareExact(that: Structure): Option[Int] = that match {
     case a: Angle =>
       Some(normalize.number.compare(a.normalize.number))
     case _ =>

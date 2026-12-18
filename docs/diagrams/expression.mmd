@@ -30,8 +30,8 @@ classDiagram
     ...(5 more)
   }
   class Aggregate {
-    -def add(x:Expression) Aggregate
-    -def addAll(ys:Seq~Expression~) Aggregate
+    -def append(x:Expression) Aggregate
+    -def appendAll(ys:Seq~Expression~) Aggregate
     -def approximation(force:Boolean) Option~Real~
     -def approximationComplex(force:Boolean) Option~Eager~
     -def contains~..~ _
@@ -131,14 +131,14 @@ classDiagram
     +def depth Int
     +def evaluate(context:Context) Option~Eager~
     +def isAtomic Boolean
+    -def add(other:Lazy) Lazy
     -def approximateUnlessExact(force:Boolean) _
     -def multiply(other:Lazy) Lazy
     -def normalizeIfAppropriate(e:Eager) Eager
     -def unit(x:Eager) Lazy
     -val approximation Option~Real~
     -val approximationComplex Option~Eager~
-    -val asCoreNumber Option~FuzzyNumber~
-    ...(7 more)
+    ...(8 more)
   }
   class ExpressionBiFunction {
     <<abstract>>
@@ -146,13 +146,13 @@ classDiagram
     +def leftContext(context:Context) Context
     +def rightContext(rep:Representation) _
     -def applyExact(p:Tuple2~Eager,Eager~) Option~Eager~
+    -def complementaryResult(x:Expression,y:Expression) Option~Expression~
     -def evaluate(a:Expression,b:Expression) _
     -def evaluateAsIs(x:Expression,y:Expression) Option~Eager~
     -def isIdentity(z:Expression) Boolean
     -val commutes Boolean
     -val f Function2~Eager,Eager,Eager~
-    -val maybeIdentityL Option~Eager~
-    ...(2 more)
+    ...(3 more)
   }
   class ExpressionException {
     -val str String
@@ -167,14 +167,14 @@ classDiagram
     -def ExpressionMatcher~..~ _
     -def MatchCheck~..~ _
     -def angleEliminatorAggregate Matcher~Aggregate,Expression~
-    -def complementaryMonadic(f:ExpressionMonoFunction,g:ExpressionMonoFuncti
     -def complementaryTermsEliminatorAggregate Matcher~Aggregate,Expression~
     -def complementaryTermsEliminatorBiFunction(complementaryPredicate:Functi
     -def isComplementary(f:ExpressionBiFunction,x:Expression,y:Expression) Bo
     -def literalsCombiner Matcher~Expression,Expression~
     -def matchAdditiveIdentity(x:Expression) Match~Literal|_~
     -def matchBiFunctionAsAggregate Matcher~BiFunction,Expression~
-    ...(9 more)
+    -def matchComplementaryExpressions Matcher~DyadicTriple,Expression~
+    ...(8 more)
   }
   class ExpressionMonoFunction {
     <<abstract>>
@@ -182,6 +182,7 @@ classDiagram
     +def paramContext(context:Context) Context
     -def applyComplex(z:Complex) Option~Eager~
     -def evaluate(a:Expression) _
+    -def isComplementary(g:ExpressionMonoFunction) Boolean
     -val f Function1~Eager,Eager~
     -val name String
     -val parity Parity

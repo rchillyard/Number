@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager
-import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, NaturalExponential, Number, RationalNumber, Real, Scalar, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, NaturalExponential, Number, RationalNumber, Real, Structure, WholeNumber}
 import com.phasmidsoftware.number.algebra.util.LatexRenderer
 import com.phasmidsoftware.number.core.inner.Notation.{sELatin, sHalf, sI, sInfinity, sPi}
 import com.phasmidsoftware.number.core.inner.{Rational, Representation}
@@ -459,7 +459,7 @@ object Literal {
       Infinity
     case _ =>
       // NOTE take care that we do not recurse infinitely here.
-      ValueExpression(Scalar(x))
+      ValueExpression(Structure(x))
   }
 
   /**

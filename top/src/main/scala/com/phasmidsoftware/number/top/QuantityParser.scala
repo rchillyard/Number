@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.top
 
-import com.phasmidsoftware.number.algebra.eager.Scalar
+import com.phasmidsoftware.number.algebra.eager.Structure
 import com.phasmidsoftware.number.dimensions.core.*
 import com.phasmidsoftware.number.expression.expr.{Expression, Literal}
 import com.phasmidsoftware.number.core.numerical.NumberParser
@@ -64,7 +64,7 @@ object QuantityParser extends RegexParsers with UnitsParser {
       case _: LaTeXParser.NoSuccess =>
         NumberParser.parseNumber(numStr) match {
           case scala.util.Success(value) =>
-            Literal(Scalar(value))
+            Literal(Structure(value))
           case _ =>
             throw LaTeXParserException(
               s"Tried to parse '$numStr' with LaTeXParser.parse and with NumberParser.parseNumber but failed"

@@ -1607,10 +1607,26 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
   }
 
   it should "evaluate to Angle.zero" in {
-    val maybeExpression: Option[Expression] = ExpressionMatchers.complementaryExpressions(Sum, Pi, -Pi)
+    val maybeExpression: Option[Expression] = Sum.complementaryResult(Pi, -Pi)
     val someLiteral = Some(Literal(Angle.zero))
     maybeExpression shouldBe someLiteral
   }
+
+  it should "give None where the result is not the identity (#397)" in {
+    Sum.complementaryResult(Two, One) shouldBe None
+    Product.complementaryResult(Two, Two) shouldBe None
+  }
+
+  behavior of "ExpressionMonoFunction.isComplementary (#397)"
+  it should "pair exp with ln, and negate and reciprocal with themselves" in {
+    Exp.isComplementary(Ln) shouldBe true
+    Ln.isComplementary(Exp) shouldBe true
+    Negate.isComplementary(Negate) shouldBe true
+    Reciprocal.isComplementary(Reciprocal) shouldBe true
+    Exp.isComplementary(Exp) shouldBe false
+    Negate.isComplementary(Reciprocal) shouldBe false
+  }
+
   behavior of "asAggregate with Multiple"
 
   it should "flatten BiFunction + BiFunction into Aggregate" in {

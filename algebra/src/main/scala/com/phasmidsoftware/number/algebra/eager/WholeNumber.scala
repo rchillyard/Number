@@ -99,7 +99,7 @@ case class WholeNumber(x: BigInt)(val maybeName: Option[String] = None) extends 
     *         - `Some(1)` if this `Scalar` is greater than `that`
     *         - `None` if the exact comparison is not possible
     */
-  def compareExact(that: Scalar): Option[Int] = that match {
+  def compareExact(that: Structure): Option[Int] = that match {
     case WholeNumber(o) =>
       Some(x.compare(o))
     case RationalNumber(r, _) =>

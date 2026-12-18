@@ -389,11 +389,6 @@ classDiagram
     -def /(that:Long) Fuzzy
     ...(27 more)
   }
-  class FuzzyDouble {
-    -def addFuzz(f:Fuzziness~Double~) Fuzz~Double~
-    -val fuzz Option~Fuzziness~Double~~
-    -val x Double
-  }
   class FuzzyNumber {
     -def add(x:Field) Field
     -def addFuzz(f:Fuzziness~Double~) FuzzyNumber
@@ -977,7 +972,6 @@ classDiagram
   AbstractSeries <|-- FiniteSeries
   WithFuzziness <|-- Fuzz
   misc_Fuzzy <|-- FuzzyBase
-  Fuzz <|-- FuzzyDouble
   Fuzz <|-- FuzzyNumber
   Numerical <|-- FuzzyNumber
   FuzzyBase <|-- Gaussian

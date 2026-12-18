@@ -16,7 +16,9 @@ import scala.util.Try
   * simplification, and evaluation of mathematical expressions represented as `Expression`
   * objects.
   *
-  * TODO instead of throwing exceptions we should return a `ParseError` object. (#588)
+  * NOTE `parse` does not throw: every failure is a `Noop` carrying the parser's message (#588).
+  * Until 1.14.0 it had a branch that threw a `LaTeXParserException` for input left unconsumed, but
+  * `LaTeXParser.parse` is a `parseAll`, which fails on such input, so the branch was unreachable.
   */
 object ExpressionParser {
 
@@ -25,8 +27,8 @@ object ExpressionParser {
     * an `Expression` object.
     *
     * @param string the input string containing the LaTeX-like expression to be parsed.
-    * @return an `Expression` object parsed from the input string, or a `Noop` on failure.
-    *         Throws a `LaTeXParserException` if the input is not fully consumed.
+    * @return an `Expression` object parsed from the input string, or a `Noop` on failure,
+    *         including when the input is not fully consumed.
     */
   def parse(string: String): Expression =
     LaTeXParser.parse(string) match {
@@ -34,12 +36,8 @@ object ExpressionParser {
         Noop(msg)
       case LaTeXParser.Error(msg, _) =>
         Noop(msg)
-      case LaTeXParser.Success(value, next) if next.atEnd =>
+      case LaTeXParser.Success(value, _) =>
         value
-      case LaTeXParser.Success(_, next) =>
-        throw LaTeXParserException(
-          s"ExpressionParser: expected to parse all of $string, but stopped at offset ${next.offset}"
-        )
     }
 
   extension (inline sc: StringContext)

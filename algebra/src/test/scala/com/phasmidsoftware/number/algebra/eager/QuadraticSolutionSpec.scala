@@ -7,7 +7,8 @@ package com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.InversePower.squareRoot
 import com.phasmidsoftware.number.algebra.eager.QuadraticSolution.{phi, psi}
 import com.phasmidsoftware.number.algebra.eager.Solution.quadraticOffsetCoefficient
-import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.algebra.core.AnyContext
+import com.phasmidsoftware.number.core.inner.{PureNumber, Rational}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -535,9 +536,16 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
     nonZero.isZero shouldBe false
   }
 
-  it should "identify pure number when offset is zero" in {
-    val pure = LinearSolution(RationalNumber(Rational(5)))
-    pure.isPureNumber shouldBe true
+  // NOTE isPureNumber was a constant true on LinearSolution until 1.14.0 (#526).
+  it should "be a pure number only when its value is one" in {
+    LinearSolution(RationalNumber(Rational(5))).isPureNumber shouldBe true
+    LinearSolution(RationalNumber.zero).isPureNumber shouldBe true
+    LinearSolution(Angle.pi).isPureNumber shouldBe false
+  }
+
+  it should "have the representation of its value" in {
+    LinearSolution(RationalNumber(Rational(5))).maybeRep(AnyContext) shouldBe Some(PureNumber)
+    LinearSolution(RationalNumber.zero).maybeRep(AnyContext) shouldBe Some(PureNumber)
   }
 
   it should "identify unity correctly" in {

@@ -202,21 +202,26 @@ case class Aggregate(function: ExpressionBiFunction, xs: Seq[Expression]) extend
   }
 
   /**
-    * Adds a new expression to the current aggregate.
+    * Appends a new expression to the current aggregate.
     *
-    * @param x the expression to be added
+    * NOTE this was called `add` until 1.14.0, when `Lazy.add`, which sums, was introduced (#520):
+    * for a product aggregate, appending a term multiplies.
+    *
+    * @param x the expression to be appended
     * @return a new Aggregate instance with the updated list of expressions
     */
-  def add(x: Expression): Aggregate =
+  def append(x: Expression): Aggregate =
     copy(xs = xs :+ x)
 
   /**
-    * Adds a sequence of expressions to the current aggregate.
+    * Appends a sequence of expressions to the current aggregate.
     *
-    * @param ys the sequence of expressions to be added
+    * NOTE this was called `addAll` until 1.14.0 (#520).
+    *
+    * @param ys the sequence of expressions to be appended
     * @return a new Aggregate instance with the updated list of expressions
     */
-  def addAll(ys: Seq[Expression]): Aggregate =
+  def appendAll(ys: Seq[Expression]): Aggregate =
     copy(xs = xs ++ ys)
 
   /**

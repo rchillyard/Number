@@ -194,7 +194,7 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
     * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the complex number is imaginary.
     */
   def toMonotone: Option[Structure] =
-    if (complex.isReal) complex.asReal map (x => Eager(x).asMonotone)
+    if (complex.isReal) complex.asReal flatMap (x => Eager(x).maybeStructure)
     else if (complex.isImaginary) throw AlgebraException("imaginary to Structure not yet implemented")
     else None
 
@@ -253,7 +253,7 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
   def approximation(force: Boolean): Option[eager.Real] =
     FP.whenever(complex.isReal) {
       val modulus: FuzzyNumber = complex.modulus
-      Scalar.createScalar(modulus.nominalValue, modulus.rep, modulus.fuzz).approximation(force)
+      Structure.createStructure(modulus.nominalValue, modulus.rep, modulus.fuzz).approximation(force)
     }
 }
 

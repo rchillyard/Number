@@ -37,7 +37,7 @@ import scala.util.Try
   * @constructor Creates a new instance of `Exponential` with the specified value.
   * @param number the numerical value defined as the logarithm of this.
   */
-abstract class Exponential(val number: Number) extends Transformed with CanAdd[Exponential, Exponential] {
+abstract class Exponential(val number: Number) extends Transformed with CanAdd[Exponential] {
 
   /**
     * Returns the base of the exponentiation, viz. `e` for NaturalExponential and `2` for BinaryExponential
@@ -141,13 +141,6 @@ abstract class Exponential(val number: Number) extends Transformed with CanAdd[E
     */
   def compare(that: Functional): Int =
     number.compare(that.number) * derivativeFunction(number.toDouble).sign.toInt
-
-  /**
-    * Compares this `Exponential` instance with another `Exponential` instance for exact equality.
-    *
-    * This method determines if the two `Exponential` instances represent exactly the same value
-    * */
-  def compareExact(that: Exponential): Option[Int]
 
   /**
     * Normalizes this `Valuable` to its simplest equivalent form.
@@ -344,7 +337,7 @@ case class NaturalExponential(exponent: Number)(val maybeName: Option[String] = 
     *         `Some(0)` indicates that both Logarithms are equal, `Some(1)` indicates that the current `Exponential` is greater,
     *         and `None` is returned if the comparison cannot be made
     */
-  def compareExact(that: Exponential): Option[Int] = that match {
+  def compareExact(that: Structure): Option[Int] = that match {
     case NaturalExponential(r) =>
       Some(exponent.compare(r))
     case _ =>
@@ -433,7 +426,7 @@ case class BinaryExponential(exponent: Number)(val maybeName: Option[String] = N
     *         `Some(0)` indicates that both Logarithms are equal, `Some(1)` indicates that the current `Exponential` is greater,
     *         and `None` is returned if the comparison cannot be made
     */
-  def compareExact(that: Exponential): Option[Int] = that match {
+  def compareExact(that: Structure): Option[Int] = that match {
     case BinaryExponential(r) =>
       Some(exponent.compare(r))
     case _ =>

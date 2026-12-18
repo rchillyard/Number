@@ -41,23 +41,12 @@ sealed trait Algebraic extends Solution with Unitary with Scalable[Algebraic] {
     */
   def base: Structure
 
-  /**
-    * Retrieves the offset value of the solution.
-    *
-    * @return the offset value of type Value
-    */
-  def offset: Structure
+  // NOTE offset and coefficient were declared here until 1.14.0, which made LinearSolution define them
+  // as constants (#526). They describe a quadratic's surd term, so only QuadraticSolution has them.
 
   /**
-    * This is the coefficient of the offset (square root term) the solution of a quadratic equation.
-    *
-    * @return the coefficient.
-    */
-  def coefficient: Int
-
-  /**
-    * Determines whether the solution is a pure number.
-    * A pure number is defined as one without any associated representations or offsets.
+    * Determines whether the solution is a pure number, that is, one with no representation
+    * such as a root or an angle.
     *
     * @return true if the solution is a pure number, false otherwise
     */
@@ -70,29 +59,6 @@ sealed trait Algebraic extends Solution with Unitary with Scalable[Algebraic] {
     * @return a new `Algebraic` instance representing the sum of the current solution and the given `addend`
     */
   def add(addend: Rational): Algebraic
-
-  /**
-    * Determines the representation associated with this solution based on certain conditions.
-    * If the solution is a pure number, it returns `Some(PureNumber)`.
-    * If the base value of the solution is zero, it returns `Some(representation)`.
-    * Otherwise, it returns `None`.
-    *
-    * CONSIDER invoke `normalize` and then apply `maybeRep` to the result. (#522)
-    *
-    * @return an `Option` of type `Representation`, where `Some` may contain the representation
-    *         depending on the conditions, or `None` if no representation is applicable
-    */
-  def maybeRep(context: Context): Option[Representation] =
-    (base, offset) match {
-      case (x, y) if x.isZero && y.isZero =>
-        Some(PureNumber)
-      case (x, y) if y.isZero =>
-        x.maybeRep(context)
-      case (x, y) if x.isZero =>
-        y.maybeRep(context)
-      case _ =>
-        Some(Composite)
-    }
 
   /**
     * Method to determine if this NumberLike object is exact.
@@ -341,6 +307,29 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     base.isZero && isPureNumber
 
   /**
+    * Determines the representation associated with this solution based on certain conditions.
+    * If the solution is a pure number, it returns `Some(PureNumber)`.
+    * If the base value of the solution is zero, it returns `Some(representation)`.
+    * Otherwise, it returns `None`.
+    *
+    * CONSIDER invoke `normalize` and then apply `maybeRep` to the result. (#522)
+    *
+    * @return an `Option` of type `Representation`, where `Some` may contain the representation
+    *         depending on the conditions, or `None` if no representation is applicable
+    */
+  def maybeRep(context: Context): Option[Representation] =
+    (base, offset) match {
+      case (x, y) if x.isZero && y.isZero =>
+        Some(PureNumber)
+      case (x, y) if y.isZero =>
+        x.maybeRep(context)
+      case (x, y) if x.isZero =>
+        y.maybeRep(context)
+      case _ =>
+        Some(Composite)
+    }
+
+  /**
     * Determines if the current quadratic solution represents a pure number.
     *
     * A solution is considered a pure number if its offset component is zero.
@@ -466,14 +455,14 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     // way, so it is written as 0. Sums that reinforce now fall through to the InversePower case
     // below, which folds `nx + ny` into the offset instead of discarding it.
     case (QuadraticSolution(bx: eager.Number, ox, cx, ix), QuadraticSolution(by: eager.Number, oy, cy, iy)) if ox === oy && ix == iy && cx + cy == 0 =>
-      Success(QuadraticSolution((bx + by).asMonotone, Eager.zero.asMonotone, 0, ix)(None))
+      Success(QuadraticSolution(bx + by, eager.Number.zero, 0, ix)(None))
     case (QuadraticSolution(bx: eager.Number, ox: Scalar, nx, ix), QuadraticSolution(by: eager.Number, oy: Scalar, ny, iy)) if ix == iy =>
-      val basePart: Eager = bx + by
+      val basePart: eager.Number = bx + by
       val qx = ox * Rational(nx)
       val qy = oy * Rational(ny)
       (qx, qy) match {
         case (q: RationalNumber, r: RationalNumber) if q.isZero && r.isZero =>
-          Success(QuadraticSolution(basePart.asMonotone, (q + r).asMonotone, 1, ix)(None))
+          Success(QuadraticSolution(basePart, q + r, 1, ix)(None))
         case _ =>
           Failure(AlgebraException(s"QuadraticSolution.add($solution)"))
       }
@@ -494,18 +483,18 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     // answer looked right while every numeric one was the base alone. It is now the sign, which
     // is ±1, and the magnitude is in the offset.
     case (QuadraticSolution(bx: eager.Number, ox: InversePower, nx, ix), QuadraticSolution(by: eager.Number, oy: InversePower, ny, iy)) if ox == oy && ix == iy =>
-      val basePart: Eager = bx + by
+      val basePart: eager.Number = bx + by
       val n = nx + ny
       if (n == 0)
-        Success(QuadraticSolution(basePart.asMonotone, Eager.zero.asMonotone, 0, ix)(None))
+        Success(QuadraticSolution(basePart, eager.Number.zero, 0, ix)(None))
       else {
-        val offsetPart: Eager = ox.*(Rational(math.abs(n)))
-        Success(QuadraticSolution(basePart.asMonotone, offsetPart.asMonotone, math.signum(n), ix)(None))
+        val offsetPart: InversePower = ox.*(Rational(math.abs(n)))
+        Success(QuadraticSolution(basePart, offsetPart, math.signum(n), ix)(None))
       }
     // NOTE an inexact addend, such as gamma, would leave a fuzzy base under an exact surd, which is
     // not an algebraic number, so it falls through to the Failure and the caller approximates (#805).
     case (QuadraticSolution(bx: eager.Number, ox: Scalable[eager.Number] @unchecked, nx, ix), y: eager.Number) if y.isExact =>
-      Success(QuadraticSolution((bx + y).asMonotone, ox, nx, ix)(None))
+      Success(QuadraticSolution(bx + y, ox, nx, ix)(None))
     // TODO add more cases (see commented code below) (#507)
       // Issue #147
     case _ =>
@@ -537,7 +526,7 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
       val t1: eager.Number = bx * by
       val t2: eager.Number = bx * ry * oy + by * rx * ox
       val t3: eager.Number = rx * ry * ox * oy
-      QuadraticSolution((t1 + t2 + t3).asMonotone, eager.Number.zero.asMonotone, 1, false).normalize
+      QuadraticSolution(t1 + t2 + t3, eager.Number.zero, 1, false).normalize
     case _ =>
       throw AlgebraException(s"QuadraticSolution: $this*$other not supported")
   }
@@ -711,7 +700,7 @@ object QuadraticSolution {
     * @return a monotone representation of the square root of the given rational number.
     */
   def squareRoot(r: RationalNumber): Structure =
-    InversePower(2, r).normalize.asMonotone
+    InversePower(2, r).normalize
 
   private val logger: Logger = LoggerFactory.getLogger(getClass)
 
@@ -766,9 +755,7 @@ object QuadraticSolution {
 
 /**
   * Represents a linear solution characterized by a single `value`.
-  * Implements the `Algebraic` trait where the `base` is equal to the `value`,
-  * the `offset` is `Value.zero`, and the `representation` is `PureNumber`.
-  * CONSIDER we should not have to deal with `offset, representation, negative` attributes here. (#526)
+  * Implements the `Algebraic` trait where the `base` is equal to the `value`.
   *
   * @param value the base value of the solution
   */
@@ -808,14 +795,7 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
     *
     * @return the base value of type Value
     */
-  def base: Structure = normalize.asMonotone
-
-  /**
-    * Retrieves the offset value of the solution.
-    *
-    * @return the offset value of type Value
-    */
-  def offset: Structure = eager.Number.zero
+  def base: Structure = normalize.maybeStructure.getOrElse(value)
 
   /**
     * If this `Solution` can be represented as a `Structure`, return it wrapped in `Some`, otherwise return `None`.
@@ -825,20 +805,22 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
   def toMonotone: Option[Structure] = Some(value)
 
   /**
-    * Determines whether the solution is a pure number.
-    * A pure number is defined as one without any associated representations or offsets.
+    * Determines whether the solution is a pure number: whether its value has a representation
+    * in a context restricted to `PureNumber`.
     *
-    * @return true if the solution is a pure number, false otherwise
+    * NOTE this was the constant `true` until 1.14.0, which was wrong for a value such as an angle (#526).
+    *
+    * @return true if the value is a pure number, false otherwise
     */
-  def isPureNumber: Boolean = true
+  def isPureNumber: Boolean = value.maybeRep(RestrictedContext(PureNumber)).isDefined
 
   /**
-    * Determines if the offset is negative.
-    * A negative value may not be expressible with just `Value` and `Representation`, for example, if `representation` is `SquareRoot`.
+    * Determines the representation of this solution: `PureNumber` if it is zero, otherwise that of its value.
     *
-    * @return true if the offset is negative, false otherwise
+    * @return an `Option` of type `Representation`.
     */
-  def coefficient: Int = 0
+  def maybeRep(context: Context): Option[Representation] =
+    if base.isZero then Some(PureNumber) else base.maybeRep(context)
 
   // NOTE: scale(Rational) is gone (#528, which asked for exactly this merge). Its body was a
   // second copy of `*(r: Rational)` below, differing only in the exception message.
@@ -900,9 +882,9 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
     *         and the given solution, or None if the operation is not valid
     */
   override def add(addend: Eager): Try[Algebraic] = (value, addend) match {
-    case (v: CanAdd[eager.Number, eager.Number] @unchecked, LinearSolution(x: eager.Number)) =>
+    case (v: CanAdd[eager.Number] @unchecked, LinearSolution(x: eager.Number)) =>
       Success(LinearSolution(v + x))
-    case (v: CanAdd[eager.Number, eager.Number], y: eager.Number) =>
+    case (v: CanAdd[eager.Number], y: eager.Number) =>
       Success(LinearSolution(v + y))
     case _ =>
       Failure(AlgebraException(s"LinearSolution.add($addend)"))
