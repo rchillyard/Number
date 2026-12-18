@@ -594,7 +594,11 @@ case class MonadicOperationModulate(min: Int, max: Int, inclusive: Boolean, angu
 /**
   * MonadicOperation to yield the square root of a Number.
   *
-  * CONSIDER eliminating this and using power only. (#260)
+  * NOTE a CONSIDER asked whether this could be replaced by a power of ½ (#260). Measured, no: the
+  * values agree, but the power path (`composeDyadic` with `DyadicOperationPower`) copies the
+  * radicand's fuzz unchanged, so √(2 ± 0.1) would be √2 ± 0.1 where this gives a relative 0.025,
+  * and an exact √2 would lose its rounding. Cube roots still take that path and have the
+  * defect (#917).
   */
 case object MonadicOperationSqrt extends MonadicOperation {
   /**
@@ -632,7 +636,9 @@ case object MonadicOperationSqrt extends MonadicOperation {
 
 /**
   * This monadic operation is used to scale a Value by a Rational.
-  * CONSIDER eliminating this unused operation. (#260)
+  *
+  * NOTE a CONSIDER called this unused (#260), but `GeneralNumber.power` uses it to raise a
+  * logarithmic number to a rational power, which scales the logarithm by that power.
   *
   * @param r the scale factor (a Rational).
   */
