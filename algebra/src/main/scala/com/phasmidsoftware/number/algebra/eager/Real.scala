@@ -290,7 +290,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     *         - zero if the current `Number` is equal to `that`
     *         - positive if the current `Number` is greater than `that`
     */
-  def compareExact(that: Scalar): Option[Int] =
+  def compareExact(that: Structure): Option[Int] =
     if isExact && that.isExact then
       that match {
         case Real(x, _) =>

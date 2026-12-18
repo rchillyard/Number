@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.algebra.grammar.mill
 
-import com.phasmidsoftware.number.algebra.eager.Scalar
+import com.phasmidsoftware.number.algebra.eager.Structure
 import com.phasmidsoftware.number.algebra.grammar.MathAlgebra
 import com.phasmidsoftware.number.core.misc.Stack
 
@@ -195,7 +195,7 @@ object Mill {
     }
 
     def step(stack: List[E], item: Item): List[E] = (item, stack) match {
-      case (Operand(x), _) => algebra.number(Scalar(x)) :: stack
+      case (Operand(x), _) => algebra.number(Structure(x)) :: stack
       case (f: Monadic, x :: rest) => monadic(f, x) :: rest
       case (f: Dyadic, x1 :: x2 :: rest) => dyadic(f, x1, x2) :: rest
       case (Swap, x1 :: x2 :: rest) => x2 :: x1 :: rest

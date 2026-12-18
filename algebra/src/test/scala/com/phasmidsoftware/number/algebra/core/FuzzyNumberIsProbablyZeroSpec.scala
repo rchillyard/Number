@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.algebra.core
 
-import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber, Real, Scalar, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber, Real, Structure, WholeNumber}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
@@ -205,8 +205,8 @@ class FuzzyNumberIsProbablyZeroSpec extends AnyFlatSpec with Matchers with Table
     ("Real(0.001) at p=0.5", Real(0.001), 0.5, false),
 
     // Scalar (exact)
-    ("Scalar(0.0) at p=0.5", Scalar.createScalar(Value.zero, PureNumber, None), 0.5, true),
-    ("Scalar(1.0) at p=0.5", Scalar.createScalar(Value.one, PureNumber, None), 0.5, false)
+    ("Scalar(0.0) at p=0.5", Structure.createStructure(Value.zero, PureNumber, None), 0.5, true),
+    ("Scalar(1.0) at p=0.5", Structure.createStructure(Value.one, PureNumber, None), 0.5, false)
   )
 
   it should "work with WholeNumber, RationalNumber, Real, and Scalar types" in {

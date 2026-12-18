@@ -157,7 +157,7 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     *         `Some(0)` indicates that both angles are equal, `Some(1)` indicates that the current `Angle` is greater,
     *         and `None` is returned if the comparison cannot be made
     */
-  def compareExact(that: Scalar): Option[Int] = that match {
+  def compareExact(that: Structure): Option[Int] = that match {
     case a: Angle =>
       Some(normalize.number.compare(a.normalize.number))
     case _ =>

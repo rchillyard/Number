@@ -299,11 +299,11 @@ object Eager {
   /**
     * A lazily initialized constant value of 2 within the `Eager` type system.
     *
-    * This value is instantiated as a `Scalar(2)`, which is a specific subtype of `Eager`.
+    * This value is instantiated as a `Structure(2)`, which is a specific subtype of `Eager`.
     * It signifies the literal value `2` and can be used in computations or comparisons
     * involving `Eager` instances.
     */
-  lazy val two: Eager = Scalar(2)
+  lazy val two: Eager = Structure(2)
   /**
     * A lazily initialized constant one-half, wrapped as a `RationalNumber` instance
     * constructed from `Rational.half`.
@@ -323,7 +323,7 @@ object Eager {
     * The lazy evaluation ensures that the value is computed only when accessed,
     * thus optimizing performance and memory usage in contexts where `ten` is unused.
     */
-  lazy val ten: Eager = Scalar(10)
+  lazy val ten: Eager = Structure(10)
   /**
     * A lazily initialized constant π (pi) as an `Eager` instance.
     *
@@ -470,7 +470,7 @@ object Eager {
   def apply(str: String): Eager =
     NumberParser.parseNumber(str) match {
       case Success(number) =>
-        Scalar(number)
+        Structure(number)
       case Failure(exception) =>
         throw CoreExceptionWithCause("Eager.apply", exception)
     }
@@ -504,7 +504,7 @@ object Eager {
   def apply(field: numerical.Field): Eager =
     field match {
       case numerical.RealField(n) =>
-        Scalar(n)
+        Structure(n)
       case c: numerical.Complex =>
         Complex(c)()
       case _ =>

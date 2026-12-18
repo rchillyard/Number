@@ -253,7 +253,7 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
   def approximation(force: Boolean): Option[eager.Real] =
     FP.whenever(complex.isReal) {
       val modulus: FuzzyNumber = complex.modulus
-      Scalar.createScalar(modulus.nominalValue, modulus.rep, modulus.fuzz).approximation(force)
+      Structure.createStructure(modulus.nominalValue, modulus.rep, modulus.fuzz).approximation(force)
     }
 }
 
