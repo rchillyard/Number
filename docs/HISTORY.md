@@ -14,6 +14,8 @@
 
     MiMa's 288 filters, all inline in `build.sbt`, list every binary change against 1.13.5.
 
+    Every issue closed in 1.14.0, with a line on its fix, is listed in [the 1.14.0 release notes](releaseNotes/1_14_0.md).
+
   - **Removed: packages and classes unrelated to numbers** (#838). The package `com.phasmidsoftware.number.problems` (`PotHoles`) is gone from core, and `SetGame` and `Natural` from top, with their specs. So are core.misc's `Lab`, `Lab2`, `Pi` (with `PiMain`), `RNG` (with `BaseRNG` and `RandomLong`) and `XXX`, and `RandomLongSpec`; `BenchmarkSpec` now estimates π itself. Nothing in the library used them.
   - **Removed: algebra `Real.power(Rational)`** (#567), deprecated in 1.13.5. Use `pow`, which gives the same result.
   - **Removed: `Fuzziness.MinimumStatableAbsoluteFuzz`** (#866), deprecated in 1.13.5. Nothing used it after #591. The threshold is `Fuzziness.minimumStatableFuzzAt(value)`.
