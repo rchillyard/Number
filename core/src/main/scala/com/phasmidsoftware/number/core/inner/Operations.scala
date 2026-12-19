@@ -597,8 +597,7 @@ case class MonadicOperationModulate(min: Int, max: Int, inclusive: Boolean, angu
   * NOTE a CONSIDER asked whether this could be replaced by a power of ½ (#260). Measured, no: the
   * values agree, but the power path (`composeDyadic` with `DyadicOperationPower`) copies the
   * radicand's fuzz unchanged, so √(2 ± 0.1) would be √2 ± 0.1 where this gives a relative 0.025,
-  * and an exact √2 would lose its rounding. Cube roots still take that path and have the
-  * defect (#917).
+  * and an exact √2 would lose its rounding. Other roots now have `MonadicOperationRoot` (#917).
   */
 case object MonadicOperationSqrt extends MonadicOperation {
   /**
@@ -632,6 +631,52 @@ case object MonadicOperationSqrt extends MonadicOperation {
   private lazy val sqrtRat: Rational => Try[Rational] =
     x => FP.toTry(x.root(2))(Failure(OperationsException("Cannot get exact square root")))
 
+}
+
+/**
+  * MonadicOperation to yield the nth root of a Number, for n of 2 or more.
+  *
+  * NOTE until 1.14.0 a cube root (or any root but the square root) was converted to a number as a
+  * dyadic power of 1/n, which copied the radicand's fuzz unchanged: ∛(2 ± 0.1) was 1.26 ± 0.1 where
+  * it is 1.26 ± 0.021 (#917). As a monadic operation, the fuzz is propagated through the root.
+  *
+  * @param n the degree of the root.
+  */
+case class MonadicOperationRoot(n: Int) extends MonadicOperation {
+  require(n >= 2, s"MonadicOperationRoot: degree $n must be at least 2")
+
+  /**
+    * The exact root of an Int or a Rational, where there is one, and otherwise the root of a Double.
+    * An odd root of a negative Double is negative.
+    */
+  val functions: MonadicFunctions = (rootInt, rootRat, tryF(rootDouble))
+
+  /**
+    * DERIVED: f = t^(1/n), so t f'/f = 1/n, and the relative fuzz is the radicand's divided by n.
+    */
+  val relativeFuzz: Double => Double = _ => 1.0 / n
+
+  /**
+    * DERIVED: f'' = (1/n)(1/n - 1) t^(1/n - 2), so t² f'' / f = (1/n)(1/n - 1): -¼ for n = 2, -2/9 for n = 3.
+    */
+  val relativeCurvature: Double => Double = _ => (1.0 / n) * (1.0 / n - 1)
+
+  /**
+    * Relative precision, as used by Fuzziness.createFuzz: the same as `MonadicOperationSqrt`.
+    */
+  val fuzz: Option[Int] = Some(3)
+
+  private lazy val rootInt: Int => Try[Int] =
+    x => FP.toTry(Rational(x).root(n).flatMap(Rational.toIntOption))(Failure(OperationsException(s"Cannot get exact root $n of $x")))
+
+  private lazy val rootRat: Rational => Try[Rational] =
+    x => FP.toTry(x.root(n))(Failure(OperationsException(s"Cannot get exact root $n of $x")))
+
+  private lazy val rootDouble: Double => Double = {
+    case x if n == 3 => math.cbrt(x)
+    case x if x < 0 && n % 2 == 1 => -math.pow(-x, 1.0 / n)
+    case x => math.pow(x, 1.0 / n)
+  }
 }
 
 /**
