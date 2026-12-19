@@ -16,18 +16,16 @@ val FurlongPerFortnight: Unit[Velocity] = Furlong / Fortnight
 // Supposedly, the VAX has a tick value of a microfortnight.
 // Let's see what that would be in seconds.
 Quantity(Rational(1000000).invert, Fortnight).in(Second) match {
-  case Some(q@Quantity[Time] (RationalNumber (x, false), units) ) =>
+  case Some(q@Quantity[Time] (RationalNumber (_, false), _) ) =>
     println (q.renderLaTeX) // should be "1.2096 s" according to Wikipedia
   case _ =>
     println("No VAX tick value found.")
 }
 
 // Now, let's calculate the speed of light in FFF units
-Quantity(1, C).in(FurlongPerFortnight) match {
+Quantity(1, C).in(FurlongPerFortnight) match
   case Some(q@Quantity[Velocity] (RationalNumber (x, false), units) ) =>
+    println (s"${x.toDouble} ${units.symbol}") // should be 1.8026E12 fur/ftn according to Wikipedia
     println (q.renderLaTeX) // the value cannot be rendered exactly using decimal notation.
-    println (x.toDouble) // should be 1.8026E12 according to Wikipedia
-    println (units.symbol)
   case _ =>
-    println("No speed of light found.")
-}
+    println("Speed of light cannot be converted to FFF units.")

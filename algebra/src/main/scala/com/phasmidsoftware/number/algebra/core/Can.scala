@@ -26,11 +26,10 @@ import scala.reflect.ClassTag
   * - `T`: A type extending `Structure` that supports addition operations and satisfies the properties
   *   of an additive commutative monoid.
   */
-// The ClassTag bound stays, so that the signature doesn't change.
+// The ClassTag bound stays, so that the signature doesn't change. Issue #928. See others in this module.
 @nowarn("msg=unused implicit parameter")
-trait CanAdd[T <: Structure : ClassTag] extends Can[T] {
+trait CanAdd[T <: Structure : ClassTag] extends Can[T]:
   self: T =>
-
 
   /**
     * Returns the zero value of type T.
@@ -67,9 +66,9 @@ trait CanAdd[T <: Structure : ClassTag] extends Can[T] {
     * @return The summoned `AdditiveCommutativeMonoid[T]` instance.
     */
   private def acm(using AdditiveCommutativeMonoid[T]): AdditiveCommutativeMonoid[T] = summon[AdditiveCommutativeMonoid[T]]
-}
 
-trait CanNegate[T <: Structure] extends Can[T] {
+
+trait CanNegate[T <: Structure] extends Can[T]:
   self: T =>
 
   /**
@@ -81,7 +80,6 @@ trait CanNegate[T <: Structure] extends Can[T] {
     */
   def negate(using AdditiveCommutativeGroup[T]): T =
     summon[AdditiveCommutativeGroup[T]].additive.inverse(asT)
-}
 
 /**
   * A trait that extends `CanAdd` and provides additional functionality for types
@@ -94,9 +92,8 @@ trait CanNegate[T <: Structure] extends Can[T] {
   */
 // The ClassTag bound stays, so that the signature doesn't change.
 @nowarn("msg=unused implicit parameter")
-trait CanAddAndSubtract[T <: Structure : ClassTag] extends CanAdd[T] with CanNegate[T] {
+trait CanAddAndSubtract[T <: Structure : ClassTag] extends CanAdd[T] with CanNegate[T]:
   self: T =>
-
 
   /**
     * Subtracts the given instance of type `T` from the current instance.
@@ -118,7 +115,6 @@ trait CanAddAndSubtract[T <: Structure : ClassTag] extends CanAdd[T] with CanNeg
     * @return The additive inverse of the current WholeNumber.
     */
   def unary_- : T
-}
 
 /**
   * Represents a trait that extends the capabilities of mathematical structures defined by `T` and `U`
@@ -136,9 +132,8 @@ trait CanAddAndSubtract[T <: Structure : ClassTag] extends CanAdd[T] with CanNeg
   */
 // The ClassTag bound stays, so that the signature doesn't change.
 @nowarn("msg=unused implicit parameter")
-trait CanMultiply[T <: Structure : ClassTag, U <: Structure] extends Can[T] {
+trait CanMultiply[T <: Structure : ClassTag, U <: Structure] extends Can[T]:
   self: T =>
-
 
   /**
     * Returns the multiplicative identity element of type `T` in the context
@@ -170,7 +165,6 @@ trait CanMultiply[T <: Structure : ClassTag, U <: Structure] extends Can[T] {
     *         for performing multiplicative operations on type `T` values.
     */
   private def mm(using MultiplicativeMonoid[T]): MultiplicativeMonoid[T] = summon[MultiplicativeMonoid[T]]
-}
 
 /**
   * Represents a trait that extends the functionalities of `CanMultiply` to support both
@@ -185,9 +179,8 @@ trait CanMultiply[T <: Structure : ClassTag, U <: Structure] extends Can[T] {
   */
 // The ClassTag bound stays, so that the signature doesn't change.
 @nowarn("msg=unused implicit parameter")
-trait CanMultiplyAndDivide[T <: Structure : ClassTag] extends CanMultiply[T, T] {
+trait CanMultiplyAndDivide[T <: Structure : ClassTag] extends CanMultiply[T, T]:
   self: T =>
-
 
   /**
     * Calculates the reciprocal of the given value `t` within the context of a multiplicative group.
@@ -195,8 +188,7 @@ trait CanMultiplyAndDivide[T <: Structure : ClassTag] extends CanMultiply[T, T] 
     * @param using the value of MultiplicativeGroup
     * @return the reciprocal of the given value `t`, computed within the rules of the provided `MultiplicativeGroup[T]`
     */
-  def reciprocal(using MultiplicativeGroup[T]): T =
-    mg.reciprocal(asT) // NOTE not normalized
+  def reciprocal(using MultiplicativeGroup[T]): T = mg.reciprocal(asT) // NOTE not normalized
 
   /**
     * Divides the current instance by the given value `that` within the context of a `MultiplicativeGroup[T]`.
@@ -204,8 +196,7 @@ trait CanMultiplyAndDivide[T <: Structure : ClassTag] extends CanMultiply[T, T] 
     * @param that the value by which the current instance is to be divided, belonging to type `T`
     * @return the result of the division, computed as per the rules defined by the `MultiplicativeGroup[T]`
     */
-  def /(that: T)(using MultiplicativeGroup[T]): T =
-    mg.div(asT, that) // NOTE not normalized
+  def /(that: T)(using MultiplicativeGroup[T]): T = mg.div(asT, that) // NOTE not normalized
 
   /**
     * Returns the implicit `MultiplicativeGroup[T]` for the type `T`.
@@ -215,7 +206,6 @@ trait CanMultiplyAndDivide[T <: Structure : ClassTag] extends CanMultiply[T, T] 
     * @return the `MultiplicativeGroup[T]` instance for type `T`
     */
   private def mg(using MultiplicativeGroup[T]): MultiplicativeGroup[T] = summon[MultiplicativeGroup[T]]
-}
 
 /**
   * A trait representing the ability to scale an instance of type `T` as a whole
@@ -228,7 +218,7 @@ trait CanMultiplyAndDivide[T <: Structure : ClassTag] extends CanMultiply[T, T] 
   *
   * @tparam T the type of the instance that can be scaled
   */
-trait Scalable[T <: Scalable[T]] {
+trait Scalable[T <: Scalable[T]]:
 
   /**
     * Scales the current instance by the given factor.
@@ -250,7 +240,6 @@ trait Scalable[T <: Scalable[T]] {
     * @return a new instance of type `T` representing the result of the multiplication
     */
   infix def *(factor: Int): T = *(Rational(factor))
-}
 
 /**
   * Represents a type class for performing power operations on instances of type `T`.
@@ -264,7 +253,7 @@ trait Scalable[T <: Scalable[T]] {
   *
   * @tparam T the type of the instance that supports the power operation
   */
-trait CanPower[T] {
+trait CanPower[T]:
 
   /**
     * Computes the result of raising an instance of type `T` to the power
@@ -279,7 +268,6 @@ trait CanPower[T] {
     *         or `None` if the operation could not be performed
     */
   infix def pow(that: ExactNumber): Option[T]
-}
 
 /**
   * Trait `Can` represents an abstraction where a type `T` which extends `Structure` can cast an instance to itself.
@@ -293,7 +281,7 @@ trait CanPower[T] {
   */
 // The ClassTag bound stays, so that the signature doesn't change.
 @nowarn("msg=unused implicit parameter")
-sealed trait Can[T <: Structure : ClassTag] {
+sealed trait Can[T <: Structure : ClassTag]:
   self: T =>
 
   /**
@@ -306,4 +294,3 @@ sealed trait Can[T <: Structure : ClassTag] {
     * @return the current instance as an instance of type `T`
     */
   def asT: T = self
-}

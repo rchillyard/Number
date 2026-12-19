@@ -189,14 +189,6 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
   }
 
   /**
-    * Represents the multiplicative identity element of the structure.
-    *
-    * The `one` value serves as the neutral element for the multiplication operation, meaning
-    * that for any instance `t` of type `T`, the equation `one * t = t * one = t` holds true.
-    */
-  def one: InversePower = InversePower.one
-
-  /**
     * Scales the current instance by the given factor.
     *
     * This method applies a scaling operation on the instance using the provided
@@ -265,12 +257,6 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
   }
 
   /**
-    * An n-th root of a value with the given sign is real unless n is even and the value negative.
-    */
-  private def isRealRoot(n: Int, signum: Int): Boolean =
-    signum >= 0 || n % 2 == 1
-
-  /**
     * Converts the current number to a representation of the specified type `T`, if possible.
     *
     * This method attempts to convert the number to a type `T` that has implicit evidence
@@ -291,30 +277,6 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
       None
     case (x: InversePower, _: Real) =>
       x.transformation
-    case _ =>
-      None
-  }
-
-  /**
-    * Attempts to interpret this `InversePower` as a complex value.
-    *
-    * This method evaluates the structure of the expression and returns an optional
-    * Complex value if the expression can be interpreted as such. The possible cases are:
-    * - If the expression is an inverse power of 2 with a positive number, it converts the number
-    *   to a real complex.
-    * - If the expression represents an imaginary number, it converts the number to a real complex
-    *   and applies a rotation to represent the imaginary component.
-    * - For all other cases, it returns `None`.
-    *
-    * @return An `Option[Complex]` representing the interpreted complex value, or `None` if the expression
-    *         cannot be interpreted as a complex.
-    */
-  lazy val asComplex: Option[Complex] = this match {
-    // CONSIDER using IsSquareRoot here (but then x would have a different value). (#550)
-    case InversePower(2, x) if x.signum > 0 =>
-      numberToRealComplex(x)
-    case HasImaginary(x: Number) =>
-      numberToRealComplex(x).map(_.rotate)
     case _ =>
       None
   }
@@ -414,21 +376,6 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
   def isExact: Boolean = number.isExact
 
   /**
-    * Converts this `Number` into its corresponding `Rational` representation, if possible.
-    *
-    * @return an `Option[Rational]` containing the `Rational` representation of this `Number`
-    *         if it can be converted, or `None` if the conversion is not possible.
-    */
-  def toRational: Option[Rational] = normalize match {
-    case q: Q =>
-      Some(q.toRational)
-    case InversePower(m, q: Q) if q.isExact =>
-      q.toRational.power(Rational(m).invert).toOption
-    case _ =>
-      None
-  }
-
-  /**
     * Renders this `Root` instance as a string representation of base in terms of π.
     *
     * The method formats the radius equivalent to π, omitting the numeric coefficient if it is 1.
@@ -456,6 +403,53 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     case 2 if context.repQualifies(SquareRoot) => Some(SquareRoot)
     case 3 if context.repQualifies(CubeRoot) => Some(CubeRoot)
     case _ => None
+  }
+
+  /**
+    * Represents the multiplicative identity element of the structure.
+    *
+    * The `one` value serves as the neutral element for the multiplication operation, meaning
+    * that for any instance `t` of type `T`, the equation `one * t = t * one = t` holds true.
+    */
+  def one: InversePower = InversePower.one
+
+  /**
+    * Attempts to interpret this `InversePower` as a complex value.
+    *
+    * This method evaluates the structure of the expression and returns an optional
+    * Complex value if the expression can be interpreted as such. The possible cases are:
+    * - If the expression is an inverse power of 2 with a positive number, it converts the number
+    *   to a real complex.
+    * - If the expression represents an imaginary number, it converts the number to a real complex
+    *   and applies a rotation to represent the imaginary component.
+    * - For all other cases, it returns `None`.
+    *
+    * @return An `Option[Complex]` representing the interpreted complex value, or `None` if the expression
+    *         cannot be interpreted as a complex.
+    */
+  lazy val asComplex: Option[Complex] = this match {
+    // CONSIDER using IsSquareRoot here (but then x would have a different value). (#550)
+    case InversePower(2, x) if x.signum > 0 =>
+      numberToRealComplex(x)
+    case HasImaginary(x: Number) =>
+      numberToRealComplex(x).map(_.rotate)
+    case _ =>
+      None
+  }
+
+  /**
+    * Converts this `Number` into its corresponding `Rational` representation, if possible.
+    *
+    * @return an `Option[Rational]` containing the `Rational` representation of this `Number`
+    *         if it can be converted, or `None` if the conversion is not possible.
+    */
+  def toRational: Option[Rational] = normalize match {
+    case q: Q =>
+      Some(q.toRational)
+    case InversePower(m, q: Q) if q.isExact =>
+      q.toRational.power(Rational(m).invert).toOption
+    case _ =>
+      None
   }
 
   /**
@@ -489,6 +483,12 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
       case _ =>
         throw AlgebraException(s"InversePower.doScale: cannot scale $this by $that")
     }
+
+  /**
+    * An n-th root of a value with the given sign is real unless n is even and the value negative.
+    */
+  private def isRealRoot(n: Int, signum: Int): Boolean =
+    signum >= 0 || n % 2 == 1
 
   /**
     * Handles the root operation result for negative values.

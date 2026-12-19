@@ -28,25 +28,6 @@ import scala.util.{Failure, Try}
   * Multidimensional mathematical quantities such as Complex cannot be represented by a `Scalar` object.
   */
 trait Scalar extends Structure {
-  /**
-    * Compares two instances of `Eager` and determines their relative ordering.
-    * This method is not yet implemented and will raise an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if called.
-    *
-    * @param x the first `Eager` instance to compare
-    * @param y the second `Eager` instance to compare
-    * @return a `Try[Int]` that contains the comparison result:
-    *         - `0` if `x` and `y` are equal,
-    *         - a negative result if `x` is less than `y`,
-    *         - and a positive result if `x` is greater than `y`.
-    *         As the method is unimplemented, it will always return a failure with an `AlgebraException`.
-    */
-  override def compare(x: Eager, y: Eager): Try[Int] = (x, y) match {
-    case (s: Scalar, t: Scalar) =>
-      FP.toTry(s.compareExact(t))(Failure(AlgebraException(s"compare: unsupported comparison of $this and $y")))
-    case _ =>
-      Failure(AlgebraException(s"compare: unsupported comparison of $this and $y"))
-  }
-
 
   /**
     * Represents the scaleFactor of a scalar value as a `Double`.
@@ -73,6 +54,25 @@ trait Scalar extends Structure {
     * @return a new `Scalar` representing the scaled value
     */
   infix def *(factor: Rational): Scalar
+
+  /**
+    * Compares two instances of `Eager` and determines their relative ordering.
+    * This method is not yet implemented and will raise an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if called.
+    *
+    * @param x the first `Eager` instance to compare
+    * @param y the second `Eager` instance to compare
+    * @return a `Try[Int]` that contains the comparison result:
+    *         - `0` if `x` and `y` are equal,
+    *         - a negative result if `x` is less than `y`,
+    *         - and a positive result if `x` is greater than `y`.
+    *         As the method is unimplemented, it will always return a failure with an `AlgebraException`.
+    */
+  override def compare(x: Eager, y: Eager): Try[Int] = (x, y) match {
+    case (s: Scalar, t: Scalar) =>
+      FP.toTry(s.compareExact(t))(Failure(AlgebraException(s"compare: unsupported comparison of $this and $y")))
+    case _ =>
+      Failure(AlgebraException(s"compare: unsupported comparison of $this and $y"))
+  }
 
   /**
     * Returns a new instance of `Structure` that is the negation of the current instance.
@@ -165,12 +165,14 @@ trait Scalar extends Structure {
       Failure(Exception(s"Cannot subtract $y from $x"))
 
   private def divideScalars[B <: Scalar](x: Scalar, y: B): Try[Scalar] = (x, y) match
-    case (a: Number, b: Number) => a.divide(b)
-    case (a: Angle, b: Angle) => a.divide(b) // Angle / Angle => Number (dimensionless)
-    case (a: Angle, n: Number) => a.divide(n) // Angle / Number => Angle (scaling)
+    case (a: Number, b: Number) =>
+      a.divide(b)
+    case (a: Angle, b: Angle) =>
+      a.divide(b) // Angle / Angle => Number (dimensionless)
+    case (a: Angle, n: Number) =>
+      a.divide(n) // Angle / Number => Angle (scaling)
     case (n: Number, a: Angle) =>
       FP.toTry(a.convert(Real.zero))(Failure(AlgebraException(s"unable to convert $a to Real"))).flatMap(an => n.divide(an))
-
     case _ =>
       Failure(Exception(s"Cannot divide $x by $y"))
 }

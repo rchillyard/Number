@@ -3,12 +3,13 @@ package com.phasmidsoftware.number.dimensions.core
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.inner.Notation.{sCubed, sMiddleDot, sOhm, sSquared, sSuperscriptMinus, sSuperscriptOne}
+import com.phasmidsoftware.number.dimensions.core.Units.noConversion
 
 /**
   * Trait representing a unit of measurement.
   * Units combine a dimension with a scale factor relative to SI base units.
   */
-trait Unit[D <: Dimension] {
+trait Unit[D <: Dimension]:
   /**
     * Converts the current unit of measurement to its equivalent in Standard International (SI) base units.
     *
@@ -75,9 +76,7 @@ trait Unit[D <: Dimension] {
     *         and SI conversion factor as this unit; false otherwise
     */
   override def equals(obj: Any): Boolean = obj match {
-    case that: Unit[?] =>
-      this.dimensionWitness == that.dimensionWitness &&
-        this.toSI == that.toSI
+    case that: Unit[?] => this.dimensionWitness == that.dimensionWitness && this.toSI == that.toSI
     case _ => false
   }
 
@@ -89,16 +88,15 @@ trait Unit[D <: Dimension] {
     *
     * @return an integer representing the hash code of this unit, based on its dimension witness and SI conversion factor.
     */
-  override def hashCode(): Int =
-    (dimensionWitness, toSI).hashCode()
-}
+  override def hashCode(): Int = (dimensionWitness, toSI).hashCode()
+
 
 /**
   * Represents a unit of measurement that is part of the International System of Units (SI).
   *
   * @tparam D the dimension type associated with this unit, which must extend `Dimension`
   */
-trait SIUnit[D <: Dimension] extends Unit[D] {
+trait SIUnit[D <: Dimension] extends Unit[D]:
   lazy val toSI: ExactNumber = WholeNumber.one
 
   /**
@@ -111,9 +109,8 @@ trait SIUnit[D <: Dimension] extends Unit[D] {
     * @return this method does not return normally; it always throws a `DimensionsException`
     *         indicating that renaming is not allowed for `SIUnit`
     */
-  def rename(s: String): Unit[D] =
-    throw DimensionsException("Cannot rename SIUnit")
-}
+  def rename(s: String): Unit[D] = throw DimensionsException("Cannot rename SIUnit")
+
 
 /**
   * A composite unit formed by multiplying two units.
@@ -136,10 +133,8 @@ case class ProductUnit[D <: Dimension](
     */
   lazy val toSI: ExactNumber =
     left.toSI * right.toSI match {
-      case r: ExactNumber =>
-        r
-      case x =>
-        throw DimensionsException(s"cannot determine a conversion factor for $left * $right that is an ExactNumber: got $x")
+      case r: ExactNumber => r
+      case x => throw DimensionsException(noConversion + s"$left * $right that is an ExactNumber: got $x")
     }
 
   /**
@@ -209,10 +204,9 @@ case class QuotientUnit[D <: Dimension](
     */
   lazy val toSI: ExactNumber =
     numerator.toSI / denominator.toSI match {
-      case r: ExactNumber =>
-        r
+      case r: ExactNumber => r
       case x =>
-        throw DimensionsException(s"cannot determine a conversion factor for $numerator / $denominator that is an ExactNumber: got $x")
+        throw DimensionsException(noConversion + s"$numerator / $denominator that is an ExactNumber: got $x")
   }
 
   /**
@@ -256,6 +250,7 @@ case class QuotientUnit[D <: Dimension](
       case _ =>
         throw DimensionsException("Invalid dimension witness for QuotientUnit")
     }
+
 
 /**
   * A unit raised to an integer power.
@@ -1008,3 +1003,6 @@ object CompositeUnits:
     Watt / (Meter.squared * Kelvin.squared.squared)
   val gasConstantUnits: Unit[DivDim[Energy, MulDim[Amount, Temperature]]] =
     Joule / (Mole * Kelvin)
+
+object Units:
+  val noConversion = "cannot determine a conversion factor for "

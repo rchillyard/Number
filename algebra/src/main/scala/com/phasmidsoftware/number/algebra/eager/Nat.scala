@@ -39,6 +39,14 @@ sealed trait Nat extends Eager with N {
   def maybeName: Option[String] = None
 
   /**
+    * Adds the specified natural number to this natural number.
+    *
+    * @param that the natural number to be added to this instance
+    * @return a new natural number representing the sum of this instance and the specified natural number
+    */
+  def +(that: Nat): Nat
+
+  /**
     * Normalizes this `Nat` instance to its simplest equivalent form.
     * This operation does not modify the original instance but may return 
     * an adjusted `Valuable` representation that is equivalent to the original value but simpler.
@@ -66,14 +74,6 @@ sealed trait Nat extends Eager with N {
     *         or `None` if no suitable representation exists within the provided `Context`.
     */
   def maybeRep(context: Context): Option[Representation] = Some(PureNumber)
-
-  /**
-    * Adds the specified natural number to this natural number.
-    *
-    * @param that the natural number to be added to this instance
-    * @return a new natural number representing the sum of this instance and the specified natural number
-    */
-  def +(that: Nat): Nat
 
   /**
     * Attempts to compute an approximate representation of the current value.
@@ -413,25 +413,18 @@ object Nat {
     def times(x: Nat, y: Nat): Nat = {
       @tailrec
       def inner(r: Nat)(w: Nat, z: Nat): Nat = (w, z) match {
-        case (NatZero, _) | (_, NatZero) =>
-          r
-        case (`one`, `one`) =>
-          r
-        case (`one`, _) =>
-          plus(r, y)
-        case (_, `one`) =>
-          plus(r, x)
-        case (Succ(wPred), _) =>
-          inner(plus(r, z))(wPred, z)
+        case (NatZero, _) | (_, NatZero) | (`one`, `one`) => r
+        case (`one`, _)                                   => plus(r, y)
+        case (_, `one`)                                   => plus(r, x)
+        case (Succ(wPred), _)                             => inner(plus(r, z))(wPred, z)
       }
 
       val ten = Nat(10)
       // NOTE if either `Nat` object is greater than ten (arbitrary),
       //  then we use `Int` multiplication instead (for performance reasons)
-      if compare(x, ten) > 0 || compare(y, ten) > 0 then
-        Nat((x.toBigInt * y.toBigInt).toInt)
-      else
-        inner(zero)(x, y)
+      if compare(x, ten) > 0 || compare(y, ten) > 0
+      then Nat((x.toBigInt * y.toBigInt).toInt)
+      else inner(zero)(x, y)
     }
 
     /**
@@ -452,9 +445,9 @@ object Nat {
     def compare(x: Nat, y: Nat): Int = {
       @tailrec
       def inner(x: Nat, y: Nat): Int = (x, y) match {
-        case (NatZero, NatZero) => 0
-        case (NatZero, _) => -1
-        case (_, NatZero) => 1
+        case (NatZero, NatZero)         => 0
+        case (NatZero, _)               => -1
+        case (_, NatZero)               => 1
         case (Succ(xPred), Succ(yPred)) => inner(xPred, yPred)
       }
 

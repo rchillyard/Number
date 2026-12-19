@@ -24,7 +24,7 @@ import scala.util.Try
   * can be either eager or lazy in computation and can represent various structures
   * or numbers.
   */
-trait Valuable extends Renderable with Numeric with Zeroable with Unitary with Exactitude with Normalizable[Valuable] with TypeSafe {
+trait Valuable extends Renderable with Numeric with Zeroable with Unitary with Exactitude with Normalizable[Valuable] with TypeSafe:
 
   /**
     * Renders and returns a string representation of the object.
@@ -122,7 +122,6 @@ trait Valuable extends Renderable with Numeric with Zeroable with Unitary with E
   lazy val asNumber: Option[Number] = this match
     case n: Number => Some(n)
     case _ => None
-}
 
 /**
   * The `Lazy` trait extends the `Valuable` interface and represents an abstraction
@@ -132,7 +131,7 @@ trait Valuable extends Renderable with Numeric with Zeroable with Unitary with E
   * The key distinction of `Lazy` implementations is their support for deferred computation,
   * whereby full resolution or evaluation may not be required unless explicitly invoked.
   */
-trait Lazy extends Valuable {
+trait Lazy extends Valuable:
 
   /**
     * Simplifies the given expression or computation and returns a lazy evaluation result.
@@ -151,10 +150,9 @@ trait Lazy extends Valuable {
     */
   lazy val normalize: Valuable = {
     val simplified = simplify
-    if (simplified.isExact)
-      simplified.materialize.normalize
-    else
-      simplified
+    if simplified.isExact
+    then simplified.materialize.normalize
+    else simplified
   }
 
   /**
@@ -184,8 +182,6 @@ trait Lazy extends Valuable {
     * @return a `Lazy` instance representing the deferred computation or evaluation of the input
     */
   def unit(x: Eager): Lazy
-}
-
 
 /**
   * Represents a trait for performing dyadic operations on instances of the `Eager` type.
@@ -194,7 +190,7 @@ trait Lazy extends Valuable {
   *
   * NOTE that compare, fuzzyCompare, and sum are not defined in this trait, have two parameters where one would be sufficient (and probably better).
   */
-trait DyadicOps {
+trait DyadicOps:
   /**
     * Compares this `Eager` instance with another `Eager` instance for equality.
     *
@@ -242,7 +238,6 @@ trait DyadicOps {
     *         - A `Failure` containing an exception if the comparison cannot be performed.
     */
   def fuzzyCompare(p: Double)(x: Eager, y: Eager): Try[Int]
-}
 
 /**
   * Object `Valuable` provides utility methods and implicit conversions related to the `Valuable` trait,
@@ -260,7 +255,7 @@ object Valuable {
     * @return `Some(Field)` if the conversion is successful, or `None` if the
     *         `Valuable` cannot be converted.
     */
-  def valuableToMaybeField(v: Valuable): Option[Field] = v match {
+  def valuableToMaybeField(v: Valuable): Option[Field] = v match
     case Complex(complex) =>
       Some(complex)
     case Real(x, fo) =>
@@ -277,7 +272,6 @@ object Valuable {
       Some(numberToField(x).power(FuzzyNumber(Value.fromRational(Rational(n).invert), PureNumber, None)))
     case _ =>
       None // NOTE v should be an Expression in this case (but expressions are not known in this package).
-  }
 
   /**
     * Extractor method to convert a `Valuable` instance into an `Option` containing its corresponding `Field` representation.
@@ -286,8 +280,7 @@ object Valuable {
     * @param v the `Valuable` instance to be converted into an `Option[Field]`
     * @return `Some(Field)` if the conversion is successful, or `None` if it fails
     */
-  def unapply(v: Valuable): Option[numerical.Field] =
-    valuableToMaybeField(v)
+  def unapply(v: Valuable): Option[numerical.Field] = valuableToMaybeField(v)
 
   /**
     * Implicitly converts a `Valuable` instance into its string representation.
@@ -308,7 +301,7 @@ object Valuable {
     *               numerical types such as RationalNumber, algebra.Real, or WholeNumber.
     * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the input `Number` cannot be converted into a `Field`.
     */
-  private def numberToField(number: Number) = number match {
+  private def numberToField(number: Number) = number match
     case RationalNumber(r, _) =>
       rationalToField(r, PureNumber)
     case Real(x, fo) =>
@@ -317,7 +310,6 @@ object Valuable {
       numerical.RealField(FuzzyNumber(Value.fromRational(Rational(x)), PureNumber, None))
     case _ =>
       throw AlgebraException(s"Valuable.numberToField: Cannot convert $number to a Field")
-  }
 
   /**
     * Converts a `Rational` value into a `Field` representation, taking into account a specific `Representation`.
@@ -340,11 +332,9 @@ object Valuable {
     * @param fo the optional fuzziness.
     * @return an ExactNumber if fo is None, otherwise a FuzzyNumber.
     */
-  private def realToNumber(x: Rational, fo: Option[Fuzziness[Double]]): numerical.FuzzyNumber = fo match {
+  private def realToNumber(x: Rational, fo: Option[Fuzziness[Double]]): numerical.FuzzyNumber = fo match
     case Some(_) =>
       FuzzyNumber(Value.fromDouble(Some(x.toDouble)), PureNumber, fo)
     case None =>
       FuzzyNumber(Value.fromRational(x), PureNumber, None)
-  }
-
 }

@@ -11,7 +11,7 @@ import com.phasmidsoftware.number.core.inner.Notation.sPlusMinus
   * fuzziness is represented as an `Option[Fuzziness[Double]]`, where `Some`
   * indicates the presence of fuzziness and `None` indicates its absence.
   */
-trait MaybeFuzzy extends Renderable {
+trait MaybeFuzzy extends Renderable:
   /**
     * Represents an optional fuzziness value associated with the implementing entity.
     *
@@ -34,7 +34,6 @@ trait MaybeFuzzy extends Renderable {
     * @return The nominal value as a `Double`.
     */
   def nominalValue: Double
-}
 
 /**
   * Provides extension methods for the `MaybeFuzzy` trait to render its properties

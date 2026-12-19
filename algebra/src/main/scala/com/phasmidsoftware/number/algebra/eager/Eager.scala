@@ -31,20 +31,7 @@ import scala.util.{Failure, Success, Try}
   * on values. It also includes methods to handle approximate values 
   * (`fuzzy` operations) and exact ones.
   */
-trait Eager extends Valuable with Approximate with DyadicOps {
-
-  /**
-    * Converts the current `Lazy` instance into an `Eager` instance by forcing
-    * the resolution or evaluation of its underlying value.
-    *
-    * The `materialize` method ensures that the computation of the value represented
-    * by this `Lazy` instance is completed and encapsulated within an appropriate
-    * `Eager` representation. This is particularly useful in scenarios where
-    * deferred computation needs to be explicitly resolved prior to further processing.
-    *
-    * @return the materialized `Eager` instance representing the resolved value
-    */
-  lazy val materialize: Eager = this
+trait Eager extends Valuable with Approximate with DyadicOps:
 
   /**
     * Retrieves an optional name associated with this instance.
@@ -64,24 +51,25 @@ trait Eager extends Valuable with Approximate with DyadicOps {
   def normalize: Eager
 
   /**
+    * Converts the current `Lazy` instance into an `Eager` instance by forcing
+    * the resolution or evaluation of its underlying value.
+    *
+    * The `materialize` method ensures that the computation of the value represented
+    * by this `Lazy` instance is completed and encapsulated within an appropriate
+    * `Eager` representation. This is particularly useful in scenarios where
+    * deferred computation needs to be explicitly resolved prior to further processing.
+    *
+    * @return the materialized `Eager` instance representing the resolved value
+    */
+  lazy val materialize: Eager = this
+
+  /**
     * Attempts to convert the current object to an instance of `Eager` using an approximation method.
     * If the conversion fails, it recovers by throwing an `AlgebraException` with a descriptive error message.
     *
     * @return An instance of `Eager` if the approximation is successful.
     */
-  def fuzzy: Eager =
-    approximate
-
-  /**
-    * Converts this `Eager` into a core `Field`.
-    *
-    * NOTE until 1.14.0 this was the companion object's `eagerToField(eager)` (#541).
-    *
-    * @return the `Field` representation of this value.
-    * @note Throws [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the conversion is not possible.
-    */
-  def toField: Field =
-    FP.recover(valuableToMaybeField(this))(AlgebraException(s"Eager.toField: Cannot convert $this to a Field"))
+  def fuzzy: Eager = approximate
 
   /**
     * If this `Valuable` is exact, it returns the exact value as a `Double`.
@@ -90,8 +78,7 @@ trait Eager extends Valuable with Approximate with DyadicOps {
     *
     * @return Some(x) where x is a Double if this is exact, else None.
     */
-  def maybeDouble: Option[Double] =
-    when(isExact)(toDouble)
+  def maybeDouble: Option[Double] = when(isExact)(toDouble)
 
   /**
     * Compares this `Eager` instance with another `Eager` instance for equality.
@@ -198,6 +185,17 @@ trait Eager extends Valuable with Approximate with DyadicOps {
     summon[DyadicOperator[Eager]].op[Eager, Eager](divideEagers)(this, y)
 
   /**
+    * Converts this `Eager` into a core `Field`.
+    *
+    * NOTE until 1.14.0 this was the companion object's `eagerToField(eager)` (#541).
+    *
+    * @return the `Field` representation of this value.
+    * @note Throws [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the conversion is not possible.
+    */
+  def toField: Field =
+    FP.recover(valuableToMaybeField(this))(AlgebraException(s"Eager.toField: Cannot convert $this to a Field"))
+
+  /**
     * Attempts to add two Eager instances, returning the result wrapped in a Try.
     * The addition is performed based on the concrete types of the input arguments.
     *
@@ -208,8 +206,8 @@ trait Eager extends Valuable with Approximate with DyadicOps {
     */
   private def addEagers(x: Eager, y: Eager): Try[Eager] = (x, y) match
     case (a: Structure, b: Structure) => a.add(b)
-    case (a: Solution, b: Solution) => Success(a + b)
-    case _ => Failure(AlgebraException(s"Cannot add $x and $y"))
+    case (a: Solution, b: Solution)   => Success(a + b)
+    case _                            => Failure(AlgebraException(s"Cannot add $x and $y"))
 
   /**
     * Attempts to multiply two Eager values and returns the result wrapped in a Try.
@@ -220,18 +218,12 @@ trait Eager extends Valuable with Approximate with DyadicOps {
     *         or a Failure with an AlgebraException if the multiplication cannot be performed
     */
   private def multiplyEagers(x: Eager, y: Eager): Try[Eager] = (x, y) match
-    case (a: Structure, b: Structure) =>
-      a.multiply(b)
-    case (a: Nat, b: Nat) =>
-      Success(Nat.natIsSemiring.times(a, b))
-    case (a: Algebraic, b: Algebraic) =>
-      Success(a * b)
-    case (a: Solution, b: RationalNumber) =>
-      Success(a * b.r)
-    case (a: RationalNumber, b: Solution) =>
-      Success(b * a.r)
-    case _ =>
-      Failure(AlgebraException(s"Cannot multiply $x and $y"))
+    case (a: Structure, b: Structure)     => a.multiply(b)
+    case (a: Nat, b: Nat)                 => Success(Nat.natIsSemiring.times(a, b))
+    case (a: Algebraic, b: Algebraic)     => Success(a * b)
+    case (a: Solution, b: RationalNumber) => Success(a * b.r)
+    case (a: RationalNumber, b: Solution) => Success(b * a.r)
+    case _                                => Failure(AlgebraException(s"Cannot multiply $x and $y"))
 
   /**
     * Subtracts the `Eager` instance `y` from the `Eager` instance `x`.
@@ -244,10 +236,8 @@ trait Eager extends Valuable with Approximate with DyadicOps {
     *         or a failure with an `AlgebraException` if the operation is not supported for the provided inputs
     */
   private def subtractEagers(x: Eager, y: Eager): Try[Eager] = (x, y) match
-    case (a: Structure, b: Structure) =>
-      a.subtract(b)
-    case _ =>
-      Failure(AlgebraException(s"Cannot subtract $y from $x"))
+    case (a: Structure, b: Structure) => a.subtract(b)
+    case _                            => Failure(AlgebraException(s"Cannot subtract $y from $x"))
 
   /**
     * Divides two `Eager` instances and returns the result as a `Try[Eager]`.
@@ -261,18 +251,15 @@ trait Eager extends Valuable with Approximate with DyadicOps {
     *         if the operation is not supported for the provided inputs
     */
   private def divideEagers(x: Eager, y: Eager): Try[Eager] = (x, y) match
-    case (a: Structure, b: Structure) =>
-      a.divide(b)
-    case _ =>
-      Failure(AlgebraException(s"Cannot divide $x by $y"))
-}
+    case (a: Structure, b: Structure) => a.divide(b)
+    case _                            => Failure(AlgebraException(s"Cannot divide $x by $y"))
 
 /**
   * The `Eager` object provides factory methods to create instances of `Valuable` entities
   * that are evaluated eagerly. These entities can represent numerical values parsed from
   * strings, long integers, or specific types of mathematical fields.
   */
-object Eager {
+object Eager:
   /**
     * A lazily initialized constant representing the number zero, encapsulated in an `Eager` object.
     * This value is pre-defined and serves as the canonical representation of zero within the `Eager` type.
@@ -513,12 +500,9 @@ object Eager {
     */
   def apply(field: numerical.Field): Eager =
     field match {
-      case numerical.RealField(n) =>
-        Structure(n)
-      case c: numerical.Complex =>
-        Complex(c)()
-      case _ =>
-        throw AlgebraException(s"Valuable.apply: Algebraic not yet implemented: $field")
+      case numerical.RealField(n) => Structure(n)
+      case c: numerical.Complex   => Complex(c)()
+      case _                      => throw AlgebraException(s"Valuable.apply: Algebraic not yet implemented: $field")
     }
 
   /**
@@ -565,11 +549,10 @@ object Eager {
     * Attempts to render based on the concrete type.
     */
   implicit val eagerLatexRenderer: LatexRenderer[Eager] = LatexRenderer.instance {
-    case s: Solution => s.toLatex
+    case s: Solution  => s.toLatex
     case s: Structure => s.toLatex
-    case n: Nat => n.render
-    case m =>
-      throw new IllegalArgumentException(s"No LaTeX renderer for Eager type: ${m.getClass.getName}")
+    case n: Nat       => n.render
+    case m            => throw new IllegalArgumentException(s"No LaTeX renderer for Eager type: ${m.getClass.getName}")
   }
 
   /**
@@ -687,4 +670,4 @@ object Eager {
 
   private def complexToEager(c: Complex): Option[Eager] =
     FP.whenever(c.complex.isReal && c.complex.isExact)(c.complex.asReal.map(Eager(_)))
-}
+

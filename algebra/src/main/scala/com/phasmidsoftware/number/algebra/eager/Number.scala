@@ -42,6 +42,140 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
   def normalize: Number
 
   /**
+    * Attempts to obtain a `Representation` representation in a specific `Context`.
+    *
+    * A `Representation` could represent entities like `PureNumber`, `Radian`, etc., that
+    * provide numerical or dimensional meaning to a value. This method evaluates
+    * the current instance within the given `Context` to determine if a valid
+    * representation can be generated.
+    *
+    * @param context the evaluation context in which to determine the representation. The `Context`
+    *                specifies the criteria under which the factorization is valid.
+    * @return an `Option[Representation]` containing the representation if it can be determined,
+    *         or `None` if no suitable representation exists within the provided `Context`.
+    */
+  def maybeRep(context: Context): Option[Representation] =
+    Option.when(context.repQualifies(PureNumber))(PureNumber)
+
+  /**
+    * Compares this `Number` instance with a `Scalar` instance.
+    *
+    * This method matches the type of the input `Scalar` and performs a comparison based on its type. If the input is a `Number`,
+    * it delegates to the `compare(Number)` method. If the input is a `Radians`, it first attempts to convert the `Radians`
+    * into a comparable value and then performs the comparison.
+    *
+    * @param that the `Scalar` instance to compare the current instance against.
+    * @return an integer value:
+    *         - a negative value if the current instance is less than `that`.
+    *         - zero if the current instance is equal to `that`.
+    *         - a positive value if the current instance is greater than `that`.
+    *
+    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the conversion to a comparable value is not possible
+    */
+  def compare(that: Scalar): Int = that match {
+    case number: Number =>
+      compare(number)
+    case radians: Radians =>
+      radians.convert(this) match {
+        case Some(x) =>
+          compare(x)
+        case None =>
+          throw AlgebraException(s"Number.compare(Scalar): logic error: $this, $that")
+      }
+  }
+
+  /**
+    * Determines if this instance is equivalent to another `Eager` instance.
+    *
+    * Compares two instances, `this` and `that`, for equivalence. If both instances
+    * are of type `Number`, it checks for exact equality when both are exact. If
+    * one or both are not exact, it compares their approximations as `Real`s, which
+    * asks `Real.eqv` and so compares the uncertainty as well as the value. For types
+    * other than `Number`, it delegates to the super implementation.
+    *
+    * NOTE the inexact branch used to read `aApprox.value == bApprox.value`, comparing the two
+    * values and **discarding both fuzzes** (#479). So an exact `WholeNumber(2)` was equivalent
+    * to `Real(2 +- AbsoluteFuzz(0.1))`, and to a `Real` of 2 with any fuzz whatever -- directly
+    * contrary to `Real.eqv`'s own rule that an exact `Real` is not equal to a fuzzy one,
+    * however narrow its fuzz. #704 fixed that rule for a `(Real, Real)` pair and left this
+    * method, which is the one every MIXED pair reaches, saying the old thing. Deferring to the
+    * two approximations' own `eqv` is what removes the second answer rather than repairing it.
+    *
+    * NOTE this is load-bearing well beyond equality, because `ValueExpression.equals` is
+    * `value === that.value`: an `Expression`'s `==` is this comparison. `BiFunction(a, b, Product)
+    * if a == b` rewrites to `a ^ 2`, so with the old reading `x * 2` became `x^2` whenever x's
+    * nominal value was 2, which is right in the value and doubles the relative fuzz. That was
+    * the whole of #479.
+    *
+    * @param that the `Eager` instance to compare with this instance
+    * @return a `Try[Boolean]` indicating:
+    *         - `Success(true)` if the instances are equivalent
+    *         - `Success(false)` if the instances are not equivalent
+    *         - `Failure` if an error occurs during the comparison process
+    */
+  override def eqv(that: Eager): Try[Boolean] = (this, that) match {
+    case (a: Number, b: Number) =>
+      // Both are Numbers - compare them
+      if (a.isExact && b.isExact) {
+        // NOTE no need to normalize a and b first (#558): every compareExact of an exact Number
+        // (WholeNumber, RationalNumber, exact Real) compares Rational values, which normalizing
+        // cannot change.
+        Success(a.compareExact(b).contains(0))
+      } else {
+        // At least one is not exact: compare the approximations as Reals, uncertainty included.
+        val maybeResult = for {
+          aApprox <- a.approximation(true)
+          bApprox <- b.approximation(true)
+        } yield aApprox.eqv(bApprox).getOrElse(false)
+
+        FP.toTry(maybeResult)(Failure(AlgebraException(s"Number.eqv: cannot compare $this and $that")))
+      }
+    // NOTE an InversePower is not a Number, so 2 eqv √4 used to fall through to a Failure (#549).
+    case (a: Number, b: InversePower) =>
+      b.eqv(a)
+    case _ =>
+      super.eqv(that)
+  }
+
+  /**
+    * Performs a fuzzy equivalence comparison between this `Number` instance and another `Eager` instance.
+    *
+    * This method evaluates whether two instances are approximately equal within a given tolerance `p`.
+    * If both instances are of type `Number`, it converts them to `Real` for the comparison.
+    * If either of the approximations fails, or the comparison is not applicable, it delegates to the super implementation.
+    *
+    * @param confidence the tolerance level for the fuzzy equality comparison. A higher value increases the permissible difference.
+    * @param that the `Eager` instance to compare this `Number` instance against.
+    * @return a `Try[Boolean]` indicating whether the two instances are approximately equal (`true`) or not (`false`).
+    *         Returns `Failure` if the comparison cannot be performed or encounters an error.
+    */
+  override def fuzzyEqv(confidence: Double)(that: Eager): Try[Boolean] = (this, that) match {
+    case (a: Number, b: Number) =>
+      // Convert both to Real for fuzzy comparison
+      val maybeResult = for {
+        aReal <- a match {
+          case real: Real => Some(real)
+          case _ => a.approximation(true)
+        }
+        bReal <- b match {
+          case real: Real => Some(real)
+          case _ => b.approximation(true)
+        }
+      } yield aReal.fuzzyEqv(confidence)(bReal).getOrElse(false)
+
+      Success(maybeResult.getOrElse(false))
+    case _ =>
+      super.fuzzyEqv(confidence)(that)
+  }
+
+  /**
+    * A scale factor applied to this `Number`.
+    *
+    * The `scaleFactor` represents a multiplier that influences computations or adjustments involving this number.
+    * It is commonly used to scaleFactor or manipulate the magnitude of the number in various arithmetic or operational contexts.
+    */
+  lazy val scaleFactor: Double = 1.0
+  /**
     * The square root of this `Number`, as an `InversePower` of 2, named √x when this is exact.
     *
     * NOTE until 1.14.0 this was the factory `InversePower.squareRoot(x)` (#503).
@@ -186,49 +320,6 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
   def divide(other: Number): Try[Number] = Try(this / other)
 
   /**
-    * Attempts to obtain a `Representation` representation in a specific `Context`.
-    *
-    * A `Representation` could represent entities like `PureNumber`, `Radian`, etc., that
-    * provide numerical or dimensional meaning to a value. This method evaluates
-    * the current instance within the given `Context` to determine if a valid
-    * representation can be generated.
-    *
-    * @param context the evaluation context in which to determine the representation. The `Context`
-    *                specifies the criteria under which the factorization is valid.
-    * @return an `Option[Representation]` containing the representation if it can be determined,
-    *         or `None` if no suitable representation exists within the provided `Context`.
-    */
-  def maybeRep(context: Context): Option[Representation] =
-    Option.when(context.repQualifies(PureNumber))(PureNumber)
-
-  /**
-    * Compares this `Number` instance with a `Scalar` instance.
-    *
-    * This method matches the type of the input `Scalar` and performs a comparison based on its type. If the input is a `Number`,
-    * it delegates to the `compare(Number)` method. If the input is a `Radians`, it first attempts to convert the `Radians`
-    * into a comparable value and then performs the comparison.
-    *
-    * @param that the `Scalar` instance to compare the current instance against.
-    * @return an integer value:
-    *         - a negative value if the current instance is less than `that`.
-    *         - zero if the current instance is equal to `that`.
-    *         - a positive value if the current instance is greater than `that`.
-    *
-    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the conversion to a comparable value is not possible
-    */
-  def compare(that: Scalar): Int = that match {
-    case number: Number =>
-      compare(number)
-    case radians: Radians =>
-      radians.convert(this) match {
-        case Some(x) =>
-          compare(x)
-        case None =>
-          throw AlgebraException(s"Number.compare(Scalar): logic error: $this, $that")
-      }
-  }
-
-  /**
     * Compares the current `Number` instance with another `Number` instance.
     *
     * This method performs a comparison of two `Number` instances. If both numbers are exact, it uses exact comparison.
@@ -256,97 +347,6 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
     else // ASIDE this is exact and that is not exact
       -that.compare(this)
 
-  /**
-    * Determines if this instance is equivalent to another `Eager` instance.
-    *
-    * Compares two instances, `this` and `that`, for equivalence. If both instances
-    * are of type `Number`, it checks for exact equality when both are exact. If
-    * one or both are not exact, it compares their approximations as `Real`s, which
-    * asks `Real.eqv` and so compares the uncertainty as well as the value. For types
-    * other than `Number`, it delegates to the super implementation.
-    *
-    * NOTE the inexact branch used to read `aApprox.value == bApprox.value`, comparing the two
-    * values and **discarding both fuzzes** (#479). So an exact `WholeNumber(2)` was equivalent
-    * to `Real(2 +- AbsoluteFuzz(0.1))`, and to a `Real` of 2 with any fuzz whatever -- directly
-    * contrary to `Real.eqv`'s own rule that an exact `Real` is not equal to a fuzzy one,
-    * however narrow its fuzz. #704 fixed that rule for a `(Real, Real)` pair and left this
-    * method, which is the one every MIXED pair reaches, saying the old thing. Deferring to the
-    * two approximations' own `eqv` is what removes the second answer rather than repairing it.
-    *
-    * NOTE this is load-bearing well beyond equality, because `ValueExpression.equals` is
-    * `value === that.value`: an `Expression`'s `==` is this comparison. `BiFunction(a, b, Product)
-    * if a == b` rewrites to `a ^ 2`, so with the old reading `x * 2` became `x^2` whenever x's
-    * nominal value was 2, which is right in the value and doubles the relative fuzz. That was
-    * the whole of #479.
-    *
-    * @param that the `Eager` instance to compare with this instance
-    * @return a `Try[Boolean]` indicating:
-    *         - `Success(true)` if the instances are equivalent
-    *         - `Success(false)` if the instances are not equivalent
-    *         - `Failure` if an error occurs during the comparison process
-    */
-  override def eqv(that: Eager): Try[Boolean] = (this, that) match {
-    case (a: Number, b: Number) =>
-      // Both are Numbers - compare them
-      if (a.isExact && b.isExact) {
-        // NOTE no need to normalize a and b first (#558): every compareExact of an exact Number
-        // (WholeNumber, RationalNumber, exact Real) compares Rational values, which normalizing
-        // cannot change.
-        Success(a.compareExact(b).contains(0))
-      } else {
-        // At least one is not exact: compare the approximations as Reals, uncertainty included.
-        val maybeResult = for {
-          aApprox <- a.approximation(true)
-          bApprox <- b.approximation(true)
-        } yield aApprox.eqv(bApprox).getOrElse(false)
-
-        FP.toTry(maybeResult)(Failure(AlgebraException(s"Number.eqv: cannot compare $this and $that")))
-      }
-    // NOTE an InversePower is not a Number, so 2 eqv √4 used to fall through to a Failure (#549).
-    case (a: Number, b: InversePower) =>
-      b.eqv(a)
-    case _ =>
-      super.eqv(that)
-  }
-
-  /**
-    * Performs a fuzzy equivalence comparison between this `Number` instance and another `Eager` instance.
-    *
-    * This method evaluates whether two instances are approximately equal within a given tolerance `p`.
-    * If both instances are of type `Number`, it converts them to `Real` for the comparison.
-    * If either of the approximations fails, or the comparison is not applicable, it delegates to the super implementation.
-    *
-    * @param confidence the tolerance level for the fuzzy equality comparison. A higher value increases the permissible difference.
-    * @param that the `Eager` instance to compare this `Number` instance against.
-    * @return a `Try[Boolean]` indicating whether the two instances are approximately equal (`true`) or not (`false`).
-    *         Returns `Failure` if the comparison cannot be performed or encounters an error.
-    */
-  override def fuzzyEqv(confidence: Double)(that: Eager): Try[Boolean] = (this, that) match {
-    case (a: Number, b: Number) =>
-      // Convert both to Real for fuzzy comparison
-      val maybeResult = for {
-        aReal <- a match {
-          case real: Real => Some(real)
-          case _ => a.approximation(true)
-        }
-        bReal <- b match {
-          case real: Real => Some(real)
-          case _ => b.approximation(true)
-        }
-      } yield aReal.fuzzyEqv(confidence)(bReal).getOrElse(false)
-
-      Success(maybeResult.getOrElse(false))
-    case _ =>
-      super.fuzzyEqv(confidence)(that)
-  }
-
-  /**
-    * A scale factor applied to this `Number`.
-    *
-    * The `scaleFactor` represents a multiplier that influences computations or adjustments involving this number.
-    * It is commonly used to scaleFactor or manipulate the magnitude of the number in various arithmetic or operational contexts.
-    */
-  lazy val scaleFactor: Double = 1.0
 }
 
 /**
