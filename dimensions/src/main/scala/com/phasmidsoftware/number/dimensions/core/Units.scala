@@ -104,15 +104,15 @@ trait SIUnit[D <: Dimension] extends Unit[D] {
   /**
     * Renames the symbol representing this SI unit of measurement.
     *
-    * This method is not supported for `SIUnit` and will throw a `DimensionsException`
-    * if invoked.
+    * An SI unit is a singleton, so it cannot be copied with a new symbol, as the other units are.
+    * Instead, the result is a `ScaledUnit` of scale one, based on this unit, which has the same
+    * dimension and the same SI value, and the new symbol (#929).
     *
     * @param s a string representing the new symbol for the unit
-    * @return this method does not return normally; it always throws a `DimensionsException`
-    *         indicating that renaming is not allowed for `SIUnit`
+    * @return a `Unit[D]` equal in value to this unit, with symbol `s`
     */
   def rename(s: String): Unit[D] =
-    throw DimensionsException("Cannot rename SIUnit")
+    ScaledUnit[D](this, Rational.one, s)
 }
 
 /**
