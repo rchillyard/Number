@@ -18,10 +18,10 @@ class EmptySpec extends AnyFlatSpec with should.Matchers {
     ∅ + 42 shouldBe Literal(Eager(42))
   }
   it should "yield 42b" in {
-    ((∅ + 6) :+ 36) shouldBe BiFunction(Literal(WholeNumber(6), Some("6")), Literal(WholeNumber(36), Some("36")), Sum)
+    ((∅ + 6) :+ 36) shouldBe BiFunction(Literal(WholeNumber(6))(Some("6")), Literal(WholeNumber(36))(Some("36")), Sum)
   }
   it should "yield 42c" in {
-    (∅ + 6 :+ 36) shouldBe BiFunction(Literal(WholeNumber(6), Some("6")), Literal(WholeNumber(36), Some("36")), Sum)
+    (∅ + 6 :+ 36) shouldBe BiFunction(Literal(WholeNumber(6))(Some("6")), Literal(WholeNumber(36))(Some("36")), Sum)
   }
   it should "yield 4a" in {
     val expression = ∅ + 6 * Rational(2, 3)

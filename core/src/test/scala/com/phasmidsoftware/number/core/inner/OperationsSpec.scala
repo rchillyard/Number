@@ -179,6 +179,32 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
     MonadicOperationFunc(Math.sin, Math.cos).relativeCurvature(1.0) shouldBe -1.0 +- 1E-8
   }
 
+  behavior of "converting a root to a number (#260, #917)"
+
+  // The absolute fuzz of a fuzzy number, at one sigma.
+  private def absoluteFuzz(x: FuzzyNumber): Option[Double] =
+    for (t <- x.toNominalDouble; f <- x.fuzz) yield f match {
+      case AbsoluteFuzz(m, _) => m
+      case RelativeFuzz(r, _) => r * math.abs(t)
+    }
+
+  it should "propagate a square root's fuzz through MonadicOperationSqrt (#260)" in {
+    // DERIVED: d√x = dx / (2√x), so √(2 ± 0.1) has fuzz 0.1 / (2√2) = 0.035355. This is why
+    // MonadicOperationSqrt stays: a power of ½ would copy the 0.1 unchanged.
+    val x = FuzzyNumber(2, SquareRoot, Some(AbsoluteFuzz(0.1, Gaussian))).scale(PureNumber)
+    x.toNominalDouble.get shouldBe math.sqrt(2) +- 1E-15
+    absoluteFuzz(x).get shouldBe 0.1 / (2 * math.sqrt(2)) +- 1E-4
+  }
+
+  it should "propagate a cube root's fuzz (#917)" in {
+    // DERIVED: d(x^⅓) = ⅓ x^-⅔ dx, so ∛(2 ± 0.1) has fuzz 0.1 / (3 · 2^⅔) = 0.020999.
+    val x = FuzzyNumber(2, CubeRoot, Some(AbsoluteFuzz(0.1, Gaussian))).scale(PureNumber)
+    x.toNominalDouble.get shouldBe math.cbrt(2) +- 1E-15
+    pendingUntilFixed {
+      (absoluteFuzz(x).get shouldBe 0.1 / (3 * math.pow(2, 2.0 / 3)) +- 1E-4): Unit
+    }
+  }
+
   behavior of "MonadicOperationSinh/Cosh/Tanh"
   it should "compute sinh correctly" in {
     val (_, _, fDouble) = MonadicOperationSinh.functions

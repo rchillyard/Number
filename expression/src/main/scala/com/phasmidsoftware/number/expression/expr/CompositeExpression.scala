@@ -255,7 +255,7 @@ object CompositeExpression {
     *         of literal expressions.
     */
   def create(f: ExpressionBiFunction, xs: Eager*): Expression =
-    apply(f, xs map (x => Literal(x, Some(x.render))))
+    apply(f, xs map (x => Literal(x)(Some(x.render))))
 }
 
 /**

@@ -137,19 +137,19 @@ class TopSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfter {
     math"2𝛑*1/2" shouldBe 𝛑
   }
   it should "show that lazy evaluation sometimes works even when you don't use it (a2)" in {
-    lazymath"√7 ^ 2" shouldBe Literal(WholeNumber(7), Some("7"))
+    lazymath"√7 ^ 2" shouldBe Literal(WholeNumber(7))(Some("7"))
     math"√7 ^ 2" shouldBe WholeNumber(7)
   }
   it should "properly simplify 1 * (root3 / root3 * 3)" in {
-    lazymath"√3 / √3 * 3" shouldBe Literal(WholeNumber(3), Some("3"))
+    lazymath"√3 / √3 * 3" shouldBe Literal(WholeNumber(3))(Some("3"))
     math"√3 / √3 * 3" shouldBe WholeNumber(3)
   }
   it should "distributeProductSum b 0" in {
-    lazymath"(2 + 1) * (3 + \frac{1}{2})" shouldBe Literal(RationalNumber(21, 2), Some("10.5"))
+    lazymath"(2 + 1) * (3 + \frac{1}{2})" shouldBe Literal(RationalNumber(21, 2))(Some("10.5"))
     math"(2 + 1) * (3 + \frac{1}{2})" shouldBe Eager(r"21/2")
   }
   it should "distributeProductSum b 1" in {
-    lazymath"(2.00 + 1) * (3.00 + ½)" shouldBe Literal(RationalNumber(21, 2), Some("10.5"))
+    lazymath"(2.00 + 1) * (3.00 + ½)" shouldBe Literal(RationalNumber(21, 2))(Some("10.5"))
     math"(2.00 + 1) * (3.00 + ½)" shouldBe Eager(r"21/2")
   }
   it should "distributeProductSum b 2" in {
@@ -302,8 +302,8 @@ class TopSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfter {
     math"𝛑/2*2" shouldBe 𝛑
   }
   it should "simplify sqrt(7)∧2" in {
-    puremath"√7 ∧ 2" shouldBe BiFunction(BiFunction(Literal(WholeNumber(7), Some("7")), Literal(RationalNumber.half, Some("½")), Power), Two, Power)
-    lazymath"√7 ∧ 2" shouldBe Literal(WholeNumber(7), Some("7"))
+    puremath"√7 ∧ 2" shouldBe BiFunction(BiFunction(Literal(WholeNumber(7))(Some("7")), Literal(RationalNumber.half)(Some("½")), Power), Two, Power)
+    lazymath"√7 ∧ 2" shouldBe Literal(WholeNumber(7))(Some("7"))
     math"√7 ∧ 2" shouldBe Eager(7)
     math"\sqrt{7 ∧ 2}" shouldBe Eager(7)
   }

@@ -24,12 +24,13 @@ import scala.language.implicitConversions
   * It extends the `AtomicExpression` trait, allowing it to be used wherever atomic
   * expressions are valid.
   *
-  * CONSIDER placing maybeName in the second parameter list. (#469)
+  * NOTE since 1.14.0 `maybeName` is in the second parameter list (#469), as it is for the eager
+  * types, so a `Literal` is written `Literal(x)(Some("name"))`. Equality ignores the name.
   *
   * @param value     the `Valuable` associated with the expression
   * @param maybeName an optional name for the Valuable expression
   */
-sealed abstract class ValueExpression(val value: Eager, val maybeName: Option[String] = None) extends AtomicExpression {
+sealed abstract class ValueExpression(val value: Eager)(val maybeName: Option[String] = None) extends AtomicExpression {
   /**
     * Method to determine what `Representation`, if there is such, this `Structure` object is based on.
     *
@@ -254,7 +255,7 @@ object ValueExpression {
     * @param v the `Eager` instance to be encapsulated within a `ValueExpression`.
     * @return a `ValueExpression` representing the provided `Eager` object, with its rendered representation.
     */
-  def apply(v: Eager): ValueExpression = Literal(v, Some(v.render))
+  def apply(v: Eager): ValueExpression = Literal(v)(Some(v.render))
 
   /**
     * Creates a Literal instance using an integer value.
@@ -313,7 +314,7 @@ object ValueExpression {
   * @param value     the `Valuable`.
   * @param maybeName an optional name (typically this will be None).
   */
-case class Literal(override val value: Eager, override val maybeName: Option[String] = None) extends ValueExpression(value, maybeName) {
+case class Literal(override val value: Eager)(override val maybeName: Option[String] = None) extends ValueExpression(value)(maybeName) {
 
   /**
     * Attempts to simplify literal expressions within the `Expression` context by matching against predefined constants.
@@ -403,12 +404,20 @@ case class Literal(override val value: Eager, override val maybeName: Option[Str
 object Literal {
 
   /**
+    * Creates an unnamed `Literal`, so that `Literal(x)` needs no empty second argument list (#469).
+    *
+    * @param value the `Eager` value.
+    * @return a `Literal` with no name.
+    */
+  def apply(value: Eager): Literal = new Literal(value)()
+
+  /**
     * Converts the given integer value into a `Literal` object with a `WholeNumber` representation AND a name.
     *
     * @param x the integer value to be converted
     * @return a `Literal` containing the `WholeNumber` representation of the input integer
     */
-  def apply(x: Int): Literal = Literal(WholeNumber(x), Some(x.toString))
+  def apply(x: Int): Literal = Literal(WholeNumber(x))(Some(x.toString))
 
   /**
     * Creates a Literal instance from a Rational value.
@@ -420,7 +429,7 @@ object Literal {
     case Rational.zero => apply(0)
     case Rational.one => apply(1)
     case Rational.two => apply(2)
-    case Rational.half => apply(RationalNumber.half, Some(sHalf))
+    case Rational.half => Literal(RationalNumber.half)(Some(sHalf))
     case Rational.negOne => apply(-1)
     case r => apply(RationalNumber(r).normalize)
   }
@@ -468,7 +477,7 @@ object Literal {
     * @param x the `Valuable` instance to be wrapped within an optional `Literal`.
     * @return an `Option[Literal]` containing the created `Literal` if successful, or `None` otherwise.
     */
-  def someLiteral(x: Eager): Option[Literal] = Some(Literal(x, Some(x.render)))
+  def someLiteral(x: Eager): Option[Literal] = Some(Literal(x)(Some(x.render)))
 
   /**
     * Extracts a Valuable value from a Literal instance.
@@ -492,7 +501,7 @@ object Literal {
   * @param x    the mathematical Valuable to which this constant belongs.
   * @param name the name associated with this constant.
   */
-sealed abstract class NamedConstant(x: Eager, name: String) extends ValueExpression(x, Some(name)) {
+sealed abstract class NamedConstant(x: Eager, name: String) extends ValueExpression(x)(Some(name)) {
   /**
     * Returns a string representation of this constant. If the constant has a name,
     * the name is returned enclosed in angular brackets. Otherwise, the string

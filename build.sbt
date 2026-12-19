@@ -447,7 +447,16 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.cubeRoot(Int)com.phasmidsoftware.number.algebra.eager.InversePower"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.cubeRoot(com.phasmidsoftware.number.algebra.eager.Number)com.phasmidsoftware.number.algebra.eager.InversePower"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.squareRoot(Int)com.phasmidsoftware.number.algebra.eager.InversePower"),
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.squareRoot(com.phasmidsoftware.number.algebra.eager.Number)com.phasmidsoftware.number.algebra.eager.InversePower")
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.squareRoot(com.phasmidsoftware.number.algebra.eager.Number)com.phasmidsoftware.number.algebra.eager.InversePower"),
+    // #469: maybeName moves to the second parameter list of ValueExpression and Literal.
+ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Literal.<init>$default$2()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Literal._2()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Literal.copy$default$2()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Literal.fromProduct(scala.Product)com.phasmidsoftware.number.expression.expr.Literal"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ValueExpression.<init>$default$2()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ValueExpression.ordinal(com.phasmidsoftware.number.expression.expr.ValueExpression)Int"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Literal$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.ValueExpression$")
   )
 )
 

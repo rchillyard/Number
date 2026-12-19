@@ -109,11 +109,11 @@ class AtomicExpressionSpec extends AnyFlatSpec with should.Matchers with TableDr
   }
 
   it should "support optional name" in {
-    val lit1 = Literal(1, Some("unity"))
+    val lit1 = Literal(WholeNumber(1))(Some("unity"))
     lit1.maybeName shouldBe Some("unity")
     lit1.render shouldBe "unity"
 
-    val lit2 = Literal(1, None)
+    val lit2 = Literal(WholeNumber(1))(None)
     lit2.maybeName shouldBe None
   }
 
