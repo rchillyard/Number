@@ -1,7 +1,19 @@
 # Migration and Version History
 
 ## Versions
-* Version 1.14.0 (in progress): a breaking release. It removes what 1.13.5 deprecated and code that does not belong in the library, with a MiMa filter for each break.
+* Version 1.14.0 (one number class, rendering by shape, fuzz that propagates): a breaking release. **In brief**, with the detail in the paragraphs below:
+  - **One number class.** core's `ExactNumber`, `GeneralNumber` and `Number` are folded into `FuzzyNumber`; an exact number is a `FuzzyNumber` with no fuzz (#330, #251, #250, #823). `Number` and the object `ExactNumber` remain through 1.14.x as deprecated aliases.
+  - **Rendering by the shape of the fuzz.** A Gaussian fuzz is stated and a Box is marked with an asterisk that never understates it (#874); double-precision noise is marked `≈` and reads back (#900). A setting, `number.render.strict-gum`, states every fuzz as the GUM writes it (#856). "2𝜀" is 2e (#873, #904).
+  - **Fuzz that propagates.** The shapes of fuzz agree with their own definitions (#870, #886, #887, #889). sin, cos and tan get their fuzz right, computed on the value in radians, with the rounding of exact inputs recorded (#890, #892, #893, #895, #897, #898). Every monadic function adds its second-order term (#896, #902). There is one sum and one product (#885), and a cube root, or any root, propagates its fuzz when it becomes a number (#917).
+  - **Wrong results corrected** in quadratic roots (#914, #915), comparisons with NaN and Euler numbers (#880, #883), sums of roots and logarithms (#879), parsed fuzz (#876), and two hangs (#877, #878).
+  - **What breaks.**
+    - Removed: packages and classes unrelated to numbers (#838); what 1.13.5 deprecated (#567, #866); `ExpressionBiFunction.isExact` (#852), the companion's `signum` (#355), and the unused members found in the triage (#237 and fourteen others).
+    - Renamed or moved: `Z.toInt` is `toBigInt` (#555), `shiftOrigin` is `translate` (#401), `eagerToField(e)` is `e.toField` (#541), `InversePower.squareRoot(x)` is `x.squareRoot` (#503), a `Literal`'s name is in its second parameter list (#469), and the algebra type hierarchy is tidied (#326, #397, #504, #509, #511, #517, #519, #520, #526, #570, #588).
+    - Configured: logging in one place, through SLF4J, and Flog is no longer a dependency of the published library (#868).
+    - Deprecated for removal in 1.15.0 (#910): the `Number` and `ExactNumber` aliases, the `~` operator, five members that restated a shape's definitions, and the old logging setting.
+
+    MiMa's 288 filters, all inline in `build.sbt`, list every binary change against 1.13.5.
+
   - **Removed: packages and classes unrelated to numbers** (#838). The package `com.phasmidsoftware.number.problems` (`PotHoles`) is gone from core, and `SetGame` and `Natural` from top, with their specs. So are core.misc's `Lab`, `Lab2`, `Pi` (with `PiMain`), `RNG` (with `BaseRNG` and `RandomLong`) and `XXX`, and `RandomLongSpec`; `BenchmarkSpec` now estimates π itself. Nothing in the library used them.
   - **Removed: algebra `Real.power(Rational)`** (#567), deprecated in 1.13.5. Use `pow`, which gives the same result.
   - **Removed: `Fuzziness.MinimumStatableAbsoluteFuzz`** (#866), deprecated in 1.13.5. Nothing used it after #591. The threshold is `Fuzziness.minimumStatableFuzzAt(value)`.

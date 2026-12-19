@@ -413,7 +413,9 @@ sealed trait Logarithmic extends Representation {
 
   /**
     * Renders a string representation of the value based on the current base and the given input value.
-    * CONSIDER why do we have a second signature for render? (#279)
+    * NOTE a CONSIDER asked why there is a second signature for render (#279). `render(x: Value)` renders
+    * an exact value; this one wraps text that is already rendered, which is what `FuzzyNumber` needs:
+    * it renders the value with its fuzz, such as `2.0(5)`, which a `Value` cannot carry, and then adds the notation.
     *
     * @param v the input value to be rendered, represented as a string
     * @return a string combining the base and the input value in a specific exponential format
