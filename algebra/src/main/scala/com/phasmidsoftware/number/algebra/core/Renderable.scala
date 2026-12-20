@@ -16,7 +16,7 @@ import cats.Show
   *
   * NOTE that there is also a `render` method declared in `NumberLike` (`core` module).
   */
-trait Renderable {
+trait Renderable:
 
   /**
     * Method to render this `Valuable` for presentation to the user.
@@ -25,7 +25,6 @@ trait Renderable {
     * @return a String
     */
   def render: String
-}
 
 /**
   * Companion object of `Renderable`, which exists to declare the `Show` rule for this module in
@@ -37,7 +36,7 @@ trait Renderable {
   * instances that agreed, which left it with none the compiler would accept, and `NumberLike` and
   * `Number` had two that disagreed. A rule declared once cannot do either.
   */
-object Renderable {
+object Renderable:
 
   /**
     * The one `Show` instance for every `Renderable` in this module. `render` dispatches, so each
@@ -57,4 +56,4 @@ object Renderable {
     * @return a `Show` that renders.
     */
   given showRenderable[A <: Renderable]: Show[A] = Show.show(_.render)
-}
+

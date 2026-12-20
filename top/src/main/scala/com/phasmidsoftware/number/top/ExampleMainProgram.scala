@@ -10,25 +10,26 @@ import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 @main def exampleMainProgram(): Unit =
   import expr.*
 
-  // Method 1: Start with identity operator
+  // Method 1: Start with the identity operator
   val expr0 = ∅ + 1 + 2 * 3 // lazy 7
   val expr1 = ∅ * 1 * 2 * 3 // lazy 6
 
   // Method 2: String interpolators
-  val expr2 = math"1 + 2 * 3" // resulting type is eager 7
+  val expr2 = math"1 + 2 * 3" // resulting type is eager, in particular, WholeNumber(7)
   val expr3 = lazymath"$expr1∧2 + 3 * $expr1 - 5" // resulting type is a simplified Expression with (lazy) value 49
   val expr4 = puremath"1 + 2 * 3" // resulting type is lazy 7
+  val expr5 = math"\frac{22}{7}" // resulting type is eager, in particular RationalNumber(r"22/7"), a recurring decimal
 
   // Method 3: Predefined constants
-  val expr5 = one + 2 * 3 // lazy 7
-  val expr6 = π / 2 // lazy ½𝛑
-  val expr7 = sin(expr6) // lazy 1
+  val expr6 = one + 2 * 3 // lazy 7
+  val expr7 = π / 2 // lazy ½𝛑
+  val expr8 = sin(expr7) // lazy 1
 
   // Method 4: Explicit type annotation
-  val expr8: Expression = 1 + 2 // lazy 3
+  val expr9: Expression = 1 + 2 // lazy 3
 
   // Example of why we use lazy values
-  val expr9: Eager = math"(√3+1)*(√3-1)" // eager 2
+  val expr10: Eager = math"(√3+1)*(√3-1)" // eager 2
 
   println(expr0.toLatex)
   println(expr1.toLatex)
@@ -40,3 +41,4 @@ import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
   println(expr7.toLatex)
   println(expr8.toLatex)
   println(expr9.toLatex)
+  println(expr10.toLatex)

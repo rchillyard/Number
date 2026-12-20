@@ -206,8 +206,7 @@ case class WholeNumber(x: BigInt)(val maybeName: Option[String] = None) extends 
     *
     * @return A new `WholeNumber` instance representing the negation of the current number.
     */
-  def unary_- : WholeNumber =
-    negate
+  def unary_- : WholeNumber = negate
 
   /**
     * Determines if the current `WholeNumber` instance is equivalent to another `Eager` instance.
@@ -242,8 +241,7 @@ case class WholeNumber(x: BigInt)(val maybeName: Option[String] = None) extends 
     *
     * @return A `Real` object constructed from the input structure.
     */
-  private def toReal[T <: Structure] =
-    Real(toRational)
+  private def toReal[T <: Structure] = Real(toRational)
 
   override def toString: String = s"WholeNumber($x)"
 }

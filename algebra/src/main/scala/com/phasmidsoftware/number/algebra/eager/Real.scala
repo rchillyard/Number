@@ -189,17 +189,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   }
 
   /**
-    * Attempts to convert the current value to an exact rational number, if applicable.
-    *
-    * @return An `Option` containing a `RationalNumber` instance if the conversion is successful,
-    *         or `None` if the value cannot be exactly represented as a rational number.
-    */
-  lazy val toMaybeRationalNumber: Option[RationalNumber] =
-    FP.whenever(isExact)(
-      Option.when(value.isExact)(RationalNumber(value))
-    )
-
-  /**
     * If this `Valuable` is exact, it returns the exact value as a `Double`.
     * Otherwise, it returns `None`.
     * NOTE: do NOT implement this method to return a Double for a Real--only for exact numbers.
@@ -248,12 +237,15 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   lazy val one: Real = realIsRing.one
 
   /**
-    * Converts this `Number` into its corresponding `Rational` representation, if possible.
+    * Attempts to convert the current value to an exact rational number, if applicable.
     *
-    * @return an `Option[Rational]` containing the `Rational` representation of this `Number`
-    *         if it can be converted, or `None` if the conversion is not possible.
+    * @return An `Option` containing a `RationalNumber` instance if the conversion is successful,
+    *         or `None` if the value cannot be exactly represented as a rational number.
     */
-  lazy val toRational: Option[Rational] = None
+  lazy val toMaybeRationalNumber: Option[RationalNumber] =
+    FP.whenever(isExact)(
+      Option.when(value.isExact)(RationalNumber(value))
+    )
 
   /**
     * Determines the sign of the scalar value represented by this instance.
@@ -345,89 +337,15 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   lazy val render: String = renderWith(Notation.strictGum)
 
   /**
-    * Render this `Real`, with the strict-GUM setting given rather than read (#856). See `render`,
-    * and `Notation.strictGum` for the setting.
+    * Converts this `Number` into its corresponding `Rational` representation, if possible.
     *
-    * @param strict whether to state every fuzz rather than mark a fine one.
-    * @return a string representation of this `Real`.
+    * @return an `Option[Rational]` containing the `Rational` representation of this `Number`
+    *         if it can be converted, or `None` if the conversion is not possible.
     */
-  private[number] def renderWith(strict: Boolean): String =
-    maybeName getOrElse (
-        if fuzz.isEmpty then value.renderLossless
-        else renderToStatedPrecision(strict) getOrElse toFuzzyNumber(PureNumber).renderWith(strict))
-
-  /**
-    * The digits a fuzzy `Real` is entitled to show, where a `Double` cannot show them (#689).
-    *
-    * `FuzzyNumber.render` has a branch for a fuzz too fine to state -- at or below
-    * `Fuzziness.minimumStatableFuzzAt(value)` -- which appends `Asterisk` to the value and leaves it there, and that
-    * boundary is now one named function rather than a literal in each place. The mark means "known
-    * more precisely
-    * than this shows", and it was telling the truth: `Real.render` reached `FuzzyNumber` through
-    * `toFuzzyNumber`, which converts to a `Double` by #682's invariant, so gamma's fifty known
-    * places were rendered as the sixteen a `Double` holds. The value was never lost -- a `Real`
-    * holds a `Rational` -- only the rendering of it.
-    *
-    * So this takes over exactly that branch, and only where there is something to show for it:
-    * the `Rational` must have a terminating expansion longer than a `Double` could carry. A value
-    * with a coarse fuzz, or one a `Double` represents perfectly well, still goes the old way,
-    * where `FuzzyNumber` renders the uncertainty properly as `100.0(5)` or `100±1%`.
-    *
-    * The place to stop is the one the fuzz states: `Fuzziness.decimalPlaces` inverts
-    * `halfLastPlace`, so `AbsoluteFuzz(5.0E-51)` asks for fifty places, capped at however many
-    * the expansion actually has. For gamma those are both fifty, so `Real(gammaDigits).render` is
-    * `gammaDigits` again -- the constant round-trips, which it could not before.
-    *
-    * Not strict, a Box or Trapezoid is marked at the places `Fuzziness.markedPlaces` gives, which
-    * never understate it, and this takes it at any size (#874).
-    *
-    * Strict (#856), or for a Gaussian (#874), the fuzz is stated rather than marked: the value goes to one place beyond the
-    * last the fuzz allows, and that place holds the fuzz's own one or two digits, rounded as the GUM
-    * asks. `decimalPlaces` rounds to the nearest decade, so they lie between 2 and 16:
-    * `AbsoluteFuzz(5.0E-51)` states "[5]" in the fifty-first place.
-    *
-    * @param strict whether to state the fuzz rather than mark it.
-    * @return `Some(s)` where this is a fuzzy `Real` holding more precision than a `Double`, else
-    *         `None`, meaning "nothing was lost; render it the usual way".
-    */
-  private def renderToStatedPrecision(strict: Boolean): Option[String] =
-    for {
-      f <- fuzz
-      absolute <- f.normalize(value.toDouble, relative = false)
-      // NOTE the magnitude is taken out BEFORE the threshold test rather than after, and that
-      // ordering is the point rather than tidiness: it is what proves `absolute` really is an
-      // `AbsoluteFuzz`, and so what makes the next line a comparison of two half-widths rather
-      // than of a half-width against a ratio. `normalize` promises the absolute form and does
-      // deliver it; the promise is just not something the type says, and `wiggle` erases the
-      // dimension (#744).
-      magnitude <- absolute match {
-        case AbsoluteFuzz(m: Double, _) =>
-          Some(m)
-        case _ =>
-          None
-      }
-      // NOTE a percentage is left to FuzzyNumber, which writes it as one (#874).
-      if !(f match {
-        case r: RelativeFuzz[?] => r.rendersAsPercentage
-        case _ => false
-      })
-      // NOTE a Gaussian is stated even when not strict, and a Box marked at every size (#874). Only
-      // a stated fuzz still needs to be fine for this to take it.
-      stated = strict || absolute.shape == Gaussian
-      if !stated || AbsoluteMagnitude(absolute.wiggle()) <= Fuzziness.minimumStatableFuzzAt(value.toDouble)
-      exact <- value.toBigDecimal
-      if exact.precision > IEEE754.SignificantDecimalDigits
-      places <- if stated then Fuzziness.decimalPlaces(magnitude) else Fuzziness.markedPlaces(magnitude)
-      if places > 0
-      // NOTE Notation.renderMarked and renderToPlaces, not Rational.renderToPlaces, which is always
-      // positional: this wrote 1.11E-17 with sixteen zeros before its digits (#857).
-    } yield
-      if !stated then Notation.renderMarked(exact.bigDecimal, math.min(places, exact.scale))
-      else
-        val statedPlace = places + 1
-        val digits = math.round(magnitude * math.pow(10, statedPlace))
-        val (open, close) = if absolute.shape == Gaussian then ("(", ")") else ("[", "]")
-        Notation.withStatedFuzz(Notation.renderToPlaces(exact.bigDecimal, statedPlace), s"$open$digits$close")
+  lazy val toRational: Option[Rational] = fuzz match {
+    case Some(value)  => None
+    case None         => Some(value)
+  }
 
   /**
     * NOTE gated on exactness exactly as `render` is (#738). `show` keeps its own copy of that line
@@ -586,21 +504,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     FuzzyNumber(Value.fromDouble(Some(value.toDouble)), PureNumber, fuzz)
 
   /**
-    * Scales the current `Real` instance by the mathematical constant π (pi).
-    *
-    * NOTE: package private (#566). It is an implementation detail of this package, not part of the
-    * published surface, and nothing outside `eager` uses it.
-    *
-    * This method creates a new `Real` by multiplying the internal value of
-    * the current instance with the constant π.
-    * The fuzziness remains unaffected in the resulting instance.
-    *
-    * @return a new `Real` instance with its value scaled by π
-    */
-  private[eager] lazy val scaleByPi: Real =
-    multiply(Real.pi).getOrElse(throw AlgebraException(s"scaleByPi: logic error: cannot multiply $this by π"))
-
-  /**
     * Determines whether this instance is equivalent to another instance of type `Eager`.
     * NOTE: no normalization is performed or required.
     *
@@ -617,43 +520,18 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   }
 
   /**
-    * Determine whether two `Real`s of equal value are equally well known (#704).
-    *
-    * This used to be the second half of a case-class `==`, which compares the fuzz by
-    * CONSTRUCTOR: so `x * one` and `x` were unequal whenever the generator had made `x`
-    * absolute, since #680 states a product in relative space. The two sides said the same
-    * thing about the same value and `==` said they differed, which is what kept `Real` out of
-    * `NumberLawSpec`'s generator. `Fuzziness.sameQuantity` asks the question that was meant.
-    *
-    * NOTE an exact `Real` is NOT equal to a fuzzy one, however narrow its fuzz. That is a
-    * claim about exactness rather than a difference of notation, and `isExact` is `fuzz.isEmpty`.
-    *
-    * NOTE `equals` is deliberately left alone, so `==` still compares the representation while
-    * `eqv` compares the quantity -- the same division #670 drew for `Angle`, where `==`
-    * compares representatives and `eqv` compares points.
-    */
-  private def sameFuzziness(a: Real, b: Real): Boolean = (a.fuzz, b.fuzz) match {
-    case (None, None) =>
-      true
-    case (Some(f), Some(g)) =>
-      Fuzziness.sameQuantity(a.value.toDouble, f, g)
-    case _ =>
-      false
-  }
-
-  /**
     * Determines if the given `that` object is approximately equal to this object within a specified precision `p`.
     *
     * This method performs fuzzy equivalence checks between two objects, incorporating uncertainty
     * when the objects have associated fuzziness. The comparison logic adjusts based on whether both,
     * one, or neither of the objects are fuzzy. For two fuzzy objects, their combined uncertainty is
-    * considered. For one fuzzy and one exact object, a more lenient comparison is applied. For two 
+    * considered. For one fuzzy and one exact object, a more lenient comparison is applied. For two
     * exact objects, strict equality is used.
     *
     * @param confidence A precision threshold used for fuzzy comparison. Represents the allowable margin of error within which
     *             the two objects are considered equivalent.
     * @param that The object with which equivalence is being checked.
-    * @return A `Try[Boolean]` indicating whether this object and the given object are approximately equal 
+    * @return A `Try[Boolean]` indicating whether this object and the given object are approximately equal
     *         within the specified precision threshold.
     */
   override def fuzzyEqv(confidence: Double)(that: Eager): Try[Boolean] = (this, that) match {
@@ -690,6 +568,131 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   // by the one door that did not check. Measured before the change.
   def toFuzzyNumber(rep: Representation): FuzzyNumber =
     FuzzyNumber(Value.fromDouble(Some(value.toDouble)), rep, fuzz)
+
+  /**
+    * Render this `Real`, with the strict-GUM setting given rather than read (#856). See `render`,
+    * and `Notation.strictGum` for the setting.
+    *
+    * @param strict whether to state every fuzz rather than mark a fine one.
+    * @return a string representation of this `Real`.
+    */
+  private[number] def renderWith(strict: Boolean): String =
+    maybeName getOrElse (
+      if fuzz.isEmpty then value.renderLossless
+      else renderToStatedPrecision(strict) getOrElse toFuzzyNumber(PureNumber).renderWith(strict))
+
+  /**
+    * The digits a fuzzy `Real` is entitled to show, where a `Double` cannot show them (#689).
+    *
+    * `FuzzyNumber.render` has a branch for a fuzz too fine to state -- at or below
+    * `Fuzziness.minimumStatableFuzzAt(value)` -- which appends `Asterisk` to the value and leaves it there, and that
+    * boundary is now one named function rather than a literal in each place. The mark means "known
+    * more precisely
+    * than this shows", and it was telling the truth: `Real.render` reached `FuzzyNumber` through
+    * `toFuzzyNumber`, which converts to a `Double` by #682's invariant, so gamma's fifty known
+    * places were rendered as the sixteen a `Double` holds. The value was never lost -- a `Real`
+    * holds a `Rational` -- only the rendering of it.
+    *
+    * So this takes over exactly that branch, and only where there is something to show for it:
+    * the `Rational` must have a terminating expansion longer than a `Double` could carry. A value
+    * with a coarse fuzz, or one a `Double` represents perfectly well, still goes the old way,
+    * where `FuzzyNumber` renders the uncertainty properly as `100.0(5)` or `100±1%`.
+    *
+    * The place to stop is the one the fuzz states: `Fuzziness.decimalPlaces` inverts
+    * `halfLastPlace`, so `AbsoluteFuzz(5.0E-51)` asks for fifty places, capped at however many
+    * the expansion actually has. For gamma those are both fifty, so `Real(gammaDigits).render` is
+    * `gammaDigits` again -- the constant round-trips, which it could not before.
+    *
+    * Not strict, a Box or Trapezoid is marked at the places `Fuzziness.markedPlaces` gives, which
+    * never understate it, and this takes it at any size (#874).
+    *
+    * Strict (#856), or for a Gaussian (#874), the fuzz is stated rather than marked: the value goes to one place beyond the
+    * last the fuzz allows, and that place holds the fuzz's own one or two digits, rounded as the GUM
+    * asks. `decimalPlaces` rounds to the nearest decade, so they lie between 2 and 16:
+    * `AbsoluteFuzz(5.0E-51)` states "[5]" in the fifty-first place.
+    *
+    * @param strict whether to state the fuzz rather than mark it.
+    * @return `Some(s)` where this is a fuzzy `Real` holding more precision than a `Double`, else
+    *         `None`, meaning "nothing was lost; render it the usual way".
+    */
+  private def renderToStatedPrecision(strict: Boolean): Option[String] =
+    for {
+      f <- fuzz
+      absolute <- f.normalize(value.toDouble, relative = false)
+      // NOTE the magnitude is taken out BEFORE the threshold test rather than after, and that
+      // ordering is the point rather than tidiness: it is what proves `absolute` really is an
+      // `AbsoluteFuzz`, and so what makes the next line a comparison of two half-widths rather
+      // than of a half-width against a ratio. `normalize` promises the absolute form and does
+      // deliver it; the promise is just not something the type says, and `wiggle` erases the
+      // dimension (#744).
+      magnitude <- absolute match {
+        case AbsoluteFuzz(m: Double, _) =>
+          Some(m)
+        case _ =>
+          None
+      }
+      // NOTE a percentage is left to FuzzyNumber, which writes it as one (#874).
+      if !(f match {
+        case r: RelativeFuzz[?] => r.rendersAsPercentage
+        case _ => false
+      })
+      // NOTE a Gaussian is stated even when not strict, and a Box marked at every size (#874). Only
+      // a stated fuzz still needs to be fine for this to take it.
+      stated = strict || absolute.shape == Gaussian
+      if !stated || AbsoluteMagnitude(absolute.wiggle()) <= Fuzziness.minimumStatableFuzzAt(value.toDouble)
+      exact <- value.toBigDecimal
+      if exact.precision > IEEE754.SignificantDecimalDigits
+      places <- if stated then Fuzziness.decimalPlaces(magnitude) else Fuzziness.markedPlaces(magnitude)
+      if places > 0
+      // NOTE Notation.renderMarked and renderToPlaces, not Rational.renderToPlaces, which is always
+      // positional: this wrote 1.11E-17 with sixteen zeros before its digits (#857).
+    } yield
+      if !stated then Notation.renderMarked(exact.bigDecimal, math.min(places, exact.scale))
+      else
+        val statedPlace = places + 1
+        val digits = math.round(magnitude * math.pow(10, statedPlace))
+        val (open, close) = if absolute.shape == Gaussian then ("(", ")") else ("[", "]")
+        Notation.withStatedFuzz(Notation.renderToPlaces(exact.bigDecimal, statedPlace), s"$open$digits$close")
+
+  /**
+    * Scales the current `Real` instance by the mathematical constant π (pi).
+    *
+    * NOTE: package private (#566). It is an implementation detail of this package, not part of the
+    * published surface, and nothing outside `eager` uses it.
+    *
+    * This method creates a new `Real` by multiplying the internal value of
+    * the current instance with the constant π.
+    * The fuzziness remains unaffected in the resulting instance.
+    *
+    * @return a new `Real` instance with its value scaled by π
+    */
+  private[eager] lazy val scaleByPi: Real =
+    multiply(Real.pi).getOrElse(throw AlgebraException(s"scaleByPi: logic error: cannot multiply $this by π"))
+
+  /**
+    * Determine whether two `Real`s of equal value are equally well known (#704).
+    *
+    * This used to be the second half of a case-class `==`, which compares the fuzz by
+    * CONSTRUCTOR: so `x * one` and `x` were unequal whenever the generator had made `x`
+    * absolute, since #680 states a product in relative space. The two sides said the same
+    * thing about the same value and `==` said they differed, which is what kept `Real` out of
+    * `NumberLawSpec`'s generator. `Fuzziness.sameQuantity` asks the question that was meant.
+    *
+    * NOTE an exact `Real` is NOT equal to a fuzzy one, however narrow its fuzz. That is a
+    * claim about exactness rather than a difference of notation, and `isExact` is `fuzz.isEmpty`.
+    *
+    * NOTE `equals` is deliberately left alone, so `==` still compares the representation while
+    * `eqv` compares the quantity -- the same division #670 drew for `Angle`, where `==`
+    * compares representatives and `eqv` compares points.
+    */
+  private def sameFuzziness(a: Real, b: Real): Boolean = (a.fuzz, b.fuzz) match {
+    case (None, None) =>
+      true
+    case (Some(f), Some(g)) =>
+      Fuzziness.sameQuantity(a.value.toDouble, f, g)
+    case _ =>
+      false
+  }
 }
 
 /**

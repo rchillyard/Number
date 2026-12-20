@@ -11,7 +11,7 @@ import com.phasmidsoftware.number.core.inner.Rational
   *
   * It inherits the capability to be represented as a `Rational` from `Q` and adds functionality for conversion to a `Double`.
   */
-trait R {
+trait R:
   /**
     * Converts the current instance to a Double representation.
     *
@@ -30,14 +30,13 @@ trait R {
     * @return an optional instance of `Q` representing this specified `R` value
     */
   def maybeQ: Option[Q]
-}
 
 /**
   * Trait `Q` serves as a marker for entities that can be represented as a rational number.
   *
   * It provides a method to convert the implementing instance into a `Rational` representation.
   */
-trait Q extends R {
+trait Q extends R:
 
   /**
     * Converts this instance of `Q` to its corresponding rational representation.
@@ -52,12 +51,12 @@ trait Q extends R {
     * @return an `Option[Z]` that contains a `Z` instance if it's available, or `None` if not.
     */
   def maybeZ: Option[Z]
-}
+
 
 /**
   * Trait `Z` represents a structure that can be converted to an integer representation.
   */
-trait Z extends Q {
+trait Z extends Q:
   /**
     * Converts this instance into its integer representation.
     *
@@ -66,7 +65,6 @@ trait Z extends Q {
     * @return the integer value corresponding to this instance.
     */
   def toBigInt: BigInt
-}
 
 /**
   * Domain C includes the set of complex numbers.
@@ -76,14 +74,13 @@ trait C
 /**
   * Trait `N` represents the Natural numbers, that's to say the integers from 0 to infinity.
   */
-trait N extends Z {
+trait N extends Z:
   /**
     * Increments the current value by one and returns the resulting natural number.
     *
     * @return the incremented natural number of type N
     */
   def inc: N
-}
 
 /**
   * Trait `Circle` extends the `R` trait and represents the "circle group."

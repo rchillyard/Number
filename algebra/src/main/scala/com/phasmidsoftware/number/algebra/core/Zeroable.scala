@@ -9,7 +9,7 @@ package com.phasmidsoftware.number.algebra.core
   *
   * It provides methods to assess whether the value is zero and determine its sign.
   */
-trait Zeroable {
+trait Zeroable:
 
   /**
     * Determines if the current number is equal to zero.
@@ -25,7 +25,6 @@ trait Zeroable {
     * @return 1 if the value is positive, -1 if the value is negative, and 0 if the value is zero
     */
   def signum: Int
-}
 
 /**
   * A trait representing the concept of unity, providing an abstraction
@@ -33,7 +32,7 @@ trait Zeroable {
   *
   * Implementing classes or objects must define the behavior of the `isUnity` method.
   */
-trait Unitary {
+trait Unitary:
 
   /**
     * Determines whether this object represents unity.
@@ -41,5 +40,4 @@ trait Unitary {
     * @return true if the object represents unity, false otherwise
     */
   def isUnity: Boolean
-
-}
+  

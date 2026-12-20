@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.algebra.core
   * Classes or objects extending this trait provide a means to access an optional name,
   * which may or may not be present.
   */
-trait Nameable {
+trait Nameable:
 
   /**
     * Retrieves an optional name associated with the implementing class.
@@ -39,4 +39,4 @@ trait Nameable {
     * @return `true` if symbolic names are kept, otherwise `false`
     */
   lazy val keepSymbolic: Boolean = protectedName && maybeName.isDefined
-}
+

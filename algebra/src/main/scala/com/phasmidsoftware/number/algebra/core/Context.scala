@@ -20,6 +20,45 @@ trait Context extends CoreContext {
   self =>
 
   /**
+    * Combines this `Context` with another `Context` using a logical OR operation.
+    * The resulting `Context` qualifies a representation if it qualifies in either the current `Context`
+    * or the provided `Context`.
+    *
+    * @param that the other `Context` to combine with this `Context`.
+    * @return a new `Context` that represents the logical OR of the two contexts.
+    */
+  override def or(that: CoreContext): Context = new Context {
+    /**
+      * Determines whether the given representation is acceptable in this `Context`.
+      *
+      * @param rep the representation.
+      * @return true if the representation qualifies; false otherwise.
+      */
+    def repQualifies(rep: Representation): Boolean =
+      self.repQualifies(rep) || that.repQualifies(rep)
+
+    override def toString: String = s"Context allowing ($self) or ($that)"
+  }
+
+  /**
+    * Produces a new context that requires both this context and the provided context to qualify a representation.
+    * The resulting context effectively applies a logical AND operation between this context and the given context.
+    *
+    * @param that the second context that will be combined with this context using a logical AND operation.
+    * @return a new `Context` that qualifies a representation only if it qualifies in both this context and the given context.
+    */
+  override def and(that: CoreContext): Context =
+    (rep: Representation) => this.repQualifies(rep) && that.repQualifies(rep)
+
+  /**
+    * Negates the qualification of a representation in the current context.
+    *
+    * @return A new context that inverts the qualification logic for representations.
+    */
+  override def not: Context =
+    (rep: Representation) => !this.repQualifies(rep)
+
+  /**
     * Determines whether a given `HasValue` qualifies in the current `Context`.
     *
     * This method evaluates the provided `HasValue` object to check if it meets
@@ -53,48 +92,10 @@ trait Context extends CoreContext {
     *         or the representation does not meet the qualification criteria
     */
   def qualifyingEagerValue(so: Option[Eager]): Option[Eager] =
-    for {
+    for
       s <- so
       value <- s.maybeRep(this) if repQualifies(value)
-    } yield s
-
-  /**
-    * Combines this `Context` with another `Context` using a logical OR operation.
-    * The resulting `Context` qualifies a representation if it qualifies in either the current `Context`
-    * or the provided `Context`.
-    *
-    * @param that the other `Context` to combine with this `Context`.
-    * @return a new `Context` that represents the logical OR of the two contexts.
-    */
-  override def or(that: CoreContext): Context = new Context {
-    /**
-      * Determines whether the given representation is acceptable in this `Context`.
-      *
-      * @param rep the representation.
-      * @return true if the representation qualifies; false otherwise.
-      */
-    def repQualifies(rep: Representation): Boolean = self.repQualifies(rep) || that.repQualifies(rep)
-
-    override def toString: String = s"Context allowing ($self) or ($that)"
-  }
-
-  /**
-    * Produces a new context that requires both this context and the provided context to qualify a representation.
-    * The resulting context effectively applies a logical AND operation between this context and the given context.
-    *
-    * @param that the second context that will be combined with this context using a logical AND operation.
-    * @return a new `Context` that qualifies a representation only if it qualifies in both this context and the given context.
-    */
-  override def and(that: CoreContext): Context =
-    (rep: Representation) => this.repQualifies(rep) && that.repQualifies(rep)
-
-  /**
-    * Negates the qualification of a representation in the current context.
-    *
-    * @return A new context that inverts the qualification logic for representations.
-    */
-  override def not: Context =
-    (rep: Representation) => !this.repQualifies(rep)
+    yield s
 }
 
 /**
@@ -125,7 +126,6 @@ case class RestrictedContext(representation: Representation) extends Context {
   }
 
   override def toString: String = s"RestrictedContext($representation)"
-
 }
 
 /**

@@ -10,7 +10,7 @@ package com.phasmidsoftware.number.algebra.core
   * Classes or objects implementing this trait should provide a definition 
   * of how the optional numeric value is derived or maintained.
   */
-trait Numeric {
+trait Numeric:
 
   /**
     * If this is exact, it returns the exact value as a `Double`.
@@ -20,4 +20,4 @@ trait Numeric {
     * @return Some(x) where x is a Double if this is exact, else None.
     */
   def maybeDouble: Option[Double]
-}
+

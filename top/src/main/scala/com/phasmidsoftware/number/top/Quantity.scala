@@ -22,7 +22,7 @@ type PhysicalUnit[D <: Dimension] = com.phasmidsoftware.number.dimensions.core.U
   * @param value the numerical value of the quantity, which is represented as a `Valuable`
   * @param unit  the physical unit associated with the quantity, specified as a `PhysicalUnit[D]`
   */
-case class Quantity[D <: Dimension](value: Valuable, unit: PhysicalUnit[D]) extends Renderable {
+case class Quantity[D <: Dimension](value: Valuable, unit: PhysicalUnit[D]) extends Renderable:
   /**
     * Renders the quantity as a string representation by combining the rendered value
     * and the unit's symbol.
@@ -95,8 +95,7 @@ case class Quantity[D <: Dimension](value: Valuable, unit: PhysicalUnit[D]) exte
     * @return an `Option` containing the inverted quantity if the operation is valid,
     *         or `None` if the operation cannot be performed.
     */
-  lazy val inverted: Quantity[DivDim[Dimensionless, D]] =
-    Quantity.unity / this
+  lazy val inverted: Quantity[DivDim[Dimensionless, D]] = Quantity.unity / this
 
   /**
     * Adds this quantity to another quantity of the same dimension.
@@ -109,7 +108,8 @@ case class Quantity[D <: Dimension](value: Valuable, unit: PhysicalUnit[D]) exte
     *         or `None` if the units are incompatible.
     */
   def +(other: Quantity[D]): Option[Quantity[D]] =
-    if (this.unit == other.unit)
+    if this.unit == other.unit
+    then
       (this.value.materialize, other.value.materialize) match {
         case (e: Number, f: Number) =>
           Some(Quantity(e + f, unit))
@@ -123,7 +123,6 @@ case class Quantity[D <: Dimension](value: Valuable, unit: PhysicalUnit[D]) exte
         case None =>
           None
       }
-}
 
 /**
   * Provides factory methods for creating instances of the `Quantity` class.
@@ -135,7 +134,7 @@ case class Quantity[D <: Dimension](value: Valuable, unit: PhysicalUnit[D]) exte
   * The companion object offers multiple overloaded `apply` methods for
   * constructing quantities using different types of numerical input.
   */
-object Quantity {
+object Quantity:
   /**
     * Constructs a new `Quantity` instance with the specified value and unit.
     *
@@ -256,6 +255,7 @@ object Quantity {
     */
   def apply(value: String): Quantity[Dimensionless] =
     Quantity(QuantityParser.doParseNumber(value), Dimensionless)
+
   /**
     * Represents the dimensionless unit quantity with a value of 1.
     *
@@ -275,10 +275,8 @@ object Quantity {
     * @return an `Expression` representing the given `Valuable`
     */
   def lazify(valuable: Valuable): Expression = valuable match {
-    case e: Eager => 
-      Expression(e)
-    case e: Expression => 
-      e
+    case e: Eager => Expression(e)
+    case e: Expression => e
   }
 
   /**
@@ -342,7 +340,7 @@ object Quantity {
 
     s"$valueLatex\\,${com.phasmidsoftware.number.dimensions.core.toLatex(quantity.unit)}"
   }
-}
+
 
 /**
   * Represents an exception specific to quantity-related errors.

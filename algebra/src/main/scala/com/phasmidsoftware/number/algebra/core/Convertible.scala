@@ -11,7 +11,7 @@ package com.phasmidsoftware.number.algebra.core
   * @tparam T the target type to which an instance of type `U` can be converted
   * @tparam U the source type that can be transformed into type `T`
   */
-trait Convertible[T, U] {
+trait Convertible[T, U]:
 
   /**
     * Transforms an instance of type `U` into type `T` by applying a specific operation,
@@ -22,4 +22,4 @@ trait Convertible[T, U] {
     * @return the converted object of type `T`
     */
   def convert(t: T, u: U): T
-}
+

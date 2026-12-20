@@ -16,7 +16,7 @@ import com.phasmidsoftware.number.core.misc.FP.recover
   * in some way, typically to account for uncertainty, imprecision,
   * or computational limitations.
   */
-trait Approximate {
+trait Approximate:
   /**
     * Attempts to yield an `Eager` value from the current `Approximate`.
     *
@@ -107,4 +107,3 @@ trait Approximate {
       // NOTE: it is possible for this to recurse infinitely if approximation(true) returns `Some(this)`.
       approximate.toDouble
   }
-}

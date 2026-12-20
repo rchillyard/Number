@@ -2,7 +2,7 @@ package com.phasmidsoftware.number.top
 
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.dimensions.core.*
-import com.phasmidsoftware.number.expression.expr.{ValueExpression, IsEager}
+import com.phasmidsoftware.number.expression.expr.{Expression, IsEager, Literal, ValueExpression}
 import com.phasmidsoftware.number.parse.UnitsParser
 import org.scalactic.Prettifier.default
 import org.scalatest.flatspec.AnyFlatSpec
@@ -20,7 +20,8 @@ class QuantityParserSpec extends AnyFlatSpec with Matchers {
           case IsEager(w: WholeNumber) => w.toBigInt shouldBe BigInt(5)
           case x => fail(s"Expected WholeNumber but got $x")
         }
-      case Left(err) => fail(s"Parse failed: $err")
+      case Left(err) =>
+        fail(s"Parse failed: $err")
     }
   }
 
@@ -32,7 +33,8 @@ class QuantityParserSpec extends AnyFlatSpec with Matchers {
           case IsEager(r: Number) => r.toDouble shouldBe 3.14 +- 0.001
           case _ => fail("Expected Real")
         }
-      case Left(err) => fail(s"Parse failed: $err")
+      case Left(err) =>
+        fail(s"Parse failed: $err")
     }
   }
 
@@ -46,22 +48,21 @@ class QuantityParserSpec extends AnyFlatSpec with Matchers {
             r.d shouldBe 7
           case _ => fail("Expected RationalNumber")
         }
-      case Left(err) => fail(s"Parse failed: $err")
+      case Left(err) =>
+        fail(s"Parse failed: $err")
     }
   }
 
   it should "parse without whitespace between number and unit" in {
     QuantityParser.parse("10m") match {
-      case Right(quantity) =>
-        quantity.unit shouldBe Meter
+      case Right(quantity) => quantity.unit shouldBe Meter
       case Left(err) => fail(s"Parse failed: $err")
     }
   }
 
   it should "parse with LaTeX thin space" in {
     QuantityParser.parse("10\\,m") match {
-      case Right(quantity) =>
-        quantity.unit shouldBe Meter
+      case Right(quantity) => quantity.unit shouldBe Meter
       case Left(err) => fail(s"Parse failed: $err")
     }
   }
@@ -71,7 +72,8 @@ class QuantityParserSpec extends AnyFlatSpec with Matchers {
       case Right(quantity) =>
         quantity.unit shouldBe a[QuotientUnit[?]]
         quantity.unit.symbol shouldBe "m/s"
-      case Left(err) => fail(s"Parse failed: $err")
+      case Left(err) =>
+        fail(s"Parse failed: $err")
     }
   }
 
@@ -80,7 +82,8 @@ class QuantityParserSpec extends AnyFlatSpec with Matchers {
       case Right(quantity) =>
         quantity.unit shouldBe a[PowerUnit[?]]
         quantity.unit.symbol shouldBe "m²"
-      case Left(err) => fail(s"Parse failed: $err")
+      case Left(err) =>
+        fail(s"Parse failed: $err")
     }
   }
 
@@ -93,7 +96,8 @@ class QuantityParserSpec extends AnyFlatSpec with Matchers {
             q.numerator shouldBe Meter
             q.denominator shouldBe a[PowerUnit[?]]
         }
-      case Left(err) => fail(s"Parse failed: $err")
+      case Left(err) =>
+        fail(s"Parse failed: $err")
     }
   }
 
@@ -102,30 +106,28 @@ class QuantityParserSpec extends AnyFlatSpec with Matchers {
       case Right(quantity) =>
         quantity.unit shouldBe a[QuotientUnit[?]]
         quantity.unit.symbol shouldBe "m/s²"
-      case Left(err) => fail(s"Parse failed: $err")
+      case Left(err) =>
+        fail(s"Parse failed: $err")
     }
   }
 
   it should "parse named derived units" in {
     QuantityParser.parse("50 N") match {
-      case Right(quantity) =>
-        quantity.unit shouldBe Newton
+      case Right(quantity) => quantity.unit shouldBe Newton
       case Left(err) => fail(s"Parse failed: $err")
     }
   }
 
   it should "parse composite form of derived units" in {
     QuantityParser.parse("50 kg·m/s²") match {
-      case Right(quantity) =>
-        quantity.unit shouldBe Newton
+      case Right(quantity) => quantity.unit shouldBe Newton
       case Left(err) => fail(s"Parse failed: $err")
     }
   }
 
   it should "parse scaled units" in {
     QuantityParser.parse("5 km") match {
-      case Right(quantity) =>
-        quantity.unit shouldBe Kilometer
+      case Right(quantity) => quantity.unit shouldBe Kilometer
       case Left(err) => fail(s"Parse failed: $err")
     }
   }
@@ -138,7 +140,8 @@ class QuantityParserSpec extends AnyFlatSpec with Matchers {
           case IsEager(w: WholeNumber) => w.toBigInt shouldBe BigInt(42)
           case _ => fail("Expected WholeNumber")
         }
-      case Left(err) => fail(s"Parse failed: $err")
+      case Left(err) =>
+        fail(s"Parse failed: $err")
     }
   }
 
@@ -150,7 +153,8 @@ class QuantityParserSpec extends AnyFlatSpec with Matchers {
           case IsEager(r: ExactNumber) => r.toDouble shouldBe -273.15 +- 0.001
           case _ => fail("Expected Real")
         }
-      case Left(err) => fail(s"Parse failed: $err")
+      case Left(err) =>
+        fail(s"Parse failed: $err")
     }
   }
 
@@ -237,6 +241,16 @@ class QuantityParserSpec extends AnyFlatSpec with Matchers {
         quantity.render should include("10")
         quantity.render should include("m/s")
       case Left(err) => fail(s"Parse failed: $err")
+    }
+  }
+
+  it should "use numberParser correctly" in {
+    val p = QuantityParser
+    val string = "10"
+    val result = p.parseAll(p.numberParser, string)
+    result match {
+      case p.Success(number) => number shouldBe Literal(10)
+      case _ => fail(s"Parse failed for $string")
     }
   }
 

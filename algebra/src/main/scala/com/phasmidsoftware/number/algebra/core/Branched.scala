@@ -11,7 +11,7 @@ import scala.language.implicitConversions
   *
   * @tparam T the type of the elements contained in the branches.
   */
-trait Branched[T] {
+trait Branched[T]:
   /**
     * Returns the number of branches in `this`.
     *
@@ -29,4 +29,4 @@ trait Branched[T] {
     *         If the index is out of range, the behavior is implementation-specific.
     */
   def branched(index: Int): T
-}
+

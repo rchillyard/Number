@@ -168,7 +168,6 @@ object IsFinite {
     */
   def unapply(x: Eager): Option[Eager] =
     Option.when(IsInfinite.unapply(x).isEmpty)(x)
-
 }
 
 /**
