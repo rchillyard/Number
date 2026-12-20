@@ -26,6 +26,16 @@ class UnitsSpec extends AnyFlatSpec with should.Matchers {
     Second.compositeSymbol shouldBe "s"
   }
 
+  // #929: renaming an SI unit used to throw.
+  it should "rename an SI unit as an alias of the same value and dimension" in {
+    val metre: Unit[Length] = Meter.rename("metre")
+    metre.symbol shouldBe "metre"
+    metre.toSI === Eager.one shouldBe true
+    metre.compositeSymbol shouldBe "m"
+    metre.dimensionWitness shouldBe Meter.dimensionWitness
+    Meter.symbol shouldBe "m"
+  }
+
   behavior of "Length Units"
 
   it should "convert kilometers to meters" in {

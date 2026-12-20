@@ -657,8 +657,13 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     *
     * @param other the other solution to be multiplied with the current solution
     * @return a new solution resulting from the multiplication
+    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] always:
+    *       no super-method declares it and nothing calls it.
+    *       For a product, use `*(QuadraticSolution)` or `*(Algebraic)` (#929).
     */
-  def *(other: Solution): Solution = ??? // Issue #929
+  @deprecated("never implemented and never called: removed in 1.15.0 (#929)", "1.14.1")
+  def *(other: Solution): Solution =
+    throw AlgebraException(s"QuadraticSolution: $this * $other is not supported")
 }
 
 /**
