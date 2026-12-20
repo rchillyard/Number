@@ -12,7 +12,7 @@ package com.phasmidsoftware.number.algebra.core
   * can be implemented by classes or objects that wish to encapsulate
   * the notion of exactness and approximate values.
   */
-trait Exactitude {
+trait Exactitude:
 
   /**
     * Determines whether this object is exact, i.e., is not any kind of approximation.
@@ -41,4 +41,3 @@ trait Exactitude {
     *         or is an approximation (`false`).
     */
   def isExact: Boolean
-}

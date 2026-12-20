@@ -10,7 +10,7 @@ package com.phasmidsoftware.number.algebra.core
   * This trait is designed to work with types such as `Structure` that have well-defined
   * negation semantics.
   */
-trait Negatable[T] {
+trait Negatable[T]:
 
   /**
     * Returns a new instance of `T` that is the negation of the current instance.
@@ -19,4 +19,4 @@ trait Negatable[T] {
     * @return a `Structure` representing the negation of this instance
     */
   def negate: T
-}
+

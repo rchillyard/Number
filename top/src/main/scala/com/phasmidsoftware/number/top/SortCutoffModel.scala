@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.top
   * They live here, rather than in the worksheet, so that the worksheet and `SortCutoffSpec`
   * use one copy: a spec with its own copy stays green whatever happens to the worksheet's (#721).
   */
-object SortCutoffModel {
+object SortCutoffModel:
 
   /**
     * Computes the base-2 logarithm of a given number.
@@ -28,8 +28,7 @@ object SortCutoffModel {
     * @return The estimated number of comparisons (as a Double) performed by the
     *         insertion sort algorithm for random input of size `x`.
     */
-  def insertionSortComparisons(x: Double): Double =
-    (x - 1) * (x / 4 + 0.5)
+  def insertionSortComparisons(x: Double): Double = (x - 1) * (x / 4 + 0.5)
 
   /**
     * Computes the number of comparisons required by the merge sort algorithm
@@ -40,8 +39,7 @@ object SortCutoffModel {
     * @param x the size of the input array. Must be greater than 0.
     * @return the number of comparisons required to sort the array using merge sort.
     */
-  def mergeSortComparisons(x: Double): Double =
-    x * lg(x) + (lg(x) / 2 + 1) / 2
+  def mergeSortComparisons(x: Double): Double = x * lg(x) + (lg(x) / 2 + 1) / 2
 
   /**
     * Computes the difference in the number of comparisons performed by the insertion sort
@@ -52,8 +50,7 @@ object SortCutoffModel {
     * @return The difference (as a Double) between the number of comparisons performed by
     *         insertion sort and merge sort for an input of size `x`.
     */
-  def difference(x: Double): Double =
-    insertionSortComparisons(x) - mergeSortComparisons(x)
+  def difference(x: Double): Double = insertionSortComparisons(x) - mergeSortComparisons(x)
 
   /**
     * Computes the derivative of the difference function.
@@ -65,4 +62,4 @@ object SortCutoffModel {
     * @return the result of the derivative evaluated at the given input value.
     */
   def derivative(x: Double): Double = x / 2 + 0.25 - (lg(x) + (4 * x + 1) / (4 * x * math.log(2)))
-}
+

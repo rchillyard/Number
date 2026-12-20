@@ -37,7 +37,7 @@ import scala.util.Try
   * @constructor Creates a new instance of `Exponential` with the specified value.
   * @param number the numerical value defined as the logarithm of this.
   */
-abstract class Exponential(val number: Number) extends Transformed with CanAdd[Exponential] {
+abstract class Exponential(val number: Number) extends Transformed with CanAdd[Exponential]:
 
   /**
     * Returns the base of the exponentiation, viz. `e` for NaturalExponential and `2` for BinaryExponential
@@ -152,12 +152,9 @@ abstract class Exponential(val number: Number) extends Transformed with CanAdd[E
     * @return the simplest `Valuable` representation of this value
     */
   lazy val normalize: Eager = number.normalize match {
-    case WholeNumber(0) =>
-      WholeNumber.one
-    case x if x == number =>
-      this
-    case x: Number =>
-      unit(x)
+    case WholeNumber(0)   => WholeNumber.one
+    case x if x == number => this
+    case x: Number        => unit(x)
   }
 
   /**
@@ -211,42 +208,6 @@ abstract class Exponential(val number: Number) extends Transformed with CanAdd[E
   def isExact: Boolean = number.isExact
 
   /**
-    * Computes the additive inverse of the current `Exponential` instance.
-    *
-    * This method negates the current Exponential, returning a new `Exponential` instance
-    * with the opposite value, relative to `Exponential.zero`.
-    *
-    * @return a new `Exponential` instance representing the additive inverse of the current Exponential.
-    */
-  def unary_- : Exponential =
-    throw new UnsupportedOperationException("Exponential.unary_-")
-
-  /**
-    * Adds the specified `Exponential` to the current `Exponential` instance.
-    *
-    * This method combines the current Exponential with the provided Exponential
-    * by adding their respective values, returning a new `Exponential` instance
-    * representing the sum.
-    *
-    * @param a the `Exponential` to be added to the current `Exponential`
-    * @return a new `Exponential` representing the sum of the current `Exponential` and the specified `Exponential`
-    */
-  def +(a: Exponential): Exponential =
-    ExponentialIsCommutativeMonoid.combine(this, a)
-
-  /**
-    * Renders the base of this logarithm as a string representation for presentation,
-    * including the prefix "^" as appropriate.
-    *
-    * @return the rendered string representation of the base
-    */
-  private[eager] def renderNumber: String =
-    if (number.normalize == WholeNumber.one)
-      ""
-    else
-      s"^${number.normalize.render}"
-
-  /**
     * Checks for structural equality between this `Eager` instance and the specified `Eager` instance.
     * The method is overridden to provide specific equivalence logic for `NaturalExponential`.
     * For other cases, it delegates to the superclass implementation.
@@ -282,7 +243,39 @@ abstract class Exponential(val number: Number) extends Transformed with CanAdd[E
     case _ =>
       super.fuzzyEqv(confidence)(that)
   }
-}
+
+  /**
+    * Computes the additive inverse of the current `Exponential` instance.
+    *
+    * This method negates the current Exponential, returning a new `Exponential` instance
+    * with the opposite value, relative to `Exponential.zero`.
+    *
+    * @return a new `Exponential` instance representing the additive inverse of the current Exponential.
+    */
+  def unary_- : Exponential = // TODO Issue #929
+    throw new UnsupportedOperationException("Exponential.unary_-")
+
+  /**
+    * Adds the specified `Exponential` to the current `Exponential` instance. NOTE Issue #929
+    * This method combines the current Exponential with the provided Exponential
+    * by adding their respective values, returning a new `Exponential` instance
+    * representing the sum.
+    *
+    * @param a the `Exponential` to be added to the current `Exponential`
+    * @return a new `Exponential` representing the sum of the current `Exponential` and the specified `Exponential`
+    */
+  def +(a: Exponential): Exponential = ExponentialIsCommutativeMonoid.combine(this, a)
+
+  /**
+    * Renders the base of this logarithm as a string representation for presentation,
+    * including the prefix "^" as appropriate.
+    *
+    * @return the rendered string representation of the base
+    */
+  private[eager] def renderNumber: String =
+    if number.normalize == WholeNumber.one
+    then ""
+    else s"^${number.normalize.render}"
 
 /**
   * A case class representing a Exponential. This class implements the `Additive` and `Radians` traits,
@@ -323,8 +316,7 @@ case class NaturalExponential(exponent: Number)(val maybeName: Option[String] = 
     * @return a `Structure` representing the negation of this instance
     * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the input is not a Real number.
     */
-  lazy val negate: Structure =
-    throw AlgebraException(s"NaturalExponential.negate: not supported")
+  lazy val negate: Structure = throw AlgebraException(s"NaturalExponential.negate: not supported")
 
   /**
     * Compares the current `Exponential` instance with another `Number` to determine their exact order.
@@ -338,10 +330,8 @@ case class NaturalExponential(exponent: Number)(val maybeName: Option[String] = 
     *         and `None` is returned if the comparison cannot be made
     */
   def compareExact(that: Structure): Option[Int] = that match {
-    case NaturalExponential(r) =>
-      Some(exponent.compare(r))
-    case _ =>
-      None
+    case NaturalExponential(r)  => Some(exponent.compare(r))
+    case _                      => None
   }
 
   /**
@@ -427,10 +417,8 @@ case class BinaryExponential(exponent: Number)(val maybeName: Option[String] = N
     *         and `None` is returned if the comparison cannot be made
     */
   def compareExact(that: Structure): Option[Int] = that match {
-    case BinaryExponential(r) =>
-      Some(exponent.compare(r))
-    case _ =>
-      None
+    case BinaryExponential(r) => Some(exponent.compare(r))
+    case _                    => None
   }
 
   /**
@@ -461,8 +449,7 @@ case class BinaryExponential(exponent: Number)(val maybeName: Option[String] = N
     *
     * @return an `Option` containing a `Representation` if available, otherwise `None`
     */
-  def maybeRep(context: Context): Option[Representation] =
-    Some(PureNumber)
+  def maybeRep(context: Context): Option[Representation] = Some(PureNumber)
 }
 
 /**

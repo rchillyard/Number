@@ -14,7 +14,7 @@ import com.phasmidsoftware.number.expression.expr.∅
   * These constants are essential for a wide range of scientific and engineering calculations
   * in disciplines such as electromagnetism, thermodynamics, quantum mechanics, and relativity.
   */
-object PhysicalConstants {
+object PhysicalConstants:
 
   // ============================================================================
   // EXACT Constants (by SI definition as of 2019 revision)
@@ -152,9 +152,9 @@ object PhysicalConstants {
     * Exact (product of exact constants)
     */
   lazy val R: Quantity[DivDim[EnergyPerTemperature, Amount]] = k * N_A
-}
 
-object PhysicalConstantsConventional {
+
+object PhysicalConstantsConventional: 
 
   import com.phasmidsoftware.number.algebra.eager.Angle
 
@@ -177,4 +177,3 @@ object PhysicalConstantsConventional {
     */
   lazy val epsilon_0: Quantity[DivDim[Dimensionless, MulDim[MulDim[Velocity, Velocity], DivDim[Inductance, Length]]]] =
     (PhysicalConstants.c.squared * mu_0).inverted
-}

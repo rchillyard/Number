@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.algebra.core
 
 import scala.util.{Success, Try}
 
-trait Normalizable[T] {
+trait Normalizable[T]:
 
   /**
     * Normalizes this `T` to its simplest equivalent form where T is the supertype of all possible results.
@@ -18,16 +18,14 @@ trait Normalizable[T] {
     * @return the simplest representation of this value that is a subtype of `T`.
     */
   def normalize: T
-}
 
 /**
   * The `Normalizable` object provides utility methods related to normalizing values
   * of types that implement the `Normalizable` trait. Normalization refers to the process
   * of simplifying an object to its most basic or canonical representation.
   */
-object Normalizable {
+object Normalizable:
   def tryNormalize[S <: Normalizable[T], T >: S](s: S): T = Try(s.normalize) match {
     case Success(result: T) => result
     case _ => s
   }
-}
