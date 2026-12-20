@@ -8,8 +8,6 @@ import algebra.ring.*
 import com.phasmidsoftware.number.algebra.eager.{ExactNumber, Structure}
 import com.phasmidsoftware.number.core.inner.Rational
 
-import scala.annotation.nowarn
-import scala.reflect.ClassTag
 
 /**
   * Represents a type class for a type `T` extending `Structure`, enabling instances of `T` to be added
@@ -26,9 +24,7 @@ import scala.reflect.ClassTag
   * - `T`: A type extending `Structure` that supports addition operations and satisfies the properties
   *   of an additive commutative monoid.
   */
-// The ClassTag bound stays, so that the signature doesn't change. Issue #928. See others in this module.
-@nowarn("msg=unused implicit parameter")
-trait CanAdd[T <: Structure : ClassTag] extends Can[T]:
+trait CanAdd[T <: Structure] extends Can[T]:
   self: T =>
 
   /**
@@ -90,9 +86,7 @@ trait CanNegate[T <: Structure] extends Can[T]:
   * - `T`: A type extending `Structure` that supports addition, subtraction, and negation operations
   *   with an implicit `AdditiveCommutativeGroup[T]` evidence.
   */
-// The ClassTag bound stays, so that the signature doesn't change.
-@nowarn("msg=unused implicit parameter")
-trait CanAddAndSubtract[T <: Structure : ClassTag] extends CanAdd[T] with CanNegate[T]:
+trait CanAddAndSubtract[T <: Structure] extends CanAdd[T] with CanNegate[T]:
   self: T =>
 
   /**
@@ -127,12 +121,10 @@ trait CanAddAndSubtract[T <: Structure : ClassTag] extends CanAdd[T] with CanNeg
   *
   * It's conceivable that some algebraic structures might support multiplication but not addition.
   *
-  * @tparam T the type of structure that supports multiplication, bounded by `Structure` and requiring a `ClassTag`
+  * @tparam T the type of structure that supports multiplication, bounded by `Structure`
   * @tparam U a secondary structure type used in combinatory operations, also bounded by `Structure`
   */
-// The ClassTag bound stays, so that the signature doesn't change.
-@nowarn("msg=unused implicit parameter")
-trait CanMultiply[T <: Structure : ClassTag, U <: Structure] extends Can[T]:
+trait CanMultiply[T <: Structure, U <: Structure] extends Can[T]:
   self: T =>
 
   /**
@@ -175,11 +167,9 @@ trait CanMultiply[T <: Structure : ClassTag, U <: Structure] extends Can[T]:
   * of the multiplicative identity element for types that support multiplication.
   *
   * @tparam T the primary type of the structure that supports multiplication and division,
-  *           constrained to extend `Structure` and requiring a `ClassTag` for runtime type resolution
+  *           constrained to extend `Structure`
   */
-// The ClassTag bound stays, so that the signature doesn't change.
-@nowarn("msg=unused implicit parameter")
-trait CanMultiplyAndDivide[T <: Structure : ClassTag] extends CanMultiply[T, T]:
+trait CanMultiplyAndDivide[T <: Structure] extends CanMultiply[T, T]:
   self: T =>
 
   /**
@@ -274,14 +264,13 @@ trait CanPower[T]:
   * It is the base trait for all other traits that extend `Can`.
   *
   * This trait facilitates type-safe casting of instances to a specific subtype of `Structure`.
-  * The trait no longer extends Structure, removing the circular dependency while maintaining type safety
-  * through ClassTag-based runtime verification.
+  * The trait no longer extends Structure, removing the circular dependency; the self-type keeps it type-safe.
+  * NOTE until 1.14.x every trait here had a `ClassTag` context bound on `T`, unused since the cast in
+  * `asT` went (#511); the bounds are gone (#928).
   *
   * @tparam T the type parameter which must be a subtype of `Structure`
   */
-// The ClassTag bound stays, so that the signature doesn't change.
-@nowarn("msg=unused implicit parameter")
-sealed trait Can[T <: Structure : ClassTag]:
+sealed trait Can[T <: Structure]:
   self: T =>
 
   /**

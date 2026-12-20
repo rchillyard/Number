@@ -597,7 +597,6 @@ classDiagram
   Radians <|-- Angle
   Circle <|-- Angle
   Scalable <|-- Angle
-  Can <|-- Angle
   CanAdd <|-- Angle
   MaybeFuzzy <|-- Angle
   BaseNumberParser <|-- BaseMillParser
@@ -622,7 +621,6 @@ classDiagram
   Scalable <|-- ExactNumber
   CanPower <|-- ExactNumber
   Transformed <|-- Exponential
-  Can <|-- Exponential
   CanAdd <|-- Exponential
   Structure <|-- Functional
   MaybeFuzzy <|-- Functional
@@ -650,19 +648,13 @@ classDiagram
   Functional <|-- Radians
   ExactNumber <|-- RationalNumber
   Q <|-- RationalNumber
-  Can <|-- RationalNumber
-  CanAdd <|-- RationalNumber
   CanAddAndSubtract <|-- RationalNumber
-  CanMultiply <|-- RationalNumber
   CanMultiplyAndDivide <|-- RationalNumber
   Scalable <|-- RationalNumber
   Number <|-- Real
   R <|-- Real
-  Can <|-- Real
-  CanAdd <|-- Real
   CanAddAndSubtract <|-- Real
   Scalable <|-- Real
-  CanMultiply <|-- Real
   CanMultiplyAndDivide <|-- Real
   CanPower <|-- Real
   MaybeFuzzy <|-- Real
@@ -685,8 +677,6 @@ classDiagram
   TypeSafe <|-- Valuable
   ExactNumber <|-- WholeNumber
   Z <|-- WholeNumber
-  Can <|-- WholeNumber
-  CanAdd <|-- WholeNumber
   CanAddAndSubtract <|-- WholeNumber
   CanMultiply <|-- WholeNumber
   Q <|-- Z
