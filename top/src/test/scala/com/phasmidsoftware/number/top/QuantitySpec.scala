@@ -113,6 +113,27 @@ class QuantitySpec extends AnyFlatSpec with Matchers {
     // 1 foot = 0.3048 meters = 3048/10000
   }
 
+  // #942: until then, a unit with an irrational factor threw from in, which returns Option.
+  it should "convert between square roots of units" in {
+    val inSqrtMeters = Quantity(1, Foot.sqrt).in(Meter.sqrt)
+    inSqrtMeters shouldBe defined
+    inSqrtMeters.get.unit shouldBe Meter.sqrt
+    // DERIVED 1 ft^½ = √0.3048 m^½ = √(381/1250) m^½
+    inSqrtMeters.get.value shouldBe InversePower(2, RationalNumber(381, 1250))
+    // DERIVED 2 m^½ = 2/√0.3048 ft^½ = √(4 · 1250/381) ft^½
+    Quantity(2, Meter.sqrt).in(Foot.sqrt).get.value shouldBe InversePower(2, RationalNumber(5000, 381))
+    // A negative root is not an InversePower, so a negative value is approximate.
+    Quantity(-1, Foot.sqrt).in(Meter.sqrt).get.value.asNumber.map(_.toDouble).get shouldBe -0.5520869497 +- 1E-9
+    Quantity(0, Foot.sqrt).in(Meter.sqrt).get.value shouldBe WholeNumber.zero
+  }
+
+  it should "convert a fuzzy value between square roots of units" in {
+    val converted = Quantity(Real(2.0, 0.01), Foot.sqrt).in(Meter.sqrt)
+    converted shouldBe defined
+    // DERIVED 2√0.3048 = 1.104173...
+    converted.get.value.asNumber.map(_.toDouble).get shouldBe 1.1041738993 +- 1E-9
+  }
+
   it should "multiply quantities with different units" in {
     val force = Quantity(10, Newton)
     val distance = Quantity(5, Meter)

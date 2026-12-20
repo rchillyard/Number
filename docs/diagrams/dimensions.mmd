@@ -15,6 +15,17 @@ classDiagram
     -val n Rational
     ...(2 more)
   }
+  class ConversionFactor {
+    -def *(that:ConversionFactor) ConversionFactor
+    -def /(that:ConversionFactor) ConversionFactor
+    -def invert ConversionFactor
+    -def lcm(a:Int,b:Int) Int
+    -def maybeRational Option~Rational~
+    -def power(p:Rational) ConversionFactor
+    -def toEager Eager
+    -val radicand Rational
+    -val root Int
+  }
   class Dimension {
     <<trait>>
   }

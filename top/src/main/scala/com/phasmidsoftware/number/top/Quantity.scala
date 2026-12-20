@@ -52,8 +52,25 @@ case class Quantity[D <: Dimension](value: Valuable, unit: PhysicalUnit[D]) exte
     *         or `None` if the conversion cannot be performed due to the absence of a valid numerical value.
     */
   def in(targetUnit: PhysicalUnit[D]): Option[Quantity[D]] =
-    val scaleFactor = unit.toSI / targetUnit.toSI
-    value.asNumber.map(n => Quantity((n * scaleFactor).normalize, targetUnit))
+    // NOTE until #942 this divided the units' toSI values, which throw for an irrational factor,
+    // such as that of Foot.sqrt; the exact factors give a root instead.
+    val factor = Units.conversionFactor(unit) / Units.conversionFactor(targetUnit)
+    // n times the factor r^(1/k): exact for an exact n >= 0, as (n^k * r)^(1/k), since an
+    // InversePower cannot be negative; otherwise n times the factor's approximation.
+    def convert(n: Number): Option[Eager] = (factor.maybeRational, n) match {
+      case (Some(r), _) =>
+        Some((n * RationalNumber(r)).normalize)
+      case (None, q: ExactNumber) if q.toRational.signum == 0 =>
+        Some(WholeNumber.zero)
+      case (None, q: ExactNumber) if q.toRational.signum > 0 =>
+        Some(InversePower(factor.root, RationalNumber(q.toRational.power(factor.root) * factor.radicand)))
+      case (None, _) =>
+        for
+          a <- InversePower(factor.root, RationalNumber(factor.radicand)).approximation
+          e <- n.multiply(a).toOption
+        yield e.normalize
+    }
+    value.asNumber.flatMap(convert).map(Quantity(_, targetUnit))
 
   /**
     * Multiplies this quantity with another quantity, resulting in a new quantity
