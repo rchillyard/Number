@@ -246,8 +246,18 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
   def power(p: Field): Field = p match {
     case RealField(n) =>
       RealField(doPower(n))
-    case ComplexCartesian(x, y) =>
-      ComplexPolar(doPower(x), y)
+    // NOTE a positive x to the power a + ib is x^a e^(ib ln x): modulus x^a, angle b ln x radians.
+    // Until #941 this passed b itself as a PureNumber angle, which ComplexPolar rejects (and which
+    // was the wrong angle). Any other base is raised as a complex number.
+    case c: BaseComplex if signum > 0 =>
+      (FuzzyNumber.ln(this), Complex.convertToCartesian(c)) match {
+        case (RealField(l), ComplexCartesian(a, b)) =>
+          ComplexPolar(doPower(a), (b `doMultiply` l).scale(Radian))
+        case _ =>
+          ComplexCartesian(this).power(p)
+      }
+    case c: BaseComplex =>
+      ComplexCartesian(this).power(c)
     case _ =>
       throw CoreException("logic error: power not supported for non-Number powers")
   }

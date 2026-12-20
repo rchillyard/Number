@@ -169,8 +169,13 @@ abstract class BaseComplex(val real: FuzzyNumber, val imag: FuzzyNumber) extends
     // the direct way to ask that, and is what the old compare reduced to for two Complex values.
     case (c, p) if c.isSame(Constants.e) && isIPi(p) =>
       Constants.minusOne // ASIDE Euler's identity
-    case (ComplexCartesian(_, FuzzyNumber.zeroR), x) =>
-      power(x)
+    // NOTE until #941 a real exponent threw here, though power(n: FuzzyNumber) handles it, and the
+    // case for a real base called this method again with the same arguments.
+    case (_, RealField(n)) =>
+      power(n)
+    // NOTE a complex exponent: z^w = exp(w ln z), on the principal branch (#941).
+    case (z, w: BaseComplex) if !z.isZero =>
+      w.multiply(z.ln).exp
     case _ =>
       throw CoreException(s"power not supported for: $this ∧ $p")
   }
@@ -469,7 +474,9 @@ abstract class BaseComplex(val real: FuzzyNumber, val imag: FuzzyNumber) extends
     for {
       z <- n.toNominalRational
       r = re `power` n
-      branches <- (z.invert * w).maybeInt
+      // NOTE a w-valued number to the power p/q has (q w)/gcd(p, q w) values: the numerator of
+      // (q w)/p. This required (q w)/p to be whole, so a power of 2/3 threw (#941).
+      branches <- Rational((z.invert * w).n.abs).maybeInt
     } yield ComplexPolar(r, im.doMultiple(z), branches)
   )(
     ComplexException("logic error: power")
@@ -535,8 +542,11 @@ case class ComplexCartesian(x: FuzzyNumber, y: FuzzyNumber) extends BaseComplex(
     *
     * @return the modulus of this Complex.
     */
+  // NOTE until #941 this was real or imag itself on an axis, so the modulus of -2 + 0i was -2: its ln
+  // was complex, and a test that a difference's modulus is below a tolerance passed for any
+  // difference on the negative axis.
   lazy val modulus: FuzzyNumber =
-    if (isReal) real else if (isImaginary) imag else convertToPolar(this).asInstanceOf[BaseComplex].real
+    if (isReal) real.abs else if (isImaginary) imag.abs else convertToPolar(this).asInstanceOf[BaseComplex].real
 
   /**
     * Method to determine if this Complex is real-valued (i.e., the point lies on the real axis).
