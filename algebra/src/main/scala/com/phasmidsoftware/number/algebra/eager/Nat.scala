@@ -422,8 +422,11 @@ object Nat {
       val ten = Nat(10)
       // NOTE if either `Nat` object is greater than ten (arbitrary),
       //  then we use `Int` multiplication instead (for performance reasons)
+      // NOTE a product beyond Int is an ArithmeticException: a Nat is a chain of Succ, so it cannot
+      // hold one in any case. Until #937 toInt wrapped it, and Nat.apply's require then reported a
+      // negative Nat (50000 * 50000 was -1794967296).
       if compare(x, ten) > 0 || compare(y, ten) > 0
-      then Nat((x.toBigInt * y.toBigInt).toInt)
+      then Nat((x.toBigInt * y.toBigInt).bigInteger.intValueExact)
       else inner(zero)(x, y)
     }
 

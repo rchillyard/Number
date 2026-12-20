@@ -81,4 +81,18 @@ class NatSpec extends AnyFlatSpec with should.Matchers {
     val right = natIsSemiring.plus(natIsSemiring.times(a, b), natIsSemiring.times(a, c))
     left shouldBe right
   }
+
+  behavior of "Nat multiplication beyond Int (#937)"
+
+  it should "fail with an overflow, not a negative Nat" in {
+    // DERIVED: 50000 * 50000 = 2500000000, above Int.MaxValue = 2147483647.
+    an[ArithmeticException] should be thrownBy natIsSemiring.times(Nat(50000), Nat(50000))
+    Nat(50000).multiply(Nat(50000)) should matchPattern { case scala.util.Failure(_: ArithmeticException) => }
+  }
+
+  it should "still multiply where the product fits" in {
+    // DERIVED: 11 * 12 = 132 takes the Int route; 3 * 4 = 12 the Peano one.
+    natIsSemiring.times(Nat(11), Nat(12)) shouldBe Nat(132)
+    natIsSemiring.times(Nat(3), Nat(4)) shouldBe Nat(12)
+  }
 }
