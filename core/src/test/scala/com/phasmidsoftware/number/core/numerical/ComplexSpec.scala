@@ -405,4 +405,64 @@ class ComplexSpec extends AnyFlatSpec with should.Matchers {
     val evaluation = c * c + pTimesC + q
     evaluation.isZero shouldBe true
   }
+
+  behavior of "complex powers (#941)"
+
+  private def parts(f: Field): (Double, Double) = f match {
+    case c: Complex =>
+      val z = convertToCartesian(c)
+      (z.real.scale(PureNumber).toNominalDouble.get, z.imag.scale(PureNumber).toNominalDouble.get)
+    case RealField(x) =>
+      (x.scale(PureNumber).toNominalDouble.get, 0.0)
+    case _ =>
+      fail(s"not a number: $f")
+  }
+
+  private def shouldBeNear(f: Field, re: Double, im: Double): org.scalatest.Assertion = {
+    val (a, b) = parts(f)
+    a shouldBe re +- 1E-12
+    b shouldBe im +- 1E-12
+  }
+
+  private val onePlusI = ComplexCartesian(FuzzyNumber(1), FuzzyNumber(1))
+
+  it should "give a non-negative modulus on the axes" in {
+    // DERIVED: |-2 + 0i| = 2 and |0 - 3i| = 3.
+    ComplexCartesian(FuzzyNumber(-2), FuzzyNumber.zero).modulus shouldBe FuzzyNumber(2)
+    ComplexCartesian(FuzzyNumber.zero, FuzzyNumber(-3)).modulus shouldBe FuzzyNumber(3)
+  }
+
+  it should "raise a positive real to a complex power" in {
+    // Wolfram: 2^(1 + I) = 1.5384778027279443 + 1.2779225526272696 I
+    shouldBeNear(FuzzyNumber(2).power(onePlusI), 1.5384778027279443, 1.2779225526272696)
+  }
+
+  it should "raise a negative real to a complex power" in {
+    // Wolfram: (-2)^(1 + I) = -0.06648365401771331 - 0.05522404073666602 I
+    shouldBeNear(FuzzyNumber(-2).power(onePlusI), -0.06648365401771331, -0.05522404073666602)
+  }
+
+  it should "raise a ComplexPolar to a power of 2/3, with three branches" in {
+    // Wolfram: 2^(2/3) = 1.5874010519681995; a power p/q of a single-valued number has q values.
+    ComplexPolar(FuzzyNumber(2), zeroR).power(FuzzyNumber(Rational(2, 3))) should matchPattern {
+      case ComplexPolar(r, _, 3) if math.abs(r.scale(PureNumber).toNominalDouble.get - 1.5874010519681995) < 1E-12 =>
+    }
+  }
+
+  it should "raise a complex number to a real Field power" in {
+    // Wolfram: (1 + I)^3 = -2 + 2 I
+    shouldBeNear(onePlusI.power(RealField(FuzzyNumber(3))), -2.0, 2.0)
+  }
+
+  it should "raise a complex number to a complex power" in {
+    // Wolfram: (1 + I)^(1 + I) = 0.2739572538301211 + 0.5837007587586146 I
+    shouldBeNear(onePlusI.power(onePlusI), 0.2739572538301211, 0.5837007587586146)
+  }
+
+  it should "raise a real-valued complex number to a real Field power without recursing" in {
+    // NOTE this branch called itself with the same arguments until #941. DERIVED: 5^3 = 125.
+    org.scalatest.concurrent.TimeLimits.failAfter(org.scalatest.time.Span(10, org.scalatest.time.Seconds)) {
+      shouldBeNear(ComplexCartesian(FuzzyNumber(5), FuzzyNumber.zero).power(RealField(FuzzyNumber(3))), 125.0, 0.0)
+    }
+  }
 }
