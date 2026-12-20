@@ -343,7 +343,63 @@ class RootSpec extends AnyFlatSpec with Matchers {
     val result = root.power(Rational.half)
 
     // 2^(1/2) = √2
-    result shouldBe a[Expression]
+    // NOTE until #943 this checked only that the result was an Expression; its value was infinity.
+    result.approximation(true).get.toDouble shouldBe math.sqrt(2) +- 1E-12
+  }
+
+  behavior of "AbstractRoot.power (#943)"
+
+  // A power with no simpler form is the unsimplified power, not a throw or a wrong root.
+  def valueOf(x: Expression): Double = x.approximation(true).get.toDouble
+
+  it should "give the square root of phi" in {
+    // DERIVED √φ = 1.2720196495...; until #943 this gave 1/φ
+    valueOf(Root.phi.power(Rational.half)) shouldBe 1.2720196495140689 +- 1E-12
+    Root.phi.power(Rational.half) shouldBe BiFunction(Root.phi, Literal(RationalNumber(Rational.half)), Power)
+  }
+
+  it should "give the square root of the square root of 2" in {
+    // DERIVED 2^(1/4) = 1.1892071150...; until #943 this gave infinity
+    valueOf(Root.rootTwo.power(Rational.half)) shouldBe 1.189207115002721 +- 1E-12
+  }
+
+  it should "give a cube root and a power of three halves" in {
+    // DERIVED φ^(1/3) = 1.1739849967..., φ^(3/2) = 2.0581710272...
+    valueOf(Root.phi.power(Rational(1, 3))) shouldBe 1.1739849967053284 +- 1E-12
+    valueOf(Root.phi.power(Rational(3, 2))) shouldBe 2.0581710272714924 +- 1E-12
+  }
+
+  it should "give a power of five halves" in {
+    // DERIVED φ^(5/2) = 3.3301906767...; until #943 this gave φ
+    valueOf(Root.phi.power(Rational(5, 2))) shouldBe 3.3301906767855614 +- 1E-12
+  }
+
+  it should "give a negative fractional power" in {
+    // DERIVED φ^(-1/3) = 0.8517996420...
+    valueOf(Root.phi.power(Rational(-1, 3))) shouldBe 0.851799642079243 +- 1E-12
+  }
+
+  it should "simplify a fractional power of phi without looping" in {
+    import com.phasmidsoftware.number.expression.expr.Expression.ExpressionOps
+    org.scalatest.concurrent.TimeLimits.failAfter(org.scalatest.time.Span(10, org.scalatest.time.Seconds)) {
+      valueOf((Root.phi ∧ Rational(1, 3)).simplify) shouldBe 1.1739849967053284 +- 1E-12
+      // until #943 this simplified to 1/φ
+      valueOf((Root.phi ∧ Rational.half).simplify) shouldBe 1.2720196495140689 +- 1E-12
+    }
+  }
+
+  behavior of "LinearRoot.squareRoot (#943)"
+
+  it should "give the square root of a rational root" in {
+    // until #943 this threw
+    valueOf(Root.half.squareRoot(true)) shouldBe math.sqrt(0.5) +- 1E-12
+    valueOf(Root.half.squareRoot(false)) shouldBe -math.sqrt(0.5) +- 1E-12
+    valueOf(Root.half.power(Rational.half)) shouldBe math.sqrt(0.5) +- 1E-12
+  }
+
+  it should "give the square root of a negative rational root as a power" in {
+    LinearRoot(LinearEquation(Rational(4))).squareRoot(true) shouldBe
+      BiFunction(LinearRoot(LinearEquation(Rational(4))), Literal(RationalNumber(Rational.half)), Power)
   }
 
   behavior of "QuadraticRoot.reciprocal"
