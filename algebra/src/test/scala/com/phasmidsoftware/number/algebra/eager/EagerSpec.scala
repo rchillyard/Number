@@ -165,4 +165,29 @@ class EagerSpec extends AnyFlatSpec with should.Matchers {
   // the table, made to be rewritten against a `sum` method, and then abandoned: `Eager` has no
   // `sum`, and nothing in any main source does. Nothing was being checked that is not checked
   // above, which is the same shape as `core/.../mill/ShuntingYardParserSpec`.
+
+  behavior of "Eager from degrees, percentages and binary logarithms (#940)"
+
+  it should "make an Angle from degrees" in {
+    // DERIVED: 30° is π/6.
+    Eager("30°") shouldBe Angle.degrees(30)
+    Eager("30°") should matchPattern { case a: Angle if a.degrees => }
+  }
+
+  it should "make a percentage from a percent" in {
+    // DERIVED: 50% is 1/2, and 12.5% is 1/8.
+    Eager("50%") shouldBe RationalNumber.percentage(com.phasmidsoftware.number.core.inner.Rational(50))
+    Eager("50%") should matchPattern { case r: RationalNumber if r.percentage && r.r == com.phasmidsoftware.number.core.inner.Rational.half => }
+    Real("50%").value shouldBe com.phasmidsoftware.number.core.inner.Rational.half
+    Real("12.5%").value shouldBe com.phasmidsoftware.number.core.inner.Rational(1, 8)
+  }
+
+  it should "make a fuzzy percent its plain value, since a Real cannot be a percentage" in {
+    // DERIVED: 50.0(1)% is 0.500(1).
+    Eager("50.0(1)%") should matchPattern { case r: Real if r.fuzz.isDefined && math.abs(r.asDouble - 0.5) < 1E-12 => }
+  }
+
+  it should "make a BinaryExponential from a Log2 number" in {
+    Structure.createStructure(com.phasmidsoftware.number.core.inner.Value.fromInt(3), com.phasmidsoftware.number.core.inner.Log2, None) shouldBe BinaryExponential(WholeNumber(3))
+  }
 }
