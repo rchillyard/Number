@@ -1,6 +1,9 @@
 package com.phasmidsoftware.number.core.inner
 import com.phasmidsoftware.number.core.misc.{Bounded, DiFunc, DiFuncBase, Exact, Fuzzy, MathFunctions}
-import com.phasmidsoftware.number.core.misc.Fuzzy.FuzzyIsFractional
+
+import scala.annotation.nowarn
+
+// NOTE Fuzzy.FuzzyIsFractional is written out, not imported: importing a member of a deprecated object warns (#930).
 
 /**
   * This abstract class is the base class for various functions used by LazyNumber algebra.
@@ -9,6 +12,7 @@ import com.phasmidsoftware.number.core.misc.Fuzzy.FuzzyIsFractional
   * @author scalaprof
   */
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 abstract class LazyFunction[X: Numeric] extends (X => X) {
   /**
     * Compose two functions, such that, when applied, parameter f is applied first
@@ -25,18 +29,22 @@ abstract class LazyFunction[X: Numeric] extends (X => X) {
   override def compose[A](g: A => X): A => X = composeX(g.asInstanceOf[X => X]).asInstanceOf[A => X]
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 abstract class KnownDifferentiableFunction[X](name: String, g: X => X, ds: X => Double*) extends DifferentiableFunction[X](g, ds *) {
   override lazy val toString: String = name
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 abstract class DifferentiableFunction[X](g: X => X, ds: X => Double*) extends DiFuncBase[X](g, ds *) with (X => X) {
   def apply(x: X): X = g(x)
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 abstract class Known[X: Numeric](name: String) extends LazyFunction[X] {
   override lazy val toString: String = name
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class Identity[X: Numeric]() extends Known[X]("Identity") {
   def apply(x: X): X = x
 }
@@ -50,12 +58,15 @@ case class Identity[X: Numeric]() extends Known[X]("Identity") {
   * the order of the parameters is significant. The result of applying this function is:
   * f(g(x))
   */
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class Composed[X: Numeric](f: X => X, g: X => X) extends LazyFunction[X] {
   override def toString = s"$f($g(_))"
 
   def apply(x: X): X = f(g(x))
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
+@nowarn("cat=deprecation") // NOTE a constructor's signature is outside its class's deprecation (#930)
 case class ComposedDifferentiable[X: Numeric](g1: DiFunc[X], g2: DiFunc[X]) extends LazyFunction[X] with DiFunc[X] {
   override def toString = s"$g1($g2(_))"
 
@@ -75,26 +86,32 @@ case class ComposedDifferentiable[X: Numeric](g1: DiFunc[X], g2: DiFunc[X]) exte
   * the order of the parameters is significant. The result of applying this function is:
   * g(f(x))
   */
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class AndThen[X: Numeric](f: X => X, g: X => X) extends LazyFunction[X] {
   override def toString = s"$f andThen $g"
 
   def apply(x: X): X = g(f(x))
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class Sum[X: Numeric](y: X) extends Known[X](s"add $y") {
   def apply(x: X): X = summon[Numeric[X]].plus(x, y)
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class Product[X: Numeric](y: X) extends Known[X](s"times $y") {
   def apply(x: X): X = summon[Numeric[X]].times(x, y)
 }
 
-case class ExpDifferentiable[X]()(ev: FuzzyIsFractional) extends KnownDifferentiableFunction[X](
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
+@nowarn("cat=deprecation") // NOTE a constructor's signature is outside its class's deprecation (#930)
+case class ExpDifferentiable[X]()(ev: Fuzzy.FuzzyIsFractional) extends KnownDifferentiableFunction[X](
   Notation.sExp,
-  Exp[X]()(using summon[FuzzyIsFractional].asInstanceOf[Numeric[X]]),
-  x => MathFunctions.exp(summon[FuzzyIsFractional].asInstanceOf[Numeric[X]].toDouble(x)).get // NOTE we allow get in this context
+  Exp[X]()(using summon[Fuzzy.FuzzyIsFractional].asInstanceOf[Numeric[X]]),
+  x => MathFunctions.exp(summon[Fuzzy.FuzzyIsFractional].asInstanceOf[Numeric[X]].toDouble(x)).get // NOTE we allow get in this context
 )
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class Exp[X]()(implicit ev: Numeric[X]) extends Known[X](Notation.sExp) {
   def apply(x: X): X = x match {
     case Exact(y) =>
@@ -102,7 +119,7 @@ case class Exp[X]()(implicit ev: Numeric[X]) extends Known[X](Notation.sExp) {
     case Bounded(mu, delta) =>
       ev match {
         // CONSIDER shouldn't we be adding mu to delta? (#305)
-        case numeric: FuzzyIsFractional => numeric.fromDoubles(MathFunctions.exp(mu).get, delta).asInstanceOf[X] // NOTE we allow get in this context
+        case numeric: Fuzzy.FuzzyIsFractional => numeric.fromDoubles(MathFunctions.exp(mu).get, delta).asInstanceOf[X] // NOTE we allow get in this context
         case _ => throw new UnsupportedOperationException(s"cannot convert $x to Fuzzy")
       }
 
@@ -112,12 +129,14 @@ case class Exp[X]()(implicit ev: Numeric[X]) extends Known[X](Notation.sExp) {
 }
 
 // Arbitrary function that is named for debugging purposes only
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class Named[X: Numeric](name: String, f: X => X) extends LazyFunction[X] {
   override def toString = s"$name"
 
   def apply(x: X): X = f(x)
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 object LazyFunction {
   def merge[X: Numeric](f: Known[X], g: X => X): Option[X => X] = {
     val q = summon[Numeric[X]]

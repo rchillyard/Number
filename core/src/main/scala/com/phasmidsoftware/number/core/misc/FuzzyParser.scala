@@ -9,6 +9,7 @@ import scala.util.parsing.combinator._
 /**
   * @author scalaprof
   */
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 class FuzzyParser extends JavaTokenParsers {
   self =>
   def fuzzy: Parser[Fuzzy] = wholeNumber ~ opt(fraction) ~ opt(fuzz) ~ opt(exponent) ^^ { case i ~ x ~ f ~ e => Fuzzy(i, x, f, e) }

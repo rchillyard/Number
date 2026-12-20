@@ -34,6 +34,7 @@ classDiagram
     -val terms Seq~X~
   }
   class AndThen {
+    <<deprecated>>
     -val f Function1~X,X~
     -val g Function1~X,X~
   }
@@ -102,6 +103,7 @@ classDiagram
     +def preferMax Boolean
   }
   class Bounded {
+    <<deprecated>>
     -def combine(o:Fuzzy,f:PairFunction,df_dx:PairFunction,df_dy:PairFunction
     -def newFuzzy(x:Double,delta:Double) Fuzzy
     -val delta Double
@@ -176,10 +178,12 @@ classDiagram
     ...(17 more)
   }
   class Composed {
+    <<deprecated>>
     -val f Function1~X,X~
     -val g Function1~X,X~
   }
   class ComposedDifferentiable {
+    <<deprecated>>
     -def df_dx(i:Int) Function1~X,Double~
     -val arity Int
     -val f Function1~X,X~
@@ -235,12 +239,14 @@ classDiagram
   }
   class DiFunc {
     <<trait>>
+    <<deprecated>>
     +def arity Int
     +def df_dx(i:Int) Function1~X,Double~
     +def f Function1~X,X~
   }
   class DiFuncBase {
     <<abstract>>
+    <<deprecated>>
     -def df_dx(i:Int) Function1~X,Double~
     -val arity Int
     -val ds _
@@ -249,6 +255,7 @@ classDiagram
   }
   class DifferentiableFunction {
     <<abstract>>
+    <<deprecated>>
     -val ds _
     -val g Function1~X,X~
   }
@@ -268,6 +275,7 @@ classDiagram
     +def toDouble(epsilon:Double) Option~Double~
   }
   class Exact {
+    <<deprecated>>
     -def combine(o:Fuzzy,f:PairFunction,df_dx:PairFunction,df_dy:PairFunction
     -def map(f:DiFunc~Double~) Fuzzy
     -def map2(f:DiFunc~Double~) _
@@ -275,9 +283,11 @@ classDiagram
     -val x Double
   }
   class Exp {
+    <<deprecated>>
     -val ev Numeric~X~
   }
   class ExpDifferentiable {
+    <<deprecated>>
     -val ev FuzzyIsFractional
   }
   class ExpressionParser {
@@ -361,6 +371,7 @@ classDiagram
   %% com.phasmidsoftware.number.core.misc.Fuzzy
   class misc_Fuzzy {
     <<trait>>
+    <<deprecated>>
     +def fuzz Double
     +def get Double
     +def getRealDistribution RealDistribution
@@ -377,6 +388,7 @@ classDiagram
   }
   class FuzzyBase {
     <<abstract>>
+    <<deprecated>>
     +def combine(o:Fuzzy,f:PairFunction,df_dx:PairFunction,df_dy:PairFunction
     +def newFuzzy(x:Double,delta:Double) Fuzzy
     -def *(that:Fuzzy) Fuzzy
@@ -406,6 +418,7 @@ classDiagram
     -val str String
   }
   class FuzzyParser {
+    <<deprecated>>
     -def exponent Parser~String~
     -def fraction Parser~String~
     -def fuzz Parser~String~
@@ -416,6 +429,7 @@ classDiagram
     -def nominal Parser~Tuple3~String,Option~String~,Option~String~~~
   }
   class Gaussian {
+    <<deprecated>>
     -def combine(o:Fuzzy,f:PairFunction,df_dx:PairFunction,df_dy:PairFunction
     -def map2(f:DiFunc~Double~) _
     -def newFuzzy(x:Double,delta:Double) Fuzzy
@@ -478,15 +492,18 @@ classDiagram
   }
   class Known {
     <<abstract>>
+    <<deprecated>>
     -val name String
   }
   class KnownDifferentiableFunction {
     <<abstract>>
+    <<deprecated>>
     -val ds _
     -val g Function1~X,X~
     -val name String
   }
   class LazyDouble {
+    <<deprecated>>
     -def construct(x:=,f:Function1~Double,Double~) LazyNumber~Double~
     -def fromInt(x:Int) LazyDouble
     -def parseString(str:String) Option~LazyNumber~Double~~
@@ -495,10 +512,12 @@ classDiagram
   }
   class LazyFunction {
     <<abstract>>
+    <<deprecated>>
     -def composeX(f:Function1~X,X~) Function1~X,X~
     -def compose~..~ _
   }
   class LazyFuzzy {
+    <<deprecated>>
     -def construct(x:=,f:Function1~Fuzzy,Fuzzy~) LazyNumber~Fuzzy~
     -def fromInt(x:Int) LazyFuzzy
     -def parseString(str:String) Option~LazyNumber~Fuzzy~~
@@ -507,6 +526,7 @@ classDiagram
   }
   class LazyNumber {
     <<abstract>>
+    <<deprecated>>
     +def construct(x:=,f:Function1~X,X~) LazyNumber~X~
     -def *(that:LazyNumber~X~) LazyNumber~X~
     -def +(that:LazyNumber~X~) LazyNumber~X~
@@ -527,6 +547,7 @@ classDiagram
     -val yn Numeric~Y~
   }
   class LazyRational {
+    <<deprecated>>
     -def construct(x:=,f:Function1~Rational,Rational~) LazyNumber~Rational~
     -def fromInt(x:Int) LazyRational
     -def parseString(str:String) Option~LazyNumber~Rational~~
@@ -626,6 +647,7 @@ classDiagram
     -val isAlgebraic Boolean
   }
   class Named {
+    <<deprecated>>
     -val f Function1~X,X~
     -val name String
   }
@@ -704,6 +726,7 @@ classDiagram
     -val render String
   }
   class Power {
+    <<deprecated>>
     -val y Double
   }
   class PowerSeries {
@@ -732,6 +755,7 @@ classDiagram
     -val r Int
   }
   class Product {
+    <<deprecated>>
     -val y X
   }
   class QueryFunctions {
@@ -898,6 +922,7 @@ classDiagram
     -def iterator Iterator~A~
   }
   class Sum {
+    <<deprecated>>
     -val y X
   }
   class Takeable {
@@ -915,6 +940,7 @@ classDiagram
     -val terms LazyList~FuzzyNumber~
   }
   class Times {
+    <<deprecated>>
     -val y Double
   }
   class Tolerance {
@@ -934,6 +960,7 @@ classDiagram
   }
   class Valuable {
     <<trait>>
+    <<deprecated>>
     +def get X
   }
   class ValuableNumber {

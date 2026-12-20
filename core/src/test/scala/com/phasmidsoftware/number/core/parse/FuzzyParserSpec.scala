@@ -6,12 +6,14 @@ package com.phasmidsoftware.number.core.parse
 
 import com.phasmidsoftware.number.core.misc.{Exact, FuzzyParser, Gaussian}
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
+import scala.annotation.nowarn
 import org.scalatest.flatspec
 import org.scalatest.matchers.should
 
 /**
   * @author scalaprof
   */
+@nowarn("cat=deprecation") // NOTE tests the deprecated lazy-number prototype, removed in 1.15.0 (#930)
 class FuzzyParserSpec extends flatspec.AnyFlatSpec with should.Matchers {
   "integer" should "parse 1" in {
     val parser = new FuzzyParser

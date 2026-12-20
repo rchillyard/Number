@@ -4,7 +4,6 @@
 
 package com.phasmidsoftware.number.core.misc
 
-import com.phasmidsoftware.number.core.misc.Fuzzy.parser
 import org.apache.commons.math3.distribution.*
 import org.slf4j.LoggerFactory
 
@@ -31,6 +30,7 @@ import scala.util.*
   *
   * @author scalaprof
   */
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 sealed trait Fuzzy {
   /**
     * Method to map this Fuzzy object with a 1-arity DiFunc
@@ -102,6 +102,7 @@ sealed trait Fuzzy {
   *
   * @author scalaprof
   */
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 abstract class FuzzyBase(nominal: Double, delta: Double, distribution: AbstractRealDistribution) extends Fuzzy {
   // Operators
   def +(that: Fuzzy): Fuzzy = plus(this, that)
@@ -193,6 +194,7 @@ abstract class FuzzyBase(nominal: Double, delta: Double, distribution: AbstractR
   }
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class Exact(x: Double) extends FuzzyBase(x, 0, new ConstantRealDistribution(x)) {
   def combine(o: Fuzzy, f: PairFunction, df_dx: PairFunction, df_dy: PairFunction): Fuzzy = o match {
     case Exact(x2) => Exact(f(x, x2))
@@ -213,6 +215,7 @@ case class Exact(x: Double) extends FuzzyBase(x, 0, new ConstantRealDistribution
   override def toString = s"Exact: $x"
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class Gaussian(mu: Double, sigma: Double) extends FuzzyBase(mu, sigma, new NormalDistribution(mu.doubleValue, sigma.doubleValue)) {
   require(sigma > 0, "sigma must be positive")
 
@@ -228,6 +231,7 @@ case class Gaussian(mu: Double, sigma: Double) extends FuzzyBase(mu, sigma, new 
   def newFuzzy(x: Double, delta: Double): Fuzzy = Gaussian(x, delta)
 
   def parseString(str: String): Option[Fuzzy] = {
+    val parser = Fuzzy.parser // NOTE not imported: importing a member of a deprecated object warns (#930)
     val tryFuzzy = parser.parseAll(parser.fuzzyGaussian, str) match {
       case parser.Success(x: Fuzzy, _) => Success(x)
       case parser.Failure(_, z) => Failure(new RuntimeException(s"parser gaussian failure: $z"))
@@ -240,6 +244,7 @@ case class Gaussian(mu: Double, sigma: Double) extends FuzzyBase(mu, sigma, new 
   override def map2(f: DiFunc[Double])(delta2: Double): Fuzzy = newFuzzy(f.f(mu), math.sqrt(math.pow(f.df_dx(0)(mu) * sigma, 2) + math.pow(f.df_dx(1)(mu) * sigma, 2)))
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class Bounded(mu: Double, delta: Double) extends FuzzyBase(mu, delta, new UniformRealDistribution(mu - math.abs(delta), mu + math.abs(delta))) {
   require(delta > 0, "delta must be positive")
 
@@ -256,6 +261,7 @@ case class Bounded(mu: Double, delta: Double) extends FuzzyBase(mu, delta, new U
   def newFuzzy(x: Double, delta: Double): Fuzzy = Bounded(x, delta)
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 object Fuzzy {
 
   implicit object FuzzyNumeric extends FuzzyIsFractional {
