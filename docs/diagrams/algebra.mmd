@@ -35,6 +35,7 @@ classDiagram
     +def approximation(force:Boolean) Option~Real~
     +def fuzzy Eager
     -def approximate Real
+    -def approximate(digits:Int) Real
     -def approximationComplex(force:Boolean) Option~Eager~
     -val toDouble Double
   }
@@ -448,7 +449,7 @@ classDiagram
     -def compare(that:Number) Int
     -def compareExact(that:Structure) Option~Int~
     -def convert~..~ _
-    ...(35 more)
+    ...(36 more)
   }
   class Renderable {
     <<trait>>

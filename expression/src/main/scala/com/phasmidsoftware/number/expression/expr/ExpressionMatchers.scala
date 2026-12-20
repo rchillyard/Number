@@ -468,6 +468,15 @@ object ExpressionMatchers {
 
   // NOTE complementaryExpressions is ExpressionBiFunction.complementaryResult since 1.14.0 (#397).
 
+  /**
+    * The nominal value of `x`'s approximation, as a `Double`.
+    *
+    * NOTE this read `maybeDouble`, which is `None` for a fuzzy `Real` by design, so it gave NaN for
+    * every value that needed approximating and an answer only for one that did not (#948).
+    *
+    * @param x the expression to approximate.
+    * @return the nominal value of `x.approximate`.
+    */
   def getApproximateDouble(x: Expression): Double =
-    x.approximate.maybeDouble getOrElse Double.NaN
+    x.approximate.toDouble
 }
