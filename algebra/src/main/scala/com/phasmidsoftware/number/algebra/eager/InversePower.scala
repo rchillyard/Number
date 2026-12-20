@@ -37,7 +37,8 @@ import scala.util.{Success, Try}
 case class InversePower private(n: Int, number: Number)(val maybeName: Option[String] = None) extends Transformed with Scalable[InversePower] with CanPower[Number] {
 
   require(n > 0, s"InversePower: n must be positive, but was $n")
-  require(!number.isZero, s"InversePower: number must be non-zero, but was $number")
+  // NOTE a zero radicand was forbidden from 1.13 until #936, so that the square root of 0 threw.
+  // The root of 0 is 0: isZero, signum and normalize all say so.
 
   /**
     * This yields the scale function for this Functional.
@@ -91,6 +92,9 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     * @return the simplest `Valuable` representation of this value
     */
   lazy val normalize: Structure = n match {
+    case _ if number.isZero =>
+      WholeNumber.zero
+
     case 1 =>
       number.normalize
 
@@ -336,7 +340,7 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     *
     * @return true if the number is zero, false otherwise
     */
-  def isZero: Boolean = false
+  def isZero: Boolean = number.isZero
 
   /**
     * Determines whether this object represents unity.
@@ -352,7 +356,9 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     * @return 1 if the value is positive, -1 if the value is negative, and 0 if the value is zero
     */
   def signum: Int =
-    if (number.signum > 0)
+    if (number.isZero)
+      0
+    else if (number.signum > 0)
       1
     else
       n % 2 match {
@@ -562,6 +568,9 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     */
   private lazy val doNormalize: Either[InversePower, Number] =
     number.normalize match {
+      // NOTE a zero radicand must not reach normalizeIntegralRoot: every prime divides 0 (#936).
+      case z if z.isZero =>
+        Right(WholeNumber.zero)
       // NOTE the `else` branch used to be `Left(InversePower(n, remaining))`, which DISCARDED
       // `extracted` and so returned a different number (#660). `normalizeIntegralRoot(32, 4)` is
       // `(2, 2)`, meaning `⁴√32 = 2·⁴√2`; dropping the 2 made `InversePower(4, 32).normalize`

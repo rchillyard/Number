@@ -7,8 +7,10 @@ package com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.core.AnyContext
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Rational, RelativeFuzz, SquareRoot}
+import org.scalatest.concurrent.TimeLimits.failAfter
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
+import org.scalatest.time.{Seconds, Span}
 
 import scala.util.Success
 
@@ -140,6 +142,23 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
 
   it should "isZero" in {
     WholeNumber(4).squareRoot.isZero shouldBe false
+    InversePower(2, 0).isZero shouldBe true
+    InversePower(3, 0).isZero shouldBe true
+  }
+
+  it should "take the root of zero (#936)" in {
+    // DERIVED: the n-th root of 0 is 0, for every n.
+    WholeNumber.zero.squareRoot.isZero shouldBe true
+    WholeNumber.zero.squareRoot.signum shouldBe 0
+    WholeNumber.zero.squareRoot.normalize shouldBe WholeNumber.zero
+    WholeNumber.zero.cubeRoot.normalize shouldBe WholeNumber.zero
+    InversePower(5, 0).normalize shouldBe WholeNumber.zero
+    (WholeNumber(4).squareRoot * Rational.zero).normalize shouldBe WholeNumber.zero
+    // NOTE compare goes through doNormalize, which factorized the zero radicand forever: hence failAfter.
+    failAfter(Span(10, Seconds)) {
+      WholeNumber.zero.squareRoot.compare(WholeNumber(4).squareRoot) should be < 0
+      InversePower(5, 0).compare(InversePower(5, 32)) should be < 0
+    }
   }
 
   it should "isExact" in {

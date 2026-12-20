@@ -411,9 +411,14 @@ object Prime {
     * @param x        the number to factorize.
     * @param maybeMax an optional parameter specifying the maximum number of primes to consider during factorization.
     *                 If not provided, all primes are considered.
+    * NOTE the factors of a negative `x` are those of its magnitude. Zero has no factorization, so
+    * it is refused: until #936 both 0 and any negative `x` made this loop forever.
+    *
     * @return a map where each key is a prime factor of `x` and the corresponding value is its exponent in the prime factorization.
+    * @throws IllegalArgumentException if `x` is zero.
     */
   def primeFactorMultiplicity(x: BigInt, maybeMax: Option[Int] = None): Seq[PrimePower] = {
+    require(x != 0, "Prime.primeFactorMultiplicity: zero has no prime factorization")
     /**
       * Determine how many times p divides into n.
       *
@@ -457,7 +462,7 @@ object Prime {
       case Some(m) => allPrimes.take(m)
       case None => allPrimes
 
-    factorsR(List.empty, x, candidates.filter(p => p.toBigInt |> x))
+    factorsR(List.empty, x.abs, candidates.filter(p => p.toBigInt |> x.abs))
   }
 
   /**

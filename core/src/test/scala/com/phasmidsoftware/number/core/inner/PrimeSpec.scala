@@ -2,8 +2,10 @@ package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.Prime.{mersenneNumber, multiplicativeInverse}
 import com.phasmidsoftware.number.core.inner.Primes.allPrimes
+import org.scalatest.concurrent.TimeLimits.failAfter
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
+import org.scalatest.time.{Seconds, Span}
 
 import scala.util.{Failure, Success}
 
@@ -181,6 +183,15 @@ class PrimeSpec extends AnyFlatSpec with should.Matchers {
     Prime.primeFactors(70906) shouldBe Seq(2, 11, 11, 293).map(Prime(_))
     Prime.primeFactors(7894609062L).sorted shouldBe Seq(2, 3, 67, 1721, 11411).map(Prime(_))
   }
+  it should "factor a negative number and refuse zero, without looping (#936)" in {
+    // DERIVED: -70 = -1 * 2 * 5 * 7; -1 has no prime factors; 0 has no factorization.
+    failAfter(Span(10, Seconds)) {
+      Prime.primeFactors(-70) shouldBe Seq(2, 5, 7).map(Prime(_))
+      Prime.primeFactors(-1) shouldBe Seq.empty
+      an[IllegalArgumentException] should be thrownBy Prime.primeFactors(0)
+    }
+  }
+
   it should "implement primeFactorMultiplicity" in {
     Prime.primeFactorMultiplicity(23) shouldBe Seq(PrimePower(Prime(23), 1))
     Prime.primeFactorMultiplicity(70) shouldBe Seq(PrimePower(Prime(2), 1), PrimePower(Prime(5), 1), PrimePower(Prime(7), 1))
