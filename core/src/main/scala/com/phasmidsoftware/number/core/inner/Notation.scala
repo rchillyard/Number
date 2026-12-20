@@ -118,6 +118,16 @@ object Notation {
     ConfigFactory.load().getBoolean("number.render.strict-gum")
 
   /**
+    * The longest repeating group of a rational that LaTeX writes with an overline (#926).
+    *
+    * It is the setting `number.render.longest-overline`, 10 in core's reference.conf, and it is read
+    * once. A rational whose decimal repeats with a longer period is written as a fraction instead:
+    * forty-two digits under a bar say less than \frac{2518256647200000}{1397}.
+    */
+  lazy val longestOverline: Int =
+    ConfigFactory.load().getInt("number.render.longest-overline")
+
+  /**
     * Marks a rendered value as known to ±½ unit in its last place.
     *
     * Not strict, that is `withAsterisk`. Strict, the same fuzz is stated as a Box: one place

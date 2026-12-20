@@ -14,7 +14,7 @@ import com.phasmidsoftware.number.algebra.eager.RationalNumber.rationalNumberIsF
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.{LatexRendererOps, frac}
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core.inner.{Percent, Rational}
+import com.phasmidsoftware.number.core.inner.{Notation, Percent, Rational}
 
 import scala.language.implicitConversions
 import scala.reflect.ClassTag
@@ -435,8 +435,12 @@ object RationalNumber {
       case _ if r.isInfinite =>
         if (r.signum > 0) LatexRenderer.latexInfinity else LatexRenderer.latexMinusInfinity
       // NOTE the repeating group is never empty: the regex requires at least one digit there (#562).
-      case Rational.repeatingDecimals(x, repeating) =>
-        s"$x\\overline{$repeating}"
+      // NOTE the regex's first group does not include the sign, so it is put back here (#926).
+      // NOTE a period longer than number.render.longest-overline is written as the fraction (#926).
+      case Rational.repeatingDecimals(x, repeating) if repeating.length <= Notation.longestOverline =>
+        (if r.signum < 0 then "-" else "") + s"$x\\overline{$repeating}"
+      case Rational.repeatingDecimals(_, _) =>
+        if r.signum < 0 then "-" + frac((-r.n).toString, r.d.toString) else frac(r.n.toString, r.d.toString)
       case Rational.rationalForm(_, _) if r.isExactDouble =>
         r.toDouble.toString // NOTE It's very doubtful that this case will match
       case Rational.integerForm(n) =>

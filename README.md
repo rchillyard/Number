@@ -305,7 +305,7 @@ val FurlongPerFortnight: Unit[Velocity] = Furlong / Fortnight
 Quantity(1, C).in(FurlongPerFortnight) match
   case Some(q@Quantity[Velocity] (RationalNumber (x, false), units) ) =>
     println (s"${x.toDouble} ${units.symbol}") // should be 1.8026E12 fur/ftn according to Wikipedia
-    println (q.renderLaTeX) // the value cannot be rendered exactly using decimal notation but is shown as a recurring decimal.
+    println (q.renderLaTeX) // its decimal repeats every 42 digits, so it is written as the fraction \frac{2518256647200000}{1397}.
   case _ =>
     println("Speed of light cannot be converted to FFF units.")
 ```
@@ -561,6 +561,9 @@ The latex renderer is defined in the trait _LatexRenderable_.
 Its purpose is to render a _Valuable_ object in a form suitable for use in a LaTeX document,
 that's to say as a mathematical expression.
 For this to work, you will need to import com.phasmidsoftware.number.algebra.util.LatexRenderer._
+A rational whose decimal repeats is written with an overline, as 22/7 is `3.\overline{142857}`, when the
+repeating group is at most `number.render.longest-overline` digits (10 by default); otherwise it is written
+as a fraction. Set it in your `application.conf`, or pass `-Dnumber.render.longest-overline=20`.
 
 The rest of this section pertains to the `core` module.
 including _Field_, _Number_, _Rational_, Complex, etc.
