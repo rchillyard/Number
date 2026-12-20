@@ -445,6 +445,19 @@ class RealSpec extends AnyFlatSpec with Matchers {
     x.fuzz shouldBe Some(AbsoluteFuzz(5.0E-7, Box))
     WholeNumber(7).approximate(3) shouldBe Real(Rational(7))
   }
+  it should "approximate an exact rational, unasked for a width, to the digits a Double carries" in {
+    // DERIVED: IEEE754.SignificantDecimalDigits is 17, so 1/3 is seventeen 3s after the point, and
+    // half a unit in the seventeenth place is 5E-18.
+    val x = RationalNumber(Rational(1, 3)).approximate
+    x.value shouldBe Rational(BigInt("33333333333333333"), BigInt(10).pow(17))
+    x.fuzz shouldBe Some(AbsoluteFuzz(5.0E-18, Box))
+    x.toDouble shouldBe 1.0 / 3
+    RationalNumber(Rational(1, 2)).approximate shouldBe Real(Rational(1, 2))
+  }
+  it should "leave an approximation that is inexact already as it was" in {
+    val angle = Angle(RationalNumber(Rational(1, 3)))
+    angle.approximate shouldBe angle.approximation(true).get
+  }
   it should "approximate a value with no rational form to the digits given" in {
     // Wolfram: N[Pi/3, 20] = 1.0471975511965976313; four digits are 1.047, and half a unit in
     // the third place, 5E-4, swamps the Double's own 1.6E-16.

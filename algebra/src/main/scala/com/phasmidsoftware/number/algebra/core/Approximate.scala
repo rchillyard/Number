@@ -6,6 +6,7 @@ package com.phasmidsoftware.number.algebra.core
 
 import com.phasmidsoftware.number.algebra.eager.{Complex, Eager, Real}
 import com.phasmidsoftware.number.algebra.util.AlgebraException
+import com.phasmidsoftware.number.core.inner.IEEE754
 import com.phasmidsoftware.number.core.misc.FP.recover
 
 /**
@@ -71,11 +72,16 @@ trait Approximate:
     * likely value in the form of a `Real`. Should the approximation fail,
     * an `AlgebraException` will be raised to indicate the error.
     *
+    * An exact value is written as the nearest decimal a `Double` can carry, with the rounding as its
+    * fuzz (#925): so ⅓ is 0.33333333333333333 ± 5.0E-18 (`Box`), as π/3 and √2 already were,
+    * while ½ stays exact because its decimal terminates. An inexact value is an approximation
+    * already, and is returned as it is. For a narrower space, use `approximate(digits)`.
+    *
     * @return the approximate value as a `Real` if successful;
     *         throws an `AlgebraException` otherwise.
     */
   def approximate: Real =
-    recover(approximation(true))(AlgebraException(s"Error approximating $this"))
+    recover(approximation(true) map (r => if r.isExact then r.toDecimal(IEEE754.SignificantDecimalDigits) else r))(AlgebraException(s"Error approximating $this"))
 
   /**
     * The best decimal approximation of this value with at most `digits` significant digits,
