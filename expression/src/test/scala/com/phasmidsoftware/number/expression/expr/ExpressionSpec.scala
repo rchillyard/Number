@@ -303,8 +303,14 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   }
   it should "evaluate log ½ 8 (#935)" in {
     // DERIVED: (1/2)^-3 = 8.
-    // NOTE the result is exact but a Real, not a WholeNumber, unlike log 10 10 above (#956).
-    Expression(8).log(Expression(Rational.half)).materialize should matchPattern { case Real(v, None) if v == Rational(-3) => }
+    // NOTE until #956 the result was exact but a Real, Real(-3), because the exact path refused any base not above one.
+    Expression(8).log(Expression(Rational.half)).materialize shouldBe WholeNumber(-3)
+    Expression(8).log(Expression(Rational.half)).simplify shouldBe Expression(-3)
+  }
+  it should "evaluate the log of 0 (#956)" in {
+    // DERIVED: ln 0 = -∞, so log_2 0 = -∞ and log_½ 0 = +∞. Until #956 both were +∞.
+    Expression(0).log(Two).materialize shouldBe RationalNumber(Rational.infinity.negate)
+    Expression(0).log(Expression(Rational.half)).materialize shouldBe RationalNumber(Rational.infinity)
   }
   // TODO Issue #140
   it should "evaluate ln E" in {
