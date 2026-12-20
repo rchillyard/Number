@@ -460,7 +460,13 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
           case Some(rn: Q) =>
             rn.toRational match {
               case rat if rat != Rational.one =>
-                em.Match(r.power(rat))
+                // NOTE since #943 power gives the unsimplified power when it has nothing better, which must not match.
+                r.power(rat) match {
+                  case BiFunction(`r`, _, Power) =>
+                    em.Miss("phi identity: no simpler form of the power", this)
+                  case x =>
+                    em.Match(x)
+                }
               case _ =>
                 em.Miss("phi identity: exponent is unity or not rational", this)
             }

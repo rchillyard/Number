@@ -334,7 +334,8 @@ sealed abstract class AbstractRoot(equ: Equation, branch: Int, @unused maybeName
     * @param r the `Rational` exponent to which the current `Expression` is to be raised.
     *          If the exponent is negative, the method computes the reciprocal of the positive power.
     *          If the exponent is zero, the result is the identity `One`.
-    *          Otherwise, the computation involves recursive calls to this method.
+    *          An exponent greater than two is reduced by squaring.
+    *          Any other exponent gives the unsimplified power (#943).
     * @return an `Expression` representing the result of raising the current `Expression` to the power of `r`.
     */
   def power(r: Rational): Expression = r match {
@@ -345,14 +346,16 @@ sealed abstract class AbstractRoot(equ: Equation, branch: Int, @unused maybeName
     case x if x < 0 =>
       power(-x).reciprocal
     case Rational.half =>
-      squareRoot(branch == 0)
+      // NOTE until #943 this was squareRoot(branch == 0), which negated the power of a second branch.
+      squareRoot(true)
     case Rational.two =>
       squared
     case x if x > 2 =>
       import Expression.ExpressionOps
       squared :* power(x - 2)
     case _ =>
-      throw ExpressionException(s"power: unable to compute power of $this to $r")
+      // NOTE until #943 this threw, for 1/3 or 3/2, say; the result type is Expression, so the unsimplified power is the answer.
+      BiFunction(this, Literal(RationalNumber(r)), Power)
   }
 
   /**
@@ -390,19 +393,26 @@ sealed abstract class AbstractRoot(equ: Equation, branch: Int, @unused maybeName
 
   /**
     * Computes the square root of this `Root`.
-    * For a `Quadratic` equation, this method calculates one of its roots based on the specified parameter.
-    * If the `Expression` is not quadratic, an `ExpressionException` is thrown.
+    *
+    * The root of a linear equation is a rational, so the square root of one that is not negative
+    * is the root of a quadratic equation.
+    * The square root of a quadratic root is in general of degree four, as for the square root
+    * of phi, so the result is the unsimplified power.
+    *
+    * NOTE until #943 a quadratic root gave the root of a quadratic equation with the wrong value:
+    * 1/phi for the square root of phi, and infinity for that of the square root of 2.
+    * A linear root threw.
     *
     * @param plus a boolean value that determines which square root (positive or negative root) to compute:
     *             if true, compute the positive root; if false, compute the negative root.
     * @return an `Expression` representing the computed square root of the current `Expression`.
-    * @note Throws com.phasmidsoftware.number.expression.expr.ExpressionException if the square root computation is not supported for the current `Expression`.
     */
   def squareRoot(plus: Boolean): Expression = equation match {
-    case QuadraticEquation(p, q) =>
-      pure(QuadraticEquation(-p.invert, -q / p), if plus then 0 else 1)
+    case LinearEquation(r) if r.signum <= 0 =>
+      Root.squareRoot(r.negate, if plus then 0 else 1)
     case _ =>
-      throw ExpressionException(s"squareRoot: cannot compute square root of $this")
+      val root = BiFunction(this, Literal(RationalNumber(Rational.half)), Power)
+      if plus then root else UniFunction(root, Negate)
   }
 
 
