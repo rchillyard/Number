@@ -403,7 +403,7 @@ classDiagram
   class QuadraticSolution {
     -def *(other:Algebraic) Algebraic
     -def *(other:QuadraticSolution) Eager
-    -def *(other:Solution) Solution
+    -[D] def *(other:Solution) Solution
     -def *(r:Rational) Algebraic
     -def +(other:Solution) Solution
     -def add(addend:Rational) Algebraic
@@ -411,7 +411,7 @@ classDiagram
     -def approximation(force:Boolean) Option~Real~
     -def conjugate QuadraticSolution
     -def eqv(that:Eager) Try~Boolean~
-    ...(19 more)
+    ...(19 more, 1 deprecated)
   }
   class R {
     <<trait>>

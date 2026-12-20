@@ -242,7 +242,11 @@ object Scalar {
   *
   * This object extends both the `Scalar` and `Exact` traits, adhering to their respective contracts
   * while providing specific overrides and limitations.
+  *
+  * NOTE: nothing in the library uses `NoScalar`, and three of its members can only throw (#929).
+  * The absence of a scalar is better written `Option[Scalar]`.
   */
+@deprecated("unused, and three of its members can only throw: use Option[Scalar]; removed in 1.15.0 (#929)", "1.14.1")
 case object NoScalar extends Scalar with Exact {
   /**
     * Retrieves an optional name associated with this instance.
@@ -270,11 +274,9 @@ case object NoScalar extends Scalar with Exact {
     *         - `Some(-1)` if this `Scalar` is less than `that`
     *         - `Some(0)` if this `Scalar` is equal to `that`
     *         - `Some(1)` if this `Scalar` is greater than `that`
-    *         - `None` if the exact comparison is not possible
-    *         -
-    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if called
+    *         - `None` if the exact comparison is not possible, which for `NoScalar` is always (#929)
     */
-  def compareExact(that: Structure): Option[Int] = throw AlgebraException(s"NoScalar.compareExact: unsupported operation")
+  def compareExact(that: Structure): Option[Int] = None
 
   /**
     * Represents the scaleFactor of a scalar value as a `Double`.
