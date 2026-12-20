@@ -25,9 +25,13 @@ trait UnitsParser extends RegexParsers with Spellings {
     * @return `Right` with the parsed unit, or `Left` with a `ParseError`
     */
   def parseUnit(input: String): Either[ParseError, Unit[?]] =
-    parseAll(unitsParser, input) match {
+    // #921: a parser action can throw (an unsupported or oversized exponent), so catch it here.
+    try parseAll(unitsParser, input) match {
       case Success(u, _) => Right(u)
       case f: NoSuccess => Left(UnitError(f.msg))
+    }
+    catch {
+      case scala.util.control.NonFatal(e) => Left(UnitError(e.getMessage))
     }
 
   /**

@@ -24,9 +24,13 @@ object QuantityParser extends RegexParsers with UnitsParser {
     * @return `Right` with the parsed `Quantity`, or `Left` with a `ParseError`.
     */
   def parse(input: String): Either[ParseError, Quantity[?]] =
-    parseAll(quantityParser, input) match {
+    // #921: a parser action can throw (a number neither parser reads), so catch it here.
+    try parseAll(quantityParser, input) match {
       case Success(q, _) => Right(q)
       case f: NoSuccess => Left(UnitError(f.msg))
+    }
+    catch {
+      case scala.util.control.NonFatal(e) => Left(UnitError(e.getMessage))
     }
 
   /**

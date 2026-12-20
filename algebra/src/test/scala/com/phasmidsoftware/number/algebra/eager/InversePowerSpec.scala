@@ -305,4 +305,9 @@ class InversePowerSpec extends AnyFlatSpec with should.Matchers {
     val p = InversePower(2, 2)
     cats.Show[InversePower].show(p) shouldBe p.render
   }
+
+  behavior of "doScale (#921)"
+  it should "be None, not throw, when the radicand is not whole" in {
+    RationalNumber(1, 2).squareRoot.doScale(WholeNumber(3)) shouldBe None
+  }
 }

@@ -239,4 +239,10 @@ class QuantityParserSpec extends AnyFlatSpec with Matchers {
       case Left(err) => fail(s"Parse failed: $err")
     }
   }
+
+  behavior of "parse (#921)"
+  it should "give Left, not throw, for a number neither parser reads" in {
+    QuantityParser.parse("/").isLeft shouldBe true
+    Quantity.parse("/").isLeft shouldBe true
+  }
 }

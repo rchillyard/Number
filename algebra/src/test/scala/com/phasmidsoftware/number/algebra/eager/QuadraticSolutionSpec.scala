@@ -857,4 +857,13 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
     coefficientOf(sum) shouldBe 0
     sum.toMonotone shouldBe Some(WholeNumber.one)
   }
+
+  behavior of "Option and Try methods (#921)"
+  it should "give None from QuadraticSolution.multiply for an unsupported pair, not throw" in {
+    val i = QuadraticSolution(WholeNumber(0), WholeNumber(1), 1, true)
+    phi.multiply(i) shouldBe None
+  }
+  it should "give a Failure from Eager.multiply when LinearSolution * Rational is unsupported, not throw" in {
+    (LinearSolution(WholeNumber(2).squareRoot): Eager).multiply(RationalNumber(3)).isFailure shouldBe true
+  }
 }

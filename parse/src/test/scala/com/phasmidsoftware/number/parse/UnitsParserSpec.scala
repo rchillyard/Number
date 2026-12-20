@@ -294,5 +294,11 @@ class UnitsParserSpec extends AnyFlatSpec with Matchers {
     perhapsKepler.map(_.toSI) shouldBe Right(CompositeUnits.Kepler.toSI)
   }
 
-
+  behavior of "parse (#921)"
+  it should "give Left, not throw, for an unsupported exponent" in {
+    UnitsParser.parse("m^4").isLeft shouldBe true
+  }
+  it should "give Left, not throw, for an exponent beyond Int" in {
+    UnitsParser.parse("m^99999999999").isLeft shouldBe true
+  }
 }

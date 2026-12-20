@@ -191,11 +191,10 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
     * TODO implement imaginary cases. (#573)
     *
     * @return an `Option[Structure]`.
-    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the complex number is imaginary.
+    * NOTE: an imaginary number yields `None` until #573 is done; it used to throw (#921).
     */
   def toMonotone: Option[Structure] =
     if (complex.isReal) complex.asReal flatMap (x => Eager(x).maybeStructure)
-    else if (complex.isImaginary) throw AlgebraException("imaginary to Structure not yet implemented")
     else None
 
   /**
