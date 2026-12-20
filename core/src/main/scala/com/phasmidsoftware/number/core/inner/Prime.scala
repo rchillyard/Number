@@ -178,7 +178,7 @@ case class Prime(n: BigInt) {
     }
 
     // Lazy list of probable primes larger than n.
-    val xs = ys.filter(_.isProbablePrime(40))
+    val xs = ys.filter(_.isProbablePrime(Prime.Certainty))
 
     // Return the first probable prime.
     Prime(xs.head)
@@ -291,6 +291,16 @@ object Prime {
 
   implicit val ordering: Ordering[Prime] = Ordering.by(_.n)
 
+  /**
+    * The certainty to which a number is tested for primality: the chance that a composite passes
+    * is at most 2.pow(-Certainty), about one in a trillion (#927).
+    *
+    * It is `BigInteger.isProbablePrime`'s certainty, and `MillerRabin` runs `Certainty / 2` rounds,
+    * since each round passes a composite with probability at most 1/4. Generating a random prime
+    * uses a stronger bound, `Primes.CERTAINTY`, because its cost is paid once.
+    */
+  val Certainty: Int = 40
+
   import Divides.*
 
   /**
@@ -354,7 +364,7 @@ object Prime {
     * @return the number of primes that are less than x.
     */
   def primeCountingFunction(x: BigInt): Int =
-    LazyList.from(1).map(BigInt(_)).takeWhile(_ < x).count(_.isProbablePrime(30))
+    LazyList.from(1).map(BigInt(_)).takeWhile(_ < x).count(_.isProbablePrime(Certainty))
 
   /**
     * Method to determine how many prime numbers there are which are less than x.
@@ -558,8 +568,8 @@ object Prime {
     * We use the MillerRabin test on n.
     * NOTE: we assume that n is odd.
     *
-    * More or less the equivalent of n.isProbablePrime(100).
-    * The performance appears to be similar.
+    * The equivalent of n.isProbablePrime(Certainty), since MillerRabin runs Certainty / 2 rounds
+    * (#927: this said 100, which was never the bound).
     *
     * NOTE: you may be tempted to replace carmichael.contains(p) by isCarmichaelNumber(p) but tread very carefully if you do that!
     *
@@ -771,8 +781,9 @@ object Primes {
   private val prime101 = 547
 
   /**
-    * The measure of certainty that we use.
-    * Probability of a false positive prime is 2.pow(-100).
+    * The certainty to which a randomly generated prime is tested: the probability that it is not
+    * prime is at most 2.pow(-100). Stronger than `Prime.Certainty`, which tests many numbers,
+    * because a prime is generated once (#927).
     */
   private val CERTAINTY = 100
 
@@ -806,14 +817,14 @@ object MillerRabin {
   /**
     * Method (originally called miller_rabin) from "literateprograms" with slight improvements for elegance.
     *
-    * NOTE: this is equivalent (I believe) to n.isProbablePrime(40),
-    * i.e. there's a one-in-a-trillion chance that we get false positive.
+    * NOTE: this is equivalent to n.isProbablePrime(Prime.Certainty): each round passes a composite
+    * with probability at most 1/4, so Certainty / 2 rounds give 2.pow(-Certainty), about one in a trillion.
     *
     * @param n a BigInt.
     * @return true if n is a probable prime with certainty approximately 2.pow(-40)
     */
   def isProbablePrime(n: BigInt): Boolean = {
-    val iterations = 20
+    val iterations = Prime.Certainty / 2
     val random = new scala.util.Random()
 
     @tailrec

@@ -411,6 +411,9 @@ You can always override this behavior by adding "*" or "..." to the end of a num
 or by adding two 0s to the end of a number with more than 14 decimal places.
 * RealField("1.100*"): fuzzy
 
+Both numbers are settings: `number.parse.exact-decimal-places` (14) and `number.parse.exact-trailing-zeros` (2;
+0 turns the marker off). Set them in your `application.conf`, or pass, say, `-Dnumber.parse.exact-decimal-places=20`.
+
 #### What the asterisk means
 
 **On input,** an asterisk means that the last digit shown is uncertain by half a unit, as a Box (uniform)
@@ -562,8 +565,9 @@ Its purpose is to render a _Valuable_ object in a form suitable for use in a LaT
 that's to say as a mathematical expression.
 For this to work, you will need to import com.phasmidsoftware.number.algebra.util.LatexRenderer._
 A rational whose decimal repeats is written with an overline, as 22/7 is `3.\overline{142857}`, when the
-repeating group is at most `number.render.longest-overline` digits (10 by default); otherwise it is written
-as a fraction. Set it in your `application.conf`, or pass `-Dnumber.render.longest-overline=20`.
+repeating group is at most `number.render.longest-period` digits (10 by default); otherwise it is written
+as a fraction, in _render_ as well as in LaTeX. Set it in your `application.conf`, or pass
+`-Dnumber.render.longest-period=20`. See [Configuration](#configuration) for the other rendering settings.
 
 The rest of this section pertains to the `core` module.
 including _Field_, _Number_, _Rational_, Complex, etc.
@@ -1391,6 +1395,31 @@ it still gives the right answer; for that, a worksheet needs a mirror spec in `t
 as seven of them have. See `worksheets/README.md`.
 
 For version history and migration notes, see the [HISTORY](docs/HISTORY.md).
+
+## Configuration
+
+Every setting of the library has its default in core's `reference.conf`, which says what each one does.
+Override any of them in your own `application.conf`, or with a system property such as
+`-Dnumber.render.strict-gum=true`. Each is read once, when first needed.
+
+| Setting | Default | What it decides |
+|---|---|---|
+| `number.render.strict-gum` | `false` | State every fuzz, GUM-style, rather than mark it with an asterisk |
+| `number.render.rational-style` | `decimal` | `decimal` writes a rational as a decimal where it can; `fraction` always as `n/d` |
+| `number.render.longest-period` | `10` | The longest repeating group written as a repeating decimal; longer is `n/d` |
+| `number.render.vulgar-fractions` | `true` | Write ½, ⅓, ¾ and the other glyphs; `false` avoids them |
+| `number.render.scientific-at-least` | `10000` | Magnitudes at least this are written in scientific notation |
+| `number.render.scientific-below` | `0.001` | Magnitudes below this (but not zero) are written in scientific notation |
+| `number.render.stated-digits` | `2` | Significant digits of a stated uncertainty, "(13)" |
+| `number.render.percentage-above` | `0.0001` | A relative fuzz wider than this is written as a percentage |
+| `number.render.continued-fraction-terms` | `5` | Terms a continued fraction's toString shows |
+| `number.fuzzy.comparison-confidence` | `0.317` | How sure a fuzzy comparison must be: a tail probability, so smaller is looser |
+| `number.rational.tolerance` | `1E-14` | How close the Rational made from a Double must be |
+| `number.rational.max-denominator` | `1000000000` | The largest denominator of that Rational |
+| `number.parse.exact-decimal-places` | `14` | A parsed decimal with up to this many places is exact |
+| `number.parse.exact-trailing-zeros` | `2` | Trailing zeros that mark a longer decimal as exact; 0 turns the marker off |
+| `number.logging.expression-matchers` | `off` | Trace the expression matchers: `off`, `info` or `debug` |
+| `number.logging.core-parsers` | `off` | Trace core's parsers: `off`, `info` or `debug` |
 
 ## Logging
 

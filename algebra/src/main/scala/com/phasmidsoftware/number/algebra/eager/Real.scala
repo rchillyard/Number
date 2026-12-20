@@ -686,7 +686,7 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     } yield
       if !stated then Notation.renderMarked(exact.bigDecimal, math.min(places, exact.scale))
       else
-        val statedPlace = places + 1
+        val statedPlace = places + Notation.statedDigits - 1 // NOTE as many digits as Fuzziness.embed states (#927)
         val digits = math.round(magnitude * math.pow(10, statedPlace))
         val (open, close) = if absolute.shape == Gaussian then ("(", ")") else ("[", "]")
         Notation.withStatedFuzz(Notation.renderToPlaces(exact.bigDecimal, statedPlace), s"$open$digits$close")

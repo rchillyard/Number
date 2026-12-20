@@ -11,6 +11,7 @@ import com.phasmidsoftware.number.core.inner.Notation.{sCubeRootSign, sCubed, sE
 import com.phasmidsoftware.number.core.numerical.*
 import com.phasmidsoftware.number.core.inner.Notation.{Approximately, Asterisk, Ellipsis}
 
+import com.typesafe.config.ConfigFactory
 import scala.util.Try
 
 /**
@@ -217,9 +218,15 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
 
   private val rE = "[eE]".r
 
-  // NOTE: maximum length for an exact number. (Does this only apply to numbers presented in String form?)
-  //  Any number with a longer fractional part is assumed to be fuzzy.
-  private val DecimalPlacesExact = 14
+  // NOTE: the longest fractional part that is read as exact, unless it ends in the exact marker
+  //  below. A longer one is read as uncertain in its last place. It is the setting
+  //  number.parse.exact-decimal-places, 14 in core's reference.conf (#927).
+  private val DecimalPlacesExact = ConfigFactory.load().getInt("number.parse.exact-decimal-places")
+
+  // NOTE: the trailing zeros that mark a longer fractional part as exact after all: "00" by default,
+  //  the setting number.parse.exact-trailing-zeros (#927). Zero turns the marker off.
+  //  NOTE repeat, not *, which inside a parser makes a repetition of the literal "0".
+  private val ExactMarker = "0".repeat(ConfigFactory.load().getInt("number.parse.exact-trailing-zeros"))
 
   /**
     * Parse `w` as a value and its uncertainty, WITHOUT folding the two into a `Number`.
@@ -246,8 +253,9 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     * The fuzziness a parsed number carries, whether stated or implied.
     *
     * Stated: a `*`, an ellipsis, or a parenthesized or bracketed digit pair.
-    * Implied: a fractional part longer than [[DecimalPlacesExact]] places that does not end in "00",
-    * which is taken as uncertain in its last place.
+    * Implied: a fractional part longer than [[DecimalPlacesExact]] places that does not end in
+    * [[ExactMarker]] ("00" by default), which is taken as uncertain in its last place. Both are
+    * settings in core's reference.conf (#927).
     *
     * NOTE: this is the one place the convention is written down. Both `optionalNumber` and
     * `parseValueWithFuzziness` read it from here so that the two cannot drift apart.
@@ -257,7 +265,7 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     */
   private def fuzzinessOf(vn: ValuableNumber): Option[Fuzziness[Double]] = vn match {
     case n@NumberWithFuzziness(_, _, _) => n.fuzz
-    case n@RealNumber(_, _, Some(f), _) if f.length > DecimalPlacesExact && !f.endsWith("00") => calculateFuzz(n.exponent.getOrElse("0").toInt, f.length)
+    case n@RealNumber(_, _, Some(f), _) if f.length > DecimalPlacesExact && (ExactMarker.isEmpty || !f.endsWith(ExactMarker)) => calculateFuzz(n.exponent.getOrElse("0").toInt, f.length)
     case _ => None
   }
 
