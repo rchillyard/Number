@@ -200,8 +200,10 @@ sealed trait Representation {
           // holds an `Int` -- so this is a rewrite, not a change. CONSIDER whether the `Int`
           // bound was ever meant here, or whether `isWhole` is what these guards want; it is an
           // accident of `Number`'s representation, and the same question applies below.
-          case r@InversePower(k) if (k / 2).maybeInt.isDefined =>
-            r.simplifyRoot(p, v, k, 2)
+          // NOTE a root is simplified by a square root of its value or, failing that, a cube root:
+          // 4^(1/6) is ∛2 and 8^(1/6) is √2 (#934).
+          case r@InversePower(k) =>
+            List(2, 3).filter(d => (k / d).maybeInt.isDefined).iterator.map(d => r.simplifyRoot(p, v, k, d)).find(_ != Some(p)).getOrElse(Some(p))
           case _ =>
             Some(p)
         }
@@ -643,24 +645,19 @@ sealed trait InversePower extends Representation {
         k <- if (divisor == 2) squareRoots.get(i) else if (divisor == 3) cubeRoots.get(i) else None
         l <- if (divisor == 2) squareRoots.get(j) else if (divisor == 3) cubeRoots.get(j) else None
       } yield Rational(k, l)
+    // NOTE if v is x^divisor, then v^(1/r) is x^(1/(r/divisor)). This used to list four cases of
+    // that rule and throw on any other, as 4^(1/6) did (#934).
+    def inversePower(k: Rational): Representation = k match {
+      case Rational.one => PureNumber
+      case Rational.two => SquareRoot
+      case Rational.three => CubeRoot
+      case _ => AnyRoot(k)
+    }
     q match {
       case Some(x) =>
-        val representation =
-          (r, divisor) match {
-            case (Rational.four, 2) => SquareRoot
-            case (Rational.nine, 3) => CubeRoot
-            case (Rational.two, 2) => PureNumber
-            case (Rational.three, 3) => PureNumber
-            case (_, 1) => AnyRoot(r) // NOTE: actually, this is impossible
-            case _ => throw CoreException("simplifyRoot: unimplemented case: $r, $divisor")
-          }
-        clean(Some((Value.fromRational(x), representation, p._3)))
+        clean(Some((Value.fromRational(x), inversePower(r / divisor), p._3)))
       case None =>
-        (r, divisor) match {
-          case (Rational.two, 2) => Some((v, SquareRoot, p._3))
-          case (Rational.three, 3) => Some((v, CubeRoot, p._3))
-          case _ => Some(p)
-        }
+        Some((v, inversePower(r), p._3))
     }
   }
 

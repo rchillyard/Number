@@ -74,6 +74,27 @@ class RepresentationSpec extends AnyFlatSpec with should.Matchers {
     SquareRoot.clean(Some((fromInt(9), SquareRoot, None))) shouldBe Some((fromInt(3), PureNumber, None))
     SquareRoot.clean(Some((fromInt(36), AnyRoot(4), None))) shouldBe Some((fromInt(6), SquareRoot, None))
   }
+
+  it should "clean any root whose value is a square or a cube (#934)" in {
+    // DERIVED: 4^(1/6) = (2^2)^(1/6) = 2^(1/3); 8^(1/6) = (2^3)^(1/6) = 2^(1/2); 64^(1/6) = 2;
+    // 8^(1/3) = 2; 16^(1/8) = 2^(1/2); 5^(1/6) has no simpler form.
+    SquareRoot.clean(Some((fromInt(4), AnyRoot(6), None))) shouldBe Some((fromInt(2), CubeRoot, None))
+    SquareRoot.clean(Some((fromInt(8), AnyRoot(6), None))) shouldBe Some((fromInt(2), SquareRoot, None))
+    SquareRoot.clean(Some((fromInt(64), AnyRoot(6), None))) shouldBe Some((fromInt(2), PureNumber, None))
+    SquareRoot.clean(Some((fromInt(8), CubeRoot, None))) shouldBe Some((fromInt(2), PureNumber, None))
+    SquareRoot.clean(Some((fromInt(16), AnyRoot(8), None))) shouldBe Some((fromInt(2), SquareRoot, None))
+    SquareRoot.clean(Some((fromInt(5), AnyRoot(6), None))) shouldBe Some((fromInt(5), AnyRoot(6), None))
+    SquareRoot.clean(Some((fromInt(5), AnyRoot(2), None))) shouldBe Some((fromInt(5), SquareRoot, None))
+  }
+
+  it should "raise 4 to the power 1/6 (#934)" in {
+    // Wolfram: 4^(1/6) = 2^(1/3) = 1.2599210498948731647...
+    val x = FuzzyNumber(fromInt(4), PureNumber, None).power(FuzzyNumber(fromRational(Rational(1, 6)), PureNumber, None))
+    x.rep shouldBe CubeRoot
+    x.nominalValue shouldBe fromInt(2)
+    x.fuzz shouldBe None
+    x.scale(PureNumber).maybeNominalDouble.get shouldBe 1.2599210498948732 +- 1E-15
+  }
   it should "convert" in {
     SquareRoot.convert(fromInt(4), CubeRoot) shouldBe Some(fromInt(8))
     Radian.convert(fromInt(1), PureNumber) shouldBe Some(Value.fromDouble(Some(3.141592653589793)))

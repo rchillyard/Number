@@ -12,7 +12,6 @@ import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.algebra.eager.RationalNumber.half
 import com.phasmidsoftware.number.algebra.eager.Real.∞
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.core.misc.CoreException
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar}
 import com.phasmidsoftware.number.expression.algebraic.QuadraticEquation
@@ -296,9 +295,16 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     One.log(base).materialize shouldBe Eager.zero
     Expression(10).log(base).materialize shouldBe Eager.one
   }
-  it should "fail to evaluate log 1 x or log 0 x" in {
-    val base = Expression(1)
-    a[CoreException] should be thrownBy Two.log(base).materialize
+  it should "give NaN for log 1 x or log 0 x (#935)" in {
+    // NOTE this threw a CoreException until #935, which made the guard on FuzzyNumber.log
+    // return NaN, as its scaladoc promises, rather than throw for any base not above one.
+    Two.log(Expression(1)).materialize should matchPattern { case r: Real if r.value.isNaN => }
+    Two.log(Expression(0)).materialize should matchPattern { case r: Real if r.value.isNaN => }
+  }
+  it should "evaluate log ½ 8 (#935)" in {
+    // DERIVED: (1/2)^-3 = 8.
+    // NOTE the result is exact but a Real, not a WholeNumber, unlike log 10 10 above (#956).
+    Expression(8).log(Expression(Rational.half)).materialize should matchPattern { case Real(v, None) if v == Rational(-3) => }
   }
   // TODO Issue #140
   it should "evaluate ln E" in {
