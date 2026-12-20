@@ -1836,6 +1836,8 @@ object Rational {
     def div(x: Rational, y: Rational): Rational = Rational.div(x, y)
   }
 
+  // NOTE the tolerance is absolute, so it suits a value near one: between 0.1 and 10 the value is
+  // approximated as it is; outside, it is first scaled by a power of two, which is exact, into [1, 2) (#927).
   private def approximatePositive(x: Double)(implicit epsilon: Tolerance) =
     if (x > 0.1 && x < 10)
       approximateSmall(x)
