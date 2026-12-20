@@ -178,6 +178,22 @@ class ExactNumberSpec extends AnyFlatSpec with should.Matchers {
     NoFuzz.log(FuzzyNumber(1024), FuzzyNumber(10)) shouldBe None
   }
 
+  behavior of "FuzzyNumber.log"
+
+  it should "take a base between zero and one (#935)" in {
+    val half = FuzzyNumber(Value.fromRational(Rational.half), PureNumber, None)
+    // DERIVED: (1/2)^-3 = 8.
+    FuzzyNumber(8).log(half) shouldBe FuzzyNumber(-3)
+    // Wolfram: Log[1/2, 3] = -1.5849625007211561815
+    FuzzyNumber(3).log(half).maybeNominalDouble.get shouldBe -1.5849625007211562 +- 1E-14
+  }
+
+  it should "give NaN for a base that is not positive or is one (#935)" in {
+    FuzzyNumber(8).log(FuzzyNumber(1)) shouldBe FuzzyNumber.NaN
+    FuzzyNumber(8).log(FuzzyNumber.zero) shouldBe FuzzyNumber.NaN
+    FuzzyNumber(8).log(FuzzyNumber(-2)) shouldBe FuzzyNumber.NaN
+  }
+
   behavior of "equals and hashCode (#824)"
 
   private val exactOne = FuzzyNumber(1)
