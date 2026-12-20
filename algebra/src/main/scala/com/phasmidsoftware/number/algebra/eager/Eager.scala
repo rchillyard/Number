@@ -145,7 +145,7 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     * @return a `Try[Eager]` containing the result of the addition if successful, or a failure if the operation fails
     */
   infix def add(y: Eager): Try[Eager] =
-    summon[DyadicOperator[Eager]].op[Eager, Eager](addEagers)(this, y)
+    Try(summon[DyadicOperator[Eager]].op[Eager, Eager](addEagers)(this, y)).flatten // a throw in any case becomes a Failure (#921)
 
   /**
     * Multiplies the current `Eager` instance with another `Eager` instance.
@@ -158,7 +158,7 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     *         or a failure if the operation cannot be performed
     */
   infix def multiply(y: Eager): Try[Eager] =
-    summon[DyadicOperator[Eager]].op[Eager, Eager](multiplyEagers)(this, y)
+    Try(summon[DyadicOperator[Eager]].op[Eager, Eager](multiplyEagers)(this, y)).flatten // a throw in any case becomes a Failure (#921)
 
   /**
     * Subtracts the given `Eager` instance `y` from the current `Eager` instance.
@@ -170,7 +170,7 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     *         or a failure if the operation fails
     */
   infix def subtract(y: Eager): Try[Eager] =
-    summon[DyadicOperator[Eager]].op[Eager, Eager](subtractEagers)(this, y)
+    Try(summon[DyadicOperator[Eager]].op[Eager, Eager](subtractEagers)(this, y)).flatten // a throw in any case becomes a Failure (#921)
 
   /**
     * Performs division of the current `Eager` instance by another `Eager` instance.
@@ -182,7 +182,7 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     *         or a failure if the operation cannot be performed
     */
   infix def divide(y: Eager): Try[Eager] =
-    summon[DyadicOperator[Eager]].op[Eager, Eager](divideEagers)(this, y)
+    Try(summon[DyadicOperator[Eager]].op[Eager, Eager](divideEagers)(this, y)).flatten // a throw in any case becomes a Failure (#921)
 
   /**
     * Converts this `Eager` into a core `Field`.

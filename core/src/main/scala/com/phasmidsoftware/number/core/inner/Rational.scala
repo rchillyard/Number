@@ -406,9 +406,7 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *         or `None` if the `Rational` cannot be exactly represented.
     */
   lazy val toBigDecimal: Option[BigDecimal] =
-    if (isInfinite)
-      throw RationalException(s"cannot convert infinity to BigDecimal: $this")
-    else if (!isDecimal)
+    if (isInfinite || !isDecimal) // #921: infinity used to throw, though the result is an Option
       None
     else
       Try(BigDecimal(new java.math.BigDecimal(n.bigInteger).divide(new java.math.BigDecimal(d.bigInteger)))).toOption

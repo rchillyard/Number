@@ -22,4 +22,9 @@ class ComplexSolutionSpec extends AnyFlatSpec with should.Matchers {
     a.fuzzyEqv(0.317)(b) shouldBe Success(false)
     a.fuzzyEqv(0.05)(b) shouldBe Success(true)
   }
+
+  behavior of "toMonotone (#921)"
+  it should "be None, not throw, for an imaginary number" in {
+    Complex(ComplexCartesian(FuzzyNumber(0), FuzzyNumber(1)))().toMonotone shouldBe None
+  }
 }

@@ -2373,7 +2373,8 @@ object FuzzyNumber {
     * @return a Number.
     */
   def parse(w: String): Try[FuzzyNumber] = {
-    val ny: Try[FuzzyNumber] = numberParser.parseNumber(w) map (_.specialize)
+    // #921: a parser action can throw (mismatched brackets, an exponent beyond Int), so catch it here.
+    val ny: Try[FuzzyNumber] = Try(numberParser.parseNumber(w)).flatten map (_.specialize)
     ny flatMap (n => if (n.isValid) Success(n) else Failure(CoreException(s"parse: cannot parse $w as a Number")))
   }
 

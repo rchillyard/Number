@@ -1083,4 +1083,12 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // DERIVED: x × 0 = 0 exactly
     (FuzzyNumber("2.5*") `doMultiply` FuzzyNumber.zero) shouldBe FuzzyNumber.zero
   }
+
+  behavior of "parse (#921)"
+  it should "fail, not throw, for mismatched fuzz brackets" in {
+    FuzzyNumber.parse("1.23(4]").isFailure shouldBe true
+  }
+  it should "fail, not throw, for an exponent beyond Int" in {
+    FuzzyNumber.parse("1.5E99999999999").isFailure shouldBe true
+  }
 }

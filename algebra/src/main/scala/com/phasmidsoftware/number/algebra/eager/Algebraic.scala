@@ -562,7 +562,7 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
   // TODO this needs more work and testing. (#507)
   def multiply(solution: Algebraic): Option[Eager] = (this, solution) match {
     case (x: QuadraticSolution, y: QuadraticSolution) =>
-      Some(x * y)
+      Try(x * y).toOption // x * y throws for the pairs it doesn't support (#921)
     // CONSIDER add more cases (#507)
     case _ =>
       None

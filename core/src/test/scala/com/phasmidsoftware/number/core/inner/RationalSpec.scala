@@ -247,10 +247,10 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     // A large prime denominator: 2^127 - 1 is a Mersenne prime.
     Rational(Rational.bigOne, BigInt(2).pow(127) - 1).isDecimal shouldBe false
   }
-  it should "be false for infinity and NaN, while toBigDecimal still throws for infinity (#742)" in {
+  it should "be false for infinity and NaN, and toBigDecimal is None for both (#742, #921)" in {
     Rational.infinity.isDecimal shouldBe false
     Rational.NaN.isDecimal shouldBe false
-    a[RationalException] should be thrownBy Rational.infinity.toBigDecimal
+    Rational.infinity.toBigDecimal shouldBe None
     Rational.NaN.toBigDecimal shouldBe None
   }
 
