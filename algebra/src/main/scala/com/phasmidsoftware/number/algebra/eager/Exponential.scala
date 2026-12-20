@@ -194,10 +194,15 @@ abstract class Exponential(val number: Number) extends Transformed with CanAdd[E
     * Determines the sign of the scalar value represented by this instance.
     * Returns an integer indicating whether the value is positive, negative, or zero.
     *
+    * The value is a positive base raised to a real exponent, so it is positive, unless the exponent
+    * is -∞, when it is zero.
+    *
+    * NOTE until #939 this was the sign of the exponent, as a Logarithm's signum rightly is: so e^-1
+    * gave -1 and e^0 gave 0, and a fuzzy exponent threw, since compareExact needs exact operands.
+    *
     * @return 1 if the value is positive, -1 if the value is negative, and 0 if the value is zero
-    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the value is not a Number.
     */
-  def signum: Int = FP.recover(number.compareExact(WholeNumber.zero))(AlgebraException(s"Exponential.signum: logic error: $this"))
+  def signum: Int = if (number.maybeDouble.contains(Double.NegativeInfinity)) 0 else 1
 
   /**
     * Method to determine if this Structure object is exact.
