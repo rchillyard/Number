@@ -12,7 +12,7 @@ import com.phasmidsoftware.number.algebra.eager.{Complex, Eager, Nat, Structure}
   * and logging by offering detailed descriptive information about the implementing 
   * instance's type and category within its type hierarchy.
   */
-trait TypeSafe {
+trait TypeSafe:
 
   /**
     * Returns a simple string representation of the runtime type.
@@ -43,4 +43,4 @@ trait TypeSafe {
     * @return a string in the format "Category.TypeName" (e.g., "Structure.WholeNumber")
     */
   def describe: String = s"$category.$typeName"
-}
+

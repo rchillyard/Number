@@ -264,23 +264,6 @@ trait Functional extends Structure with MaybeFuzzy with Ordered[Functional] {
   val derivativeFunction: Double => Double
 
   /**
-    * Converts the current instance of `Functional` into a `Real` representation.
-    *
-    * The conversion is achieved by applying the `scaleFunction` to the value
-    * derived from the `number` method, and optionally utilizing `maybeFuzz`
-    * if available. This process encapsulates the numerical transformation,
-    * resulting in the `Real` type.
-    *
-    * @return a `Real` object representing the scaled and transformed value
-    *         of the current instance.
-    */
-  def toReal: Real = {
-    // NOTE this went through core's FuzzyDouble until 1.14.0 (#326), whose addFuzz is this combination.
-    val precision = Fuzziness.doublePrecision
-    Real(nominalValue, Fuzziness.combine(nominalValue, 0.0, precision.style, independent = false)((maybeFuzz, Some(precision))))
-  }
-
-  /**
     * Retrieves an optional fuzziness value for a given number.
     *
     * @return An Option containing the fuzziness representation of the number, or None if not available.
@@ -313,6 +296,23 @@ trait Functional extends Structure with MaybeFuzzy with Ordered[Functional] {
     */
   override lazy val maybeDouble: Option[Double] =
     Option.when(isExact)(nominalValue)
+
+  /**
+    * Converts the current instance of `Functional` into a `Real` representation.
+    *
+    * The conversion is achieved by applying the `scaleFunction` to the value
+    * derived from the `number` method, and optionally utilizing `maybeFuzz`
+    * if available. This process encapsulates the numerical transformation,
+    * resulting in the `Real` type.
+    *
+    * @return a `Real` object representing the scaled and transformed value
+    *         of the current instance.
+    */
+  def toReal: Real = {
+    // NOTE this went through core's FuzzyDouble until 1.14.0 (#326), whose addFuzz is this combination.
+    val precision = Fuzziness.doublePrecision
+    Real(nominalValue, Fuzziness.combine(nominalValue, 0.0, precision.style, independent = false)((maybeFuzz, Some(precision))))
+  }
 }
 
 /**

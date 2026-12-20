@@ -157,12 +157,9 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     *         `Some(0)` indicates that both angles are equal, `Some(1)` indicates that the current `Angle` is greater,
     *         and `None` is returned if the comparison cannot be made
     */
-  def compareExact(that: Structure): Option[Int] = that match {
-    case a: Angle =>
-      Some(normalize.number.compare(a.normalize.number))
-    case _ =>
-      None
-  }
+  def compareExact(that: Structure): Option[Int] = that match
+    case a: Angle => Some(normalize.number.compare(a.normalize.number))
+    case _ => None
 
   /**
     * Determines whether this object represents unity.
@@ -181,14 +178,10 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     *
     * @return an `Option` containing the converted value of type `T` if successful, or `None` if the conversion is not possible.
     */
-  def convert[T <: Structure : ClassTag](t: T): Option[T] = t match {
-    case x if x.getClass == this.getClass =>
-      Some(this.asInstanceOf[T])
-    case _: Real =>
-      Some(toReal).asInstanceOf[Option[T]]
-    case _ =>
-      None
-  }
+  def convert[T <: Structure : ClassTag](t: T): Option[T] = t match
+    case x if x.getClass == this.getClass => Some(this.asInstanceOf[T])
+    case _: Real => Some(toReal).asInstanceOf[Option[T]]
+    case _ => None
 
   /**
     * Determines if the current number is equal to zero.
@@ -229,10 +222,9 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     *
     * @return an `Option` containing the `Fuzziness[Double]` value if defined, or `None` if no fuzziness is specified.
     */
-  lazy val fuzz: Option[Fuzziness[Double]] = number.fuzz match {
+  lazy val fuzz: Option[Fuzziness[Double]] = number.fuzz match
     case Some(fuzz: AbsoluteFuzz[Double]) => fuzz.relative(asDouble)
     case x => x
-  }
 
   /**
     * Converts the current instance to a Double representation.
@@ -264,10 +256,9 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     * @return an `Option[Q]` where `Some(Q)` is returned if `number` is of type `Q`,
     *         otherwise `None`.
     */
-  lazy val maybeQ: Option[Q] = number match {
+  lazy val maybeQ: Option[Q] = number match
     case q: Q => Some(q)
     case _ => None
-  }
 
   /**
     * Renders this `Angle` instance as a string representation of radians in terms of π.
@@ -288,7 +279,8 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
 
   override lazy val show: String = maybeName getOrElse {
     val value = normalize.number
-    if (degrees)
+    if degrees
+    then
       (value * r180).show + sDegree
     else if value.isExact then
       val prefix = value.show
@@ -297,6 +289,42 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
       val maybeReal = convert(Real.zero)
       maybeReal.map(_.show) getOrElse "Angle.show: logic error"
     }
+  }
+
+  /**
+    * Scales the current instance by the given factor.
+    *
+    * This method applies a scaling operation on the instance using the provided
+    * rational factor and returns the resulting scaled instance.
+    *
+    * @param factor the rational number representing the scale factor
+    * @return the scaled instance of type `T`
+    */
+  def *(factor: Rational): Angle = number match
+    case r: RationalNumber  => Angle(r * factor)
+    case r: Real            => Angle(r * factor)
+    case w: WholeNumber     => Angle(w * factor)
+
+  /**
+    * Compares two instances of `Eager` for equality.
+    *
+    * This method is intended to check if the provided instances, `x` and `y`,
+    * are equivalent. Currently, this functionality is not implemented
+    * and will return a failure with an appropriate exception message.
+    *
+    * @param that the first `Eager` instance to compare
+    * @return a `Try[Boolean]` where:
+    *         - `Success(true)` indicates the objects are equivalent
+    *         - `Success(false)` indicates the objects are not equivalent
+    *         - `Failure` indicates this functionality is not implemented
+    */
+  override def eqv(that: Eager): Try[Boolean] = (this, that) match {
+    case (Angle.zero, x: Number) if x.isZero =>
+      Success(true) // ASIDE special case for zero angle
+    case (a1: Angle, a2: Angle) =>
+      Success(a1.normalize.number === a2.normalize.number)
+    case _ =>
+      super.eqv(that)
   }
 
   /**
@@ -324,26 +352,7 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     * @param a the `Angle` to be added to the current `Angle`
     * @return a new `Angle` representing the sum of the current `Angle` and the specified `Angle`
     */
-  def +(a: Angle): Angle =
-    angleIsCommutativeGroup.plus(this, a)
-
-  /**
-    * Scales the current instance by the given factor.
-    *
-    * This method applies a scaling operation on the instance using the provided
-    * rational factor and returns the resulting scaled instance.
-    *
-    * @param factor the rational number representing the scale factor
-    * @return the scaled instance of type `T`
-    */
-  def *(factor: Rational): Angle = number match {
-    case r: RationalNumber =>
-      Angle(r * factor)
-    case r: Real =>
-      Angle(r * factor)
-    case w: WholeNumber =>
-      Angle(w * factor)
-  }
+  def +(a: Angle): Angle = angleIsCommutativeGroup.plus(this, a)
 
   /**
     * Adds the given Angle to this Angle and returns the result wrapped in a Try.
@@ -409,28 +418,6 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     */
   lazy val approximation: Option[Real] = convert(Real.zero)
 
-  /**
-    * Compares two instances of `Eager` for equality.
-    *
-    * This method is intended to check if the provided instances, `x` and `y`,
-    * are equivalent. Currently, this functionality is not implemented
-    * and will return a failure with an appropriate exception message.
-    *
-    * @param that the first `Eager` instance to compare
-    * @return a `Try[Boolean]` where:
-    *         - `Success(true)` indicates the objects are equivalent
-    *         - `Success(false)` indicates the objects are not equivalent
-    *         - `Failure` indicates this functionality is not implemented
-    */
-  override def eqv(that: Eager): Try[Boolean] = (this, that) match {
-    case (Angle.zero, x: Number) if x.isZero =>
-      Success(true) // ASIDE special case for zero angle
-    case (a1: Angle, a2: Angle) =>
-      Success(a1.normalize.number === a2.normalize.number)
-    case _ =>
-      super.eqv(that)
-  }
-
   override def toString: String = s"Angle(${number.show})"
 }
 
@@ -462,16 +449,11 @@ object Angle {
     * @param value a `Value`.
     * @return a `WholeNumber`, a normalized `RationalNumber`, a `Real`, or `None`.
     */
-  private def valueToNumber(value: Value): Option[Number] = value match {
-    case Right(x) =>
-      Some(WholeNumber(x))
-    case Left(Right(x)) =>
-      Some(RationalNumber(x).normalize)
-    case Left(Left(Some(x))) =>
-      Some(Real(x))
-    case Left(Left(None)) =>
-      None
-  }
+  private def valueToNumber(value: Value): Option[Number] = value match
+    case Right(x)             => Some(WholeNumber(x))
+    case Left(Right(x))       => Some(RationalNumber(x).normalize)
+    case Left(Left(Some(x)))  => Some(Real(x))
+    case Left(Left(None))     => None
 
   /**
     * Converts the given integer value to an `Angle` instance.
@@ -479,8 +461,7 @@ object Angle {
     * @param x the input integer value to be converted into an angle
     * @return an `Angle` instance corresponding to the given integer value
     */
-  def apply(x: Int): Angle =
-    apply(Value.fromInt(x))
+  def apply(x: Int): Angle = apply(Value.fromInt(x))
 
   /**
     * Converts the given long value to an `Angle` instance.
@@ -488,8 +469,7 @@ object Angle {
     * @param x the input long value to be converted into an angle
     * @return an `Angle` instance corresponding to the given long value
     */
-  def apply(x: Long): Angle =
-    apply(Rational(x))
+  def apply(x: Long): Angle = apply(Rational(x))
 
   /**
     * Converts the given rational value into an `Angle`.
@@ -497,8 +477,7 @@ object Angle {
     * @param rational the `Rational` value representing the input to be converted into an `Angle`
     * @return an `Angle` instance corresponding to the given `Rational` value
     */
-  def apply(rational: Rational): Angle =
-    apply(Value.fromRational(rational))
+  def apply(rational: Rational): Angle = apply(Value.fromRational(rational))
 
   /**
     * Converts the given rational number to an `Angle` instance by performing modulation and necessary computations.
@@ -555,18 +534,12 @@ object Angle {
     * @return an `Angle` instance corresponding to the input `Structure` value
     * @note Throws [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the input is already an `Angle` or is of an unsupported type
     */
-  def create(s: Structure): Angle = s match {
-    case number: WholeNumber =>
-      Angle(number)
-    case radians: RationalNumber =>
-      Angle(radians)
-    case Real(x, f) =>
-      Angle(new Real(x, f)())
-    case Angle(r, _) =>
-      throw AlgebraException(s"Angle.create: $r is already an Angle")
-    case _ =>
-      throw AlgebraException(s"Angle.create: not supported for $s")
-  }
+  def create(s: Structure): Angle = s match
+    case number: WholeNumber      => Angle(number)
+    case radians: RationalNumber  => Angle(radians)
+    case Real(x, f)               => Angle(new Real(x, f)())
+    case Angle(r, _)              => throw AlgebraException(s"Angle.create: $r is already an Angle")
+    case _                        => throw AlgebraException(s"Angle.create: not supported for $s")
 
   /**
     * Provides an implicit conversion instance for transforming an `Angle` type into another `Angle` type.
@@ -662,16 +635,11 @@ object Angle {
     * @param a an `Angle` whose number has already been through `Radian.modulate`
     * @return the equivalent named instance where one exists, otherwise `a` unchanged
     */
-  private def named(a: Angle): Angle = a.number match {
-    case WholeNumber(x) if x == BigInt(1) =>
-      pi
-    case RationalNumber(r, false) if r == Rational.half =>
-      piBy2
-    case RationalNumber(r, false) if r == Rational.half.negate =>
-      negPiBy2
-    case _ =>
-      a
-  }
+  private def named(a: Angle): Angle = a.number match
+    case WholeNumber(x) if x == BigInt(1)                       => pi
+    case RationalNumber(r, false) if r == Rational.half         => piBy2
+    case RationalNumber(r, false) if r == Rational.half.negate  => negPiBy2
+    case _                                                      => a
 
   /**
     * Represents the additive identity for angles.
@@ -760,8 +728,7 @@ object Angle {
       * @param y the second `Angle` instance to be added
       * @return a new `Angle` instance representing the sum of the two input angles
       */
-    def plus(x: Angle, y: Angle): Angle =
-      Angle.create(x.number + y.number)
+    def plus(x: Angle, y: Angle): Angle = Angle.create(x.number + y.number)
 
     /**
       * Computes the additive inverse of the given `Angle`.
@@ -772,14 +739,10 @@ object Angle {
       * @param a the `Angle` instance to be inverted
       * @return a new `Angle` instance representing the additive inverse of the input
       */
-    def negate(a: Angle): Angle = a.number match {
-      case WholeNumber(x) =>
-        Angle(-x)
-      case RationalNumber(r, _) =>
-        Angle(RationalNumber(r.negate))
-      case Real(x, f) =>
-        Angle(new Real(x.negate, f)())
-    }
+    def negate(a: Angle): Angle = a.number match
+      case WholeNumber(x)       => Angle(-x)
+      case RationalNumber(r, _) => Angle(RationalNumber(r.negate))
+      case Real(x, f)           => Angle(new Real(x.negate, f)())
   }
 }
 
@@ -844,10 +807,8 @@ object Radians {
     */
   given DyadicOperator[Radians] = new DyadicOperator[Radians] {
     def op[B <: Radians, Z](f: (Radians, B) => Try[Z])(x: Radians, y: B): Try[Z] = (x, y) match {
-      case (a: Angle, b: Angle) =>
-        summon[DyadicOperator[Angle]].op(f)(a, b)
-      case (a, b) =>
-        f(a, b)
+      case (a: Angle, b: Angle) => summon[DyadicOperator[Angle]].op(f)(a, b)
+      case (a, b)               => f(a, b)
     }
   }
 

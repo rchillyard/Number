@@ -27,6 +27,167 @@ import scala.util.{Failure, Success, Try}
   * @see com.phasmidsoftware.number.core.numerical.Complex
   */
 case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = None) extends Solution {
+
+  /**
+    * Determines if the current number is equal to zero.
+    *
+    * @return true if the number is zero, false otherwise
+    */
+  def isZero: Boolean = complex.isZero
+
+  /**
+    * Determines if the current `Complex` number is both real and of unity magnitude.
+    *
+    * A `Complex` number is considered to have unity magnitude if its modulus equals one.
+    * Additionally, the number must lie on the real axis to satisfy the condition of being real.
+    *
+    * @return true if the `Complex` number is real and has unity magnitude, false otherwise.
+    */
+  def isUnity: Boolean = complex.isReal && complex.isUnity
+
+  /**
+    * Determines the sign of the Structure value represented by this instance.
+    * Returns an integer indicating whether the value is positive, negative, or zero.
+    *
+    * @return 1 if the value is positive, -1 if the value is negative, and 0 if the value is zero
+    */
+  def signum: Int = complex.signum
+
+  /**
+    * Normalizes the `Complex` instance represented by the current object.
+    *
+    * This method computes a normalized form of the underlying complex structure,
+    * converting it to either a `Complex` or `Eager` representation, depending on the resulting value.
+    * If the normalized value is of type `numerical.Complex`, it is converted into a `Complex` instance.
+    * Otherwise, if the normalized value is a `Field`, it is wrapped in an `Eager` instance.
+    *
+    * @return an `Eager` instance that encapsulates the normalized value, either as a `Complex` or another `Eager` representation.
+    */
+  lazy val normalize: Eager = complex.normalize match {
+    case c: numerical.Complex => Complex(c)()
+    case x: Field             => Eager(x)
+  }
+
+  /**
+    * Multiplies this Complex by a pure number.
+    *
+    * This method multiplies the internal representation of the Complex number
+    * by the specified Rational value, returning a new Solution instance that represents
+    * the resulting value.
+    *
+    * @param factor the Rational by which to multiply the Complex number
+    * @return a Complex instance representing the product
+    */
+  infix def *(factor: Rational): Solution = Complex(complex.numberProduct(FuzzyNumber(Value.fromRational(factor), PureNumber, None)))
+
+  /**
+    * Computes and returns the complex conjugate of this `Complex`: the other root of its
+    * minimal polynomial.
+    *
+    * @return a new `Solution` instance representing the conjugate of the current instance
+    */
+  def conjugate: Solution = copy(complex = complex.conjugate)(None)
+
+  /**
+    * Method to render this `Valuable` for presentation to the user.
+    *
+    * @return a String
+    */
+  lazy val render: String = maybeName getOrElse complex.render
+
+  /**
+    * Determines whether this `Valuable` is exact, i.e., has no approximation.
+    *
+    * CONSIDER it may be possible that there are non-approximatable entities that are not exact either. (#498)
+    *
+    * The method returns `true` if there is no approximate representation
+    * available (i.e., `approximation` is `None`), indicating that the
+    * entity is exact. Otherwise, it returns `false`.
+    *
+    * @return a `Boolean` indicating whether the entity is exact (`true`)
+    *         or has an approximation (`false`).
+    */
+  def isExact: Boolean = complex.isExact
+
+  /**
+    * Optionally retrieves a representation associated with this `Valuable` if one exists (this is a Scalar).
+    *
+    * A `Representation` says how the nominal value is to be interpreted (for example, `PureNumber` or `Radian`).
+    * If no such representation exists or is applicable, the result will 
+    * be `None`.
+    *
+    * @return an `Option` containing the `Representation` if available, otherwise `None`.
+    */
+  def maybeRep(context: Context): Option[Representation] = complex.maybeRep
+
+  /**
+    * If this `Solution` can be represented as a `Structure`, return it wrapped in `Some`, otherwise return `None`.
+    * TODO implement imaginary cases. (#573)
+    *
+    * @return an `Option[Structure]`.
+    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the complex number is imaginary.
+    */
+  def toMonotone: Option[Structure] =
+    if complex.isReal
+    then complex.asReal flatMap (x => Eager(x).maybeStructure)
+    else if (complex.isImaginary) throw AlgebraException("imaginary to Structure not yet implemented")
+    else None
+
+  /**
+    * Returns the negation of this `Complex` number.
+    *
+    * The negation operation inverts both the real and imaginary components
+    * of the `Complex` instance. This is equivalent to rotating the complex
+    * number by 180 degrees in the complex plane.
+    *
+    * @return a new `Solution` representing the negated value of this `Complex` instance
+    */
+  lazy val negate: Solution =
+    Complex(complex.rotate.rotate)()
+
+  def +(other: Solution): Solution = other match {
+    case Complex(c) => Complex((complex + c).asInstanceOf[numerical.Complex])()
+    case _          => throw new UnsupportedOperationException(s"Complex.+(Solution): unexpected input: $this and $other")
+  }
+
+  override def eqv(that: Eager): Try[Boolean] = (this, that) match {
+    case (Complex(a), Complex(b)) => Success(a.normalize == b.normalize)
+    case _                        => Failure(AlgebraException(s"Complex.eqv: unexpected input: $this and $that"))
+  }
+
+  override def fuzzyEqv(confidence: Double)(that: Eager): Try[Boolean] = (this, that) match {
+    // NOTE confidence used to be dropped here, so isSame always used its default, oneSigma (#574).
+    case (Complex(a), Complex(b)) => Success(a.isSame(b, confidence))
+    case _                        => Failure(AlgebraException(s"Complex.fuzzyEqv: unexpected input: $this, $that"))
+  }
+
+  /**
+    * @return this `Eager`.
+    */
+  override val fuzzy: Eager = this
+
+  /**
+    * Attempts to compute an approximate representation of the current value.
+    *
+    * This method provides an optional approximation of the value represented by
+    * the implementing class. The approximation may account for uncertainties or
+    * computational limitations. By default, this method does not force computation
+    * of the approximation unless explicitly requested.
+    *
+    * @param force a boolean flag indicating whether to force computation of
+    *              the approximation. If `true`, the method will attempt to
+    *              generate an approximation even if such computation
+    *              is resource-intensive or not strictly necessary.
+    *
+    * @return an `Option` containing the approximate value as a `Real` if available,
+    *         or `None` if no approximation can be computed.
+    */
+  def approximation(force: Boolean): Option[eager.Real] =
+    FP.whenever(complex.isReal) {
+      val modulus: FuzzyNumber = complex.modulus
+      Structure.createStructure(modulus.nominalValue, modulus.rep, modulus.fuzz).approximation(force)
+    }
+    
   /**
     * Returns the number of branches in `this`.
     *
@@ -91,170 +252,6 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
     * @return the product of the Complexes.
     */
   def doMultiply(other: Complex): Complex = Complex(complex.doMultiply(other.complex))
-
-  /**
-    * Determines if the current number is equal to zero.
-    *
-    * @return true if the number is zero, false otherwise
-    */
-  def isZero: Boolean = complex.isZero
-
-  /**
-    * Determines if the current `Complex` number is both real and of unity magnitude.
-    *
-    * A `Complex` number is considered to have unity magnitude if its modulus equals one.
-    * Additionally, the number must lie on the real axis to satisfy the condition of being real.
-    *
-    * @return true if the `Complex` number is real and has unity magnitude, false otherwise.
-    */
-  def isUnity: Boolean = complex.isReal && complex.isUnity
-
-  /**
-    * Determines the sign of the Structure value represented by this instance.
-    * Returns an integer indicating whether the value is positive, negative, or zero.
-    *
-    * @return 1 if the value is positive, -1 if the value is negative, and 0 if the value is zero
-    */
-  def signum: Int = complex.signum
-
-  /**
-    * Normalizes the `Complex` instance represented by the current object.
-    *
-    * This method computes a normalized form of the underlying complex structure,
-    * converting it to either a `Complex` or `Eager` representation, depending on the resulting value.
-    * If the normalized value is of type `numerical.Complex`, it is converted into a `Complex` instance.
-    * Otherwise, if the normalized value is a `Field`, it is wrapped in an `Eager` instance.
-    *
-    * @return an `Eager` instance that encapsulates the normalized value, either as a `Complex` or another `Eager` representation.
-    */
-  lazy val normalize: Eager = complex.normalize match {
-    case c: numerical.Complex =>
-      Complex(c)()
-    case x: Field =>
-      Eager(x)
-  }
-
-  /**
-    * Multiplies this Complex by a pure number.
-    *
-    * This method multiplies the internal representation of the Complex number
-    * by the specified Rational value, returning a new Solution instance that represents
-    * the resulting value.
-    *
-    * @param factor the Rational by which to multiply the Complex number
-    * @return a Complex instance representing the product
-    */
-  infix def *(factor: Rational): Solution = Complex(complex.numberProduct(FuzzyNumber(Value.fromRational(factor), PureNumber, None)))
-
-  /**
-    * Computes and returns the complex conjugate of this `Complex`: the other root of its
-    * minimal polynomial.
-    *
-    * @return a new `Solution` instance representing the conjugate of the current instance
-    */
-  def conjugate: Solution = copy(complex = complex.conjugate)(None)
-
-  /**
-    * Method to render this `Valuable` for presentation to the user.
-    *
-    * @return a String
-    */
-  lazy val render: String = maybeName getOrElse complex.render
-
-  /**
-    * Determines whether this `Valuable` is exact, i.e., has no approximation.
-    *
-    * CONSIDER it may be possible that there are non-approximatable entities that are not exact either. (#498)
-    *
-    * The method returns `true` if there is no approximate representation
-    * available (i.e., `approximation` is `None`), indicating that the
-    * entity is exact. Otherwise, it returns `false`.
-    *
-    * @return a `Boolean` indicating whether the entity is exact (`true`)
-    *         or has an approximation (`false`).
-    */
-  def isExact: Boolean = complex.isExact
-
-  /**
-    * Optionally retrieves a representation associated with this `Valuable` if one exists (this is a Scalar).
-    *
-    * A `Representation` says how the nominal value is to be interpreted (for example, `PureNumber` or `Radian`).
-    * If no such representation exists or is applicable, the result will 
-    * be `None`.
-    *
-    * @return an `Option` containing the `Representation` if available, otherwise `None`.
-    */
-  def maybeRep(context: Context): Option[Representation] = complex.maybeRep
-
-  /**
-    * If this `Solution` can be represented as a `Structure`, return it wrapped in `Some`, otherwise return `None`.
-    * TODO implement imaginary cases. (#573)
-    *
-    * @return an `Option[Structure]`.
-    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the complex number is imaginary.
-    */
-  def toMonotone: Option[Structure] =
-    if (complex.isReal) complex.asReal flatMap (x => Eager(x).maybeStructure)
-    else if (complex.isImaginary) throw AlgebraException("imaginary to Structure not yet implemented")
-    else None
-
-  /**
-    * Returns the negation of this `Complex` number.
-    *
-    * The negation operation inverts both the real and imaginary components
-    * of the `Complex` instance. This is equivalent to rotating the complex
-    * number by 180 degrees in the complex plane.
-    *
-    * @return a new `Solution` representing the negated value of this `Complex` instance
-    */
-  lazy val negate: Solution = 
-    Complex(complex.rotate.rotate)()
-
-  def +(other: Solution): Solution = other match {
-    case Complex(c) =>
-      Complex((complex + c).asInstanceOf[numerical.Complex])()
-    case _ => throw new UnsupportedOperationException(s"Complex.+(Solution): unexpected input: $this and $other")
-  }
-
-  override def eqv(that: Eager): Try[Boolean] = (this, that) match {
-    case (Complex(a), Complex(b)) =>
-      Success(a.normalize == b.normalize)
-    case _ =>
-      Failure(AlgebraException(s"Complex.eqv: unexpected input: $this and $that"))
-  }
-
-  override def fuzzyEqv(confidence: Double)(that: Eager): Try[Boolean] = (this, that) match {
-    // NOTE confidence used to be dropped here, so isSame always used its default, oneSigma (#574).
-    case (Complex(a), Complex(b)) => Success(a.isSame(b, confidence))
-    case _ => Failure(AlgebraException(s"Complex.fuzzyEqv: unexpected input: $this, $that"))
-  }
-
-  /**
-    * @return this `Eager`.
-    */
-  override val fuzzy: Eager = this
-
-  /**
-    * Attempts to compute an approximate representation of the current value.
-    *
-    * This method provides an optional approximation of the value represented by
-    * the implementing class. The approximation may account for uncertainties or
-    * computational limitations. By default, this method does not force computation
-    * of the approximation unless explicitly requested.
-    *
-    * @param force a boolean flag indicating whether to force computation of
-    *              the approximation. If `true`, the method will attempt to
-    *              generate an approximation even if such computation
-    *              is resource-intensive or not strictly necessary.
-    *
-    * @return an `Option` containing the approximate value as a `Real` if available,
-    *         or `None` if no approximation can be computed.
-    */
-  def approximation(force: Boolean): Option[eager.Real] =
-    FP.whenever(complex.isReal) {
-      val modulus: FuzzyNumber = complex.modulus
-      Structure.createStructure(modulus.nominalValue, modulus.rep, modulus.fuzz).approximation(force)
-    }
 }
 
 /**
@@ -346,9 +343,9 @@ object Solution {
     * Attempts to render based on the concrete type.
     */
   implicit val solutionLatexRenderer: LatexRenderer[Solution] = LatexRenderer.instance {
-    case c: Complex => c.toLatex
+    case c: Complex   => c.toLatex
     case a: Algebraic => a.toLatex
-    case s => s.render // Fallback to render method
+    case s            => s.render // Fallback to render method
   }
 
 }

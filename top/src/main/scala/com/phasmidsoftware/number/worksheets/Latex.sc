@@ -1,9 +1,10 @@
 // Latex parsing and rendering
 
+import com.phasmidsoftware.number.algebra.core.Q
 import com.phasmidsoftware.number.algebra.eager.{Eager, InversePower, QuadraticSolution, RationalNumber}
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.*
 import com.phasmidsoftware.number.expression.expr.∅
-import com.phasmidsoftware.number.parse.ExpressionParser.{lazymath, puremath}
+import com.phasmidsoftware.number.parse.ExpressionParser.*
 
 // These strings are in Latex format.
 // You can use the Unicode or the escape mechanism
@@ -28,3 +29,9 @@ solution.toLatex // should be "\frac{1}{2} + \sqrt{2}"
 val phi1 = lazymath"\frac{1+\sqrt{5}}{2}"
 phi1.materialize
 phi1.materialize.toLatex
+
+val piApprox = math"\frac{22}{7}"
+piApprox match {
+  case q: Q => q.toRational.toRationalString   // "22/7"
+  case x    => x.render
+}

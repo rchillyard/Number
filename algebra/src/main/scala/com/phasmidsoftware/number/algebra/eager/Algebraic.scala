@@ -22,6 +22,7 @@ import org.slf4j.{Logger, LoggerFactory}
 
 import scala.math.Fractional.Implicits.infixFractionalOps
 import scala.util.{Failure, Success, Try}
+import scala.language.implicitConversions
 
 /**
   * Trait to model the behavior of a solution to an equation.
@@ -76,29 +77,6 @@ sealed trait Algebraic extends Solution with Unitary with Scalable[Algebraic] {
     */
   def *(other: Algebraic): Algebraic
 
-  //
-//  /**
-//    * Determines whether the current solution is equivalent to another solution.
-//    * This method performs a structural comparison for specific solution types
-//    * such as `LinearSolution` and `QuadraticSolution`. For other cases, it defers
-//    * to the superclass implementation.
-//    *
-//    * @param that the `Eager` instance to compare with the current solution
-//    * @return a `Try[Boolean]` indicating whether the two solutions are equivalent.
-//    *         The result is wrapped in a `Try` to account for potential errors during comparison.
-//    */
-//  override def eqv(that: Eager): Try[Boolean] = (this, that) match {
-//    case (a: LinearSolution, b: LinearSolution) =>
-//      a.value.eqv(b.value)
-//    case (a: QuadraticSolution, b: QuadraticSolution) =>
-//      for {
-//        baseEq <- a.base.eqv(b.base)
-//        offsetEq <- a.offset.eqv(b.offset)
-//      } yield baseEq && offsetEq && a.coefficient == b.coefficient
-//    case _ =>
-//      super.eqv(that)
-//  }
-
   /**
     * Performs a fuzzy equivalence comparison between the current solution and another solution.
     * The comparison allows for a degree of tolerance specified by the parameter `p`.
@@ -112,14 +90,13 @@ sealed trait Algebraic extends Solution with Unitary with Scalable[Algebraic] {
     case (a: LinearSolution, b: LinearSolution) =>
       a.value.fuzzyEqv(confidence)(b.value)
     case (a: QuadraticSolution, b: QuadraticSolution) =>
-      if (a.coefficient != b.coefficient) {
+      if (a.coefficient != b.coefficient)
         Success(false)
-      } else {
-        for {
+      else
+        for
           baseEq <- a.base.fuzzyEqv(confidence)(b.base)
           offsetEq <- a.offset.fuzzyEqv(confidence)(b.offset)
-        } yield baseEq && offsetEq
-      }
+        yield baseEq && offsetEq
     case _ =>
       super.fuzzyEqv(confidence)(that)
   }
@@ -152,10 +129,9 @@ object Algebraic {
     * @return an `Algebraic` instance, which is either a `LinearSolution` or a `QuadraticSolution`
     */
   def apply(base: Structure, offset: Structure, coefficient: Int): Algebraic =
-    if (offset.isZero)
-      LinearSolution(base)
-    else
-      QuadraticSolution(base, offset, coefficient, false)
+    if offset.isZero
+    then LinearSolution(base)
+    else QuadraticSolution(base, offset, coefficient, false)
 
   given DyadicOperator[Algebraic] = new DyadicOperator[Algebraic] {
     def op[B <: Algebraic, Z](f: (Algebraic, B) => Try[Z])(x: Algebraic, y: B): Try[Z] =
@@ -257,7 +233,7 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     // root, its `negate` throws, and `Scalable.*` would square the sign away. So `-√5` has no
     // monotone form and this stays a QuadraticSolution, which is what `this` says. See #523.
     case (x: Structure, y: Structure) if x.isZero =>
-      if (coefficient == 1) y else this
+      if coefficient == 1 then y else this
     case _ =>
       this
   }
@@ -339,24 +315,6 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     if (offsetVanishes) base.isZero else realSum.exists(_.isZero)
 
   /**
-    * Determines whether the offset term contributes nothing: its coefficient or the offset itself is zero.
-    */
-  private lazy val offsetVanishes: Boolean =
-    coefficient == 0 || offset.isZero
-
-  /**
-    * The value of a real solution whose base and offset are both numbers, that is, whose offset is
-    * not a surd: `Some(base + coefficient * offset)`. Otherwise `None`: a surd offset, which cannot
-    * cancel a rational base, or an imaginary offset, which cannot cancel a real one (#914).
-    */
-  private lazy val realSum: Option[Eager] =
-    if (imaginary) None
-    else (base.normalize, offset.normalize) match {
-      case (x: eager.Number, y: eager.Number) => x.add(y * coefficient).toOption
-      case _ => None
-    }
-
-  /**
     * Determines the representation associated with this solution based on certain conditions.
     * If the solution is a pure number, it returns `Some(PureNumber)`.
     * If the base value of the solution is zero, it returns `Some(representation)`.
@@ -385,54 +343,16 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     }
 
   /**
-    * Determines if the current quadratic solution represents a pure number: its base is a pure number,
-    * and its offset term either vanishes or is a real pure number.
-    *
-    * NOTE until 1.14.0 the base was not examined, so an angle base made a pure number, and an
-    * imaginary offset could too (#914).
-    *
-    * @return true if the solution is a pure number, otherwise false.
-    */
-  lazy val isPureNumber: Boolean = {
-    def isPure(x: Structure): Boolean = x.maybeRep(RestrictedContext(PureNumber)).isDefined
-    isPure(base) && (offsetVanishes || (!imaginary && isPure(offset)))
-  }
-
-  /**
-    * Determines if the current QuadraticSolution instance represents unity (1).
-    *
-    * NOTE until 1.14.0 this was `isPureNumber && base.isUnity`, so `1 + 3` was unity (#914).
-    *
-    * @return true if `base + coefficient * offset` is one, otherwise false.
-    */
-  lazy val isUnity: Boolean =
-    if (offsetVanishes) base.isUnity else realSum.exists(_.isUnity)
-
-  /**
-    * Determines the "sign" of the current quadratic solution.
-    *
-    * This method utilizes the `signum` method from the `asField` representation
-    * of the solution to evaluate its sign. The sign can indicate whether the
-    * solution is positive, negative, or zero based on its position relative to
-    * the origin in the Field domain.
-    *
-    * @return +1 if the solution is positive, -1 if negative, or 0 if it is at the origin.
-    */
-  lazy val signum: Int = toDouble.sign.toInt // CHECK
-
-  import scala.language.implicitConversions
-
-  /**
     * Attempts to compute an approximate representation of the current value.
     *
-    * This method provides an optional approximation of the value represented by 
-    * the implementing class. The approximation may account for uncertainties or 
-    * computational limitations. By default, this method does not force computation 
+    * This method provides an optional approximation of the value represented by
+    * the implementing class. The approximation may account for uncertainties or
+    * computational limitations. By default, this method does not force computation
     * of the approximation unless explicitly requested.
     *
-    * @param force a boolean flag indicating whether to force computation of 
-    *              the approximation. If `true`, the method will attempt to 
-    *              generate an approximation even if such computation 
+    * @param force a boolean flag indicating whether to force computation of
+    *              the approximation. If `true`, the method will attempt to
+    *              generate an approximation even if such computation
     *              is resource-intensive or not strictly necessary.
     *
     * @return an `Option` containing the approximate value as a `Real` if available,
@@ -440,11 +360,11 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     */
   def approximation(force: Boolean): Option[Real] =
     FP.whenever(!isExact || !offset.isZero || force)(
-      for {
+      for
         x <- base.convert(Real.one)
         y <- offset.convert(Real.one)
         z <- (y * coefficient).convert(Real.one)
-      } yield x + z
+      yield x + z
     )
 
   /**
@@ -456,12 +376,12 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the addition with the specified solution is unsupported or leads to an error
     */
   def add(addend: Rational): Algebraic = {
-    val zo: Option[Structure] = for {
+    val zo: Option[Structure] = for
       case numerical.RealField(n) <- Valuable.valuableToMaybeField(base) if n.rep == PureNumber
       value <- doComposeValueDyadic(n.nominalValue, fromRational(addend))(DyadicOperationPlus.functions)
       field = numerical.RealField(numerical.FuzzyNumber(value, PureNumber, None))
       case m: Structure <- Some(Eager(field))
-    } yield m
+    yield m
     FP.recover(zo.map(z => copy(base = z)(None)))(AlgebraException(s"QuadraticSolution: add($addend) not supported"))
   }
 
@@ -477,12 +397,11 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     * @return a new `Solution` representing the sum of this quadratic solution and the specified solution
     * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the addition with the specified solution is unsupported or leads to an error
     */
-  def +(other: Solution): Solution = other match {
+  def +(other: Solution): Solution = other match
     case algebraic: Algebraic =>
       add(algebraic).getOrElse(throw AlgebraException(s"QuadraticSolution: +($other) not supported"))
     case _ =>
       throw AlgebraException(s"QuadraticSolution: +($other) not supported")
-  }
 
   /**
     * Adds the specified solution to the current solution and returns an optional new solution
@@ -552,10 +471,63 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     case (QuadraticSolution(bx: eager.Number, ox: Scalable[eager.Number] @unchecked, nx, ix), y: eager.Number) if y.isExact =>
       Success(QuadraticSolution(bx + y, ox, nx, ix)(None))
     // TODO add more cases (see commented code below) (#507)
-      // Issue #147
+    // Issue #147
     case _ =>
       Failure(AlgebraException(s"QuadraticSolution.add($solution)"))
   }
+
+  /**
+    * Determines if the current quadratic solution represents a pure number: its base is a pure number,
+    * and its offset term either vanishes or is a real pure number.
+    *
+    * NOTE until 1.14.0 the base was not examined, so an angle base made a pure number, and an
+    * imaginary offset could too (#914).
+    *
+    * @return true if the solution is a pure number, otherwise false.
+    */
+  lazy val isPureNumber: Boolean = {
+    def isPure(x: Structure): Boolean = x.maybeRep(RestrictedContext(PureNumber)).isDefined
+    isPure(base) && (offsetVanishes || (!imaginary && isPure(offset)))
+  }
+
+  /**
+    * Determines if the current QuadraticSolution instance represents unity (1).
+    *
+    * NOTE until 1.14.0 this was `isPureNumber && base.isUnity`, so `1 + 3` was unity (#914).
+    *
+    * @return true if `base + coefficient * offset` is one, otherwise false.
+    */
+  lazy val isUnity: Boolean =
+    if offsetVanishes then base.isUnity else realSum.exists(_.isUnity)
+
+  /**
+    * Determines the "sign" of the current quadratic solution.
+    *
+    * This method utilizes the `signum` method from the `asField` representation
+    * of the solution to evaluate its sign. The sign can indicate whether the
+    * solution is positive, negative, or zero based on its position relative to
+    * the origin in the Field domain.
+    *
+    * @return +1 if the solution is positive, -1 if negative, or 0 if it is at the origin.
+    */
+  lazy val signum: Int = toDouble.sign.toInt // CHECK
+
+  /**
+    * Determines whether the offset term contributes nothing: its coefficient or the offset itself is zero.
+    */
+  private lazy val offsetVanishes: Boolean = coefficient == 0 || offset.isZero
+
+  /**
+    * The value of a real solution whose base and offset are both numbers, that is, whose offset is
+    * not a surd: `Some(base + coefficient * offset)`. Otherwise `None`: a surd offset, which cannot
+    * cancel a rational base, or an imaginary offset, which cannot cancel a real one (#914).
+    */
+  private lazy val realSum: Option[Eager] =
+    if (imaginary) None
+    else (base.normalize, offset.normalize) match {
+      case (x: eager.Number, y: eager.Number) => x.add(y * coefficient).toOption
+      case _ => None
+    }
 
   /**
     * Computes the square of the current instance by multiplying it with itself.
@@ -679,6 +651,8 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     }
 
   /**
+    * This method is never used but needs a breaking change window.
+    *
     * Multiplies the current solution by another solution and returns the resulting solution.
     *
     * @param other the other solution to be multiplied with the current solution
@@ -731,9 +705,9 @@ object QuadraticSolution {
     * @return a String such as "+ √1.25", "- √1.25" or "+ 3·√1.25"
     */
   def renderTerm(offset: Structure, coefficient: Int): String = {
-    val sign = if (coefficient < 0) "-" else "+"
+    val sign = if coefficient < 0 then "-" else "+"
     val magnitude = math.abs(coefficient)
-    val factor = if (magnitude == 1) "" else s"$magnitude$sMiddleDot"
+    val factor = if magnitude == 1 then "" else s"$magnitude$sMiddleDot"
     s"$sign $factor${offset.render}"
   }
 

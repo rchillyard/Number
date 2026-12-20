@@ -73,6 +73,7 @@ Full Scaladoc is at <https://rchillyard.github.io/Number/latest/api/>.
 ## Quick Start
 
 ### Using the Top Module (Recommended)
+For more detail see ExampleMainProgram.scala in the Top module.
 ```scala
 
 import com.phasmidsoftware.number.algebra.eager.Eager
@@ -85,7 +86,7 @@ import expr.*
 val expr0 = ∅ + 1 + 2 * 3
 val expr1 = ∅ * 1 * 2 * 3
 
-// Method 2: String interpolators
+// Method 2: String interpolators (Note that they all understand LaTeX syntax)
 val expr2 = math"1 + 2 * 3" // resulting type is Eager
 val expr3 = lazymath"$expr1∧2 + 3 * $expr1 - 5" // resulting type is a simplified Expression
 val expr4 = puremath"1 + 2 * 3" // resulting type is Expression
@@ -115,6 +116,8 @@ However, many of the specific ideas and much of the theory behind this project d
 You can also find the 7th printing free online:
 
 - <cite>[Abramowitz and Stegun][1]</cite>
+
+Many of the numerical expectations in unit tests have been derived from Wolfram Mathematica.
 
 [1]: https://archive.org/details/handbookofmathem00abra
 
@@ -299,14 +302,12 @@ val Furlong: Unit[Length] = Chain.scaled(10, "fur")
 val Firkin: Unit[Mass] = Pound.scaled(90, "fir")
 val FurlongPerFortnight: Unit[Velocity] = Furlong / Fortnight
 
-Quantity(1, C).in(FurlongPerFortnight) match {
+Quantity(1, C).in(FurlongPerFortnight) match
   case Some(q@Quantity[Velocity] (RationalNumber (x, false), units) ) =>
-println (q.renderLaTeX) // the value cannot be rendered exactly using decimal notation.
-println (x.toDouble) // should be approximately 1.8026E12 according to Wikipedia
+    println (s"${x.toDouble} ${units.symbol}") // should be 1.8026E12 fur/ftn according to Wikipedia
+    println (q.renderLaTeX) // the value cannot be rendered exactly using decimal notation but is shown as a recurring decimal.
   case _ =>
-    println("No speed of light found.")
-}
-
+    println("Speed of light cannot be converted to FFF units.")
 ```
 
 ### Comparison with JSR-385
