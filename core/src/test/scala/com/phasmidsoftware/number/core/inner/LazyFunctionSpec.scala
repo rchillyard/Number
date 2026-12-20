@@ -4,12 +4,14 @@
 
 package com.phasmidsoftware.number.core.inner
 
+import scala.annotation.nowarn
 import org.scalatest.flatspec
 import org.scalatest.matchers.should
 
 /**
   * @author scalaprof
   */
+@nowarn("cat=deprecation") // NOTE tests the deprecated lazy-number prototype, removed in 1.15.0 (#930)
 class LazyFunctionSpec extends flatspec.AnyFlatSpec with should.Matchers {
 
   //  private val one = LazyRational(1)

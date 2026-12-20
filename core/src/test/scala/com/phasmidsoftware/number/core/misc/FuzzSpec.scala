@@ -5,6 +5,7 @@
 package com.phasmidsoftware.number.core.misc
 
 import com.phasmidsoftware.number.core.misc.{Bounded, Exact, Fuzzy, Gaussian}
+import scala.annotation.nowarn
 import org.scalatest.flatspec
 import org.scalatest.matchers.should
 import scala.util.Success
@@ -12,6 +13,7 @@ import scala.util.Success
 /**
   * @author scalaprof
   */
+@nowarn("cat=deprecation") // NOTE tests the deprecated lazy-number prototype, removed in 1.15.0 (#930)
 class FuzzSpec extends flatspec.AnyFlatSpec with should.Matchers {
 
   def checkDouble(actual: Double, expected: Double): Unit = {

@@ -17,6 +17,7 @@ import com.phasmidsoftware.number.core.misc.{Exact, Fuzzy, Valuable}
   *
   * @author scalaprof
   */
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 abstract class LazyNumber[X: Fractional](x: => X, f: X => X) extends Valuable[X] with Fractional[LazyNumber[X]] {
   // The following println is for debugging purposes
   //  println(s"""LazyNumber: $x, f: $f; f(x)=${get}""")
@@ -82,6 +83,7 @@ abstract class LazyNumber[X: Fractional](x: => X, f: X => X) extends Valuable[X]
   def compare(x: LazyNumber[X], y: LazyNumber[X]): Int = z.compare(x.get, y.get)
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 object LazyNumber {
   def apply[X: Numeric](x: X): LazyNumber[X] =
     x match {
@@ -99,6 +101,7 @@ object LazyNumber {
 
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class LazyRational(x: Rational, f: Rational => Rational) extends LazyNumber[Rational](x, f) {
   // NOTE why is Codacy complaining about this? Ignore it.
   def construct(x: => Rational, f: Rational => Rational): LazyNumber[Rational] = LazyRational(x, f)
@@ -108,6 +111,7 @@ case class LazyRational(x: Rational, f: Rational => Rational) extends LazyNumber
   def parseString(str: String): Option[LazyNumber[Rational]] = Rational.parse(str).map(LazyRational(_)).toOption
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class LazyDouble(x: Double, f: Double => Double) extends LazyNumber[Double](x, f) {
   def construct(x: => Double, f: Double => Double): LazyNumber[Double] = LazyDouble(x, f)
 
@@ -116,6 +120,7 @@ case class LazyDouble(x: Double, f: Double => Double) extends LazyNumber[Double]
   def parseString(str: String): Option[LazyNumber[Double]] = str.toDoubleOption.map(LazyDouble(_))
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class LazyFuzzy(x: Fuzzy, f: Fuzzy => Fuzzy) extends LazyNumber[Fuzzy](x, f) {
 
   def construct(x: => Fuzzy, f: Fuzzy => Fuzzy): LazyNumber[Fuzzy] = LazyFuzzy(x, f)
@@ -125,6 +130,7 @@ case class LazyFuzzy(x: Fuzzy, f: Fuzzy => Fuzzy) extends LazyNumber[Fuzzy](x, f
   def parseString(str: String): Option[LazyNumber[Fuzzy]] = Fuzzy.parse(str).map(LazyFuzzy(_)).toOption
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 object LazyRational {
   def apply(x: Rational): LazyRational = apply(x, identity)
 
@@ -133,10 +139,12 @@ object LazyRational {
   def apply(x: Int): LazyRational = apply(Rational(x))
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 object LazyDouble {
   def apply(x: Double): LazyDouble = apply(x, identity)
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 object LazyFuzzy {
 
   def apply(x: Fuzzy): LazyFuzzy = apply(x, identity)

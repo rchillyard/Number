@@ -9,6 +9,7 @@ package com.phasmidsoftware.number.core.misc
   *
   *         This trait defines a differentiable function and is used by Fuzzy
   */
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 trait DiFunc[X] {
   /**
     * @return the number of independent variables in the function
@@ -33,6 +34,7 @@ trait DiFunc[X] {
   * @param g  function which transforms value (THE function)
   * @param ds a variable number of one-functions
   */
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 abstract class DiFuncBase[X](g: X => X, ds: (X => Double)*) extends DiFunc[X] {
   lazy val arity: Int = ds.size
 
@@ -43,10 +45,14 @@ abstract class DiFuncBase[X](g: X => X, ds: (X => Double)*) extends DiFunc[X] {
     else throw new UnsupportedOperationException(s"no partial derivative defined for $i")
 }
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class Power(y: Double) extends DiFuncBase[Double](x => math.pow(x, y), x => y * math.pow(x, y - 1), x => math.log(x) * math.pow(x, y))
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case class Times(y: Double) extends DiFuncBase[Double](x => x * y, _ => y, x => x)
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case object Negative extends DiFuncBase[Double](x => -x, _ => -1.0)
 
+@deprecated("an unused course prototype of lazy evaluation, superseded by Expression: removed in 1.15.0 (#930)", "1.14.1")
 case object Inverse extends DiFuncBase[Double](x => 1.0 / x, x => -1.0 / x / x)
