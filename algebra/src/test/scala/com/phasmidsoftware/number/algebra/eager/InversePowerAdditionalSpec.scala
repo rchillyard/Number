@@ -22,8 +22,9 @@ class InversePowerAdditionalSpec extends AnyFlatSpec with should.Matchers {
     an[IllegalArgumentException] should be thrownBy InversePower(-1, WholeNumber(2))
   }
 
-  it should "require non-zero number" in {
-    an[IllegalArgumentException] should be thrownBy InversePower(2, WholeNumber.zero)
+  it should "allow a zero number, whose root is zero (#936)" in {
+    // NOTE until #936 a zero radicand threw.
+    InversePower(2, WholeNumber.zero).normalize shouldBe WholeNumber.zero
   }
 
   it should "construct with named values" in {

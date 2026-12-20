@@ -121,9 +121,10 @@ class InversePowerSpec extends AnyFlatSpec with Matchers {
     expr.materialize shouldBe Eager(2)
   }
 
-  it should "handle zero correctly (by throwing an exception)" in {
+  it should "handle zero correctly (#936)" in {
+    // NOTE until #936 this threw, because an InversePower could not hold a zero radicand.
     val expr = Expression(0) ∧ 3.invert
-    a[ExpressionException] should be thrownBy (expr.materialize)
+    expr.materialize shouldBe Eager.zero
   }
 
   it should "handle one correctly" in {

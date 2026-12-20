@@ -1206,11 +1206,20 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
       // this one case propagates in absolute space instead, where d(xy) = y.dx (+) x.dy.
       // Before #680 it produced RelativeFuzz(Infinity), or, where the product underflowed to
       // zero, a relative fuzz asserting that the result was exactly zero.
-      val relative = if (zeroProduct) false else !op.absolute
-      val cs = if (zeroProduct) Some((t2, t1)) else coefficients
+      // NOTE an exponent of zero is the same problem: its relative fuzz is infinite, and the power
+      // rule's y.ln(x).(dy/y) became 0 times infinity, so 2^(0 ± 0.01) had a NaN fuzz (#958). In
+      // absolute space d(x^y) = y.x^(y-1).dx (+) x^y.ln|x|.dy, which at y = 0 is ln|x|.dy.
+      val zeroExponent = op == DyadicOperationPower && t2 == 0.0 && t1 != 0.0
+      val relative = if (zeroProduct || zeroExponent) false else !op.absolute
+      val cs = if (zeroProduct) Some((t2, t1)) else if (zeroExponent) Some((0.0, math.log(math.abs(t1)))) else coefficients
       val q = Fuzziness.dyadicFuzziness(op, t1, t2, n.nominalValue, relative, independent, cs)(fuzz, other.fuzz)
       // NOTE with neither operand fuzzy there is no fuzz to carry, and the result is exact (#824).
-      q match {
+      // NOTE 0^y is 0 for y > 0 and infinite for y < 0, so a zero base with an exponent whose
+      // nominal value is zero and whose fuzz spans it has no value to state: x^y has no limit
+      // at (0, 0). This is IEEE 754's powr(0, 0), NaN. Before #958 it was 1, to machine precision.
+      if (op == DyadicOperationPower && t1 == 0.0 && t2 == 0.0 && other.fuzz.isDefined)
+        FuzzyNumber.NaN
+      else q match {
         case Some(_) =>
           FuzzyNumber(n.nominalValue, n.rep, q)
         case None =>

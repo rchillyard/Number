@@ -1091,4 +1091,29 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   it should "fail, not throw, for an exponent beyond Int" in {
     FuzzyNumber.parse("1.5E99999999999").isFailure shouldBe true
   }
+
+  behavior of "power with a fuzzy exponent near zero (#958)"
+
+  private def boxed(x: Double): FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, Some(AbsoluteFuzz(0.01, Box)))
+
+  it should "propagate an exponent's fuzz in absolute terms where its value is zero" in {
+    // DERIVED: d(x^y)/dy = x^y ln x, which at y = 0 is ln x; ln 2 * 0.01 = 0.006931471805599453
+    // and ln 3 * 0.01 = 0.010986122886681098.
+    val two = FuzzyNumber(2).power(boxed(0.0))
+    two.toNominalDouble shouldBe Some(1.0)
+    two.fuzz should matchPattern { case Some(AbsoluteFuzz(m: Double, _)) if math.abs(m - 0.006931471805599453) < 1E-12 => }
+    val three = FuzzyNumber(3).power(boxed(0.0))
+    three.fuzz should matchPattern { case Some(AbsoluteFuzz(m: Double, _)) if math.abs(m - 0.010986122886681098) < 1E-12 => }
+  }
+
+  it should "give NaN for a zero base whose exponent's fuzz spans zero" in {
+    FuzzyNumber(0).power(boxed(0.0)) shouldBe FuzzyNumber.NaN
+    boxed(0.0).power(boxed(0.0)) shouldBe FuzzyNumber.NaN
+  }
+
+  it should "leave the cases that were right alone" in {
+    boxed(0.0).power(FuzzyNumber(0)) shouldBe FuzzyNumber.one
+    FuzzyNumber(0).power(FuzzyNumber(0)) shouldBe FuzzyNumber.one
+    FuzzyNumber(0).power(boxed(0.5)).toNominalDouble shouldBe Some(0.0)
+  }
 }
