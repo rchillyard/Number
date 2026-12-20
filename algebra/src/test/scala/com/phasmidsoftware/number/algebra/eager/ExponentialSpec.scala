@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.algebra.eager
 
 import com.phasmidsoftware.number.algebra.core.AnyContext
-import com.phasmidsoftware.number.core.inner.{NatLog, PureNumber}
+import com.phasmidsoftware.number.core.inner.{NatLog, PureNumber, Rational}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
@@ -72,10 +72,15 @@ class ExponentialSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "determine signum correctly" in {
-    NaturalExponential(WholeNumber.zero).signum shouldBe 0
+    // NOTE until #939 these were the signs of the exponents, 0 and -1 for e^0 and e^-1.
+    // DERIVED: e^x > 0 for every real x.
+    NaturalExponential(WholeNumber.zero).signum shouldBe 1
     NaturalExponential(WholeNumber.one).signum shouldBe 1
-    NaturalExponential(WholeNumber(-1)).signum shouldBe -1
+    NaturalExponential(WholeNumber(-1)).signum shouldBe 1
     NaturalExponential(WholeNumber(5)).signum shouldBe 1
+    NaturalExponential(Real("2.5(1)")).signum shouldBe 1
+    NaturalExponential(Real("-2.5(1)")).signum shouldBe 1
+    NaturalExponential(RationalNumber(Rational.negInfinity)).signum shouldBe 0
   }
 
   it should "normalize e^0 to 1" in {
@@ -272,9 +277,11 @@ class ExponentialSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "determine signum correctly" in {
-    BinaryExponential(WholeNumber.zero).signum shouldBe 0
+    // NOTE until #939 these were the signs of the exponents. DERIVED: 2^x > 0 for every real x.
+    BinaryExponential(WholeNumber.zero).signum shouldBe 1
     BinaryExponential(WholeNumber.one).signum shouldBe 1
-    BinaryExponential(WholeNumber(-1)).signum shouldBe -1
+    BinaryExponential(WholeNumber(-1)).signum shouldBe 1
+    BinaryExponential(Real("2.5(1)")).signum shouldBe 1
   }
 
   it should "normalize 2^0 to 1" in {
