@@ -1348,18 +1348,23 @@ object Rational {
     *
     * This map contains key-value pairs where the key represents a non-negative integer and the value is its integer square root.
     * The square root values are exact for perfect squares included in the map.
+    *
+    * NOTE every square up to 100², where it used to skip from 144 to 256, so that √169 was not
+    * recognized as 13 (#927). Computing the root instead of looking it up is #270.
     */
   lazy val squareRoots: Map[Int, Int] =
-    Map(0 -> 0, 1 -> 1, 4 -> 2, 9 -> 3, 16 -> 4, 25 -> 5, 36 -> 6, 49 -> 7, 64 -> 8, 81 -> 9, 100 -> 10, 121 -> 11, 144 -> 12, 256 -> 16, 625 -> 25, 1024 -> 32, 4096 -> 64, 10000 -> 100)
+    (0 to 100).map(i => i * i -> i).toMap
 
   /**
     * A lazy value representing a map of predefined integers and their corresponding cube root values.
     *
     * This map contains key-value pairs where the key represents a non-negative integer and the value is its integer cube root.
     * The cube root values are exact for perfect cubes included in the map.
+    *
+    * NOTE every cube up to 100³, where it used to skip from 1000 to 4096 (#927).
     */
   lazy val cubeRoots: Map[Int, Int] =
-    Map(0 -> 0, 1 -> 1, 8 -> 2, 27 -> 3, 64 -> 4, 125 -> 5, 216 -> 6, 343 -> 7, 512 -> 8, 729 -> 9, 1000 -> 10, 4096 -> 16, 32768 -> 32, 1000000 -> 100)
+    (0 to 100).map(i => i * i * i -> i).toMap
 
   /**
     * A lazily evaluated map that provides the base-2 logarithms of specific powers of 2.
@@ -1369,7 +1374,10 @@ object Rational {
     Map(1 -> 0, 2 -> 1, 4 -> 2, 8 -> 3, 16 -> 4, 32 -> 5, 64 -> 6, 128 -> 7, 256 -> 8, 512 -> 9, 1024 -> 10, 2048 -> 11, 4096 -> 12, 8192 -> 13)
 
   /**
-    * A constant value representing the maximum square value that is encoded in `squareRoots` (above).
+    * The largest |n| for which the square root of a negative whole number n is kept as a root,
+    * where a larger one is normalized (`FuzzyNumber`'s conversion to a field).
+    *
+    * NOTE this said it was the largest square in `squareRoots`, which it never was: that is 100² (#927).
     */
   val maxSquare = 100
 
@@ -1464,7 +1472,7 @@ object Rational {
     *
     * A period can be as long as `d - 1` digits (`1/999983` has one of 999982), so some bound is
     * needed. A period longer than this is reported as such; it is not a failure to find one.
-    * The value is that of `BigNumber.MAXDECIMALDIGITS`, the number of digits the old, searching
+    * The value is that of `BigNumber.MAXDECIMALDIGITS` (since removed), the number of digits the old, searching
     * implementation rendered before looking for a repeat, so nothing that rendered before #733
     * is refused now.
     */
@@ -1935,7 +1943,8 @@ case class Tolerance(x: Double, maxDenom: BigInt)
   */
 object Tolerance {
   /**
-    * Standard tolerance (epsilon) of 10 to the power of -15.
+    * Standard tolerance for turning a Double into a Rational: within 1E-14, with a denominator of
+    * at most 10^9 (#927: this said 10^-15, which it has not been).
     */
   implicit val standardTolerance: Tolerance = Tolerance(1E-14, BigInt(1000000000L))
 }

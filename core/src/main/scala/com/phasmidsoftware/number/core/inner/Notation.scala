@@ -79,7 +79,7 @@ object Notation {
     *
     * The shortest decimal is found by rounding to one significant figure, then two, and so on: each
     * rounding is the nearest decimal with that many places, so the first within the half-width is
-    * the shortest. A Double needs at most seventeen.
+    * the shortest. A Double needs at most seventeen, `IEEE754.SignificantDecimalDigits` (#927).
     *
     * @param x         the value, exactly (a Double should come here as `new java.math.BigDecimal(x)`).
     * @param halfWidth the width the mark claims, `Fuzziness.minimumStatableFuzzAt(x)`.
@@ -89,7 +89,7 @@ object Notation {
     import java.math.RoundingMode.HALF_EVEN
     val width = new java.math.BigDecimal(halfWidth)
     val leading = x.precision - x.scale - 1
-    val places = (-leading to -leading + 17).find(p => x.setScale(p, HALF_EVEN).subtract(x).abs.compareTo(width) <= 0).getOrElse(-leading + 17)
+    val places = (-leading to -leading + IEEE754.SignificantDecimalDigits).find(p => x.setScale(p, HALF_EVEN).subtract(x).abs.compareTo(width) <= 0).getOrElse(-leading + IEEE754.SignificantDecimalDigits)
     val w = renderToPlaces(x.setScale(places, HALF_EVEN), places)
     val (mantissa, exponent) = w.indexOf('E') match {
       case -1 => (w, "")
