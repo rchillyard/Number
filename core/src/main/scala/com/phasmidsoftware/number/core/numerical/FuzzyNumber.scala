@@ -2568,6 +2568,7 @@ object FuzzyNumber {
   /**
     * Method to change the sign of this Number.
     * The meaning of "change the sign" is in terms of pure numbers (PureNumber, Radian).
+    * An Euler number e^(iπx) is negated by turning it half a circle, to e^(iπ(x+1)), modulated as an angle.
     * For any other representation, we convert <code>x</code> into PureNumber form (which will most likely introduce fuzziness).
     * Imaginary numbers cannot be negated--they must first be converted to Complex form and then negated.
     *
@@ -2581,6 +2582,9 @@ object FuzzyNumber {
         prepare(x.transformMonadic(p)(MonadicOperationNegate))
       case NthRoot(_) if Value.signum(x.nominalValue) < 0 =>
         throw CoreException(s"cannot negate imaginary number: $x")
+      // NOTE until #938 an Euler number fell to the case below, and Euler cannot be scaled to PureNumber.
+      case Euler =>
+        modulate((x.make(PureNumber) `doAdd` one).make(Euler))
       case _ =>
         negate(x.scale(PureNumber))
     }
