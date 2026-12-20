@@ -4,12 +4,14 @@
 
 package com.phasmidsoftware.number.core.inner
 import com.phasmidsoftware.number.core.misc.*
+import scala.annotation.nowarn
 import org.scalatest.flatspec
 import org.scalatest.matchers.should
 
 /**
   * @author scalaprof
   */
+@nowarn("cat=deprecation") // NOTE tests the deprecated lazy-number prototype, removed in 1.15.0 (#930)
 class LazyNumberFuzzySpec extends flatspec.AnyFlatSpec with should.Matchers {
 
   import Fuzzy.*
