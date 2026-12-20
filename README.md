@@ -411,6 +411,9 @@ You can always override this behavior by adding "*" or "..." to the end of a num
 or by adding two 0s to the end of a number with more than 14 decimal places.
 * RealField("1.100*"): fuzzy
 
+Both numbers are settings: `number.parse.exact-decimal-places` (14) and `number.parse.exact-trailing-zeros` (2;
+0 turns the marker off). Set them in your `application.conf`, or pass, say, `-Dnumber.parse.exact-decimal-places=20`.
+
 #### What the asterisk means
 
 **On input,** an asterisk means that the last digit shown is uncertain by half a unit, as a Box (uniform)

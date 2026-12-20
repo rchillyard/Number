@@ -62,7 +62,7 @@ object PhysicalConstants:
     * The elementary charge is a fundamental parameter in physics and is integral
     * to the study of electromagnetism, quantum mechanics, and other physical theories.
     */
-  lazy val e = Quantity("1.60217663400E-19", Coulomb) // NOTE trailing "00" is to force exactitude
+  lazy val e = Quantity("1.602176634E-19", Coulomb) // NOTE exact by definition since 2019, and nine places are read as exact (#927)
 
   /**
     * The Boltzmann constant, denoted as `k`, is a physical constant connecting the average kinetic energy
@@ -70,7 +70,7 @@ object PhysicalConstants:
     *
     * @note The constant is represented as a `Quantity` with the unit of energy per temperature (Joule/Kelvin).
     */
-  lazy val k: Quantity[EnergyPerTemperature] = Quantity("1.38064900E-23", Joule / Kelvin) // NOTE trailing "00" is to force exactitude
+  lazy val k: Quantity[EnergyPerTemperature] = Quantity("1.380649E-23", Joule / Kelvin) // NOTE exact by definition since 2019, and six places are read as exact (#927)
 
   /**
     * Represents the Avogadro constant (N_A), which is the proportionality factor that
@@ -86,7 +86,7 @@ object PhysicalConstants:
     * @see Mole
     */
   lazy val N_A: Quantity[DivDim[Dimensionless, Amount]] =
-    Quantity("6.0221407600E23", Dimensionless / Mole) // NOTE trailing "00" is to force exactitude
+    Quantity("6.02214076E23", Dimensionless / Mole) // NOTE exact by definition since 2019, and eight places are read as exact (#927)
 
   // ============================================================================
   // MEASURED Constants (with uncertainty)

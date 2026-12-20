@@ -327,4 +327,24 @@ class NumberParserSpec extends flatspec.AnyFlatSpec with should.Matchers {
     z should matchPattern { case Success(_) => }
     z.get.isExact shouldBe true
   }
+
+  behavior of "the exact-decimal settings (#927)"
+
+  it should "default to fourteen places and a marker of two zeros" in {
+    val config = com.typesafe.config.ConfigFactory.load()
+    config.getInt("number.parse.exact-decimal-places") shouldBe 14
+    config.getInt("number.parse.exact-trailing-zeros") shouldBe 2
+  }
+  it should "read up to fourteen places as exact" in {
+    NumberParser.parseValueWithFuzziness("0.12345678901234").map(_._2) shouldBe Success(None)
+  }
+  it should "read a fifteenth place as uncertain by half a unit" in {
+    // DERIVED: half a unit in the fifteenth place is 5E-16 (Fuzziness.halfLastPlace(15)).
+    NumberParser.parseValueWithFuzziness("0.123456789012345").map(_._2) shouldBe Success(Some(AbsoluteFuzz(5.0E-16, Box)))
+  }
+  it should "read a longer fractional part as exact when it ends in two zeros, and only then" in {
+    NumberParser.parseValueWithFuzziness("0.12345678901234500").map(_._2) shouldBe Success(None)
+    // DERIVED: one zero is not the marker, so sixteen places are uncertain by 5E-17.
+    NumberParser.parseValueWithFuzziness("0.1234567890123450").map(_._2) shouldBe Success(Some(AbsoluteFuzz(5.0E-17, Box)))
+  }
 }
