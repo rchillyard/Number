@@ -170,6 +170,9 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
       Constants.NaN
     case (_, Constants.zero) if this.isInfinite =>
       Constants.NaN
+    // NOTE until #956 an infinite real product was +∞ whatever the signs, so ln 0 / ln 2 was +∞.
+    case (a, b@RealField(_)) if a.isInfinite || b.isInfinite =>
+      if (a.signum * b.signum < 0) Constants.negInfinity else Constants.infinity
     case (a, b) if a.isInfinite || b.isInfinite =>
       Constants.infinity
     case (FuzzyNumber.zero, _) | (_, Constants.zero) =>
@@ -834,6 +837,9 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
       this
     case Left(Left(Some(x))) if x.isNaN =>
       FuzzyNumber.NaN
+    // NOTE until #956 a negative infinity became FuzzyNumber.Infinity, which is positive.
+    case Left(Left(Some(x))) if x.isInfinity && x < 0 =>
+      FuzzyNumber(Value.fromRational(Rational.infinity.negate), PureNumber, None)
     case Left(Left(Some(x))) if x.isInfinity =>
       FuzzyNumber.Infinity
     // ASIDE Double case
