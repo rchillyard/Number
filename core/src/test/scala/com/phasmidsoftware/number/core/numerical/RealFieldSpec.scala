@@ -476,4 +476,37 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
     val sum = euler(r"1/3", Some(RelativeFuzz(0.001, Gaussian))).add(euler(r"1/3"))
     checkOnePlusIRoot3(sum)
   }
+
+  behavior of "infinite arithmetic (#956)"
+
+  // Until #956 each of these was +∞, whatever the signs.
+  it should "keep the sign of an infinite addend" in {
+    Constants.negInfinity.add(RealField(FuzzyNumber(5))).signum shouldBe -1
+    RealField(FuzzyNumber(5)).add(Constants.negInfinity).signum shouldBe -1
+    Constants.infinity.add(RealField(FuzzyNumber(-5))).signum shouldBe 1
+    Constants.negInfinity.add(Constants.negInfinity).signum shouldBe -1
+    Constants.negInfinity.add(Constants.infinity) shouldBe Constants.NaN
+  }
+
+  it should "give an infinite product the sign of the product of the signs" in {
+    Constants.negInfinity.multiply(RealField(FuzzyNumber(2))) shouldBe Constants.negInfinity
+    Constants.infinity.multiply(RealField(FuzzyNumber(-2))) shouldBe Constants.negInfinity
+    Constants.negInfinity.multiply(RealField(FuzzyNumber(-2))) shouldBe Constants.infinity
+    Constants.infinity.multiply(RealField(FuzzyNumber(2))) shouldBe Constants.infinity
+    // a fuzzy factor, as ln 2 is
+    Constants.negInfinity.multiply(RealField(FuzzyNumber(0.6931471805599453))).signum shouldBe -1
+  }
+
+  it should "keep the sign of a negative Double infinity" in {
+    FuzzyNumber(Double.NegativeInfinity).normalize.signum shouldBe -1
+    FuzzyNumber(Double.PositiveInfinity).normalize.signum shouldBe 1
+  }
+
+  it should "give the log of zero the sign of the base's side of one" in {
+    // DERIVED: ln 0 = -∞, so log_b 0 = -∞ / ln b, which is -∞ for b > 1 and +∞ for 0 < b < 1.
+    FuzzyNumber(0).log(FuzzyNumber(2)).signum shouldBe -1
+    FuzzyNumber(0).log(FuzzyNumber(2)).isInfinite shouldBe true
+    FuzzyNumber(0).log(FuzzyNumber(Rational.half)).signum shouldBe 1
+    FuzzyNumber(0).log(FuzzyNumber(Rational.half)).isInfinite shouldBe true
+  }
 }

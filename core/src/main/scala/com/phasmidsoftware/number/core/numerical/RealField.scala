@@ -120,8 +120,11 @@ case class RealField(x: FuzzyNumber) extends Field {
     y match {
       case field if this.isInfinite && field.isInfinite && signum != field.signum =>
         Constants.NaN
-      case field if this.isInfinite || field.isInfinite =>
-        Constants.infinity
+      // NOTE until #956 this was +∞ whatever the sign of the infinite addend, so -∞ + 5 was +∞.
+      case _ if this.isInfinite =>
+        if (signum < 0) Constants.negInfinity else Constants.infinity
+      case field if field.isInfinite =>
+        if (field.signum < 0) Constants.negInfinity else Constants.infinity
       case multivariate: Multivariate =>
         multivariate.add(this)
       // NOTE a sum involving an Euler number e∧iθ is complex unless θ is an exact whole number, so it is
