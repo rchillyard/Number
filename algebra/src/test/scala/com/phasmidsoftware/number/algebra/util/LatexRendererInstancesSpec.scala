@@ -80,13 +80,13 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
     val r: Rational = r"2518256647200000/1397"
     // Wolfram: FactorInteger[1397] is 11 · 127, MultiplicativeOrder[10, 1397] is 42, and the digits are RealDigits of the fractional part.
     // #733 found the period, and the overline held all 42 digits of it; since #926 a period longer
-    // than number.render.longest-overline (10) is written as the fraction instead.
+    // than number.render.longest-period (10) is written as the fraction instead.
     r.toLatex shouldBe "\\frac{2518256647200000}{1397}"
   }
 
   it should "overline a repeating group up to the configured length and no further (#926)" in {
     // DERIVED: 22/7 = 3.(142857) has a period of 6, 1/41 = 0.(02439) of 5, 1/17 = 0.(0588235294117647) of 16.
-    com.phasmidsoftware.number.core.inner.Notation.longestOverline shouldBe 10
+    com.phasmidsoftware.number.core.inner.Notation.longestPeriod shouldBe 10
     Rational(22, 7).toLatex shouldBe "3.\\overline{142857}"
     Rational(1, 41).toLatex shouldBe "0.\\overline{02439}"
     Rational(1, 17).toLatex shouldBe "\\tfrac{1}{17}"
@@ -95,6 +95,7 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
   it should "keep the sign of a negative repeating decimal (#926)" in {
     Rational(-22, 7).toLatex shouldBe "-3.\\overline{142857}"
     Rational(-1, 17).toLatex shouldBe "-\\tfrac{1}{17}"
+    Rational(-7918, 7919).toLatex shouldBe "-\\frac{7918}{7919}"
   }
 
   behavior of "Exponential LatexRenderer"

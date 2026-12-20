@@ -1851,6 +1851,8 @@ object Render {
     if (exact)
       renderRational(y)
     else
+      // NOTE 16 decimal PLACES, not significant digits: a Double between 1 and 10 resolves sixteen
+      // places, which is `IEEE754.SignificantDecimalDigits` less the units digit (#927).
       (y.renderApproximate(100, Some(16)).stripLeading(), false)
   }
 

@@ -13,7 +13,7 @@ import scala.annotation.tailrec
 import scala.language.{implicitConversions, postfixOps}
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.misc.CoreException
-import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
+import com.phasmidsoftware.number.core.inner.Fuzziness.comparisonConfidence
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.withinWiggleRoom
 import com.phasmidsoftware.number.core.numerical.GeneralNumber.normalizeRoot
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{inverse, negate, one, rationalToNumber}
@@ -599,7 +599,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param confidence the confidence expressed as a fraction of 1 (oneSigma would be a typical value).
     * @return -1, 0, 1 as usual.
     */
-  def fuzzyCompare(other: FuzzyNumber, confidence: Double = oneSigma): Int =
+  def fuzzyCompare(other: FuzzyNumber, confidence: Double = comparisonConfidence): Int =
     FuzzyNumber.fuzzyCompare(this, other, confidence)
 
   /**
@@ -1130,7 +1130,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
   // NOTE an exact number and a fuzzy one share one path since #880, which gave the fuzzy path
   // the NaN and Euler checks it lacked.
   def compare(other: FuzzyNumber): Int =
-    fuzzyCompare(other, oneSigma)
+    fuzzyCompare(other, comparisonConfidence)
 
   /**
     * NOTE this method can be eliminated but the compare query operation doesn't appear to take fuzziness into account.
@@ -1159,14 +1159,14 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * @param confidence the confidence desired.
     * @return an Int which is negative, zero, or positive according to the magnitude of this.
     */
-  def signum(confidence: Double = oneSigma): Int =
+  def signum(confidence: Double = comparisonConfidence): Int =
     if (isProbablyZero(confidence)) 0 else query(QueryOperationSignum, 0)
 
   /**
     * @param confidence the confidence desired. Ignored if isZero is true.
     * @return true if this Number is equivalent to zero with at least p confidence.
     */
-  def isProbablyZero(confidence: Double = oneSigma): Boolean =
+  def isProbablyZero(confidence: Double = comparisonConfidence): Boolean =
     GeneralNumber.isZero(this) || (for (f <- fuzz; x <- toNominalDouble) yield withinWiggleRoom(confidence, f, x)).getOrElse(false)
 
   @deprecated("use thresholdConfidence, which is the same quantity (#886)", "1.14.0")
@@ -1581,7 +1581,7 @@ object FuzzyNumber {
     * @param confidence the probability criterion.
     * @return an Int representing the order.
     */
-  def fuzzyCompare(x: FuzzyNumber, y: FuzzyNumber, confidence: Double = oneSigma): Int =
+  def fuzzyCompare(x: FuzzyNumber, y: FuzzyNumber, confidence: Double = comparisonConfidence): Int =
     NumberIsOrdering.compare(x, y, confidence)
 
 
@@ -2392,7 +2392,7 @@ object FuzzyNumber {
       * @return an Int representing the order.
       */
     def compare(x: FuzzyNumber, y: FuzzyNumber): Int =
-      compare(x, y, oneSigma)
+      compare(x, y, comparisonConfidence)
 
     /**
       * Compare two numbers, fuzzy or exact, deciding a fuzzy difference with the given confidence.

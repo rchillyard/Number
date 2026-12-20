@@ -625,7 +625,8 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
   /**
     * Renders this `Rational` in whichever notation represents it WITHOUT LOSS, preferring the most
     * readable: a vulgar fraction, a whole number, a terminating decimal, a repeating-decimal form,
-    * and `n/d` only when none of those will do. For a `Rational` other than the
+    * and `n/d` only when none of those will do -- with the default settings, which can force `n/d`,
+    * avoid the glyphs, or shorten the longest period (#927). For a `Rational` other than the
     * non-finite ones, `Rational(result)` recovers `this`; that is the guarantee, and the reason
     * for the name. To render as a rational number specifically, use `toString`.
     *
@@ -655,16 +656,26 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *
     * @return a lossless String representation of this Rational.
     */
-  lazy val renderLossless: String = this match {
-    case VulgarFraction(w) =>
-      w
-    case `half` =>
-      sHalf
-    // NOTE a negative fraction with a glyph renders as a minus sign and the glyph, -¾, rather than
-    // as the decimal -0.75 or the repeating -0.<3>; the sign is the ASCII hyphen-minus that every
-    // other negative value is rendered with (#835).
-    case _ if signum < 0 && VulgarFraction.unapply(negate).isDefined =>
-      "-" + negate.renderLossless
+  lazy val renderLossless: String =
+    renderLossless(Notation.rationalStyle, Notation.useVulgarFractions, Notation.longestPeriod)
+
+  /**
+    * Renders this `Rational` without loss in a given style (#927): `renderLossless` is this with the
+    * settings `number.render.rational-style`, `vulgar-fractions` and `longest-period`.
+    *
+    * Whatever the style, a whole number is written as one, and NaN and the infinities as their
+    * symbols. Then, in order:
+    *  - with `vulgar`, a vulgar-fraction glyph where there is one, ⅓, or a minus sign and one, -¾;
+    *  - in the `Fraction` style, `n/d`;
+    *  - in the `Decimal` style, a terminating decimal, 0.125, or a repeating one, 0.<142857>, whose
+    *    period is at most `longestPeriod`; and `n/d` where there is neither.
+    *
+    * @param style         the style for a value that is not whole.
+    * @param vulgar        whether to use a vulgar-fraction glyph where there is one.
+    * @param longestPeriod the longest period written as a repeating decimal.
+    * @return a lossless String representation of this Rational.
+    */
+  def renderLossless(style: RationalStyle, vulgar: Boolean, longestPeriod: Int): String = this match {
     case _ if isNaN =>
       sNaN
     case _ if isZero && d < 0 =>
@@ -673,10 +684,24 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
       if (n > 0) sInfinity else sMinusInfinity
     case _ if isWhole =>
       toBigInt.toString
+    case `half` if vulgar =>
+      sHalf
+    case VulgarFraction(w) if vulgar =>
+      w
+    // NOTE a negative fraction with a glyph renders as a minus sign and the glyph, -¾, rather than
+    // as the decimal -0.75 or the repeating -0.<3>; the sign is the ASCII hyphen-minus that every
+    // other negative value is rendered with (#835).
+    case _ if vulgar && signum < 0 && VulgarFraction.unapply(negate).isDefined =>
+      "-" + negate.renderLossless(style, vulgar, longestPeriod)
+    case _ if style == RationalStyle.Fraction =>
+      toRationalString
     case _ if isExactDouble =>
       toDouble.toString
     case _ =>
       findRepeatingSequence match {
+        // NOTE a period longer than longestPeriod is written n/d, not as that many digits (#926, #927).
+        case Success(w@Rational.repeatingDecimals(_, period)) =>
+          if period.length <= longestPeriod then w else toRationalString
         case Success(w) =>
           w
         case _ =>
@@ -1348,18 +1373,23 @@ object Rational {
     *
     * This map contains key-value pairs where the key represents a non-negative integer and the value is its integer square root.
     * The square root values are exact for perfect squares included in the map.
+    *
+    * NOTE every square up to 100², where it used to skip from 144 to 256, so that √169 was not
+    * recognized as 13 (#927). Computing the root instead of looking it up is #270.
     */
   lazy val squareRoots: Map[Int, Int] =
-    Map(0 -> 0, 1 -> 1, 4 -> 2, 9 -> 3, 16 -> 4, 25 -> 5, 36 -> 6, 49 -> 7, 64 -> 8, 81 -> 9, 100 -> 10, 121 -> 11, 144 -> 12, 256 -> 16, 625 -> 25, 1024 -> 32, 4096 -> 64, 10000 -> 100)
+    (0 to 100).map(i => i * i -> i).toMap
 
   /**
     * A lazy value representing a map of predefined integers and their corresponding cube root values.
     *
     * This map contains key-value pairs where the key represents a non-negative integer and the value is its integer cube root.
     * The cube root values are exact for perfect cubes included in the map.
+    *
+    * NOTE every cube up to 100³, where it used to skip from 1000 to 4096 (#927).
     */
   lazy val cubeRoots: Map[Int, Int] =
-    Map(0 -> 0, 1 -> 1, 8 -> 2, 27 -> 3, 64 -> 4, 125 -> 5, 216 -> 6, 343 -> 7, 512 -> 8, 729 -> 9, 1000 -> 10, 4096 -> 16, 32768 -> 32, 1000000 -> 100)
+    (0 to 100).map(i => i * i * i -> i).toMap
 
   /**
     * A lazily evaluated map that provides the base-2 logarithms of specific powers of 2.
@@ -1369,7 +1399,10 @@ object Rational {
     Map(1 -> 0, 2 -> 1, 4 -> 2, 8 -> 3, 16 -> 4, 32 -> 5, 64 -> 6, 128 -> 7, 256 -> 8, 512 -> 9, 1024 -> 10, 2048 -> 11, 4096 -> 12, 8192 -> 13)
 
   /**
-    * A constant value representing the maximum square value that is encoded in `squareRoots` (above).
+    * The largest |n| for which the square root of a negative whole number n is kept as a root,
+    * where a larger one is normalized (`FuzzyNumber`'s conversion to a field).
+    *
+    * NOTE this said it was the largest square in `squareRoots`, which it never was: that is 100² (#927).
     */
   val maxSquare = 100
 
@@ -1464,7 +1497,7 @@ object Rational {
     *
     * A period can be as long as `d - 1` digits (`1/999983` has one of 999982), so some bound is
     * needed. A period longer than this is reported as such; it is not a failure to find one.
-    * The value is that of `BigNumber.MAXDECIMALDIGITS`, the number of digits the old, searching
+    * The value is that of `BigNumber.MAXDECIMALDIGITS` (since removed), the number of digits the old, searching
     * implementation rendered before looking for a repeat, so nothing that rendered before #733
     * is refused now.
     */
@@ -1828,6 +1861,8 @@ object Rational {
     def div(x: Rational, y: Rational): Rational = Rational.div(x, y)
   }
 
+  // NOTE the tolerance is absolute, so it suits a value near one: between 0.1 and 10 the value is
+  // approximated as it is; outside, it is first scaled by a power of two, which is exact, into [1, 2) (#927).
   private def approximatePositive(x: Double)(implicit epsilon: Tolerance) =
     if (x > 0.1 && x < 10)
       approximateSmall(x)
@@ -1935,7 +1970,12 @@ case class Tolerance(x: Double, maxDenom: BigInt)
   */
 object Tolerance {
   /**
-    * Standard tolerance (epsilon) of 10 to the power of -15.
+    * Standard tolerance for turning a Double into a Rational: within 1E-14, with a denominator of
+    * at most 10^9: the settings `number.rational.tolerance` and `number.rational.max-denominator` (#927;
+    * this said 10^-15, which it has not been).
     */
-  implicit val standardTolerance: Tolerance = Tolerance(1E-14, BigInt(1000000000L))
+  implicit val standardTolerance: Tolerance = {
+    val config = com.typesafe.config.ConfigFactory.load()
+    Tolerance(config.getDouble("number.rational.tolerance"), BigInt(config.getLong("number.rational.max-denominator")))
+  }
 }

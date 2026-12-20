@@ -799,7 +799,8 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     (6 :/ 7 render) shouldBe "0.<857142>"
     (10 :/ 11 render) shouldBe "0.<90>"
     (12 :/ 13 render) shouldBe "0.<923076>"
-    (16 :/ 17 render) shouldBe "0.<9411764705882352>"
+    // NOTE a period of 16 is longer than number.render.longest-period (10), so n/d (#927).
+    (16 :/ 17 render) shouldBe "16/17"
     (7918 :/ 7919 render) shouldBe "7918/7919"
   }
   it should "work for various composite denominators" in {
@@ -1379,5 +1380,16 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     val hello = "hello"
     Rational.toTryWithRationalException(Some(1), hello) should matchPattern { case Success(1) => }
     Rational.toTryWithRationalException(None, hello) should matchPattern { case Failure(RationalException(`hello`)) => }
+  }
+
+  behavior of "squareRoots and cubeRoots (#927)"
+
+  it should "hold every square and cube up to 100" in {
+    // DERIVED: 13² = 169 and 13³ = 2197, both of which the old tables skipped.
+    Rational.squareRoots.get(169) shouldBe Some(13)
+    Rational.cubeRoots.get(2197) shouldBe Some(13)
+    Rational.squareRoots.size shouldBe 101
+    Rational.cubeRoots.size shouldBe 101
+    all((0 to 100).map(i => Rational.squareRoots.get(i * i))) shouldBe defined
   }
 }
