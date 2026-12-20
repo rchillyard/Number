@@ -161,8 +161,34 @@ object Notation {
   }
 
   /**
-    * Whether a value of this magnitude is written in scientific notation: outside [0.001, 10000).
-    * Zero never is.
+    * The magnitudes at which a value is written in scientific notation: at least `scientificAtLeast`
+    * or below `scientificBelow`. They are the settings `number.render.scientific-at-least` (10000) and
+    * `number.render.scientific-below` (0.001), read once (#927).
+    */
+  lazy val scientificAtLeast: Double = ConfigFactory.load().getDouble("number.render.scientific-at-least")
+  lazy val scientificBelow: Double = ConfigFactory.load().getDouble("number.render.scientific-below")
+
+  /**
+    * The significant digits of a stated uncertainty, "(13)" or "[82]": the setting
+    * `number.render.stated-digits`, 2 in core's reference.conf, as the GUM asks (#927).
+    */
+  lazy val statedDigits: Int = ConfigFactory.load().getInt("number.render.stated-digits")
+
+  /**
+    * The relative fuzz above which it is written as a percentage: the setting
+    * `number.render.percentage-above`, 0.0001 (0.01%) in core's reference.conf (#927).
+    */
+  lazy val percentageAbove: Double = ConfigFactory.load().getDouble("number.render.percentage-above")
+
+  /**
+    * The terms of a continued fraction that its `toString` shows: the setting
+    * `number.render.continued-fraction-terms`, 5 in core's reference.conf (#927).
+    */
+  lazy val continuedFractionTerms: Int = ConfigFactory.load().getInt("number.render.continued-fraction-terms")
+
+  /**
+    * Whether a value of this magnitude is written in scientific notation: outside
+    * [`scientificBelow`, `scientificAtLeast`), by default [0.001, 10000). Zero never is.
     *
     * NOTE until #857 this was a literal in `getQualifiedString` and again in `HasValueDouble.render`,
     * and a value marked with an asterisk did not use it at all, so 12345.678912345678 rendered
@@ -173,7 +199,7 @@ object Notation {
     */
   def useScientific(x: Double): Boolean = {
     val a = math.abs(x)
-    a != 0.0 && (a >= 10000.0 || a < 0.001)
+    a != 0.0 && (a >= scientificAtLeast || a < scientificBelow)
   }
 
   /**

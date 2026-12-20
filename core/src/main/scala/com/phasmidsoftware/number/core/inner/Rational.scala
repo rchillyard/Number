@@ -1946,7 +1946,11 @@ case class Tolerance(x: Double, maxDenom: BigInt)
 object Tolerance {
   /**
     * Standard tolerance for turning a Double into a Rational: within 1E-14, with a denominator of
-    * at most 10^9 (#927: this said 10^-15, which it has not been).
+    * at most 10^9: the settings `number.rational.tolerance` and `number.rational.max-denominator` (#927;
+    * this said 10^-15, which it has not been).
     */
-  implicit val standardTolerance: Tolerance = Tolerance(1E-14, BigInt(1000000000L))
+  implicit val standardTolerance: Tolerance = {
+    val config = com.typesafe.config.ConfigFactory.load()
+    Tolerance(config.getDouble("number.rational.tolerance"), BigInt(config.getLong("number.rational.max-denominator")))
+  }
 }

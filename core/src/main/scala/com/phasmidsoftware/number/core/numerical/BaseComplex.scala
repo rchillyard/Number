@@ -10,7 +10,7 @@ import com.phasmidsoftware.number.core.misc.FP.*
 import com.phasmidsoftware.number.core.numerical.BaseComplex.narrow
 import com.phasmidsoftware.number.core.numerical.Complex.{convertToCartesian, convertToPolar}
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
-import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
+import com.phasmidsoftware.number.core.inner.Fuzziness.comparisonConfidence
 import com.phasmidsoftware.number.core.inner.Notation.{sELatin, sPlusMinus, sPower}
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{negate, two, zero, zeroR}
 import org.slf4j.LoggerFactory
@@ -37,7 +37,7 @@ abstract class BaseComplex(val real: FuzzyNumber, val imag: FuzzyNumber) extends
     * @param x the other field.
     * @return true if they are the same, otherwise false.
     */
-  def isSame(x: Numerical, confidence: Double = oneSigma): Boolean =
+  def isSame(x: Numerical, confidence: Double = comparisonConfidence): Boolean =
     (this, x) match {
       case (z, RealField(n)) =>
         z.`isSame`(n.asComplex, confidence)
