@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.expression.expr
 
-import com.phasmidsoftware.number.algebra.eager.Complex
+import com.phasmidsoftware.number.algebra.eager.{Complex, RationalNumber}
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.expression.algebraic.QuadraticEquation
 import org.scalatest.flatspec.AnyFlatSpec
@@ -172,34 +172,23 @@ class ComplexRootTableSpec extends AnyFlatSpec with ComplexEquality with TableDr
       // Compute square root
       val sqrtExpr = root.squareRoot(plus)
 
-      withClue(s"$description: square root should be an Expression") {
-        sqrtExpr should not be null
-      }
-
-      // The square root should itself be a Root (it creates a new equation)
-      withClue(s"$description: square root should be a Root") {
-        sqrtExpr shouldBe a[Root]
-      }
-
-      val sqrtRoot: Root = sqrtExpr.asInstanceOf[Root]
-
-      // Verify that squaring the square root gives us back the original root
-      // (√x)² = x
-      val squared = sqrtRoot.square
-
-      withClue(s"$description: (√x)² should equal x (approximately)") {
-        // This is a more complex assertion - we're checking that the squared
-        // square root evaluates to the same value as the original root
-        squared should not be null
+      // NOTE until #943 the square root was asserted to be a Root, the root of y² - y/p - q/p = 0.
+      // That equation does not hold: if y² = x then y⁴ + py² + q = 0, a quartic, so the square root
+      // of a quadratic root is in general not a quadratic root. It is the unsimplified power.
+      val power = BiFunction(root, Literal(RationalNumber(Rational.half)), Power)
+      withClue(s"$description: square root should be the unsimplified power") {
+        sqrtExpr shouldBe (if plus then power else UniFunction(power, Negate))
       }
     }
   }
 
   /**
-    * Verify the transformation formula for squareRoot
-    * For x² + px + q = 0, the square root satisfies y² - y/p - q/p = 0
+    * Until #943, this verified the transformation formula that squareRoot used:
+    * for x² + px + q = 0, it claimed the square root satisfies y² - y/p - q/p = 0.
+    * DERIVED: for p = q = 2, x = -1 + i and √x ≈ 0.455 + 1.099i, but the roots of
+    * y² - y/2 - 1 = 0 are 1.28 and -0.78; and p = 0 divides by zero.
     */
-  it should "apply correct transformation formula" in {
+  it should "not use the transformation formula, which is not a square root" in {
     val testCases = Table(
       ("p", "q"),
       (Rational.two, Rational.two),
@@ -209,28 +198,8 @@ class ComplexRootTableSpec extends AnyFlatSpec with ComplexEquality with TableDr
     )
 
     forAll(testCases) { (p, q) =>
-      val equation = QuadraticEquation(p, q)
-      val root = QuadraticRoot(equation, 0)
-
-      // Compute positive square root
-      val sqrtExpr = root.squareRoot(plus = true)
-
-      sqrtExpr match {
-        case sqrtRoot: QuadraticRoot =>
-          val newEq = sqrtRoot.equation
-
-          // Verify transformation: y² + newP*y + newQ = 0 where newP = -1/p, newQ = -q/p
-          withClue(s"For x² + ${p}x + $q = 0, transformed p should be ${-p.invert}") {
-            newEq.p shouldBe -p.invert
-          }
-
-          withClue(s"For x² + ${p}x + $q = 0, transformed q should be ${-q / p}") {
-            newEq.q shouldBe -q / p
-          }
-
-        case _ =>
-          fail(s"Expected QuadraticRoot, got ${sqrtExpr.getClass}")
-      }
+      val root = QuadraticRoot(QuadraticEquation(p, q), 0)
+      root.squareRoot(plus = true) shouldBe BiFunction(root, Literal(RationalNumber(Rational.half)), Power)
     }
   }
 
