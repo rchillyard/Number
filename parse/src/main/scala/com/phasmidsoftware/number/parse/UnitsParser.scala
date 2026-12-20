@@ -5,6 +5,7 @@ import com.phasmidsoftware.number.core.inner.Notation.{sCubed, sSquared, sSupers
 import com.phasmidsoftware.number.core.inner.Lexicon
 import com.phasmidsoftware.number.core.parse.Spellings
 
+import scala.util.Try
 import scala.util.parsing.combinator.RegexParsers
 
 /**
@@ -26,12 +27,11 @@ trait UnitsParser extends RegexParsers with Spellings {
     */
   def parseUnit(input: String): Either[ParseError, Unit[?]] =
     // #921: a parser action can throw (an unsupported or oversized exponent), so catch it here.
-    try parseAll(unitsParser, input) match {
-      case Success(u, _) => Right(u)
-      case f: NoSuccess => Left(UnitError(f.msg))
-    }
-    catch {
-      case scala.util.control.NonFatal(e) => Left(UnitError(e.getMessage))
+    // NOTE scala.util is spelled out because the parsers' own Success and Failure are in scope.
+    Try(parseAll(unitsParser, input)) match {
+      case scala.util.Success(Success(u, _)) => Right(u)
+      case scala.util.Success(f: NoSuccess) => Left(UnitError(f.msg))
+      case scala.util.Failure(e) => Left(UnitError(e.getMessage))
     }
 
   /**

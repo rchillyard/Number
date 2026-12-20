@@ -6,6 +6,7 @@ import com.phasmidsoftware.number.expression.expr.{Expression, Literal}
 import com.phasmidsoftware.number.core.numerical.NumberParser
 import com.phasmidsoftware.number.parse.*
 
+import scala.util.Try
 import scala.util.parsing.combinator.RegexParsers
 
 /**
@@ -25,12 +26,11 @@ object QuantityParser extends RegexParsers with UnitsParser {
     */
   def parse(input: String): Either[ParseError, Quantity[?]] =
     // #921: a parser action can throw (a number neither parser reads), so catch it here.
-    try parseAll(quantityParser, input) match {
-      case Success(q, _) => Right(q)
-      case f: NoSuccess => Left(UnitError(f.msg))
-    }
-    catch {
-      case scala.util.control.NonFatal(e) => Left(UnitError(e.getMessage))
+    // NOTE scala.util is spelled out because the parsers' own Success and Failure are in scope.
+    Try(parseAll(quantityParser, input)) match {
+      case scala.util.Success(Success(q, _)) => Right(q)
+      case scala.util.Success(f: NoSuccess) => Left(UnitError(f.msg))
+      case scala.util.Failure(e) => Left(UnitError(e.getMessage))
     }
 
   /**
