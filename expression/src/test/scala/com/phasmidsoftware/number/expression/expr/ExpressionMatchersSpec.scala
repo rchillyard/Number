@@ -1732,6 +1732,15 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
   it should "propagate Error through simplify" in {
     an[ExpressionException] shouldBe thrownBy(Noop(TEST_STRING).simplify)
   }
+
+  behavior of "getApproximateDouble (#948)"
+  it should "give the nominal value of an inexact approximation, not NaN" in {
+    // Wolfram: N[Sqrt[2], 20] = 1.4142135623730950488
+    ExpressionMatchers.getApproximateDouble(Expression(WholeNumber(2)).sqrt) shouldBe math.sqrt(2) +- 1E-15
+  }
+  it should "give the value of an exact one" in {
+    ExpressionMatchers.getApproximateDouble(Expression(WholeNumber(7))) shouldBe 7.0
+  }
 }
 
 case class SBLogger(override val logLevel: LogLevel, sb: StringBuilder) extends MatchLogger(logLevel, { w => sb.append(s"$w\n"); () })

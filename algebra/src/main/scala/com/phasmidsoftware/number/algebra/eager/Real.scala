@@ -248,6 +248,43 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     )
 
   /**
+    * The nearest decimal to this `Real` with at most `digits` significant digits, carrying the
+    * rounding as its fuzz (#925).
+    *
+    * This is the rendering kind of approximation, which `approximate(digits)` is built on: a
+    * rational with no short decimal form, ⅓ say, can be written in a fixed space only as a decimal
+    * that is not quite it, and the fuzz says by how much. It is not for computation, which wants a
+    * `Real` that stays exact wherever it can (see `Approximate.approximation`).
+    *
+    * - If the decimal expansion terminates within `digits`, nothing is lost and this is returned as it is.
+    * - Otherwise the value is rounded half-even, and the fuzz is half a unit in the last place
+    *   kept, as `Fuzziness.halfLastPlace` gives it: `Box`, because a rounding is uniform over
+    *   that half place, not a measurement. Any fuzz this already carries is combined with it as
+    *   an independent error, the way `Real` adds.
+    * - A value that is not finite has no decimal, and is returned as it is.
+    *
+    * {{{
+    *   Real(Rational(1, 2)).toDecimal(17) // Real(½): it terminates
+    *   Real(Rational(1, 3)).toDecimal(6)  // 0.333333 ± AbsoluteFuzz(5.0E-7, Box)
+    * }}}
+    *
+    * @param digits the most significant digits the decimal may have; at least one.
+    * @return the nearest such decimal, with the rounding added to its fuzz.
+    */
+  def toDecimal(digits: Int): Real =
+    require(digits > 0, s"Real.toDecimal: digits must be positive: $digits")
+    if !value.isExact then this
+    else
+      val context = new java.math.MathContext(digits, java.math.RoundingMode.HALF_EVEN)
+      val decimal = new java.math.BigDecimal(value.n.bigInteger).divide(new java.math.BigDecimal(value.d.bigInteger), context)
+      val rounded = Rational(BigDecimal(decimal))
+      if rounded == value then this
+      else
+        val rounding = Fuzziness.halfLastPlace(decimal.scale)
+        val v = rounded.toDouble
+        Real(rounded, Fuzziness.combine(v, v, relative = false, independent = true)(fuzz -> Some(rounding)))()
+
+  /**
     * Determines the sign of the scalar value represented by this instance.
     * Returns an integer indicating whether the value is positive, negative, or zero.
     *
