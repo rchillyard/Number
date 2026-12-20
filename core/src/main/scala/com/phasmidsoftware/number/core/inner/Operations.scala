@@ -55,6 +55,11 @@ sealed trait MonadicOperation extends Operation {
   /**
     * Relative precision, as used by Fuzziness.createFuzz.
     * If None, then this operation does not introduce any precision loss.
+    *
+    * The unit is a binary order of magnitude: `Some(f)` is a relative `Box` fuzz of
+    * `Fuzziness.AssumedRelativeUlp * 2^f`, so `Some(0)` is one assumed ULP (a correctly rounded
+    * operation), and `Some(3)` is eight, for a library function such as `exp` that is accurate to
+    * a few ULPs (#927).
     */
   val fuzz: Option[Int]
 }

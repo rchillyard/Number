@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
+import com.phasmidsoftware.number.core.inner.Fuzziness.comparisonConfidence
 
 /**
   * Type class which adds fuzzy behavior to a type X.
@@ -21,5 +21,5 @@ trait Fuzzy[X] {
     * @param x2 a value of X.
     * @return true if t1 and t2 are considered equal with probability p.
     */
-  def same(confidence: Double = oneSigma)(x1: X, x2: X): Boolean
+  def same(confidence: Double = comparisonConfidence)(x1: X, x2: X): Boolean
 }

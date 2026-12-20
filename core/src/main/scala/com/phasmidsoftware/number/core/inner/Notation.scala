@@ -79,7 +79,7 @@ object Notation {
     *
     * The shortest decimal is found by rounding to one significant figure, then two, and so on: each
     * rounding is the nearest decimal with that many places, so the first within the half-width is
-    * the shortest. A Double needs at most seventeen.
+    * the shortest. A Double needs at most seventeen, `IEEE754.SignificantDecimalDigits` (#927).
     *
     * @param x         the value, exactly (a Double should come here as `new java.math.BigDecimal(x)`).
     * @param halfWidth the width the mark claims, `Fuzziness.minimumStatableFuzzAt(x)`.
@@ -89,7 +89,7 @@ object Notation {
     import java.math.RoundingMode.HALF_EVEN
     val width = new java.math.BigDecimal(halfWidth)
     val leading = x.precision - x.scale - 1
-    val places = (-leading to -leading + 17).find(p => x.setScale(p, HALF_EVEN).subtract(x).abs.compareTo(width) <= 0).getOrElse(-leading + 17)
+    val places = (-leading to -leading + IEEE754.SignificantDecimalDigits).find(p => x.setScale(p, HALF_EVEN).subtract(x).abs.compareTo(width) <= 0).getOrElse(-leading + IEEE754.SignificantDecimalDigits)
     val w = renderToPlaces(x.setScale(places, HALF_EVEN), places)
     val (mantissa, exponent) = w.indexOf('E') match {
       case -1 => (w, "")
@@ -118,14 +118,30 @@ object Notation {
     ConfigFactory.load().getBoolean("number.render.strict-gum")
 
   /**
-    * The longest repeating group of a rational that LaTeX writes with an overline (#926).
+    * The longest period of a repeating decimal that a rational is written as, 0.<3> or, in LaTeX,
+    * 0.\overline{3} (#926, #927).
     *
-    * It is the setting `number.render.longest-overline`, 10 in core's reference.conf, and it is read
+    * It is the setting `number.render.longest-period`, 10 in core's reference.conf, and it is read
     * once. A rational whose decimal repeats with a longer period is written as a fraction instead:
-    * forty-two digits under a bar say less than \frac{2518256647200000}{1397}.
+    * forty-two repeating digits say less than 2518256647200000/1397.
     */
-  lazy val longestOverline: Int =
-    ConfigFactory.load().getInt("number.render.longest-overline")
+  lazy val longestPeriod: Int =
+    ConfigFactory.load().getInt("number.render.longest-period")
+
+  /**
+    * How a rational that is not whole is written: the setting `number.render.rational-style`,
+    * `decimal` (the default) or `fraction`, read once (#927).
+    */
+  lazy val rationalStyle: RationalStyle =
+    RationalStyle.parse(ConfigFactory.load().getString("number.render.rational-style"))
+
+  /**
+    * Whether a rational with a vulgar-fraction glyph is written with it, ⅓ and ¾, or without, 0.<3>
+    * or 1/3 by `rationalStyle`: the setting `number.render.vulgar-fractions`, true in core's
+    * reference.conf, read once (#927). The glyphs themselves are `vulgarFractions`.
+    */
+  lazy val useVulgarFractions: Boolean =
+    ConfigFactory.load().getBoolean("number.render.vulgar-fractions")
 
   /**
     * Marks a rendered value as known to ±½ unit in its last place.
@@ -161,8 +177,34 @@ object Notation {
   }
 
   /**
-    * Whether a value of this magnitude is written in scientific notation: outside [0.001, 10000).
-    * Zero never is.
+    * The magnitudes at which a value is written in scientific notation: at least `scientificAtLeast`
+    * or below `scientificBelow`. They are the settings `number.render.scientific-at-least` (10000) and
+    * `number.render.scientific-below` (0.001), read once (#927).
+    */
+  lazy val scientificAtLeast: Double = ConfigFactory.load().getDouble("number.render.scientific-at-least")
+  lazy val scientificBelow: Double = ConfigFactory.load().getDouble("number.render.scientific-below")
+
+  /**
+    * The significant digits of a stated uncertainty, "(13)" or "[82]": the setting
+    * `number.render.stated-digits`, 2 in core's reference.conf, as the GUM asks (#927).
+    */
+  lazy val statedDigits: Int = ConfigFactory.load().getInt("number.render.stated-digits")
+
+  /**
+    * The relative fuzz above which it is written as a percentage: the setting
+    * `number.render.percentage-above`, 0.0001 (0.01%) in core's reference.conf (#927).
+    */
+  lazy val percentageAbove: Double = ConfigFactory.load().getDouble("number.render.percentage-above")
+
+  /**
+    * The terms of a continued fraction that its `toString` shows: the setting
+    * `number.render.continued-fraction-terms`, 5 in core's reference.conf (#927).
+    */
+  lazy val continuedFractionTerms: Int = ConfigFactory.load().getInt("number.render.continued-fraction-terms")
+
+  /**
+    * Whether a value of this magnitude is written in scientific notation: outside
+    * [`scientificBelow`, `scientificAtLeast`), by default [0.001, 10000). Zero never is.
     *
     * NOTE until #857 this was a literal in `getQualifiedString` and again in `HasValueDouble.render`,
     * and a value marked with an asterisk did not use it at all, so 12345.678912345678 rendered
@@ -173,7 +215,7 @@ object Notation {
     */
   def useScientific(x: Double): Boolean = {
     val a = math.abs(x)
-    a != 0.0 && (a >= 10000.0 || a < 0.001)
+    a != 0.0 && (a >= scientificAtLeast || a < scientificBelow)
   }
 
   /**

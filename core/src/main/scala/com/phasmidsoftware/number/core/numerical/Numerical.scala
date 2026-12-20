@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.inner.Fuzziness.oneSigma
+import com.phasmidsoftware.number.core.inner.Fuzziness.comparisonConfidence
 
 /**
   * Trait defining the behavior of "numerical" objects.
@@ -17,7 +17,7 @@ trait Numerical extends NumberLike {
     * @param x the other Numerical.
     * @return true if they are most probably the same, otherwise false.
     */
-  def isSame(x: Numerical, confidence: Double = oneSigma): Boolean
+  def isSame(x: Numerical, confidence: Double = comparisonConfidence): Boolean
 
   /**
     * Method to determine if this Field has infinite magnitude.
@@ -38,11 +38,11 @@ trait Numerical extends NumberLike {
     * Determines whether the magnitude of this Numerical instance is probably zero
     * based on a given probability threshold.
     *
-    * @param confidence the probability threshold (default is oneSigma). A higher value increases
+    * @param confidence the probability threshold (default `Fuzziness.comparisonConfidence`, one sigma unless configured, #927). A higher value increases
     *          the confidence needed to determine that the magnitude is zero.
     * @return true if the magnitude is considered to be probably zero based on the probability threshold, false otherwise.
     */
-  def isProbablyZero(confidence: Double = oneSigma): Boolean
+  def isProbablyZero(confidence: Double = comparisonConfidence): Boolean
 
   /**
     * Method to determine if this Field has unity magnitude.

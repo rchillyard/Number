@@ -126,7 +126,7 @@ case class ContinuedFraction(cf: ConFrac, infinite: Boolean = true) {
     */
   def toDouble(epsilon: Double): Option[Double] = cf.toDouble(epsilon)
 
-  override lazy val toString: String = s"${cf.render(5)}"
+  override lazy val toString: String = s"${cf.render(Notation.continuedFractionTerms)}"
 }
 
 /**
@@ -590,7 +590,7 @@ class ConFrac(val b: Long, co: => Option[CF]) extends Evaluatable with Takeable 
 
   def renderConvergents(length: Int): String = convergents.take(length).toList.mkString("", ", ", ", ...")
 
-  override lazy val toString: String = render(5)
+  override lazy val toString: String = render(Notation.continuedFractionTerms)
 
 }
 

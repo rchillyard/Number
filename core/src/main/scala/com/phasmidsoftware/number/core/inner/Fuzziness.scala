@@ -343,10 +343,10 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
 
   /**
     * Whether this relative fuzz is rendered as a percentage, "4.0±3.5%", rather than in absolute
-    * terms: above 0.01%. `FuzzyNumber.render` asks this too, so that a Box this coarse keeps its
+    * terms: above `Notation.percentageAbove`, 0.01% by default (#927). `FuzzyNumber.render` asks this too, so that a Box this coarse keeps its
     * percentage rather than an asterisk (#874).
     */
-  lazy val rendersAsPercentage: Boolean = tolerance > 0.0001
+  lazy val rendersAsPercentage: Boolean = tolerance > Notation.percentageAbove
 
   /**
     * A variation on toString where we render this relative Fuzziness as a percentage.
@@ -689,7 +689,8 @@ object AbsoluteFuzz {
   private[inner] def embed(x: Double, m: Double, exponent: Int, shape: Shape): String = {
     import java.math.{MathContext, RoundingMode, BigDecimal as JBigDecimal}
     val bound = shape == Box
-    val (digits, mode, open, close) = if bound then (2, RoundingMode.CEILING, '[', ']') else (2, RoundingMode.HALF_EVEN, '(', ')')
+    val digits = Notation.statedDigits // NOTE Real.renderToStatedPrecision states the same number (#927)
+    val (mode, open, close) = if bound then (RoundingMode.CEILING, '[', ']') else (RoundingMode.HALF_EVEN, '(', ')')
     val clean = new JBigDecimal(m).round(new MathContext(12, RoundingMode.HALF_EVEN)).movePointLeft(exponent)
     // NOTE setScale, not round: round never adds digits, so 0.5 would stay one digit where two are wanted.
     val rounded = clean.setScale(digits - clean.precision + clean.scale, mode)
@@ -1143,6 +1144,14 @@ object Fuzziness {
     * The value of this constant is 0.317, which may be interpreted as within one standard deviation..
     */
   val oneSigma: Double = 0.317
+
+  /**
+    * The default confidence of a comparison of fuzzy values -- `isSame`, `isProbablyZero`,
+    * `fuzzyCompare`, `signum` -- as opposed to the meaning of a fuzz, which is always `oneSigma`.
+    * It is the setting `number.fuzzy.comparison-confidence`, `oneSigma` (0.317) in core's
+    * reference.conf, read once (#927).
+    */
+  lazy val comparisonConfidence: Double = com.typesafe.config.ConfigFactory.load().getDouble("number.fuzzy.comparison-confidence")
 
   /**
     * The number of significant digits to which two fuzz magnitudes are rounded before being
