@@ -1,6 +1,7 @@
 package com.phasmidsoftware.number.dimensions.core
 
 import com.phasmidsoftware.number.algebra.eager.*
+import com.phasmidsoftware.number.core.inner.Rational
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -29,7 +30,23 @@ class PowerUnitSpec extends AnyFlatSpec with Matchers {
   it should "create square root units with correct dimension" in {
     val sqrtMeter = Meter.sqrt
     sqrtMeter.symbol shouldBe "m^½"
-    // toSI for sqrt is trickier - you might need to handle fractional powers differently
+    sqrtMeter.toSI shouldBe WholeNumber.one
+  }
+
+  // #942: the square root of a non-SI unit has an irrational factor, which toSI cannot hold.
+  it should "compare and hash square roots of non-SI units" in {
+    val sqrtFoot = Foot.sqrt
+    Units.conversionFactor(sqrtFoot) shouldBe ConversionFactor(Rational(381, 1250), 2)
+    a[DimensionsException] should be thrownBy sqrtFoot.toSI
+    (sqrtFoot == Meter.sqrt) shouldBe false
+    (sqrtFoot == Foot.sqrt) shouldBe true
+    sqrtFoot.hashCode shouldBe Foot.sqrt.hashCode
+    // ft^½ · ft^½ = ft
+    (sqrtFoot * sqrtFoot).toSI shouldBe RationalNumber(381, 1250)
+    sqrtFoot.squared shouldBe Foot.squared.sqrt
+    // m^½ is still rational
+    Meter.sqrt shouldBe Meter.sqrt
+    Kilometer.squared.sqrt.toSI shouldBe WholeNumber(1000)
   }
 
   it should "compute toSI correctly for squared non-SI units" in {

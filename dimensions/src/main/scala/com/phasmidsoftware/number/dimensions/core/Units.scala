@@ -3,7 +3,6 @@ package com.phasmidsoftware.number.dimensions.core
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.inner.Notation.{sCubed, sMiddleDot, sOhm, sSquared, sSuperscriptMinus, sSuperscriptOne}
-import com.phasmidsoftware.number.dimensions.core.Units.noConversion
 
 /**
   * Trait representing a unit of measurement.
@@ -17,6 +16,8 @@ trait Unit[D <: Dimension]:
     * corresponding SI base unit representation.
     *
     * @return an `ExactNumber` representing the converted value of the unit in SI base units.
+    * @note throws a `DimensionsException` if the factor is irrational, as for `Foot.sqrt`;
+    *       `Units.conversionFactor` gives every factor exactly (#942).
     */
   def toSI: ExactNumber
 
@@ -67,8 +68,8 @@ trait Unit[D <: Dimension]:
   /**
     * Compares this unit of measurement to another object for equality.
     *
-    * Equality is determined based on the dimension witness and the conversion factor to
-    * Standard International (SI) base units. The unit's symbolic representation is not
+    * Equality is determined based on the dimension witness and the exact conversion factor to
+    * Standard International (SI) base units, which may be irrational (#942). The unit's symbolic representation is not
     * considered during comparison.
     *
     * @param obj the object to compare with this unit
@@ -76,7 +77,7 @@ trait Unit[D <: Dimension]:
     *         and SI conversion factor as this unit; false otherwise
     */
   override def equals(obj: Any): Boolean = obj match {
-    case that: Unit[?] => this.dimensionWitness == that.dimensionWitness && this.toSI == that.toSI
+    case that: Unit[?] => this.dimensionWitness == that.dimensionWitness && Units.conversionFactor(this) == Units.conversionFactor(that)
     case _ => false
   }
 
@@ -88,7 +89,7 @@ trait Unit[D <: Dimension]:
     *
     * @return an integer representing the hash code of this unit, based on its dimension witness and SI conversion factor.
     */
-  override def hashCode(): Int = (dimensionWitness, toSI).hashCode()
+  override def hashCode(): Int = (dimensionWitness, Units.conversionFactor(this)).hashCode()
 
 
 /**
@@ -125,17 +126,14 @@ case class ProductUnit[D <: Dimension](
   /**
     * Converts the product of two units to its equivalent in Standard International (SI) base units.
     *
-    * The conversion is achieved by multiplying the SI representations of the left and right component units.
-    * If the resulting product cannot be expressed as an `ExactNumber`, a `DimensionsException` is thrown.
+    * The conversion multiplies the exact factors of the left and right component units, which
+    * may be irrational although their product is not, as for `Foot.sqrt * Foot.sqrt` (#942).
     *
     * @return An `ExactNumber` representing the product of the two units in SI base units.
-    * @note Throws DimensionsException if the product of the converted components cannot be represented as an `ExactNumber`.
+    * @note Throws DimensionsException if the product is irrational.
     */
   lazy val toSI: ExactNumber =
-    left.toSI * right.toSI match {
-      case r: ExactNumber => r
-      case x => throw DimensionsException(noConversion + s"$left * $right that is an ExactNumber: got $x")
-    }
+    Units.exactToSI(this)
 
   /**
     * Computes the composite symbol for the product of two units.
@@ -194,20 +192,14 @@ case class QuotientUnit[D <: Dimension](
     * Converts the quotient of the numerator and denominator units into their equivalent value
     * in Standard International (SI) base units.
     *
-    * The method performs the following steps:
-    * - Converts both the numerator and denominator units to their SI equivalents using their `toSI` methods.
-    * - Divides the SI representation of the numerator by the SI representation of the denominator.
-    * - Ensures the result is an `ExactNumber`. If not, it throws a `DimensionsException`.
+    * The conversion divides the exact factor of the numerator by that of the denominator, either
+    * of which may be irrational although their quotient is not (#942).
     *
     * @return an `ExactNumber` representing the quotient of the numerator and denominator in SI base units.
-    * @note Throws DimensionsException if the conversion to a rational number fails.
+    * @note Throws DimensionsException if the quotient is irrational.
     */
   lazy val toSI: ExactNumber =
-    numerator.toSI / denominator.toSI match {
-      case r: ExactNumber => r
-      case x =>
-        throw DimensionsException(noConversion + s"$numerator / $denominator that is an ExactNumber: got $x")
-  }
+    Units.exactToSI(this)
 
   /**
     * Computes the composite symbol of the quotient unit by combining the composite symbols
@@ -270,16 +262,11 @@ case class PowerUnit[D <: Dimension](
     * @return The exact numerical representation of the SI value of this unit as an `ExactNumber`.
     *         If the conversion cannot be performed, an exception is thrown.
     *
-    * @note Throws DimensionsException if there is an error during conversion to the
-    *       exact rational number representation.
+    * @note Throws DimensionsException if the result is irrational, as for `Foot.sqrt`, which
+    *       an `ExactNumber` cannot hold; `Units.conversionFactor` gives it exactly (#942).
     */
   lazy val toSI: ExactNumber =
-    base.toSI.pow(RationalNumber(power)) match {
-      case Some(e: ExactNumber) =>
-        e
-      case None =>
-        throw DimensionsException("PowerUnit.toSI: cannot evaluate toSI")
-    }
+    Units.exactToSI(this)
 
   /**
     * Computes the composite symbol for this `PowerUnit` based on its base unit and power.
@@ -325,12 +312,13 @@ case class ScaledUnit[D <: Dimension](
   /**
     * Converts the scaled unit to its equivalent value in Standard International (SI) base units.
     *
-    * This method multiplies the base unit's equivalent SI value by the scale factor
+    * This method multiplies the base unit's exact factor by the scale factor
     * of the current scaled unit, obtaining the exact representation in SI base units.
     *
     * @return an `ExactNumber` representing the value of the scaled unit in SI base units.
+    * @note Throws DimensionsException if the result is irrational, as when the base is `Foot.sqrt` (#942).
     */
-  lazy val toSI: ExactNumber = base.toSI * scale
+  lazy val toSI: ExactNumber = Units.exactToSI(this)
 
   /**
     * Constructs the composite symbol for the unit, incorporating its scale factor and
@@ -1006,3 +994,48 @@ object CompositeUnits:
 
 object Units:
   val noConversion = "cannot determine a conversion factor for "
+
+  /**
+    * The exact factor that converts a unit to SI base units (#942).
+    *
+    * Unlike `toSI`, this is defined for every unit built from SI units by scaling, products,
+    * quotients and rational powers, including those whose factor is irrational, such as
+    * `Foot.sqrt`.
+    * A unit of any other kind gives the factor of its `toSI`.
+    *
+    * @param u the unit.
+    * @return the exact `ConversionFactor` of `u`.
+    */
+  def conversionFactor(u: Unit[?]): ConversionFactor = u match {
+    case _: SIUnit[?] =>
+      ConversionFactor.one
+    case ScaledUnit(base, scale, _) =>
+      conversionFactor(base) * ConversionFactor(scale)
+    case ProductUnit(left, right, _) =>
+      conversionFactor(left) * conversionFactor(right)
+    case QuotientUnit(numerator, denominator, _) =>
+      conversionFactor(numerator) / conversionFactor(denominator)
+    case PowerUnit(base, power, _) =>
+      conversionFactor(base).power(power)
+    case _ =>
+      ConversionFactor(u.toSI.toRational)
+  }
+
+  /**
+    * The `toSI` of a composite unit: its exact factor, which must be rational (#942).
+    *
+    * NOTE until #942 each composite unit combined the `toSI` values of its parts, so a product
+    * such as `Foot.sqrt * Foot.sqrt` threw although its factor is rational.
+    *
+    * @param u a `ScaledUnit`, `ProductUnit`, `QuotientUnit` or `PowerUnit`.
+    * @return the factor of `u` as an `ExactNumber`.
+    * @note throws a `DimensionsException` if the factor is irrational.
+    */
+  private[core] def exactToSI(u: Unit[?]): ExactNumber =
+    val factor = conversionFactor(u)
+    factor.maybeRational match {
+      case Some(r) =>
+        RationalNumber(r).normalize
+      case None =>
+        throw DimensionsException(noConversion + s"$u that is rational: got $factor")
+    }
