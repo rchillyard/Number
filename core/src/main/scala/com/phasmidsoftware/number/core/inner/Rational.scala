@@ -625,7 +625,8 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
   /**
     * Renders this `Rational` in whichever notation represents it WITHOUT LOSS, preferring the most
     * readable: a vulgar fraction, a whole number, a terminating decimal, a repeating-decimal form,
-    * and `n/d` only when none of those will do. For a `Rational` other than the
+    * and `n/d` only when none of those will do -- with the default settings, which can force `n/d`,
+    * avoid the glyphs, or shorten the longest period (#927). For a `Rational` other than the
     * non-finite ones, `Rational(result)` recovers `this`; that is the guarantee, and the reason
     * for the name. To render as a rational number specifically, use `toString`.
     *
@@ -655,16 +656,26 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
     *
     * @return a lossless String representation of this Rational.
     */
-  lazy val renderLossless: String = this match {
-    case VulgarFraction(w) =>
-      w
-    case `half` =>
-      sHalf
-    // NOTE a negative fraction with a glyph renders as a minus sign and the glyph, -¾, rather than
-    // as the decimal -0.75 or the repeating -0.<3>; the sign is the ASCII hyphen-minus that every
-    // other negative value is rendered with (#835).
-    case _ if signum < 0 && VulgarFraction.unapply(negate).isDefined =>
-      "-" + negate.renderLossless
+  lazy val renderLossless: String =
+    renderLossless(Notation.rationalStyle, Notation.useVulgarFractions, Notation.longestPeriod)
+
+  /**
+    * Renders this `Rational` without loss in a given style (#927): `renderLossless` is this with the
+    * settings `number.render.rational-style`, `vulgar-fractions` and `longest-period`.
+    *
+    * Whatever the style, a whole number is written as one, and NaN and the infinities as their
+    * symbols. Then, in order:
+    *  - with `vulgar`, a vulgar-fraction glyph where there is one, ⅓, or a minus sign and one, -¾;
+    *  - in the `Fraction` style, `n/d`;
+    *  - in the `Decimal` style, a terminating decimal, 0.125, or a repeating one, 0.<142857>, whose
+    *    period is at most `longestPeriod`; and `n/d` where there is neither.
+    *
+    * @param style         the style for a value that is not whole.
+    * @param vulgar        whether to use a vulgar-fraction glyph where there is one.
+    * @param longestPeriod the longest period written as a repeating decimal.
+    * @return a lossless String representation of this Rational.
+    */
+  def renderLossless(style: RationalStyle, vulgar: Boolean, longestPeriod: Int): String = this match {
     case _ if isNaN =>
       sNaN
     case _ if isZero && d < 0 =>
@@ -673,10 +684,24 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
       if (n > 0) sInfinity else sMinusInfinity
     case _ if isWhole =>
       toBigInt.toString
+    case `half` if vulgar =>
+      sHalf
+    case VulgarFraction(w) if vulgar =>
+      w
+    // NOTE a negative fraction with a glyph renders as a minus sign and the glyph, -¾, rather than
+    // as the decimal -0.75 or the repeating -0.<3>; the sign is the ASCII hyphen-minus that every
+    // other negative value is rendered with (#835).
+    case _ if vulgar && signum < 0 && VulgarFraction.unapply(negate).isDefined =>
+      "-" + negate.renderLossless(style, vulgar, longestPeriod)
+    case _ if style == RationalStyle.Fraction =>
+      toRationalString
     case _ if isExactDouble =>
       toDouble.toString
     case _ =>
       findRepeatingSequence match {
+        // NOTE a period longer than longestPeriod is written n/d, not as that many digits (#926, #927).
+        case Success(w@Rational.repeatingDecimals(_, period)) =>
+          if period.length <= longestPeriod then w else toRationalString
         case Success(w) =>
           w
         case _ =>

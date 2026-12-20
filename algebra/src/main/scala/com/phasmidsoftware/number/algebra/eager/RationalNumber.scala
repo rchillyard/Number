@@ -14,7 +14,7 @@ import com.phasmidsoftware.number.algebra.eager.RationalNumber.rationalNumberIsF
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.{LatexRendererOps, frac}
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core.inner.{Notation, Percent, Rational}
+import com.phasmidsoftware.number.core.inner.{Percent, Rational}
 
 import scala.language.implicitConversions
 import scala.reflect.ClassTag
@@ -436,13 +436,9 @@ object RationalNumber {
         if (r.signum > 0) LatexRenderer.latexInfinity else LatexRenderer.latexMinusInfinity
       // NOTE the repeating group is never empty: the regex requires at least one digit there (#562).
       // NOTE the regex's first group does not include the sign, so it is put back here (#926).
-      // NOTE a period longer than number.render.longest-overline is written as the fraction (#926).
-      case Rational.repeatingDecimals(x, repeating) if repeating.length <= Notation.longestOverline =>
+      // NOTE renderLossless writes a period longer than number.render.longest-period as the fraction (#926, #927).
+      case Rational.repeatingDecimals(x, repeating) =>
         (if r.signum < 0 then "-" else "") + s"$x\\overline{$repeating}"
-      case Rational.repeatingDecimals(_, _) =>
-        if r.signum < 0 then "-" + frac((-r.n).toString, r.d.toString) else frac(r.n.toString, r.d.toString)
-      case Rational.rationalForm(_, _) if r.isExactDouble =>
-        r.toDouble.toString // NOTE It's very doubtful that this case will match
       case Rational.integerForm(n) =>
         n
       case Rational.unicodeForm(_) =>
@@ -450,8 +446,9 @@ object RationalNumber {
       // NOTE renderLossless writes a negative vulgar fraction as -¾ (#835).
       case s"-$glyph" if Rational.unicodeForm.matches(glyph) =>
         "-" + frac((-r.n).toString(), r.d.toString())
+      // NOTE the sign goes before the fraction, -\tfrac{1}{17}, not into its numerator (#927).
       case Rational.rationalForm(n, d) =>
-        frac(n, d)
+        if n.startsWith("-") then "-" + frac(n.stripPrefix("-"), d) else frac(n, d)
       // NOTE renderLossless writes a very small or large terminating decimal in Java's notation,
       // 6.62607015E-34, where LaTeX would set the E as an italic letter (#769). Reading this form
       // back is #176.

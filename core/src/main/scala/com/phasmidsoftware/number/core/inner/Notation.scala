@@ -118,14 +118,30 @@ object Notation {
     ConfigFactory.load().getBoolean("number.render.strict-gum")
 
   /**
-    * The longest repeating group of a rational that LaTeX writes with an overline (#926).
+    * The longest period of a repeating decimal that a rational is written as, 0.<3> or, in LaTeX,
+    * 0.\overline{3} (#926, #927).
     *
-    * It is the setting `number.render.longest-overline`, 10 in core's reference.conf, and it is read
+    * It is the setting `number.render.longest-period`, 10 in core's reference.conf, and it is read
     * once. A rational whose decimal repeats with a longer period is written as a fraction instead:
-    * forty-two digits under a bar say less than \frac{2518256647200000}{1397}.
+    * forty-two repeating digits say less than 2518256647200000/1397.
     */
-  lazy val longestOverline: Int =
-    ConfigFactory.load().getInt("number.render.longest-overline")
+  lazy val longestPeriod: Int =
+    ConfigFactory.load().getInt("number.render.longest-period")
+
+  /**
+    * How a rational that is not whole is written: the setting `number.render.rational-style`,
+    * `decimal` (the default) or `fraction`, read once (#927).
+    */
+  lazy val rationalStyle: RationalStyle =
+    RationalStyle.parse(ConfigFactory.load().getString("number.render.rational-style"))
+
+  /**
+    * Whether a rational with a vulgar-fraction glyph is written with it, ⅓ and ¾, or without, 0.<3>
+    * or 1/3 by `rationalStyle`: the setting `number.render.vulgar-fractions`, true in core's
+    * reference.conf, read once (#927). The glyphs themselves are `vulgarFractions`.
+    */
+  lazy val useVulgarFractions: Boolean =
+    ConfigFactory.load().getBoolean("number.render.vulgar-fractions")
 
   /**
     * Marks a rendered value as known to ±½ unit in its last place.

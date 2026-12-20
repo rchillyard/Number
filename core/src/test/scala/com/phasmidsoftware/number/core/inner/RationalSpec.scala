@@ -799,7 +799,8 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     (6 :/ 7 render) shouldBe "0.<857142>"
     (10 :/ 11 render) shouldBe "0.<90>"
     (12 :/ 13 render) shouldBe "0.<923076>"
-    (16 :/ 17 render) shouldBe "0.<9411764705882352>"
+    // NOTE a period of 16 is longer than number.render.longest-period (10), so n/d (#927).
+    (16 :/ 17 render) shouldBe "16/17"
     (7918 :/ 7919 render) shouldBe "7918/7919"
   }
   it should "work for various composite denominators" in {
