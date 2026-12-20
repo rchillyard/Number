@@ -1097,8 +1097,8 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   private def boxed(x: Double): FuzzyNumber = FuzzyNumber(Value.fromDouble(Some(x)), PureNumber, Some(AbsoluteFuzz(0.01, Box)))
 
   it should "propagate an exponent's fuzz in absolute terms where its value is zero" in {
-    // DERIVED: d(x^y)/dy = x^y ln x, which at y = 0 is ln x; ln 2 * 0.01 = 0.006931471805599453
-    // and ln 3 * 0.01 = 0.010986122886681098.
+    // Wolfram: 2^Around[0, 0.01] is Around[1., 0.006931471805599453] and 3^Around[0, 0.01] is
+    // Around[1., 0.010986122886681098]: d(x^y)/dy = x^y ln x, which at y = 0 is ln x.
     val two = FuzzyNumber(2).power(boxed(0.0))
     two.toNominalDouble shouldBe Some(1.0)
     two.fuzz should matchPattern { case Some(AbsoluteFuzz(m: Double, _)) if math.abs(m - 0.006931471805599453) < 1E-12 => }
@@ -1107,11 +1107,15 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "give NaN for a zero base whose exponent's fuzz spans zero" in {
+    // Wolfram: 0^Around[0, 0.01] and Around[0, 0.01]^Around[0, 0.01] are both Indeterminate.
     FuzzyNumber(0).power(boxed(0.0)) shouldBe FuzzyNumber.NaN
     boxed(0.0).power(boxed(0.0)) shouldBe FuzzyNumber.NaN
   }
 
   it should "leave the cases that were right alone" in {
+    // NOTE Wolfram gives Indeterminate for 0^0 and Around[0, 0.01]^0; this library follows IEEE 754
+    // pow, for which x^0 is 1 for every x. Wolfram gives Around[0., Indeterminate] for
+    // 0^Around[0.5, 0.01], but 0^y is exactly 0 throughout [0.49, 0.51].
     boxed(0.0).power(FuzzyNumber(0)) shouldBe FuzzyNumber.one
     FuzzyNumber(0).power(FuzzyNumber(0)) shouldBe FuzzyNumber.one
     FuzzyNumber(0).power(boxed(0.5)).toNominalDouble shouldBe Some(0.0)
