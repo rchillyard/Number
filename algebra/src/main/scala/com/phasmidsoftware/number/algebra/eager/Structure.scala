@@ -411,8 +411,23 @@ object Structure {
         number
       case inner.Radian =>
         Angle(number)
+      // NOTE Degree, Percent and Log2 were rejected until #940, though the parser yields all three.
+      // A core Degree value is in degrees and a Percent value in percent: 30° and 50%.
+      case inner.Degree =>
+        Angle.degrees(number)
+      case inner.Percent =>
+        number match {
+          case q: Q =>
+            RationalNumber.percentage(q.toRational)
+          case _ =>
+            // NOTE a Real cannot be a percentage (#940), so a fuzzy percent becomes its plain value:
+            // 50.0(1)% is 0.500(1).
+            number * RationalNumber(Rational(1, 100))
+        }
       case inner.NatLog =>
         NaturalExponential(number)
+      case inner.Log2 =>
+        BinaryExponential(number)
       case inner.InversePower(r) =>
         r.maybeInt match {
           case Some(n) =>
@@ -421,7 +436,7 @@ object Structure {
             throw AlgebraException(s"Structure.createStructure: unsupported inverse power $representation")
         }
       case _ =>
-        // TODO implement other representations (%, and degrees) (#571)
+        // NOTE Log10, Euler and Composite have no algebra counterpart yet (#571).
         throw AlgebraException(s"Structure.createStructure: unsupported representation $representation")
     }
   }
