@@ -529,16 +529,20 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     *
     * @param b the base of the logarithm
     * @return the logarithm of the current number to the given base, or NaN if the calculation fails
+    *         or the base is not positive or is one
     */
   def log(b: FuzzyNumber): FuzzyNumber =
-    if (b > one)
+    // NOTE this threw for any base not above one, though a base between zero and one is valid:
+    // the log of 8 to the base ½ is -3 (#935).
+    if (b.signum <= 0 || b.compare(one) == 0)
+      FuzzyNumber.NaN
+    else
       (this, b) match {
         case (y@FuzzyNumber(_, _, None), z@FuzzyNumber(_, _, None)) =>
           NoFuzz.log(y, z) getOrElse doLog(b)
         case _ =>
           doLog(b)
-      } else
-      throw CoreException(s"log(this, b) where b <= 1")
+      }
 
   /**
     * Method to determine the natural log of this Number.
