@@ -1120,4 +1120,23 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     FuzzyNumber(0).power(FuzzyNumber(0)) shouldBe FuzzyNumber.one
     FuzzyNumber(0).power(boxed(0.5)).toNominalDouble shouldBe Some(0.0)
   }
+
+  behavior of "negating an Euler number (#938)"
+
+  it should "turn it half a circle" in {
+    // DERIVED: -e^(iπx) = e^(iπ(x+1)), modulated into (-1, 1]: -i = e^(-iπ/2), -(-1) = 1 = e^0, -1 = e^(iπ).
+    def euler(r: Rational) = FuzzyNumber(Value.fromRational(r), Euler, None)
+    negate(euler(Rational.half)) shouldBe euler(Rational.half.negate)
+    negate(euler(Rational.one)) shouldBe euler(Rational.zero)
+    negate(euler(Rational.zero)) shouldBe euler(Rational.one)
+    (-euler(Rational.half)) shouldBe RealField(euler(Rational.half.negate))
+  }
+
+  it should "keep a fuzzy Euler number's fuzz" in {
+    val x = FuzzyNumber(Value.fromDouble(Some(0.25)), Euler, Some(AbsoluteFuzz(0.01, Box)))
+    val y = negate(x)
+    y.rep shouldBe Euler
+    y.toNominalDouble.get shouldBe -0.75 +- 1E-12
+    y.fuzz.isDefined shouldBe true
+  }
 }
