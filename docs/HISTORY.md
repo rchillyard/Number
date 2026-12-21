@@ -1,6 +1,31 @@
 # Migration and Version History
 
 ## Versions
+* Version 1.14.1 (valid mathematics that threw, rendering, configuration): a patch release, binary-compatible with 1.14.0. MiMa checks it against 1.14.0 with no filters. **In brief:**
+  - **Valid mathematics that threw now works.** The thrown-exception audit (#921) found many of these. Now handled:
+    - roots of zero and sixth roots (#934, #936);
+    - fractional powers of roots (#943) and complex powers (#941);
+    - logarithms to a base below one (#935);
+    - negating an Euler number (#938);
+    - degrees and percentages in algebra (#940);
+    - irrational unit conversion factors (#942).
+  - **Methods typed `Option`, `Try` or `Either` no longer throw** (#921, #929).
+  - **Rendering.** An uncertainty larger than its value renders in two digits at its own exponent (#970). A long repeating period in LaTeX becomes a fraction (#926). `approximate(digits)` gives a decimal for display (#925).
+  - **Configuration.** New settings for parsing, rendering and comparison, all listed in the README's Configuration section (#927).
+  - **Results that change, because the old ones were wrong:**
+    - `Exponential.signum` is the sign of the value, so e^−1 has signum 1 (#939).
+    - The log of 0 to base 2 is −∞ (#956).
+    - The modulus of −2 + 0i is 2 (#941).
+    - A fuzzy percent becomes its plain value (#940).
+    - `Unit` equality compares exact conversion factors (#942).
+    - Plain `approximate` writes an exact value as its 17-digit decimal (#925).
+    - `render` writes 16/17 as a fraction rather than sixteen repeating digits, and a negative fraction in LaTeX puts its sign first (#927).
+    - `Prime.primeFactorMultiplicity(0)` throws `IllegalArgumentException` instead of looping forever (#936).
+    - `Nat` overflow is an `ArithmeticException` (#937).
+  - **Deprecated for removal in 1.15.0** (#910): the lazy-number prototype (#930), `QuadraticSolution.*(Solution)` and `NoScalar` (#929).
+
+    Every issue closed in 1.14.1, with a line on its fix, is listed in [the 1.14.1 release notes](releaseNotes/1_14_1.md).
+
 * Version 1.14.0 (one number class, rendering by shape, fuzz that propagates): a breaking release. **In brief**, with the detail in the paragraphs below:
   - **One number class.** core's `ExactNumber`, `GeneralNumber` and `Number` are folded into `FuzzyNumber`; an exact number is a `FuzzyNumber` with no fuzz (#330, #251, #250, #823). `Number` and the object `ExactNumber` remain through 1.14.x as deprecated aliases.
   - **Rendering by the shape of the fuzz.** A Gaussian fuzz is stated and a Box is marked with an asterisk that never understates it (#874); double-precision noise is marked `≈` and reads back (#900). A setting, `number.render.strict-gum`, states every fuzz as the GUM writes it (#856). "2𝜀" is 2e (#873, #904).
