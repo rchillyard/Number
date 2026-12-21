@@ -12,7 +12,7 @@ myPi.render // Expect "3.1415927(12)"
 val alpha = FuzzyNumber("0.0072973525693(11)")
 alpha.render // Expect "0.0072973525693(11)"
 
-(myPi * alpha).show // Expect "0.0229253095(87)"
+(myPi * alpha).show // Expect "0.0229253096(88)": DERIVED 0.02292530956 ± 8.76E-9
 
 val g: Expression = FuzzyNumber("9.81*")
 val t: Expression = FuzzyNumber("16.5*")
@@ -20,7 +20,7 @@ val t: Expression = FuzzyNumber("16.5*")
 (g * t).show // Expect "161.865±0.35%"
 
 val gTsquared = g * t * t
-gTsquared.show // Expect "2670.7725±0.31%"
+gTsquared.show // Expect "2670.7725±0.25%" -- NOTE too small: t is used twice, so σ should be at least 0.35% (#971)
 
 val twoPi = FuzzyNumber.twoPi
 val twoPiAllSquared = twoPi * twoPi
@@ -33,7 +33,7 @@ twoPiAllSquared.show
 val alphaEstimate = FuzzyNumber("0.007297352569(65)")
 
 val alphaError = alpha - alphaEstimate
-alphaError.show
+alphaError.show // Expect "0(65)E-12" (#970)
 
 // Can we reasonably say that our estimate is correct?
 alphaError.isProbablyZero() // Expect true

@@ -31,7 +31,7 @@ import com.phasmidsoftware.number.expression.expr.Root.{phi, psi}
 
 phi + 1
 
-(phi * phi).toLatex // should appear as 𝛗 + 1
+(phi * phi).simplify.toLatex // "1.5 + \\sqrt{1.25}", which is 𝛗 + 1
 
 (phi + psi).toLatex // should be 1
 
