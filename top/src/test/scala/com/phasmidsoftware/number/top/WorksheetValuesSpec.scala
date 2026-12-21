@@ -3,7 +3,7 @@ package com.phasmidsoftware.number.top
 import com.phasmidsoftware.number.algebra.eager.RationalNumber
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.core.inner.Rational.RationalOps
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, ConFrac, Prime, Primes, Rational, Value}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, ConFrac, Prime, Primes, Rational, RelativeFuzz, Value}
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.NumberIsFractional.mkNumericOps
 import com.phasmidsoftware.number.expression.expr.*
@@ -152,18 +152,33 @@ class WorksheetValuesSpec extends AnyFlatSpec with should.Matchers {
   behavior of "Basel.sc"
 
   /**
-    * The worksheet's estimate of π: the square root of six times the sum of 1/n² over the terms
-    * larger than the tolerance. Its fuzz is the worksheet's own, and is not pinned here (#993).
+    * The worksheet's estimate of π: six times the sum of 1/n² over the terms larger than the
+    * tolerance, plus the midpoint of the tail's bounds 1/(n+1) and 1/n, square-rooted. Its fuzz is
+    * a Box of half the tail's interval (#993).
     */
-  def baselPi(tolerance: Double): Option[Double] =
-    val terms = LazyList.from(1).map(x => Rational.one / (x * x))
-    val pi: Rational = terms.takeWhile(_.toDouble > tolerance).toList.sum * 6
-    FuzzyNumber.create(Value.fromRational(pi), AbsoluteFuzz(0.0, Box)).sqrt.toNominalDouble
+  def baselPi(tolerance: Double): FuzzyNumber =
+    val significant = LazyList.from(1).map(x => Rational.one / (x * x)).takeWhile(_.toDouble > tolerance).toList
+    val n = significant.length
+    val (low, high) = (Rational.one / (n + 1), Rational.one / n)
+    val piSquared: Rational = (significant.sum + (low + high) / 2) * 6
+    FuzzyNumber.create(Value.fromRational(piSquared), AbsoluteFuzz(((high - low) / 2 * 6).toDouble, Box)).sqrt
 
-  it should "estimate π from the Basel sum" in {
-    // Wolfram: Sqrt[6 HarmonicNumber[n, 2]] for n = 31 and n = 999, the last terms above
-    // 1E-3 and 1E-6.
-    baselPi(1E-3).get shouldBe 3.1111323022281688 +- 1E-15
-    baselPi(1E-6).get shouldBe 3.1406371009859383 +- 1E-15
+  it should "estimate π from the Basel sum and its tail (#993)" in {
+    // Wolfram: Sqrt[6 (HarmonicNumber[n, 2] + (1/n + 1/(n + 1))/2)] for n = 31 and n = 999, the
+    // last terms above 1E-3 and 1E-6.
+    baselPi(1E-3).toNominalDouble.get shouldBe 3.1416028386026031 +- 1E-15
+    baselPi(1E-6).toNominalDouble.get shouldBe 3.1415926539085811 +- 1E-15
+  }
+
+  it should "give a Box that holds π, and is no wider than the tail allows (#993)" in {
+    // Wolfram: the relative half-width of π², 3 (1/n - 1/(n + 1)) / (6 (HarmonicNumber[n, 2] + mid)),
+    // halves under the square root: 1.5320644E-4 for n = 31 and 1.5213391E-7 for n = 999.
+    for ((tolerance, halfWidth) <- Seq(1E-3 -> 1.5320644155385568E-4, 1E-6 -> 1.5213390934200447E-7)) {
+      val pi = baselPi(tolerance)
+      val estimate = pi.toNominalDouble.get
+      val relative = pi.fuzz.collect { case f: RelativeFuzz[Double] @unchecked if f.shape == Box => f.tolerance }.get
+      scala.math.abs(scala.math.Pi - estimate) should be <= estimate * relative
+      relative shouldBe halfWidth +- halfWidth * 1E-3
+    }
   }
 }
