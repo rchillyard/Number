@@ -454,6 +454,7 @@ classDiagram
   class Renderable {
     <<trait>>
     +def render String
+    -def render(width:Int,decimal:Boolean) String
   }
   class Rendering {
     -val inverted Option~Rendering~

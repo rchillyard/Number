@@ -5,6 +5,9 @@
 package com.phasmidsoftware.number.algebra.core
 
 import cats.Show
+import com.phasmidsoftware.number.algebra.eager.Real
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness, Gaussian, Notation}
+import scala.util.Try
 
 /**
   * Trait representing a renderable entity that can be presented to the user as a string.
@@ -25,6 +28,91 @@ trait Renderable:
     * @return a String
     */
   def render: String
+
+  /**
+    * Render this value in at most `width` characters: the method for a table, or any other place
+    * where every entry must fit the same space (#950).
+    *
+    * Everything counts toward the width: the sign, the decimal point, an exponent such as `E-07`,
+    * and the fuzz, whether marked (`*`) or stated (`(15)`, `±0.66%`). The result is never padded:
+    * alignment is the table's business.
+    *
+    * - The value's own rendering is used where it fits: `render` if `decimal` is false, else the
+    *   rendering of `approximate`.
+    * - Otherwise it is written as a decimal with as many significant digits as fit, positionally or
+    *   in scientific notation, whichever keeps more: 123456789 in eight characters is `1.2*E+08`. Where
+    *   both keep the same digits, the notation `Notation.useScientific` would choose is used.
+    * - A decimal that is not the exact value is marked with an asterisk, which claims a `Box` of half
+    *   a unit in the last place shown. So a fuzzy value is never shown to more places than its fuzz
+    *   allows, `Fuzziness.markedPlaces` of its half-width; a Gaussian's half-width is taken to be
+    *   that of the `Box` with the same σ, σ√3 (#203).
+    * - Where nothing fits, the result is `width` hash signs, as a spreadsheet shows a cell too narrow
+    *   for its number.
+    * - A width counts characters, not UTF-16 units: `⅓𝛑` is two characters.
+    *
+    * {{{
+    *   ⅓ in 8:          0.33333*
+    *   ⅓𝛑 in 4, symbolic (decimal = false): ⅓𝛑
+    *   12345.678* in 10: 12345.678*   (positional keeps more digits here than 1.2345678*E+04)
+    *   -1.2E+30 in 3:    ###
+    * }}}
+    *
+    * @param width   the most characters the result may have; at least one.
+    * @param decimal true (the default) for a decimal, as a table of numbers wants; false to allow a
+    *                symbolic rendering such as `π/3` or `√2`, where it fits.
+    * @return a String of at most `width` characters.
+    */
+  def render(width: Int, decimal: Boolean = true): String =
+    require(width > 0, s"Renderable.render: width must be positive: $width")
+
+    // NOTE characters, not UTF-16 units: 𝛑 is one character but two units.
+    def fitting(s: String): Option[String] = Option.when(s.codePointCount(0, s.length) <= width)(s)
+
+    // The decimal forms of r with `digits` significant digits, in the order they are preferred.
+    def decimalForms(r: Real, maximumPlaces: Option[Int])(digits: Int): Seq[String] =
+      val context = new java.math.MathContext(digits, java.math.RoundingMode.HALF_EVEN)
+      val rounded = new java.math.BigDecimal(r.value.n.bigInteger).divide(new java.math.BigDecimal(r.value.d.bigInteger), context)
+      val exponent = if rounded.signum == 0 then 0 else rounded.precision - rounded.scale - 1
+      val places = digits - 1 - exponent
+      val marked = r.fuzz.nonEmpty || !r.value.toBigDecimal.contains(BigDecimal(rounded))
+      def mark(w: String): String = if marked then (if w.contains('.') then w else w + ".") + Notation.Asterisk else w
+      // NOTE a marked value is shown to `digits` digits, trailing zeros and all, since they are what the mark is about.
+      val shown = if marked then rounded.setScale(places, java.math.RoundingMode.HALF_EVEN) else rounded
+      val positional = Option.when(!marked || places >= 0)(mark(shown.toPlainString))
+      val scientific = Option.when(exponent != 0) {
+        val mantissa = shown.movePointLeft(exponent)
+        mark(mantissa.setScale(math.max(mantissa.scale, 0)).toPlainString) + Notation.exponentSuffix(exponent)
+      }
+      if marked && maximumPlaces.exists(places > _) then Nil
+      else if Notation.useScientific(rounded.doubleValue) then scientific.toSeq ++ positional
+      else positional.toSeq ++ scientific
+
+    // The most places a mark may claim for r: unlimited for an exact value.
+    def maximumPlaces(r: Real): Option[Int] =
+      for
+        f <- r.fuzz
+        absolute <- f.normalize(r.value.toDouble, relative = false)
+        halfWidth <- absolute match
+          case AbsoluteFuzz(m: Double, Gaussian) => Some(m * math.sqrt(3))
+          case AbsoluteFuzz(m: Double, _) => Some(m)
+          case _ => None
+        places <- Fuzziness.markedPlaces(halfWidth)
+      yield places
+
+    def asDecimal(r: Real): Option[String] =
+      if r.value.d == 0 then None
+      else
+        val limit = maximumPlaces(r)
+        if r.fuzz.nonEmpty && limit.isEmpty then None
+        else (width to 1 by -1).iterator.flatMap(decimalForms(r, limit)).flatMap(fitting).nextOption()
+
+    val own: Option[String] = this match
+      case a: Approximate if decimal => Try(a.approximate.render).toOption.flatMap(fitting)
+      case _ => fitting(render)
+    val decimalRendering: Option[String] = this match
+      case a: Approximate => Try(a.approximation(true)).toOption.flatten.flatMap(asDecimal)
+      case _ => None
+    own orElse decimalRendering getOrElse "#" * width
 
 /**
   * Companion object of `Renderable`, which exists to declare the `Show` rule for this module in
