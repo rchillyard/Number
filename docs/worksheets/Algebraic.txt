@@ -1,0 +1,21 @@
+val phi: com.phasmidsoftware.number.expression.expr.QuadraticRoot = 𝛗
+val psi: com.phasmidsoftware.number.expression.expr.QuadraticRoot = 𝛙
+val res0: com.phasmidsoftware.number.expression.expr.QuadraticRoot = 𝛗
+val phiPlus1: com.phasmidsoftware.number.expression.expr.Expression = (1 + 𝛗)
+val phiSquared: com.phasmidsoftware.number.expression.expr.Expression = (1 + 𝛗)
+val phiApprox: String = "1.618033988749895≈"
+val conjugate: com.phasmidsoftware.number.expression.expr.QuadraticRoot = 𝛙
+val psiSolution: String = "-0.618033988749895≈"
+val sum: Option[Root] = Some(QuadraticRoot(QuadraticEquation(-2,1), 0))
+val product: com.phasmidsoftware.number.expression.expr.Expression = (𝛗 * 𝛙)
+val goldenRationEquation: QuadraticEquation = QuadraticEquation(p = -1, q = -1)
+val productString: String = "-1"
+val phiSquareApprox: String = "2.618033988749895≈"
+val myPhi: Solution = QuadraticSolution(
+  base = RationalNumber(½),
+  offset = InversePower(n = 2, number = RationalNumber(1.25)),
+  coefficient = 1,
+  imaginary = false
+)
+val res1: String = "(½ + √1.25)"
+val res2: String = "(½ + √1.25)"

@@ -81,6 +81,15 @@ jobs:
           name: Type diagrams
           command: cat /dev/null | sbt mermaidDiagramCheck
 
+      # What the worksheets print. Each .sc is run through the Scala 3 REPL and its value lines
+      # are compared with the transcript committed under docs/worksheets. Compiling a worksheet
+      # (the worksheets module, issue #684) says nothing about its answers: #606 compiled for
+      # eleven months while computing the wrong one, and #969 and #970 were found only by
+      # reading what the worksheets printed. About 30 seconds. See issue #972.
+      - run:
+          name: Worksheet transcripts
+          command: cat /dev/null | sbt worksheetTranscriptCheck
+
       # Generate the unified Scaladoc (catches doc warnings, and it is what GitHub Pages publishes)
       - run:
           name: Doc

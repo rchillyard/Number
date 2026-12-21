@@ -1,0 +1,3 @@
+val x: com.phasmidsoftware.number.expression.expr.Expression = (𝛑 * ¼)
+val x1: com.phasmidsoftware.number.expression.expr.Expression = (√½ ^ 2)
+val res0: String = "BiFunction(UniFunction(BiFunction(Pi, UniFunction(Literal(WholeNumber(4)), rec), *), sin), Two, ∧)"

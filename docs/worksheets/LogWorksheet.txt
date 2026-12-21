@@ -1,0 +1,15 @@
+val res0: FuzzyNumber = 𝜀
+val res1: FuzzyNumber = 𝜀
+val iPi: com.phasmidsoftware.number.core.numerical.Field = ComplexCartesian(
+  x = 0,
+  y = 𝛑
+)
+val res2: com.phasmidsoftware.number.core.numerical.Field = ComplexCartesian(
+  x = 0,
+  y = 0
+)
+val minusOne: String = "-1"
+val EulersIdentity: FuzzyNumber = e∧i𝛑
+val res3: FuzzyNumber = -1
+val res4: com.phasmidsoftware.number.core.numerical.Field = 1
+val res5: com.phasmidsoftware.number.core.numerical.Field = FuzzyNumber(Left(Left(Some(0.6931471805599453))),,Some(RelativeFuzz(1.28E-15,Box)))

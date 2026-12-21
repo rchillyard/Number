@@ -1,0 +1,23 @@
+val three: Field = 3
+val half: Field = ½
+val root3: Field = ComplexPolar(r = √3, theta = 0𝛑, n = 2)
+val twoFuzzy: Field = ComplexCartesian(
+  x = FuzzyNumber(Left(Left(Some(1.9999999999999996))),,Some(RelativeFuzz(3.847559455036763E-15,Trapezoid(0.27044528745952956)))),
+  y = 0
+)
+val ok: Boolean = true
+val two: RealField = 2
+val halfToo: RealField = ½
+val infinity: RealField = ∞
+val piBy4: FuzzyNumber = ¼𝛑
+val sinePiBy4: FuzzyNumber = √½
+val oneHalf: Field = ½
+val res0: RealField = 1
+val res1: RealField = 0.57721566490153
+val res2: String = "1.100*"
+val res3: String = "1.100*"
+val res4: String = "1.100*"
+val res5: String = "1.100*"
+val res6: String = "1.10000(50)"
+val res7: String = "0.577215664901533*"
+val res8: String = "1.<3>"

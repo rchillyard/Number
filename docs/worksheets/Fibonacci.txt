@@ -1,0 +1,9 @@
+val res0: BigInt = 1
+val res1: BigInt = 55
+val res2: BigInt = 354224848179261915075
+val res3: Option[com.phasmidsoftware.number.algebra.eager.Real] = Some(
+  Real(1±RelativeFuzz(2.5204355108607387E-16,Box))
+)
+val res4: Option[com.phasmidsoftware.number.algebra.eager.Real] = Some(
+  Real(55±RelativeFuzz(2.918467204627292E-16,Gaussian))
+)

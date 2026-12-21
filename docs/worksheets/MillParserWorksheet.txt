@@ -1,0 +1,10 @@
+val p: MillParser.type = com.phasmidsoftware.number.algebra.grammar.mill.MillParser$@<hash>
+val res0: util.Try[com.phasmidsoftware.number.algebra.grammar.mill.Mill] = Success(
+  Iterable(Subtract, 12, Add, 90, Subtract, 78, Add, 56, Add, 34, 12)
+)
+val my: util.Try[com.phasmidsoftware.number.algebra.grammar.mill.Mill] = Success(
+  Iterable(Subtract, Swap, 24, 73)
+)
+val res1: Boolean = true
+lazy val given_MathAlgebra_Double: MathAlgebra[Double]
+val res2: Option[Double] = Some(-49.0)

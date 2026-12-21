@@ -1,0 +1,13 @@
+val a: FuzzyNumber = 0𝛑
+val taylorSeries: TaylorSeries = <function1>
+val x: FuzzyNumber = 0.01𝛑
+val sineXseries: Series[FuzzyNumber] = InfiniteSeries(
+  terms = LazyList(0, 0.01𝛑, 0, FuzzyNumber(Left(Left(Some(-1.6449340668482264E-6))),𝛑,Some(RelativeFuzz(3.146236925393484E-16,Box))), 0, FuzzyNumber(Left(Left(Some(8.117424252833536E-11))),𝛑,Some(RelativeFuzz(3.9379996434759597E-16,Box))), <not computed>),
+  convergence = Alternating
+)
+val estimatedSineX: Try[FuzzyNumber] = Success(
+  FuzzyNumber(Left(Left(Some(0.009998355065933152))),𝛑,Some(AbsoluteFuzz(8.117424252833536E-11,Gaussian)))
+)
+val probablyTheSame: Boolean = false
+val mathSineX: FuzzyNumber = FuzzyNumber(Left(Left(Some(0.03141075907812829))),,Some(RelativeFuzz(3.6044460713648876E-16,Box)))
+val probablyTheSame2: Boolean = true

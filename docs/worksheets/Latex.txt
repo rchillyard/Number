@@ -1,0 +1,27 @@
+val phi: com.phasmidsoftware.number.expression.expr.Expression = 𝛗
+val psi: com.phasmidsoftware.number.expression.expr.Expression = 𝛙
+val res0: String = "\\varphi"
+val res1: String = "\\psi"
+val phiSquared: com.phasmidsoftware.number.expression.expr.Expression = (𝛗 ^ 2)
+val res2: String = "\\varphi^{2}"
+val one: Eager = WholeNumber(1)
+val res3: String = "1"
+val base: RationalNumber = RationalNumber(½)
+val offset: InversePower = InversePower(n = 2, number = WholeNumber(2))
+val solution: QuadraticSolution = QuadraticSolution(
+  base = RationalNumber(½),
+  offset = InversePower(n = 2, number = WholeNumber(2)),
+  coefficient = 1,
+  imaginary = false
+)
+val res4: String = "\\tfrac{1}{2} + \\sqrt{2}"
+val phi1: com.phasmidsoftware.number.expression.expr.Expression = 𝛗
+val res5: Eager = QuadraticSolution(
+  base = RationalNumber(½),
+  offset = InversePower(n = 2, number = RationalNumber(1.25)),
+  coefficient = 1,
+  imaginary = false
+)
+val res6: String = "\\varphi"
+val piApprox: Eager = RationalNumber(3.<142857>)
+val res7: String = "22/7"

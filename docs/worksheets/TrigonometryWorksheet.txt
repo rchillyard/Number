@@ -1,0 +1,10 @@
+val iPi: com.phasmidsoftware.number.expression.expr.Expression = (i * 𝛑)
+val euler: com.phasmidsoftware.number.expression.expr.Expression = (e ^ (i𝛑))
+val res0: String = "-1"
+val piBy2: com.phasmidsoftware.number.expression.expr.Expression = (𝛑 * ½)
+val res1: com.phasmidsoftware.number.expression.expr.Expression = cos(½𝛑)
+val res2: com.phasmidsoftware.number.expression.expr.Expression = sin(½𝛑)
+val res3: com.phasmidsoftware.number.expression.expr.Expression = (1 * ∞)
+val p: String = "√½"
+val q: String = "0.866025403784439≈"
+val x: String = "0.8660254037844386≈"

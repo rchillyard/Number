@@ -1,0 +1,19 @@
+1 warning found
+val three: FuzzyNumber = 3
+val root3: RealField = √3
+-- Warning: --------------------------------------------------------------------
+16 |val two = (root3 add RealField(FuzzyNumber.one)) multiply (root3 subtract RealField(1))
+   |                 ^^^
+   |Alphanumeric method add is not declared infix; it should not be used as infix operator.
+   |Instead, use method syntax .add(...) or backticked identifier `add`.
+val two: Field = FuzzyNumber(Left(Left(Some(1.9999999999999996))),,Some(RelativeFuzz(3.847559455036763E-15,Trapezoid(0.27044528745952956))))
+val ok: Boolean = true
+val half: Rational = ½
+val infinity: Rational = ∞
+val piBy4: FuzzyNumber = ¼𝛑
+val sinePiBy4: FuzzyNumber = √½
+val oneHalf: Field = ½
+val biFunction: BiFunction = (3 ^ ½)
+val res0: Option[com.phasmidsoftware.number.algebra.eager.Eager] = Some(
+  InversePower(n = 2, number = WholeNumber(3))
+)

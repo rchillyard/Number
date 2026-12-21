@@ -1,0 +1,5 @@
+67.6514577348514±0.61%
+val g: Expression = [9.81*]
+val t: Expression = [16.5*]
+val expression: Expression = (9.81* * (8.25±0.3% ∧ 2)·(rec(𝛑) ∧ 2))
+val length: Eager = Real(67.6514577348514±RelativeFuzz(0.006060606060606061,Box))
