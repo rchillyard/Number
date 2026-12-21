@@ -13,23 +13,24 @@ val terms: LazyList[Rational] = LazyList.from(1) map inverseSquare
 def calculatePiByBaselMethod(tolerance: Double) = {
   val significantTerms = terms takeWhile (x => x.toDouble > tolerance) to List
 
-  val insignificantTerms = terms map (x => x.toDouble) dropWhile (x => x > tolerance) takeWhile (x => x > tolerance / 10000) to List
+  // The terms left out, the tail, are positive and decreasing, so the integral test bounds their sum
+  // between 1/(n+1) and 1/n. A Box is the right shape for that interval: centred on its midpoint, of
+  // half its width, it is certain to hold the true value (#993).
+  val n = significantTerms.length
+  val (low, high) = (Rational.one / (n + 1), Rational.one / n)
 
-  val pi: Rational = significantTerms.sum * 6
+  val piSquared: Rational = (significantTerms.sum + (low + high) / 2) * 6
 
-  val error: Double = insignificantTerms.sum * 6
+  val error: Double = ((high - low) / 2 * 6).toDouble
 
-  val piSquared: FuzzyNumber = FuzzyNumber.create(Value.fromRational(pi), AbsoluteFuzz(error, Box))
-
-  piSquared.sqrt
+  FuzzyNumber.create(Value.fromRational(piSquared), AbsoluteFuzz(error, Box)).sqrt
 }
-// The first error bound seems a little off... pi is between 3.08 and 3.14
-// NOTE, actually we are using Box for the error which isn't accurate since all terms are positive.
-// NOTE, too, that the bound misses pi at every tolerance below: insignificantTerms stops at tolerance/10000, so the rest of the tail is left out (#993).
+// Each result is a Box that holds pi. Wolfram: with n = 31 terms, pi is between 3.1411215 and 3.1420841,
+// and the estimate, Sqrt[6 (HarmonicNumber[31, 2] + (1/31 + 1/32)/2)], is 3.1416028.
 calculatePiByBaselMethod(1E-3)
 
-// This time, we get pi between 3.13969 and 3.14157 which is, again, a little off.
+// n = 999: pi is between 3.1415922 and 3.1415931; the estimate is 3.1415926539.
 calculatePiByBaselMethod(1E-6)
 
-// Don't try this at home! It's very slow
+// n = 3162: the estimate is 3.14159265360, within 1E-11 of pi. It's slow: the sum is exact.
 calculatePiByBaselMethod(1E-7)
