@@ -284,7 +284,7 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
   def *(convolute: Fuzziness[T], independent: Boolean, @unused value: Double): Fuzziness[T] = convolute match {
     case RelativeFuzz(t, Box) if this.shape == Box =>
       // Box ⊗ Box → Trapezoid, subject to the three-tier rules.
-      Fuzziness.applyRules(RelativeTolerance(tolerance), RelativeTolerance(t), Fuzziness.relativePrecisionFloor) {
+      Fuzziness.applyRules(RelativeTolerance(tolerance), RelativeTolerance(t), Fuzziness.relativePrecisionFloor, linear = true) {
         val (a, b) = (math.min(tolerance, t), math.max(tolerance, t))
         RelativeFuzz(a + b, Trapezoid.ofHalfWidths(a, b))
       } match {
@@ -308,6 +308,10 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
       Fuzziness.applyRules(RelativeTolerance(sigma1), RelativeTolerance(sigma2), Fuzziness.relativePrecisionFloor) {
         RelativeFuzz(Gaussian.convolutionProduct(sigma1, sigma2, independent), Gaussian)
       } match {
+        // NOTE where one term was dropped, the other is returned as it was, shape and all: a term
+        // that changes nothing must change nothing (#680, #971).
+        case Left(m) if m.toDouble == sigma1 => this
+        case Left(m) if m.toDouble == sigma2 => convolute
         case Left(m) => RelativeFuzz(m.toDouble, Gaussian)
         case Right(r) => r
       }
@@ -499,7 +503,7 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
       // Box ⊗ Box → Trapezoid, subject to the three-tier rules.
       val mA = tv.toDouble(magnitude)
       val mB = tv.toDouble(m)
-      Fuzziness.applyRules(AbsoluteMagnitude(mA), AbsoluteMagnitude(mB), Fuzziness.precisionFloorAt(value)) {
+      Fuzziness.applyRules(AbsoluteMagnitude(mA), AbsoluteMagnitude(mB), Fuzziness.precisionFloorAt(value), linear = true) {
         val (a, b) = (math.min(mA, mB), math.max(mA, mB))
         AbsoluteFuzz(tv.fromDouble(a + b), Trapezoid.ofHalfWidths(a, b))
       } match {
@@ -524,6 +528,11 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
       Fuzziness.applyRules(AbsoluteMagnitude(sigma1), AbsoluteMagnitude(sigma2), Fuzziness.precisionFloorAt(value)) {
         AbsoluteFuzz(tv.fromDouble(Gaussian.convolutionSum(sigma1, sigma2)), Gaussian)
       } match {
+        // NOTE where one term was dropped, the other is returned as it was, shape and all (#680, #971).
+        case Left(m) if m.toDouble == sigma1 =>
+          this
+        case Left(m) if m.toDouble == sigma2 =>
+          convolute
         case Left(m) =>
           AbsoluteFuzz(tv.fromDouble(m.toDouble), Gaussian)
         case Right(r) =>
@@ -1084,14 +1093,25 @@ object Fuzziness {
     }
 
   /**
-    * A constant value representing the threshold ratio between large and small values,
-    * above which the smaller fuzz contribution is considered negligible in the
-    * combined quadrature result. Specifically, if large/small > this ratio,
-    * the smaller fuzz contributes less than 0.5% and is treated as insignificant.
-    * If large/small > 10, the smaller fuzz contributes < 0.5% to the
-    * combined quadrature result and is treated as negligible.
+    * Rule 2's threshold: where the larger of two fuzz magnitudes is more than this many times the
+    * smaller, the smaller is dropped. It is justified by quadrature: a term one tenth the size adds
+    * under 0.5% to a root sum of squares. Two Box fuzzes do not combine in quadrature: their
+    * half-widths add, so they use `linearNegligibleRatio` instead (#971).
+    *
+    * It is the setting `number.fuzzy.negligible-ratio`, 10 in core's `reference.conf` (#971).
     */
-  val negligibleRatio: Double = 10.0
+  lazy val negligibleRatio: Double = com.typesafe.config.ConfigFactory.load().getDouble("number.fuzzy.negligible-ratio")
+
+  /**
+    * Rule 2's threshold where two fuzzes combine linearly, as two Box half-widths do. Dropping a term
+    * changes a linear sum by the ratio itself, so the 0.5% that justifies `negligibleRatio` in
+    * quadrature needs a ratio of 200 here. Below it, the smaller Box is kept and the two convolve to
+    * a Trapezoid: g = 9.81* beside t² = (16.5*)² is a ratio of 12, and dropping g understated the
+    * half-width by 8% (#971). Above it, a rounding error does not turn a Box into a Trapezoid.
+    *
+    * It is the setting `number.fuzzy.negligible-ratio-linear`, 200 in core's `reference.conf`.
+    */
+  lazy val linearNegligibleRatio: Double = com.typesafe.config.ConfigFactory.load().getDouble("number.fuzzy.negligible-ratio-linear")
 
   /**
     * Rule 1's gate: four unit roundoffs, and it is a RATIO.
@@ -1305,8 +1325,9 @@ object Fuzziness {
     * The order below is the order of the tests, which is NOT the order of the numbering:
     * Rule 2 is asked first.
     *
-    * Rule 2 - Negligible ratio: if larger/smaller > negligibleRatio (10),
-    * return the larger unchanged.
+    * Rule 2 - Negligible ratio: if larger/smaller > negligibleRatio (10, configured), return the
+    * larger unchanged; where the two combine linearly, the threshold is linearNegligibleRatio (200,
+    * configured) instead (#971).
     * Rule 1 - Double-precision floor: if the smaller magnitude < the supplied `floor`,
     * combine the two IN QUADRATURE, keeping the shape.
     * Rule 3 - Full convolution: delegate to the caller via the supplied function.
@@ -1351,13 +1372,24 @@ object Fuzziness {
     * @tparam T the underlying fuzz type.
     * @return the result of applying the appropriate rule.
     */
-  private[inner] def applyRules[A, T](m1: A, m2: A, floor: A)(convolve: => T)(using d: Dimensioned[A]): Either[A, T] = {
+  private[inner] def applyRules[A, T](m1: A, m2: A, floor: A)(convolve: => T)(using d: Dimensioned[A]): Either[A, T] =
+    applyRules(m1, m2, floor, linear = false)(convolve)
+
+  /**
+    * As `applyRules` above, but where `linear` says how the two fuzzes combine. Where they combine
+    * linearly, as two Box half-widths do, Rule 2's threshold is `linearNegligibleRatio` rather than
+    * `negligibleRatio`: dropping a term one tenth the size would understate a linear sum by 10%,
+    * where Rule 2's justification promises under 0.5% (#971). Rules 1 and 3 are the same either way.
+    *
+    * @param linear true if the two magnitudes add, false if they combine in quadrature.
+    */
+  private[inner] def applyRules[A, T](m1: A, m2: A, floor: A, linear: Boolean)(convolve: => T)(using d: Dimensioned[A]): Either[A, T] = {
     val (x1, x2, f) = (d.toDouble(m1), d.toDouble(m2), d.toDouble(floor))
     if (x1.isNaN || x2.isNaN || x1 == 0.0 || x2 == 0.0)
       Left(d.fromDouble(math.max(x1, x2))) // Guard: NaN or zero — keep the valid one
     else {
       val (small, large) = (math.min(x1, x2), math.max(x1, x2))
-      if (large / small > negligibleRatio)
+      if (large / small > (if (linear) linearNegligibleRatio else negligibleRatio))
         Left(d.fromDouble(large)) // Rule 2: negligible — keep larger
       else if (small < f)
         Left(d.fromDouble(rootSumSquares(small, large))) // Rule 1: floor — combine in quadrature, keeping the shape
@@ -1560,7 +1592,8 @@ object Fuzziness {
     * nothing must change nothing.
     *
     * NOTE this makes the same negligibility judgement that `applyRules` Rule 2 makes, and
-    * inherits its limitation: see #706 for why that judgement is wrong once it is repeated.
+    * inherits its limitation: see #706 for why that judgement is wrong once it is repeated. Like
+    * Rule 2, it uses `linearNegligibleRatio` for two Box fuzzes, whose half-widths add (#971).
     *
     * @param f1o   the first fuzz, typically the operands' contribution.
     * @param f2o   the second fuzz, typically the operation's own.
@@ -1569,7 +1602,7 @@ object Fuzziness {
     */
   private def convolveIfSignificant(f1o: Option[Fuzziness[Double]], f2o: Option[Fuzziness[Double]], value: Double): Option[Fuzziness[Double]] =
     (f1o, f2o) match {
-      case (Some(f1), Some(f2)) if magnitudeOf(f2) * negligibleRatio < magnitudeOf(f1) =>
+      case (Some(f1), Some(f2)) if magnitudeOf(f2) * (if (f1.shape == Box && f2.shape == Box) linearNegligibleRatio else negligibleRatio) < magnitudeOf(f1) =>
         f1o
       case _ =>
         composeFuzz(independent = true, f1o, f2o, value)

@@ -23,13 +23,12 @@ class FoucaultSpec extends AnyFlatSpec with should.Matchers {
     val t: Expression = parsedT
     val expression = g * ((t / Pi / 2) ∧ 2)
     val length: Eager = expression.materialize
-    // DERIVED: the relative fuzz is 2 × 0.05/16.5 = 0.0060606..., from t alone. g's relative 5.1E-4
-    // contributes nothing: in quadrature the two give 6.082E-3, but their ratio is 11.9, over the
-    // negligibleRatio of 10, so Rule 2 drops the smaller (an error of 0.35%, within its bound).
-    length.toString shouldBe "Real(67.6514577348514±RelativeFuzz(0.006060606060606061,Box))"
-    // NOTE the worksheet asks whether the result should be Gaussian, giving 67.65(25): 0.25 is the
-    // standard deviation of this Box, 0.61% × 67.65 / √3. That question of shape is still open.
-    length.render shouldBe "67.6514577348514±0.61%"
+    // DERIVED (#971): t² is one Box of half-width 2 × 0.05/16.5 = 0.0060606, and g's is 0.005/9.81 =
+    // 5.0968E-4. Two Boxes add their half-widths, so the length's is 0.0065703, a Trapezoid whose flat
+    // top is the difference. g used to be dropped, by Rule 2 at a ratio of 11.9, which understated
+    // the half-width by 8%; a linear combination now drops a term only beyond a ratio of 200.
+    length.toString shouldBe "Real(67.6514577348514±RelativeFuzz(0.0065702900565285886,Trapezoid(0.08409785932721711)))"
+    length.render shouldBe "67.6514577348514±0.66%"
     (length ~= Eager(67.65)) shouldBe true
   }
 }

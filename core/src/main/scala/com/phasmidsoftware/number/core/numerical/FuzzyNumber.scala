@@ -159,6 +159,10 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * Multiplies the current instance by another Field and returns the result.
     * Handles special cases such as multiplication with zero, one, or specific constants.
     *
+    * NOTE the fuzz of the two operands is combined as if they were independent: an eager value cannot
+    * know that `x` is the same quantity as `this`. A fuzzy quantity that occurs more than once in a
+    * product belongs in an Expression, which collects it into a power first (#971).
+    *
     * NOTE this code seems almost identical to the times method in GeneralNumber
     * CONSIDER combining them and using the Representation facilities more. (#344)
     *

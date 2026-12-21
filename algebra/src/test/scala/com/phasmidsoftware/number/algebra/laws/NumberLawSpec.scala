@@ -140,11 +140,15 @@ class NumberLawSpec
     // below the cliff the two groupings agree
     val (lBelow, rBelow) = group(9.0E-8)
     eqv.eqv(lBelow, rBelow) shouldBe true
-    // above it, one grouping convolves all three terms and the other discards the two small ones
+    // above it, one grouping convolves all three terms and the other discards a small one.
+    // NOTE (#971) b + c is now convolved, since two Boxes add half-widths and a ratio of 11 is under the
+    // linear threshold of 200: a Trapezoid of half-width 1.2E-7. It is a's term, beside that Trapezoid's
+    // sigma in quadrature, that is dropped, and the Trapezoid survives unchanged.
+    // DERIVED: 1E-8 + 1.1E-7 = 1.2E-7, slope (1.1E-7 - 1E-8) / 1.1E-7 = 1/11.
     val (lAbove, rAbove) = group(1.1E-7)
     eqv.eqv(lAbove, rAbove) shouldBe false
     lAbove.toString shouldBe "Real(3±AbsoluteFuzz(6.403124237432849E-8,Gaussian))"
-    rAbove.toString shouldBe "Real(3±AbsoluteFuzz(1.1E-7,Box))"
+    rAbove.toString shouldBe "Real(3±AbsoluteFuzz(1.2000000000000002E-7,Trapezoid(0.09090909090909091)))"
   }
 
   test("multiplicative associativity fails on the same cliff (#718)") {
@@ -153,6 +157,7 @@ class NumberLawSpec
     val right = mul.times(a, mul.times(b, c))
     eqv.eqv(left, right) shouldBe false
     left.toString shouldBe "Real(1±RelativeFuzz(6.403124237432849E-8,Gaussian))"
-    right.toString shouldBe "Real(1±RelativeFuzz(1.1E-7,Box))"
+    // NOTE (#971) as above: DERIVED 1E-8 + 1.1E-7 = 1.2E-7, slope 1/11.
+    right.toString shouldBe "Real(1±RelativeFuzz(1.2000000000000002E-7,Trapezoid(0.09090909090909091)))"
   }
 }

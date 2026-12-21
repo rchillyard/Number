@@ -6,7 +6,7 @@ val root3: RealField = √3
    |                 ^^^
    |Alphanumeric method add is not declared infix; it should not be used as infix operator.
    |Instead, use method syntax .add(...) or backticked identifier `add`.
-val two: Field = FuzzyNumber(Left(Left(Some(1.9999999999999996))),,Some(RelativeFuzz(3.847559455036763E-15,Trapezoid(0.27044528745952956))))
+val two: Field = FuzzyNumber(Left(Left(Some(1.9999999999999996))),,Some(RelativeFuzz(3.8495937562315235E-15,Trapezoid(0.2702637468978984))))
 val ok: Boolean = true
 val half: Rational = ½
 val infinity: Rational = ∞

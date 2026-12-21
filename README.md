@@ -138,6 +138,13 @@ Yet, sometimes, that loss of precision is premature. For example, in the express
 $$(\sqrt{3} + 1)(\sqrt{3}-1)$$
 the value should be exactly 2.
 
+Fuzz is the other reason to stay lazy.
+Eager arithmetic sees only two values, so it must assume that their uncertainties are independent.
+If one fuzzy quantity is used twice, as `t` is in $gt^2$, eager multiplication of `g * t * t` would
+treat the two `t`s as unrelated, and understate the result's uncertainty.
+An expression sees the whole product: it collects the repeated factor into $t^2$, whose relative
+uncertainty is twice that of `t`, before it combines the factors (#971).
+
 ## Algebra Module
 
 The `algebra` module provides a type hierarchy rooted at `Eager` and based on mathematical structures, with full integration of Cats typeclasses.
