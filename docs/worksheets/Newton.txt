@@ -1,0 +1,30 @@
+val newtonsPolynomial: Double => Double = <function>
+val newtonsDerivative: Double => Double = <function>
+val res0: util.Try[FuzzyNumber] = Success(
+  FuzzyNumber(Left(Left(Some(0.0945514815423266))),,Some(AbsoluteFuzz(8.181155999963984E-17,Gaussian)))
+)
+val cosineFunction: Double => Double = <function>
+val cosineDerivative: Double => Double = <function>
+val cosineSecondDerivative: Double => Double = <function>
+val result1: util.Try[FuzzyNumber] = Success(
+  FuzzyNumber(Left(Left(Some(0.7390851332151607))),,Some(AbsoluteFuzz(6.48575206346909E-16,Gaussian)))
+)
+val res1: String = "0.73908513321516070(65)"
+val x: Double = 0.15625
+val inverseSquareRoot: Double => Double = <function>
+val inverseDerivative: Double => Double = <function>
+val result2: util.Try[FuzzyNumber] = Success(
+  FuzzyNumber(Left(Left(Some(2.5298221281347035))),,Some(AbsoluteFuzz(7.431332369504939E-16,Box)))
+)
+val res2: String = "2.529822128134704≈"
+val g: Expression = [9.81*]
+val t: Expression = [16.5*]
+val expression: Expression = (9.81* * (16.5* ∧ 2)·(rec(2𝛑) ∧ 2))
+val length: Eager = Real(67.6514577348514±RelativeFuzz(0.006060606060606061,Box))
+val res3: String = "67.6514577348514±0.61%"
+val iPi: Expression = (i * 𝛑)
+val euler: Expression = (e ^ (i𝛑))
+val number: String = "-1"
+val res4: String = "0"
+val res5: String = "1"
+val res6: String = "∞"

@@ -1,0 +1,17 @@
+val maybeMill1: Option[Mill] = Some(
+  Iterable(Subtract, 12, Add, 90, Subtract, 78, Add, 56, Add, 34, 12)
+)
+val maybeExpression1: Option[Expression] = Some((114 + -12))
+val x1: Option[com.phasmidsoftware.number.algebra.eager.Eager] = Some(
+  WholeNumber(102)
+)
+val d1: Option[Double] = Some(102.0)
+val r1: Option[String] = Some("12 + 34 + 56 - 78 + 90 - 12")
+val maybeMill2: Option[Mill] = Some(
+  Iterable(Subtract, 12, Add, 90, Subtract, 78, Add, 56, Add, 34, 12)
+)
+val maybeExpression2: Option[Expression] = Some((114 + -12))
+val x2: Option[com.phasmidsoftware.number.algebra.eager.Eager] = Some(
+  WholeNumber(102)
+)
+val res0: com.phasmidsoftware.number.algebra.eager.Eager = WholeNumber(102)

@@ -1,0 +1,71 @@
+1.2096\,\text{s}
+1.8026174997852542E12 fur/ftn
+\frac{2518256647200000}{1397}\,\frac{\text{fur}}{\text{ftn}}
+val Fortnight: Unit[Time] = ScaledUnit(
+  base = ScaledUnit(
+    base = ScaledUnit(
+      base = ScaledUnit(base = Second, scale = 60, symbol = "min"),
+      scale = 60,
+      symbol = "h"
+    ),
+    scale = 24,
+    symbol = "d"
+  ),
+  scale = 14,
+  symbol = "ftn"
+)
+val Furlong: Unit[Length] = ScaledUnit(
+  base = ScaledUnit(
+    base = ScaledUnit(
+      base = ScaledUnit(
+        base = ScaledUnit(base = Meter, scale = 127/5000, symbol = "in"),
+        scale = 12,
+        symbol = "ft"
+      ),
+      scale = 3,
+      symbol = "yd"
+    ),
+    scale = 22,
+    symbol = "ch"
+  ),
+  scale = 10,
+  symbol = "fur"
+)
+val Firkin: Unit[Mass] = ScaledUnit(
+  base = ScaledUnit(base = Kilogram, scale = 45359237/100000000, symbol = "lb"),
+  scale = 90,
+  symbol = "fir"
+)
+val FurlongPerFortnight: Unit[Velocity] = QuotientUnit(
+  numerator = ScaledUnit(
+    base = ScaledUnit(
+      base = ScaledUnit(
+        base = ScaledUnit(
+          base = ScaledUnit(base = Meter, scale = 127/5000, symbol = "in"),
+          scale = 12,
+          symbol = "ft"
+        ),
+        scale = 3,
+        symbol = "yd"
+      ),
+      scale = 22,
+      symbol = "ch"
+    ),
+    scale = 10,
+    symbol = "fur"
+  ),
+  denominator = ScaledUnit(
+    base = ScaledUnit(
+      base = ScaledUnit(
+        base = ScaledUnit(base = Second, scale = 60, symbol = "min"),
+        scale = 60,
+        symbol = "h"
+      ),
+      scale = 24,
+      symbol = "d"
+    ),
+    scale = 14,
+    symbol = "ftn"
+  ),
+  symbol = "fur/ftn"
+)

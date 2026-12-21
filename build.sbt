@@ -336,12 +336,16 @@ lazy val dimensions = (project in file("dimensions"))
 // It IS aggregated, unlike `mermaid`. A module outside the aggregate is only reached by the
 // commands that name it, which is the same silence this module was written to remove.
 //
-// This catches compilation, and nothing else. It would have caught all five of the package-move
-// casualties in #684 and none of #606, which compiled perfectly and computed the wrong answer.
-// For that, a worksheet needs a mirror spec; seven have one.
+// Compilation alone would have caught all five of the package-move casualties in #684 and none
+// of #606, which compiled perfectly and computed the wrong answer. For that, the module also
+// holds WorksheetTranscripts (#972), in its test tree: `worksheetTranscriptCheck` runs every
+// worksheet through the REPL and compares what it prints with docs/worksheets, and
+// `generateWorksheetTranscripts` rewrites them. See worksheets/README.md.
 // ----------------------------------------------------------------------------
 
 lazy val generateWorksheetWrappers = taskKey[Seq[File]]("Wrap every .sc worksheet in an object, so that the compiler sees it")
+lazy val generateWorksheetTranscripts = taskKey[Unit]("Run every worksheet through the REPL and write what it prints to docs/worksheets (#972)")
+lazy val worksheetTranscriptCheck = taskKey[Unit]("Fail if any worksheet prints something other than its committed transcript (#972)")
 
 lazy val worksheets = (project in file("worksheets"))
   .settings(
@@ -361,6 +365,15 @@ lazy val worksheets = (project in file("worksheets"))
     Test / sourceGenerators += generateWorksheetWrappers.taskValue,
     // Flog template.sc uses Flog, which core takes only for its tests (#868).
     libraryDependencies += "com.phasmidsoftware" %% "flog" % flogVersion % Test,
+    // The REPL that WorksheetTranscripts drives (#972).
+    libraryDependencies += "org.scala-lang" %% "scala3-repl" % scalaVersionNumber % Test,
+
+    // The transcripts are made in a forked JVM, so that the REPL's classpath is exactly this
+    // module's test classpath, and run from the repository root, where they are committed.
+    Test / run / fork := true,
+    Test / run / baseDirectory := (LocalRootProject / baseDirectory).value,
+    generateWorksheetTranscripts := (Test / runMain).toTask(" com.phasmidsoftware.number.worksheets.WorksheetTranscripts write").value,
+    worksheetTranscriptCheck := (Test / runMain).toTask(" com.phasmidsoftware.number.worksheets.WorksheetTranscripts check").value,
 
     generateWorksheetWrappers := {
       val log = streams.value.log

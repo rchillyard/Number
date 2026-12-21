@@ -1,0 +1,14 @@
+128
+(1*2)+(42 * 3)
+val x: Expression = [1]
+val y: Expression = [42]
+val z: Expression = (1 + 42)
+val w: Expression = (2 + 126)
+val result: Expression = (2 * 0.025)
+val maybeEager: Option[com.phasmidsoftware.number.algebra.eager.Eager] = Some(
+  RationalNumber(0.05)
+)
+val res2: Int = 3
+val res3: Expression = (1 + 𝛗)
+val res4: String = "1.5 + \\sqrt{1.25}"
+val res5: String = "1"

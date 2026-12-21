@@ -1,0 +1,5 @@
+val newton: Newton = Newton(
+  f = <function>,
+  dfByDx = <function>
+)
+val result: Try[Double] = Success(15.239216780537552)
