@@ -501,6 +501,13 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     Aggregate.total(Two).simplify shouldBe Two
     Aggregate.empty(Sum).simplify shouldBe Zero
   }
+  // #944: until then, depth threw empty.max, and the ordering of operands uses depth.
+  it should "give an empty aggregate the depth of an atom" in {
+    Aggregate.empty(Sum).depth shouldBe 1
+    Aggregate.empty(Product).depth shouldBe 1
+    Aggregate.total(Two).depth shouldBe 2
+    summon[Ordering[Expression]].compare(Aggregate.empty(Sum), Aggregate.total(Two)) should be < 0
+  }
   it should "aggregate 2" in {
     val target = (One * Pi * Two * MinusOne).simplify
     target shouldBe ∅ * -2 * Pi

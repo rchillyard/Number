@@ -234,10 +234,11 @@ case class Aggregate(function: ExpressionBiFunction, xs: Seq[Expression]) extend
   /**
     * Method to determine the depth of this Expression.
     *
-    * @return the depth (an atomic expression has depth of 1).
+    * @return the depth (an atomic expression has depth of 1, and so has an empty aggregate).
     */
   lazy val depth: Int =
-    xs.map(_.depth).max + 1
+    // NOTE until #944 this was max + 1, which threw for an empty aggregate.
+    xs.map(_.depth).maxOption.fold(1)(_ + 1)
 
   /**
     * Provides an approximation of this Aggregate, if applicable.
