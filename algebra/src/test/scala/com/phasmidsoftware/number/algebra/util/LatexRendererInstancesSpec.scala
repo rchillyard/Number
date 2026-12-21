@@ -189,6 +189,20 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
     solution.toLatex shouldBe "\\tfrac{1}{2} - i \\sqrt{\\tfrac{3}{4}}"
   }
 
+  // #969: a cancelled offset was rendered anyway, and a magnitude other than 1 was reduced to its sign.
+  it should "render a solution whose offset has cancelled as its base" in {
+    val solution = QuadraticSolution(RationalNumber.half, InversePower(2, 2), 0, imaginary = false)
+    solution.toLatex shouldBe "\\tfrac{1}{2}"
+    solution.render shouldBe "½"
+    QuadraticSolution(RationalNumber.half, InversePower(2, 2), 0, imaginary = true).toLatex shouldBe "\\tfrac{1}{2}"
+  }
+
+  it should "render the magnitude of a coefficient other than one" in {
+    val offset = InversePower(2, 2)
+    QuadraticSolution(RationalNumber.half, offset, 2, imaginary = false).toLatex shouldBe "\\tfrac{1}{2} + 2 \\cdot \\sqrt{2}"
+    QuadraticSolution(RationalNumber.half, offset, -3, imaginary = true).toLatex shouldBe "\\tfrac{1}{2} - 3 \\cdot i \\sqrt{2}"
+  }
+
   it should "render solution with integer base and irrational offset" in {
     val base = RationalNumber(Rational(3))
     val offset = (RationalNumber(Rational(5))).squareRoot

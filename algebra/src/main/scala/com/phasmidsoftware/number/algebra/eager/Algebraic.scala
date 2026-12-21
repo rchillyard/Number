@@ -768,6 +768,10 @@ object QuadraticSolution {
     case QuadraticSolution(base, offset, _, false) if offset.isZero =>
       base.toLatex
 
+    // NOTE until #969 a cancelled offset was rendered anyway, so ½ + 0·√2 came out as "\tfrac{1}{2} - \sqrt{2}".
+    case QuadraticSolution(base, _, 0, _) =>
+      base.toLatex
+
     case QuadraticSolution(base, offset, coefficient, false) if base.isZero =>
       if (coefficient == 1) {
         offset.toLatex
@@ -777,13 +781,14 @@ object QuadraticSolution {
         s"${Rational(coefficient).toLatex} $latexCdot ${offset.toLatex}"
       }
 
-    case QuadraticSolution(base, offset, coefficient, false) =>
-      val signStr = LatexRenderer.sign(coefficient == 1)
-      s"${base.toLatex} $signStr ${offset.toLatex}"
-
-    case QuadraticSolution(base, offset, coefficient, true) =>
-      val signStr = LatexRenderer.sign(coefficient == 1)
-      s"${base.toLatex} $signStr i ${offset.toLatex}"
+    // NOTE until #969 these gave the sign alone, so a coefficient of 2 rendered as a coefficient of -1;
+    // render shows the magnitude when it is not 1, and so does this.
+    case QuadraticSolution(base, offset, coefficient, imaginary) =>
+      val signStr = LatexRenderer.sign(coefficient > 0)
+      val magnitude = math.abs(coefficient)
+      val factor = if (magnitude == 1) "" else s"$magnitude $latexCdot "
+      val i = if (imaginary) "i " else ""
+      s"${base.toLatex} $signStr $factor$i${offset.toLatex}"
   }
 
 }
