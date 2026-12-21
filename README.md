@@ -576,6 +576,14 @@ repeating group is at most `number.render.longest-period` digits (10 by default)
 as a fraction, in _render_ as well as in LaTeX. Set it in your `application.conf`, or pass
 `-Dnumber.render.longest-period=20`. See [Configuration](#configuration) for the other rendering settings.
 
+For a table, where every entry must fit the same space, use _render(width)_: at most _width_ characters,
+everything counted, unpadded (#950).
+It uses the value's own rendering where that fits; otherwise a decimal with as many significant digits as fit,
+positionally or in scientific notation, whichever keeps more, marked with "\*" where it is not the exact value.
+A fuzzy value is never shown to more places than its fuzz allows, and where nothing fits the result is
+_width_ hash signs, as in a spreadsheet: ⅓ in 8 is `0.33333*`, 123456789 in 8 is `1.2*E+08`.
+Pass `decimal = false` to allow a symbolic rendering such as `⅓𝛑` where it fits.
+
 The rest of this section pertains to the `core` module.
 including _Field_, _Number_, _Rational_, Complex, etc.
 For the prettiest output, you should use _render_ rather than _toString_ (which is basically for debugging).
