@@ -25,6 +25,7 @@ def calculatePiByBaselMethod(tolerance: Double) = {
 }
 // The first error bound seems a little off... pi is between 3.08 and 3.14
 // NOTE, actually we are using Box for the error which isn't accurate since all terms are positive.
+// NOTE, too, that the bound misses pi at every tolerance below: insignificantTerms stops at tolerance/10000, so the rest of the tail is left out (#993).
 calculatePiByBaselMethod(1E-3)
 
 // This time, we get pi between 3.13969 and 3.14157 which is, again, a little off.
