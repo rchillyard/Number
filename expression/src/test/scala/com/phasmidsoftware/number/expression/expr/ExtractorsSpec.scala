@@ -164,4 +164,36 @@ class ExtractorsSpec extends AnyFlatSpec with Matchers {
       case _ => fail("Should match both forms of φ")
     }
   }
+
+  behavior of "RepeatedFactors (#971)"
+
+  private val g: Expression = Literal(Eager("9.81*"))
+  private val t: Expression = Literal(Eager("16.5*"))
+
+  it should "collect a repeated fuzzy factor into one power, however the product is grouped" in {
+    for (e <- Seq(BiFunction(BiFunction(g, t, Product), t, Product), BiFunction(BiFunction(t, g, Product), t, Product), BiFunction(g, BiFunction(t, t, Product), Product), Aggregate(Product, Seq(t, g, t))))
+      e match {
+        case RepeatedFactors(Seq(x, y)) =>
+          Set(x, y) should contain(g)
+          // DERIVED: t² has twice t's relative half-width, 2 × 0.05/16.5 = 0.0060606, which renders as 0.61%.
+          (Set(x, y) - g).head.render shouldBe "272.25±0.61%"
+        case _ => fail(s"no repeated factor found in $e")
+      }
+  }
+
+  it should "collect three uses into a cube" in {
+    BiFunction(BiFunction(t, t, Product), t, Product) match {
+      // DERIVED: 3 × 0.05/16.5 = 0.0090909, which renders as 0.91%.
+      case RepeatedFactors(Seq(x)) => x.render shouldBe "4492.125±0.91%"
+      case e => fail(s"expected one factor from $e")
+    }
+  }
+
+  it should "not match a product whose fuzzy factors are all different" in {
+    RepeatedFactors.unapply(BiFunction(g, t, Product)) shouldBe None
+  }
+
+  it should "not match a repeated exact factor, for which independence makes no difference" in {
+    RepeatedFactors.unapply(BiFunction(BiFunction(Literal(3), Literal(3), Product), g, Product)) shouldBe None
+  }
 }

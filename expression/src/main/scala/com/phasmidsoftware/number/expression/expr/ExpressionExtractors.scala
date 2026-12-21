@@ -520,3 +520,49 @@ object CoshX {
     case _ => None
   }
 }
+/**
+  * Extractor matching a product in which a fuzzy factor appears more than once, however the product
+  * is grouped (#971). A product is flattened into its factors, through nested products and product
+  * aggregates, and each factor is read as a base and an integral power (`t` is `t`¹, `t ∧ 2` is `t`²).
+  * It matches when some base that is not exact occurs more than once, and returns the factors with
+  * each such base collected into one power: `g · t · t` gives `g, t ∧ 2`, and `t · t · t` gives `t ∧ 3`.
+  *
+  * A repeated factor is one quantity, so its uses are perfectly correlated: `t ∧ 2` has twice `t`'s
+  * relative fuzz, whereas multiplying `t` by `t` as two values treats them as independent. Only a
+  * fuzzy base is collected: for an exact one, independence makes no difference, and the factors are
+  * returned as they were.
+  */
+object RepeatedFactors {
+  def unapply(e: Expression): Option[Seq[Expression]] = e match {
+    case BiFunction(_, _, Product) | Aggregate(Product, _) =>
+      val bases = factors(e).map(baseAndPower)
+      val repeated = bases.groupBy(_._1).collect { case (b, ps) if !b.isExact && ps.size > 1 => b }.toSet
+      Option.when(repeated.nonEmpty)(
+        bases.map(_._1).distinct.flatMap {
+          case b if repeated.contains(b) => Seq(collect(b, bases.collect { case (`b`, n) => n }.sum))
+          case b => bases.collect { case (`b`, n) => if (n == 1) b else b ∧ Expression(n) }
+        })
+    case _ =>
+      None
+  }
+
+  /**
+    * The power `b ∧ n`, evaluated at once where `b` is a value: the power is where the fuzz is
+    * correlated, and once it is a value it combines with its neighbours as any value does.
+    */
+  private def collect(b: Expression, n: Int): Expression = {
+    val power = b ∧ Expression(n)
+    if (b.isAtomic) power.evaluateAsIs.orElse(power.approximation).map(Expression(_)).getOrElse(power) else power
+  }
+
+  private def factors(e: Expression): Seq[Expression] = e match {
+    case BiFunction(a, b, Product) => factors(a) ++ factors(b)
+    case Aggregate(Product, xs) => xs.flatMap(factors)
+    case x => Seq(x)
+  }
+
+  private def baseAndPower(x: Expression): (Expression, Int) = x match {
+    case BiFunction(b, IsIntegral(n), Power) => (b, n)
+    case _ => (x, 1)
+  }
+}

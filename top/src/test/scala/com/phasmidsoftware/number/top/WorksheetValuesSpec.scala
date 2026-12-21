@@ -80,8 +80,11 @@ class WorksheetValuesSpec extends AnyFlatSpec with should.Matchers {
     val t: Expression = FuzzyNumber("16.5*")
     val twoPi = FuzzyNumber.twoPi
     // Wolfram: 9.81 × 16.5² / (4π²) = 67.651457734851389.
-    // NOTE only the value is pinned: its fuzz is too small, because t is used twice (#971).
-    (g * t * t / (twoPi * twoPi)).materialize.toDouble shouldBe 67.65145773485139 +- 1E-12
+    val length = g * t * t / (twoPi * twoPi)
+    length.materialize.toDouble shouldBe 67.65145773485139 +- 1E-12
+    // DERIVED (#971): t is one quantity used twice, so t·t is t² with half-width 2 × 0.05/16.5 =
+    // 0.0060606. g's Box, 0.005/9.81 = 5.0968E-4, adds to that: 0.0065703, which renders as 0.66%.
+    length.show shouldBe "67.65145773485139±0.66%"
   }
 
   it should "find the difference of two estimates of α to be probably zero" in {

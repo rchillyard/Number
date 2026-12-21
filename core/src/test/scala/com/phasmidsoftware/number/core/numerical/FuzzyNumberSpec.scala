@@ -908,7 +908,9 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
 
     val length: Option[FuzzyNumber] = square flatMap (x => (x `doMultiply` g).asNumber)
     println(s"length fuzz: ${showFuzz(length.get)}")
-    length.get.fuzz shouldBe Some(RelativeFuzz(0.006060606060606061, Box))
+    // DERIVED (#971): the two Boxes, 0.1/16.5 and 0.005/9.81, add their half-widths: 0.00657029. g's
+    // ratio to t's is 1 : 11.9, under the linear threshold of 200, so it is no longer dropped.
+    length.get.fuzz shouldBe Some(RelativeFuzz(0.0065702900565285886, Trapezoid(0.08409785932721711)))
     println(s"length: ${length.get.render}")
   }
   it should "calculate length of Foucault's pendulum 3" in {
@@ -936,7 +938,8 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     length.get.render shouldBe "67.65145773485139±2%"
 
     println(s"length fuzz: ${showFuzz(length.get)}")
-    length.get.fuzz shouldBe Some(RelativeFuzz(0.02, Box))
+    // DERIVED (#971): 0.02 + 1E-4, the two Box half-widths added, as a Trapezoid.
+    length.get.fuzz shouldBe Some(RelativeFuzz(0.0201, Trapezoid(0.005)))
     println(s"length: ${length.get.render}")
   }
   // NOTE this was commented out because it was written as Expression arithmetic, which lives
@@ -963,8 +966,10 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
     // NOTE (#896) was 0.010526315789473684, 2r for r = 0.05 / 9.5 = 1/190. The inverse of a Box now covers its
     // wider side, 1/9.45: r + r^2, the first-order term r and the curvature term ½ 2 r^2 added, as a Box's are.
     // DERIVED: 2 (1/190 + 1/190^2) = 382/36100 = 0.010581717451523546
-    g.get.fuzz.map(_.asInstanceOf[RelativeFuzz[Double]].tolerance).get shouldBe 382.0 / 36100 +- 1E-17
-    g.get.fuzz.map(_.shape) shouldBe Some(Box)
+    // DERIVED (#971): l's Box, 0.005/22.45 = 2.22717E-4, is no longer dropped beside it (a ratio of
+    // 47, under the linear threshold of 200), and Box half-widths add: 0.0108044346.
+    g.get.fuzz.map(_.asInstanceOf[RelativeFuzz[Double]].tolerance).get shouldBe 382.0 / 36100 + 0.005 / 22.45 +- 1E-17
+    g.get.fuzz.map(_.shape) should matchPattern { case Some(_: Trapezoid) => }
   }
 
   behavior of "scale from a root to a Scalar (#877)"

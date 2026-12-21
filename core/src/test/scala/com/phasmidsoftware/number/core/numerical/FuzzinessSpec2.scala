@@ -679,4 +679,27 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
     val expected = math.sqrt(sigmaOfProduct * sigmaOfProduct + sigmaOfAddend * sigmaOfAddend)
     expected shouldBe 8.178136304603065E-5 +- 1E-18
   }
+
+  behavior of "Rule 2 for two Boxes uses the linear threshold (#971)"
+
+  private def boxTimesBox(a: Double, b: Double): RelativeFuzz[Double] =
+    RelativeFuzz[Double](a, Box).*(RelativeFuzz[Double](b, Box), independent = true, value = 1.0).asInstanceOf[RelativeFuzz[Double]]
+
+  it should "add the half-widths at a ratio of 150, above ten but under 200" in {
+    val result = boxTimesBox(0.015, 1.0E-4)
+    // DERIVED: half-widths add, 0.015 + 0.0001 = 0.0151; the flat top is their difference, 0.0149/0.015.
+    result.tolerance shouldBe 0.0151 +- 1E-17
+    result.shape shouldBe Trapezoid.ofHalfWidths(1.0E-4, 0.015)
+  }
+
+  it should "drop the smaller Box at a ratio of 250, and keep the larger as it was" in {
+    // DERIVED: 0.025 / 1E-4 = 250 > 200, so the 1E-4 is dropped: it would widen the sum by 0.4%.
+    boxTimesBox(0.025, 1.0E-4) shouldBe RelativeFuzz[Double](0.025, Box)
+  }
+
+  it should "still use a ratio of ten for a pair that combines in quadrature" in {
+    val result = RelativeFuzz[Double](0.015, Gaussian).*(RelativeFuzz[Double](1.0E-3, Gaussian), independent = true, value = 1.0)
+    // DERIVED: 0.015 / 0.001 = 15 > 10, so the smaller σ is dropped and the larger kept as it was.
+    result shouldBe RelativeFuzz[Double](0.015, Gaussian)
+  }
 }

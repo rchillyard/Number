@@ -27,6 +27,8 @@ class ConfigurationSpec extends AnyFlatSpec with Matchers {
     config.getDouble("number.render.percentage-above") shouldBe 0.0001
     config.getInt("number.render.continued-fraction-terms") shouldBe 5
     config.getDouble("number.fuzzy.comparison-confidence") shouldBe Fuzziness.oneSigma
+    config.getDouble("number.fuzzy.negligible-ratio") shouldBe 10.0
+    config.getDouble("number.fuzzy.negligible-ratio-linear") shouldBe 200.0
     config.getDouble("number.rational.tolerance") shouldBe 1E-14
     config.getLong("number.rational.max-denominator") shouldBe 1000000000L
     config.getInt("number.parse.exact-decimal-places") shouldBe 14
@@ -43,6 +45,8 @@ class ConfigurationSpec extends AnyFlatSpec with Matchers {
     Notation.percentageAbove shouldBe 0.0001
     Notation.continuedFractionTerms shouldBe 5
     Fuzziness.comparisonConfidence shouldBe Fuzziness.oneSigma
+    Fuzziness.negligibleRatio shouldBe 10.0
+    Fuzziness.linearNegligibleRatio shouldBe 200.0
     Tolerance.standardTolerance shouldBe Tolerance(1E-14, BigInt(1000000000L))
   }
 

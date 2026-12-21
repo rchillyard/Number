@@ -20,14 +20,14 @@ val t: Expression = FuzzyNumber("16.5*")
 (g * t).show // Expect "161.865±0.35%"
 
 val gTsquared = g * t * t
-gTsquared.show // Expect "2670.7725±0.25%" -- NOTE too small: t is used twice, so σ should be at least 0.35% (#971)
+gTsquared.show // Expect "2670.7725±0.66%": t is used twice, so its fuzz counts twice (#971). DERIVED 2·0.05/16.5 + 0.005/9.81 = 0.657%
 
 val twoPi = FuzzyNumber.twoPi
 val twoPiAllSquared = twoPi * twoPi
 twoPiAllSquared.show
 
 // The length of the pendulum that swings with period 16.5 seconds
-(gTsquared / twoPiAllSquared).show
+(gTsquared / twoPiAllSquared).show // Expect "67.65145773485139±0.66%": (2π)² is exact to rounding
 
 // Now, let's look at adding and subtracting two fuzzy numbers.
 val alphaEstimate = FuzzyNumber("0.007297352569(65)")

@@ -40,6 +40,19 @@ case class Aggregate(function: ExpressionBiFunction, xs: Seq[Expression]) extend
   lazy val isExact: Boolean = xs.forall(_.isExact)
 
   /**
+    * A product with a repeated fuzzy factor keeps its operands as they are, so that the factor is
+    * collected into a power before a neighbour is combined with it (#971).
+    *
+    * @return true if this is such a product, otherwise whatever `CompositeExpression` says.
+    */
+  override def leaveOperandsAsIs: Boolean = this match {
+    case RepeatedFactors(_) =>
+      true
+    case _ =>
+      super.leaveOperandsAsIs
+  }
+
+  /**
     * Checks if the given element is contained within the collection of expressions.
     *
     * @param elem the element of type `E` to be checked for presence in the collection.

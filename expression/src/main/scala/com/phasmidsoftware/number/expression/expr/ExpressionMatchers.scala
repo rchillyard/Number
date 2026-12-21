@@ -215,6 +215,10 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
         case Multiple(`f`, ys) => ys
         case x => Seq(x)
       }))
+    // NOTE a fuzzy factor that appears more than once is one quantity, raised to a power (#971). It is
+    // collected before the literals are combined, which would otherwise treat its uses as independent.
+    case RepeatedFactors(factors) =>
+      Match(Aggregate(Product, factors))
     case a@Aggregate(_, _) =>
       // TODO asInstanceOf (#394)
       ((angleEliminatorAggregate | complementaryTermsEliminatorAggregate | rootsCombinerAggregate) & alt(matchSimpler.asInstanceOf[Matcher[Expression, Expression]]))(a)

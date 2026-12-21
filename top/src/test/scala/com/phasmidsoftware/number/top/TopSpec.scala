@@ -268,8 +268,11 @@ class TopSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfter {
     // in this chain is machine-precision noise relative to its own value, so Rule 1 is what they
     // should meet; the Box now survives the chain and the magnitude is the quadrature rather than
     // the convolution. This is the longest chain in the suite and so the clearest case of it.
-    math"\e^{(-1 + \e^\e)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(8.109341432715644E-15, Box)))
-    math"\e^{(\e^\e + -1)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(8.109341432715644E-15, Box)))
+    // NOTE (#971) widens by 0.02%, from 8.109341432715644E-15: a noise term about a fiftieth of its
+    // neighbour, which Rule 2 used to drop, is now under the linear threshold of 200 and so meets
+    // Rule 1, which adds it in quadrature. The two groupings still agree.
+    math"\e^{(-1 + \e^\e)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(8.11091970570284E-15, Box)))
+    math"\e^{(\e^\e + -1)}" shouldBe Real(1403194.8655310909, Some(RelativeFuzz(8.11091970570284E-15, Box)))
   }
 
   it should "work for Sine 0, etc." in {

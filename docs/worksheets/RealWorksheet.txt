@@ -2,7 +2,7 @@ val three: Field = 3
 val half: Field = ½
 val root3: Field = ComplexPolar(r = √3, theta = 0𝛑, n = 2)
 val twoFuzzy: Field = ComplexCartesian(
-  x = FuzzyNumber(Left(Left(Some(1.9999999999999996))),,Some(RelativeFuzz(3.847559455036763E-15,Trapezoid(0.27044528745952956)))),
+  x = FuzzyNumber(Left(Left(Some(1.9999999999999996))),,Some(RelativeFuzz(3.8495937562315235E-15,Trapezoid(0.2702637468978984)))),
   y = 0
 )
 val ok: Boolean = true

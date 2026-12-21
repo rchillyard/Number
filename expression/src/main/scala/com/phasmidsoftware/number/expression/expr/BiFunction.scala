@@ -122,6 +122,12 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
       em.Match(Noop.apply)
     case BiFunction(Infinity, UniFunction(Infinity, Negate), Sum) | BiFunction(UniFunction(Infinity, Negate), Infinity, Sum) =>
       em.Match(Noop.apply)
+    // NOTE a fuzzy factor that appears more than once is one quantity, raised to a power (#971).
+    // Collecting it here, before its neighbours are combined with it, keeps its uses correlated: g·t·t
+    // is g·t², whose fuzz is 2 × t's, not g·t combined with t as if they were independent.
+    // leaveOperandsAsIs keeps the operands from being combined first.
+    case RepeatedFactors(factors) =>
+      em.Match(factors.reduceLeft((x, y) => BiFunction(x, y, Product)))
     case IsCommutative(x, y, f) if summon[Ordering[Expression]].gt(x, y) =>
       em.Match(BiFunction(y, x, f)).flatMap(structuralMatcher)
     case BiFunction(Zero, Infinity, Product) | BiFunction(Infinity, Zero, Product) =>
@@ -216,6 +222,8 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     case IsCoshSquared(_) | IsSinhSquared(_) =>
       true
     case BiFunction(IsHyperbolic(_), IsHyperbolic(_), _) =>
+      true
+    case RepeatedFactors(_) =>
       true
     case _ =>
       super.leaveOperandsAsIs
