@@ -89,4 +89,19 @@ class AbsoluteFuzzRenderSpec extends AnyFlatSpec with Matchers with TableDrivenP
   it should "render a negative value" in {
     render(-3.14159, 0.0012, Gaussian) shouldBe "-3.1416(12)"
   }
+
+  // #970: the exponent used to be the value's alone, so a fuzz much larger than the value overflowed its two digits.
+  it should "render a value much smaller than its uncertainty with a two-digit uncertainty" in {
+    // DERIVED: u = 6.5E-11 is 65 at the 1E-12 place; 3.0E-13 is 0.30E-12, which rounds to 0. Was "3(650)E-13".
+    render(3.0E-13, 6.5E-11, Gaussian) shouldBe "0(65)E-12"
+    // DERIVED: u = 6.5E-11 is 6.5 at the 1E-11 place, so two digits reach the 1E-12 place: 1.2(65)E-11.
+    render(1.2E-11, 6.5E-11, Gaussian) shouldBe "1.2(65)E-11"
+    // DERIVED: a negative value rounds to 0 the same way.
+    render(-3.0E-13, 6.5E-11, Gaussian) shouldBe "0(65)E-12"
+  }
+
+  it should "render a Box much wider than its value with a one-digit bound" in {
+    // DERIVED: a half-width of 300 is [3] at the 1E+02 place, and 3 is 0.03E+02, which rounds to 0. Was "3[300]".
+    render(3.0, 300.0, Box) shouldBe "0[3]E+02"
+  }
 }

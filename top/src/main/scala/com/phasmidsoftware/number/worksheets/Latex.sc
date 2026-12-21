@@ -23,7 +23,8 @@ one.toLatex
 
 val base = RationalNumber.half
 val offset = InversePower(2, 2)
-val solution = QuadraticSolution(base, offset, 0, imaginary = false)
+// NOTE coefficient is the sign of the offset term since #655, so 1 is the + root; 0 would cancel it (#969).
+val solution = QuadraticSolution(base, offset, 1, imaginary = false)
 solution.toLatex // should be "\frac{1}{2} + \sqrt{2}"
 
 val phi1 = lazymath"\frac{1+\sqrt{5}}{2}"

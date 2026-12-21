@@ -698,16 +698,23 @@ object AbsoluteFuzz {
     val carried = if rounded.signum != 0 && rounded.precision > digits then rounded.setScale(rounded.scale - 1) else rounded
     // A bound states no more than it must: [30] says no more than [3].
     val fuzz = if bound && carried.signum != 0 && carried.unscaledValue.mod(java.math.BigInteger.TEN).signum == 0 then carried.setScale(carried.scale - 1) else carried
-    // NOTE the value is the shortest decimal that reads back as x (Double.toString), not its binary expansion:
-    // 3.141592653589793 is what was meant, and its binary tail (...7931159...) is not a digit anyone stated.
-    val decimal = new JBigDecimal(x.toString).movePointLeft(exponent)
-    val places = math.max(fuzz.scale, 0)
-    val value = if fuzz.signum == 0 then decimal else decimal.setScale(places, RoundingMode.HALF_UP)
-    if exponent != 0 && value.abs.compareTo(JBigDecimal.TEN) >= 0 then
-      embed(x, m, exponent + 1, shape) // the rounding carried the mantissa into a new decade, as 9.996 does to 10.00
+    // NOTE until #970 the exponent was the value's alone, so a fuzz much larger than the value overflowed its digits:
+    // 3.0E-13 with an uncertainty of 6.5E-11 rendered as "3(650)E-13". A negative scale means the fuzz's last
+    // stated digit is left of the units place, so raise the exponent until it is there: "0(65)E-12".
+    if fuzz.signum != 0 && fuzz.scale < 0 then
+      embed(x, m, exponent - fuzz.scale, shape)
     else {
-      val suffix = Notation.exponentSuffix(exponent)
-      s"${value.toPlainString}$open${fuzz.movePointRight(places).toBigInteger}$close$suffix"
+      // NOTE the value is the shortest decimal that reads back as x (Double.toString), not its binary expansion:
+      // 3.141592653589793 is what was meant, and its binary tail (...7931159...) is not a digit anyone stated.
+      val decimal = new JBigDecimal(x.toString).movePointLeft(exponent)
+      val places = math.max(fuzz.scale, 0)
+      val value = if fuzz.signum == 0 then decimal else decimal.setScale(places, RoundingMode.HALF_UP)
+      if exponent != 0 && value.abs.compareTo(JBigDecimal.TEN) >= 0 then
+        embed(x, m, exponent + 1, shape) // the rounding carried the mantissa into a new decade, as 9.996 does to 10.00
+      else {
+        val suffix = Notation.exponentSuffix(exponent)
+        s"${value.toPlainString}$open${fuzz.movePointRight(places).toBigInteger}$close$suffix"
+      }
     }
   }
 }
