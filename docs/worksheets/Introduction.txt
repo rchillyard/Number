@@ -1,6 +1,6 @@
 List(0, 1, 𝛑, e, 𝛗, √2, √-1, ∞)
 -1
-3.140637100985938±0.03%
+3.141593*
 ½i𝛑
 ln(2)
 exp(ln(2))
@@ -12,7 +12,7 @@ val basel: InfiniteSeries[FuzzyNumber] = InfiniteSeries(
 val stringsBasel: String = "Series: 1, ¼, ⅑, 0.0625, 0.04, 0.02<7>, 1/49, 0.015625, 0.<012345679>, 0.01, ..."
 val epsilon: Double = 1.0E-6
 val xy: Try[FuzzyNumber] = Success(
-  FuzzyNumber(Left(Left(Some(1.6439335666815598))),,Some(AbsoluteFuzz(0.001001001001001001,Gaussian)))
+  FuzzyNumber(Left(Left(Some(1.6449340671820603))),,Some(AbsoluteFuzz(5.005005005004858E-7,Box)))
 )
 val x: com.phasmidsoftware.number.expression.expr.Expression = ln(√-1)
 val y: L2.type = ln(2) ≈ 0.69314718055995*

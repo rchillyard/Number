@@ -37,6 +37,23 @@ trait Convergence {
     * @return a non-negative upper bound on the magnitude of the omitted tail.
     */
   def tailBound(firstOmittedIndex: Int, firstOmittedTerm: Double): Double
+
+  /**
+    * An interval that the sum of the omitted tail is known to lie in, signed.
+    *
+    * Where the model knows only a magnitude this is `(-bound, bound)`. Where it also knows the
+    * tail's sign, the interval lies on one side of zero, and its midpoint is a better estimate of
+    * the tail than zero is: `Series.evaluateToTolerance` adds that midpoint to the partial sum and
+    * takes half the interval's width as a Box (#860).
+    *
+    * @param firstOmittedIndex the zero-based index of the first term NOT included in the partial sum.
+    * @param firstOmittedTerm  the value of that term, with its sign.
+    * @return the least and greatest values the omitted tail can have.
+    */
+  def tailInterval(firstOmittedIndex: Int, firstOmittedTerm: Double): (Double, Double) = {
+    val bound = tailBound(firstOmittedIndex, math.abs(firstOmittedTerm))
+    (-bound, bound)
+  }
 }
 
 object Convergence {
@@ -45,6 +62,8 @@ object Convergence {
     * The convergence of a series whose terms shrink by at least a constant ratio `r` each step.
     * The omitted tail is then `a(1 + r + r² + …)`, which is `a / (1 - r)`, where `a` is the first
     * omitted term.
+    *
+    * NOTE the model says nothing about the signs of the terms, so its `tailInterval` is symmetric.
     *
     * NOTE `rate` is a different way of writing `r`: `rate = (1 - r) / r`, so the bound is
     * `a * (1 + rate) / rate`. It is written this way because it is the same number that the old
@@ -86,6 +105,18 @@ object Convergence {
       if (j < 1) math.abs(firstOmittedTerm) / (p - 1)
       else math.abs(firstOmittedTerm) * math.pow(j + 1, p) * math.pow(j, 1 - p) / (p - 1)
     }
+
+    /**
+      * Every term has the sign of `c`, so the tail has the sign of the first omitted term `a`. By the
+      * integral test it is at least `∫(j+1..∞) c·x^-p dx = a·(j+1)/(p-1)`, and it is never less than
+      * `a` itself; the upper end is `tailBound`. For the Basel series that is `1/(j+1)` to `1/j`.
+      */
+    override def tailInterval(firstOmittedIndex: Int, firstOmittedTerm: Double): (Double, Double) = {
+      val a = math.abs(firstOmittedTerm)
+      val upper = tailBound(firstOmittedIndex, a)
+      val lower = math.min(upper, math.max(a, a * (firstOmittedIndex + 1) / (p - 1)))
+      if (firstOmittedTerm >= 0) (lower, upper) else (-upper, -lower)
+    }
   }
 
   /**
@@ -103,6 +134,12 @@ object Convergence {
   case object Alternating extends Convergence {
     def tailBound(firstOmittedIndex: Int, firstOmittedTerm: Double): Double =
       math.abs(firstOmittedTerm)
+
+    /**
+      * The tail has the sign of its first term and is no larger: it lies between 0 and that term.
+      */
+    override def tailInterval(firstOmittedIndex: Int, firstOmittedTerm: Double): (Double, Double) =
+      (math.min(0, firstOmittedTerm), math.max(0, firstOmittedTerm))
   }
 
   /**

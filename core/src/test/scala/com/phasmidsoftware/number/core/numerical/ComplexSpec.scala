@@ -465,4 +465,28 @@ class ComplexSpec extends AnyFlatSpec with should.Matchers {
       shouldBeNear(ComplexCartesian(FuzzyNumber(5), FuzzyNumber.zero).power(RealField(FuzzyNumber(3))), 125.0, 0.0)
     }
   }
+
+  behavior of "zero and infinite moduli in polar form (#256)"
+
+  private def components(c: Field): (Double, Double) = c match {
+    case ComplexCartesian(x, y) => (x.toNominalDouble.get, y.toNominalDouble.get)
+    case other => fail(s"expected a ComplexCartesian but got $other")
+  }
+
+  it should "add 1 to zero at any angle and get 1" in {
+    // DERIVED: 0 e^(iπ/2) + 1 = 1.
+    components(ComplexPolar(FuzzyNumber.zero, piBy2).add(ComplexCartesian(1, 0))) shouldBe(1.0, 0.0)
+  }
+  it should "multiply zero at any angle by 2 and get 0" in {
+    // DERIVED: 0 e^(iπ/2) * 2 = 0.
+    components(ComplexPolar(FuzzyNumber.zero, piBy2).multiply(ComplexCartesian(2, 0))) shouldBe(0.0, 0.0)
+  }
+  it should "add 1 to an infinite modulus at angle 0 and get +∞" in {
+    // DERIVED: ∞ + 1 = ∞, on the real axis.
+    components(ComplexPolar(FuzzyNumber(Double.PositiveInfinity), zeroR).add(ComplexCartesian(1, 0))) shouldBe(Double.PositiveInfinity, 0.0)
+  }
+  it should "add 1 to an infinite modulus at angle π/2 and get 1 + ∞i" in {
+    // DERIVED: cos(π/2) is exactly 0, so the real part is 0 + 1, not ∞ × 0.
+    components(ComplexPolar(FuzzyNumber(Double.PositiveInfinity), piBy2).add(ComplexCartesian(1, 0))) shouldBe(1.0, Double.PositiveInfinity)
+  }
 }

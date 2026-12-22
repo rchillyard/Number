@@ -13,7 +13,6 @@ import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.inner.Fuzziness.comparisonConfidence
 import com.phasmidsoftware.number.core.inner.Notation.{sELatin, sPlusMinus, sPower}
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{negate, two, zero, zeroR}
-import org.slf4j.LoggerFactory
 
 /**
   * Abstract base class which implements Complex.
@@ -69,7 +68,7 @@ abstract class BaseComplex(val real: FuzzyNumber, val imag: FuzzyNumber) extends
     * @return the sum.
     */
   def add(x: Field): Field =
-    sum(narrow(x, polar = false)) // CONSIDER dealing with infinity. (#256)
+    sum(narrow(x, polar = false)) // NOTE an infinite modulus converts and adds correctly (#256).
 
   /**
     * Method to add this to the given parameter (a Cartesian).
@@ -863,9 +862,8 @@ case class ComplexPolar(r: FuzzyNumber, theta: FuzzyNumber, n: Int = 1) extends 
 
   require(theta.rep == Radian, "polar theta is not in radians")
 
-  //  require(!r.isZero, "polar radius is zero")
-  if (r.isZero)
-    LoggerFactory.getLogger(getClass).warn(s"Polar r is zero: $this") // TODO make this a requirement (#256)
+  // NOTE a radius of zero is the complex number zero, whatever theta is, and the arithmetic handles
+  // it: it is not an error, so it is neither required away nor logged (#256).
 
   /**
     * Method to determine if this Complex is imaginary-valued (i.e., the point lies on the imaginary axis).

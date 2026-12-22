@@ -121,12 +121,16 @@ class SeriesSpec extends AnyFlatSpec with Matchers with FuzzyEquality {
     val fuzz: Fuzziness[Double] = difference.fuzz.get
     println(s"fuzz = $fuzz")
     fuzz.shape.probability(1.0E-6, 0.6744897501960815E-6) shouldBe 0.5 +- 1E-8
-    // NOTE was 6.744897501960816E-4 until #657, which is 0.6745 sigma on a stated fuzz of exactly
-    // 1E-3 (epsilon/convergenceRate). The true omitted tail at this tolerance is 1.0005E-3 and
-    // the p-series bound is 1/999 = 1.001001E-3, so the wiggle moves up by that 0.1%. This is the
-    // tolerance at which the old model happened to be right, which is why it moves so little.
-    fuzz.wiggle(0.5) shouldBe (6.751649151111928E-4 +- 1E-8)
-    fuzz.shape.probability(wiggle, 0.001) shouldBe 0.203 +- 1E-2
+    // NOTE (#860) this pinned the wiggle of a Gaussian whose sigma was the tail bound, 1/999. The
+    // tail is now known to lie between 1/1000 and 1/999 (the integral test), so the estimate adds
+    // the midpoint and states a Box of half the difference, about 5.0E-7, rather than 1.0E-3.
+    // What matters is that pi^2/6 lies within the stated fuzz, which is far narrower than before.
+    val halfWidth = fuzz match {
+      case AbsoluteFuzz(m, _) => m
+      case f => fail(s"expected an absolute fuzz, not $f")
+    }
+    halfWidth should be < 1.0E-6 // DERIVED: 1/(2 * 999 * 1000) = 5.005E-7, plus the expected value's own fuzz
+    math.abs(difference.toNominalDouble.get) should be <= halfWidth
     difference.isProbablyZero(0.001) shouldBe true
   }
 }

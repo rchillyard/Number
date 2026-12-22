@@ -26,8 +26,16 @@ private[grammar] object Numeral extends RegexParsers {
       case sign ~ ds => "e" + sign.getOrElse("") + ds
     }
 
+  // NOTE a stated uncertainty in the last places, as in "1836.15267343(11)", is part of the numeral,
+  // as it is for core's parser and `Real("...")`. It needs a fraction and no space before it, so
+  // "2(3)" and "1.5 (3)" are still products (#906).
+  private def fraction: Parser[String] =
+    ("." ~> digits ~ ("(" ~> digits <~ ")").?) ^^ {
+      case ds ~ u => "." + ds + u.fold("")("(" + _ + ")")
+    }
+
   def numeral: Parser[String] =
-    (digits ~ ("." ~> digits).? ~ exponent.?) ^^ {
-      case whole ~ fraction ~ e => whole + fraction.fold("")("." + _) + e.getOrElse("")
+    (digits ~ fraction.? ~ exponent.?) ^^ {
+      case whole ~ f ~ e => whole + f.getOrElse("") + e.getOrElse("")
     }
 }

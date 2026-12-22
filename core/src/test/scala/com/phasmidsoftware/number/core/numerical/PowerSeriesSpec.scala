@@ -6,6 +6,7 @@ package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.misc.Factorial
+import com.phasmidsoftware.number.core.inner.AbsoluteFuzz
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 import scala.language.implicitConversions
@@ -50,7 +51,16 @@ class PowerSeriesSpec extends AnyFlatSpec with should.Matchers {
     // factorially. See https://github.com/rchillyard/Number/issues/657. Compared against the sine
     // it is actually computing, the series is right to far better than the stated fuzz.
     val difference = result.get.doSubtract(piOver100.sin)
-    difference.isProbablyZero(0.25) shouldBe true
+    // NOTE (#860) the tail now lies in a Box from 0 to the first omitted term, x^5/120, and the
+    // estimate is the Box's midpoint. The true tail is x^5/120 - x^7/5040 + ..., which is the far
+    // edge of that Box less 6.0E-15, so a probability at the edge is small, and the honest test is
+    // containment. Wolfram: x^5/120 = 2.5501640398773454E-10, so the half-width is 1.2750820E-10.
+    val halfWidth = difference.fuzz match {
+      case Some(AbsoluteFuzz(m, _)) => m
+      case f => fail(s"expected an absolute fuzz, not $f")
+    }
+    halfWidth shouldBe 1.2750820199386727E-10 +- 1E-17
+    math.abs(difference.toNominalDouble.get) should be <= halfWidth
   }
 
   // NOTE the terms are now built from a running product rather than a factorial per term (#366);
