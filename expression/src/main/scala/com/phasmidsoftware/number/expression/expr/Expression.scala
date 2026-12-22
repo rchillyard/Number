@@ -782,7 +782,7 @@ object Expression {
     * Matches and simplifies expressions based on their type.
     * For `AtomicExpression` instances, it applies `simplifyAtomic` specific to the atomic expression.
     * For `CompositeExpression`, it uses a compound matcher that attempts simplifications
-    * in the following order: `simplifyOperands`, `simplifyStructural`,
+    * in the following order: `simplifyComplementary`, `simplifyOperands`, `simplifyStructural`,
     * `simplifyIdentities`, `simplifyParity`, `simplifyExpand`, and `simplifyByEvaluation`.
     * For unsupported expression types, it returns an error message.
     *
@@ -795,15 +795,60 @@ object Expression {
       x.simplifyAtomic(x)
 
     case x: CompositeExpression =>
-      em.eitherOr(simplifyOperands,
-        em.eitherOr(simplifyStructural,
-          em.eitherOr(simplifyIdentities,
-            em.eitherOr(simplifyParity,
-              em.eitherOr(simplifyExpand,
-                simplifyByEvaluation)))))(x)
+      em.eitherOr(simplifyComplementary,
+        em.eitherOr(simplifyOperands,
+          em.eitherOr(simplifyStructural,
+            em.eitherOr(simplifyIdentities,
+              em.eitherOr(simplifyParity,
+                em.eitherOr(simplifyExpand,
+                  simplifyByEvaluation))))))(x)
 
     case x =>
       em.Error(ExpressionException(s"matchSimpler unsupported expression type: $x"))
+  }
+
+  /**
+    * Phase 0 of the simplification pipeline: eliminate a complementary pair, such as x and -x in a
+    * sum or x and 1/x in a product, while the pair is still visible.
+    *
+    * NOTE this runs before `simplifyOperands` because that phase folds `-x` and `1/x` into a literal
+    * when x is a `Literal`, and then the pair can be recognized only by value, which would cancel two
+    * independent measurements that happen to be equal and opposite. Recognized here, by the
+    * structure of the tree, x - x is exactly zero and x / x exactly one, however fuzzy x is (#727).
+    *
+    * Only the plain identities are applied here, and only where they are needed and hold: x is
+    * fuzzy and finite, and for x / x nonzero. Everything else is left to `simplifyStructural`,
+    * whose special cases come first.
+    */
+  def simplifyComplementary: em.AutoMatcher[Expression] = em.Matcher[Expression, Expression]("Expression:simplifyComplementary") {
+    x =>
+      def finite(y: Expression): Boolean = y.evaluateAsIs.exists(z => z.toDouble.isFinite)
+      def nonzero(y: Expression): Boolean = y.evaluateAsIs.exists(z => z.toDouble != 0)
+      def inverse(f: ExpressionBiFunction): Option[(ExpressionMonoFunction, Expression)] = f match {
+        case Sum => Some(Negate -> Zero)
+        case Product => Some(Reciprocal -> One)
+        case _ => None
+      }
+      // NOTE an exact operand already cancels by evaluation, through the later phases and their
+      // normalization; order matters only where y carries fuzz.
+      def holds(f: ExpressionBiFunction, y: Expression): Boolean =
+        !y.isExact && finite(y) && (f != Product || nonzero(y))
+      // NOTE an angle less itself is the zero angle, as in complementaryTermsEliminatorBiFunction.
+      def identity(f: ExpressionBiFunction, y: Expression, e: Expression): Expression =
+        if (f == Sum && y.evaluateAsIs.exists(_.isInstanceOf[Angle])) Literal(Angle.zero) else e
+      x match {
+        case BiFunction(a, UniFunction(b, g), f) if a == b && inverse(f).exists(_._1 == g) && holds(f, a) =>
+          em.Match(identity(f, a, inverse(f).get._2))
+        case BiFunction(UniFunction(b, g), a, f) if a == b && inverse(f).exists(_._1 == g) && holds(f, a) =>
+          em.Match(identity(f, a, inverse(f).get._2))
+        // NOTE w, what is left, is a strict subterm of x, so simplifying it here terminates.
+        case BiFunction(BiFunction(w, a, f1), UniFunction(b, g), f) if f1 == f && a == b && inverse(f).exists(_._1 == g) && holds(f, a) =>
+          em.Match(w.simplify)
+        case BiFunction(BiFunction(a, w, f1), UniFunction(b, g), f) if f1 == f && a == b && inverse(f).exists(_._1 == g) && holds(f, a) =>
+          em.Match(w.simplify)
+        case _ =>
+          em.Miss("simplifyComplementary: no complementary pair", x)
+      }
   }
 
   /**
