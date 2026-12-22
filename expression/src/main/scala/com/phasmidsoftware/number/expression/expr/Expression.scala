@@ -1042,6 +1042,9 @@ object Expression {
     case Root.phi => LatexRenderer.latexPhi
     case Root.psi => LatexRenderer.latexPsi
     case EulerMascheroni => LatexRenderer.latexGamma
+    // NOTE any other root is written as its solution is: lazymath"\sqrt{2}" simplifies to a
+    // QuadraticRoot, which fell through to render and gave "√2", which is not LaTeX (#906).
+    case r: AbstractRoot => summon[LatexRenderer[Eager]].toLatex(r.solution)
     // Add any other Expression subtypes
     case other => other.render
   }
