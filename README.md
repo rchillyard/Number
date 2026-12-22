@@ -42,7 +42,7 @@ Number is organized into multiple modules:
 
 #### Current Version
 
-This version is 1.14.1 (see [HISTORY](docs/HISTORY.md) for what changed in each version).
+This version is 1.14.2 (see [HISTORY](docs/HISTORY.md) for what changed in each version).
 
 To use Number in your project, add the following dependency, where `x.y.z` is the latest version on Maven Central: it's shown on the [Sonatype Central](https://central.sonatype.com/artifact/com.phasmidsoftware/number_3) badge at the top of this page.
 
@@ -1429,6 +1429,8 @@ Override any of them in your own `application.conf`, or with a system property s
 | `number.render.percentage-above` | `0.0001` | A relative fuzz wider than this is written as a percentage |
 | `number.render.continued-fraction-terms` | `5` | Terms a continued fraction's toString shows |
 | `number.fuzzy.comparison-confidence` | `0.317` | How sure a fuzzy comparison must be: a tail probability, so smaller is looser |
+| `number.fuzzy.negligible-ratio` | `10` | Combining two fuzzes, one more than this many times the other leaves the other out |
+| `number.fuzzy.negligible-ratio-linear` | `200` | The same for two Boxes, whose half-widths add, so the smaller matters longer |
 | `number.rational.tolerance` | `1E-14` | How close the Rational made from a Double must be |
 | `number.rational.max-denominator` | `1000000000` | The largest denominator of that Rational |
 | `number.parse.exact-decimal-places` | `14` | A parsed decimal with up to this many places is exact |

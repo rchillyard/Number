@@ -1,6 +1,19 @@
 # Migration and Version History
 
 ## Versions
+* Version 1.14.2 (fuzz that is counted once, rendering to a width, worksheets that are checked): a patch release, binary-compatible with 1.14.1. MiMa checks it against 1.14.1 with no filters. **In brief:**
+  - **A fuzzy factor used twice is one quantity.** An expression collects a repeated fuzzy factor into a power before it combines the factors, so t·t has t's relative fuzz twice (2σ), not √2σ as if the two copies were independent (#971). Eager arithmetic still assumes independent operands.
+  - **Rule 2 is configured.** Its ratio, ten, is the setting `number.fuzzy.negligible-ratio`. Two Boxes, whose half-widths add, use `number.fuzzy.negligible-ratio-linear`, 200 (#971).
+  - **`render(width)`** renders any value in at most that many characters, for tables. It falls back to a marked decimal, and to `###` when nothing fits (#950).
+  - **The worksheets are checked.** `worksheetTranscriptCheck` compares what each worksheet prints with a committed transcript (#972, #720). The key values are pinned against Wolfram and OEIS (#991).
+  - **Results that change, because the old ones were wrong:**
+    - g·t·t carries t's fuzz twice: the pendulum's length is ±0.66%, not ±0.25% (#971).
+    - Two Boxes keep a smaller contribution down to 1/200 of the larger, where it was dropped below 1/10 and the sum was understated by up to 8% (#971).
+    - Where Rule 2 drops a term, the surviving fuzz keeps its shape (#971).
+    - Basel.sc's estimate of π adds the midpoint of the tail's bounds, and its Box holds π (#993).
+
+    Every issue closed in 1.14.2, with a line on its fix, is listed in [the 1.14.2 release notes](releaseNotes/1_14_2.md).
+
 * Version 1.14.1 (valid mathematics that threw, rendering, configuration): a patch release, binary-compatible with 1.14.0. MiMa checks it against 1.14.0 with no filters. **In brief:**
   - **Valid mathematics that threw now works.** The thrown-exception audit (#921) found many of these. Now handled:
     - roots of zero and sixth roots (#934, #936);
