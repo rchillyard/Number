@@ -578,6 +578,16 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
     negated.base shouldBe base.negate
   }
 
+  behavior of "LinearSolution.conjugate"
+
+  // #527: the conjugate is the other root of the minimal polynomial. A linear polynomial has one
+  // root, so a LinearSolution is its own conjugate, as a real number is its own complex conjugate.
+  it should "be its own conjugate (#527)" in {
+    val solution = LinearSolution(RationalNumber(Rational(3, 2)))
+    solution.conjugate shouldBe solution
+    solution.conjugate.conjugate shouldBe solution
+  }
+
   behavior of "LinearSolution.normalize"
 
   it should "normalize to offset when base is zero" in {

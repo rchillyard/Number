@@ -266,8 +266,8 @@ trait Solution extends Eager with Negatable[Solution] {
     * Computes and returns the conjugate of the current `Solution` instance.
     *
     * The conjugate is the other root of this value's minimal polynomial: the complex
-    * conjugate for a `Complex`, and the same base with the opposite `coefficient` for a
-    * `QuadraticSolution`.
+    * conjugate for a `Complex`, the same base with the opposite `coefficient` for a
+    * `QuadraticSolution`, and the value itself for a `LinearSolution`, whose polynomial has one root.
     *
     * @return a new `Solution` instance representing the conjugate of the current instance
     */

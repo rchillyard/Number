@@ -808,17 +808,14 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
   def branches: Int = 1
 
   /**
-    * Computes and returns the conjugate of the current `Solution` instance.
+    * The conjugate: the other root of this value's minimal polynomial.
     *
-    * The conjugate represents a value or transformation that is mathematically
-    * paired oppositely with the current instance based on the structure and
-    * properties of the `Solution` implementation.
+    * A linear polynomial has one root, so a `LinearSolution` is its own conjugate, just as a real
+    * number is its own complex conjugate. This is the defined value, not a placeholder (#527).
     *
-    * Normally, the `coefficient` of the conjugate, added to the current `coefficient` should equal `branches`.
-    *
-    * @return a new `Solution` instance representing the conjugate of the current instance
+    * @return this `LinearSolution`.
     */
-  def conjugate: Solution = this // CONSIDER throwing an exception instead. (#527)
+  def conjugate: Solution = this
 
   /**
     * Normalizes the current instance of `LinearSolution` to its simplest equivalent form.
