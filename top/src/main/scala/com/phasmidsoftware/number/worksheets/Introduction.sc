@@ -28,8 +28,9 @@ println(negOne.render)
 /**
   * This demonstrates the "Basel" problem, another famous problem solved first by Euler.
   * [[https://en.wikipedia.org/wiki/Basel_problem]]
-  * This should output the following: 3.140637100985938±0.03%
-  * NOTE that it converges slowly so it's probably not a good idea to reduce the tolerance much more.
+  * This should output the following: 3.141593*
+  * NOTE that it converges slowly, but the estimate adds the midpoint of the interval the omitted tail
+  * is known to lie in, 1/1000 to 1/999, so 999 terms give π to about 3E-10 (#860).
   */
 val basel: InfiniteSeries[FuzzyNumber] = InfiniteSeries(LazyList.from(1).map(x => Rational(x).invert.power(2)), PSeries(2))
 val stringsBasel = basel.render(10)

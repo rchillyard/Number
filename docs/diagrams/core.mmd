@@ -222,6 +222,7 @@ classDiagram
   class Convergence {
     <<trait>>
     +def tailBound(firstOmittedIndex:Int,firstOmittedTerm:Double) Double
+    -def tailInterval(firstOmittedIndex:Int,firstOmittedTerm:Double) Tuple2~D
   }
   class CoreContext {
     <<trait>>

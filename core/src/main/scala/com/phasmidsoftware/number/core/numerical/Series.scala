@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.inner.{Fuzz, Fuzziness, HasValue}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzz, Fuzziness, HasValue}
 import com.phasmidsoftware.number.core.inner.Notation
 import com.phasmidsoftware.number.core.inner.HasValue.DoubleHasValue
 
@@ -135,6 +135,49 @@ object Series {
         // for and claiming zero uncertainty would overstate what truncating at all can promise.
         epsilon
     }
+
+  /**
+    * The interval the omitted tail is known to lie in, signed: see `Convergence.tailInterval`.
+    *
+    * @param convergence how fast the series converges.
+    * @param terms       all the terms of the series.
+    * @param nTaken      how many of them were included in the partial sum.
+    * @param epsilon     the tolerance that stopped it, used if the series ran out of terms.
+    * @param value       how to read the value of a term, with its sign.
+    * @return the least and greatest values of the omitted tail.
+    */
+  def tailInterval[X](convergence: Convergence, terms: Seq[X], nTaken: Int, epsilon: Double)(value: X => Double): (Double, Double) =
+    terms.drop(nTaken).headOption match {
+      case Some(x) =>
+        convergence.tailInterval(nTaken, value(x))
+      case None =>
+        (-epsilon, epsilon)
+    }
+
+  /**
+    * Adds the omitted tail, known to lie in `interval`, to a partial sum `x`.
+    *
+    * The tail is a hard limit, not a random error, so it is a Box. Its centre is the midpoint of the
+    * interval, which for a tail of known sign is well away from zero: centring the Box on the partial
+    * sum would put the true sum at its edge (#860). A `FuzzyNumber` is moved to that midpoint; any
+    * other `Fuzz` keeps its value and takes a Box wide enough to cover the whole interval.
+    *
+    * @param interval the least and greatest values of the omitted tail.
+    * @param x        the partial sum.
+    * @return the estimate of the whole sum, with the tail's uncertainty added.
+    */
+  def addTail(interval: (Double, Double))(x: Fuzz[Double]): Fuzz[Double] = {
+    val (low, high) = interval
+    x match {
+      case n: FuzzyNumber =>
+        val mid = (low + high) / 2
+        // NOTE the interval is in n's own units, as the terms were read (sine's are multiples of 𝛑).
+        val moved = if (mid == 0) n else n doAdd FuzzyNumber(mid, n.rep)
+        moved.addFuzz(AbsoluteFuzz((high - low) / 2, Box))
+      case f =>
+        f.addFuzz(AbsoluteFuzz(math.max(-low, high), Box))
+    }
+  }
 }
 
 /**
@@ -165,15 +208,10 @@ abstract class AbstractSeries[X: Numeric](terms: Seq[X]) extends Series[X] {
     val magnitude: X => Double = x => math.abs(summon[Numeric[X]].toDouble(x))
     val taken = terms.takeWhile(x => magnitude(x) > epsilon)
     val triedX: Try[X] = Try(taken.sum)
-    val bound = Series.tailBound(convergence, terms, taken.length, epsilon)(magnitude)
+    val interval = Series.tailInterval(convergence, terms, taken.length, epsilon)(summon[Numeric[X]].toDouble)
     val result: Try[Fuzz[Double]] = triedX map {
       case f: Fuzz[Double] @unchecked =>
-        f.fuzz match {
-          case Some(z) =>
-            f.addFuzz(z.uncertainty(bound))
-          case None =>
-            f.addFuzz(f.noFuzz.uncertainty(bound))
-        }
+        Series.addTail(interval)(f)
     }
     //    val result: Try[Fuzz[Double]] = Series.composeFuzz[Double](ratio)(triedDouble)
     result.asInstanceOf[Try[X]]
@@ -253,15 +291,10 @@ abstract class AbstractInfiniteSeries[X: Numeric](terms: LazyList[X]) extends Se
     val isValid: X => Boolean = x => x == xn.zero || absDouble(x) > epsilon
     val taken = terms.takeWhile(isValid)
     val triedX = Try(taken.sum(using xn))
-    val bound = Series.tailBound(convergence, terms, taken.length, epsilon)(absDouble)
+    val interval = Series.tailInterval(convergence, terms, taken.length, epsilon)(xn.toDouble)
     val result: Try[Fuzz[Double]] = triedX map {
       case f: Fuzz[Double] @unchecked =>
-        f.fuzz match {
-          case Some(z) =>
-            f.addFuzz(z.uncertainty(bound))
-          case None =>
-            f.addFuzz(f.noFuzz.uncertainty(bound))
-        }
+        Series.addTail(interval)(f)
     }
     result.asInstanceOf[Try[X]]
   }

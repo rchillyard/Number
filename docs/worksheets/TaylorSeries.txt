@@ -6,8 +6,9 @@ val sineXseries: Series[FuzzyNumber] = InfiniteSeries(
   convergence = Alternating
 )
 val estimatedSineX: Try[FuzzyNumber] = Success(
-  FuzzyNumber(Left(Left(Some(0.009998355065933152))),𝛑,Some(AbsoluteFuzz(8.117424252833536E-11,Gaussian)))
+  FuzzyNumber(Left(Left(Some(0.009998355106520272))),𝛑,Some(AbsoluteFuzz(4.058712126416768E-11,Box)))
 )
 val probablyTheSame: Boolean = false
 val mathSineX: FuzzyNumber = FuzzyNumber(Left(Left(Some(0.03141075907812829))),,Some(RelativeFuzz(3.6044460713648876E-16,Box)))
-val probablyTheSame2: Boolean = true
+val difference: FuzzyNumber = FuzzyNumber(Left(Left(Some(-1.2750221017876484E-10))),,Some(AbsoluteFuzz(1.2750820199386727E-10,Box)))
+val sinXIsInTheBox: Boolean = true

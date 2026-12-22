@@ -100,16 +100,19 @@ class ConvergenceSpec extends AnyFlatSpec with should.Matchers {
     }
   }
 
-  // The nominal value was never in doubt; it is the error bar that did not keep up with it.
+  // NOTE (#860) the partial sums fall short of pi, since the omitted terms are all positive, and
+  // this asserted that shortfall. The estimate now adds the midpoint of the interval the tail lies
+  // in, by the integral test, so it is no longer one-sided: its error is about 1E-5 at 1E-3 and
+  // falls by about thirty times for each tenfold tightening, far faster than the shortfall did.
   it should "approach pi as the tolerance tightens" in {
-    val shortfalls = Seq(1E-3, 1E-4, 1E-5, 1E-6) map {
+    val errors = Seq(1E-3, 1E-4, 1E-5, 1E-6) map {
       epsilon =>
         val pi = (6 * basel.evaluateToTolerance(epsilon).get).sqrt
-        math.Pi - pi.toNominalDouble.getOrElse(fail(s"no value at $epsilon"))
+        math.abs(math.Pi - pi.toNominalDouble.getOrElse(fail(s"no value at $epsilon")))
     }
-    shortfalls foreach (_ should be > 0.0) // the omitted terms are all positive
-    shortfalls zip shortfalls.tail foreach {
-      case (coarse, fine) => fine should be < coarse
+    errors.head should be < 2E-5
+    errors zip errors.tail foreach {
+      case (coarse, fine) => fine should be < coarse / 10
     }
   }
 }

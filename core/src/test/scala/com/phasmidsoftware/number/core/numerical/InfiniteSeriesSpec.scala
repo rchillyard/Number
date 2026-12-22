@@ -40,24 +40,25 @@ class InfiniteSeriesSpec extends AnyFlatSpec with should.Matchers {
     val xy = basel.evaluateToTolerance(0.001)
     xy.isSuccess shouldBe true
     val pi = (6 * xy.get).sqrt
-    // NOTE was "±31%" until #657. The old convergenceRate of 0.001 stated an uncertainty of
-    // epsilon/0.001 = 1.0 on a partial sum of 1.58, where the omitted tail is 0.032.
-    pi.render shouldBe "3.1111323022281687±1%"
+    // NOTE was "±31%" until #657, and "3.1111323022281687±1%" until #860, which adds the midpoint
+    // of the tail's interval, 1/32 to 1/31, and states half its width as a Box. The value is the
+    // one Basel.sc gives for the same 31 terms (#993).
+    pi.render shouldBe "3.141602838602603±0.015%"
     pi.isSame(FuzzyNumber.pi) shouldBe true
   }
   it should "evaluateToTolerance 0.00001" in {
     val xy = basel.evaluateToTolerance(0.00001)
     xy.isSuccess shouldBe true
     val pi = (6 * xy.get).sqrt
-    // NOTE was "±0.3%" until #657, which overstated the uncertainty by a factor of 3.2.
-    pi.render shouldBe "3.1385740505663335±0.096%"
+    // NOTE was "±0.3%" until #657, and "3.1385740505663335±0.096%" until #860.
+    pi.render shouldBe "3.14159*"
     pi.isSame(FuzzyNumber.pi) shouldBe true
   }
   it should "evaluateToTolerance 0.000001" in {
     val xy = basel.evaluateToTolerance(0.000001)
     xy.isSuccess shouldBe true
     val pi = (6 * xy.get).sqrt
-    pi.render shouldBe "3.140637100985938±0.03%"
+    pi.render shouldBe "3.141593*" // #860: was "3.140637100985938±0.03%"
     pi.fuzzyCompare(FuzzyNumber.pi, 0.25) shouldBe 0
   }
   // NOTE: salvaged from core/src/it/.../InfiniteSeriesFuncSpec, which was never compiled or run
@@ -80,7 +81,7 @@ class InfiniteSeriesSpec extends AnyFlatSpec with should.Matchers {
     val xy = basel.evaluateToTolerance(0.0000001)
     xy.isSuccess shouldBe true
     val pi = (6 * xy.get).sqrt
-    pi.render shouldBe "3.14129(30)" // #203: was "3.1412(3)"
+    pi.render shouldBe "3.1415927*" // #860: was "3.14129(30)", and "3.1412(3)" before #203
     pi.fuzzyCompare(FuzzyNumber.pi, 0.001) shouldBe 0
     pi.fuzzyCompare(FuzzyNumber.pi, 0.01) shouldBe 0
   }
