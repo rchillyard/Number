@@ -6,7 +6,6 @@ import org.scalacheck.Gen
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
-import scala.annotation.nowarn
 
 /**
   * The identities that tie a Shape's coverage, wiggle and threshold confidence together (#870, #887),
@@ -135,13 +134,6 @@ class ShapeSpec extends AnyFlatSpec with should.Matchers with ScalaCheckProperty
     val z = gaussian(2.0, 1.0)
     // Wolfram: N[1 - Erf[2/Sqrt[2]], 17] = 0.045500263896358414
     z.thresholdConfidence.get shouldBe 0.045500263896358414 +- 1E-12
-  }
-  it should "give the same value from the deprecated probabilityOfZero" in {
-    // NOTE probabilityOfZero is deprecated in favour of thresholdConfidence (#886); this covers it until it goes.
-    @nowarn("cat=deprecation")
-    def deprecatedProbabilityOfZero(z: FuzzyNumber): Option[Double] = z.probabilityOfZero
-    val z = gaussian(2.0, 1.0)
-    deprecatedProbabilityOfZero(z).get shouldBe z.thresholdConfidence.get
   }
   it should "find a value 2 sigma out probably zero only at a confidence below its tail" in {
     val z = gaussian(2.0, 1.0)

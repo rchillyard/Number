@@ -6,7 +6,6 @@ import com.phasmidsoftware.number.core.inner.Fuzziness.{createFuzz, monadicFuzzi
 import com.phasmidsoftware.number.core.inner.Notation.{Asterisk, Ellipsis}
 import com.phasmidsoftware.number.core.numerical.NumberParser
 import org.scalatest.flatspec.AnyFlatSpec
-import scala.annotation.nowarn
 import org.scalatest.matchers.should
 
 import scala.util.Try
@@ -85,20 +84,6 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   it should "fail to parse .." in {
     val z = p.parseAll(p.fuzz, "..")
     z should matchPattern { case p.Failure(_, _) => }
-  }
-
-  behavior of "the ~ operator on Double"
-  // NOTE the ~ operator is deprecated (#900); this covers it until it goes in 1.15.0.
-  it should "understand ..." in {
-    @nowarn("cat=deprecation")
-    def stated: FuzzyNumber = {
-      import FuzzyNumber.~
-      3.1415927 ~ 12
-    }
-    val x = stated
-    x.isExact shouldBe false
-    x.toString shouldBe "FuzzyNumber(Left(Left(Some(3.1415927))),,Some(AbsoluteFuzz(1.2E-6,Gaussian)))"
-    x.render shouldBe "3.1415927(12)"
   }
 
   behavior of "exponent"

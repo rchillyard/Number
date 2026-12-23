@@ -559,8 +559,8 @@ counted in units of the last place. For example, the proton-electron mass ratio:
 
     FuzzyNumber("1836.15267343(11)")
 
-The operator "~", which did the same following a _Double_ (`1836.15267343 ~ 11`), is deprecated in 1.14.0
-for removal in 1.15.0 (#900).
+The operator "~", which did the same following a _Double_ (`1836.15267343 ~ 11`), was deprecated in 1.14.0
+(#900) and removed in 1.15.0 (#910).
 
 ### Rendering
 There are three types of rendering available: _render_, _toLatex_ and _toString_.
@@ -1450,8 +1450,7 @@ number.logging.expression-matchers = debug   # the matchers that simplify an Exp
 number.logging.core-parsers = info           # the parsers that read numbers and rationals
 ```
 
-Before 1.14.0 the first was `number.expression.match-log-level`, which is still read through 1.14.x if
-it is set. The defaults, with every other setting of the library, are in core's `reference.conf`.
+Before 1.14.0 the first was `number.expression.match-log-level`, which 1.15.0 no longer reads. The defaults, with every other setting of the library, are in core's `reference.conf`.
 
 ## Testing
 See [Testing Conventions](docs/testing/TESTING_CONVENTIONS.md) for comprehensive testing guidelines.

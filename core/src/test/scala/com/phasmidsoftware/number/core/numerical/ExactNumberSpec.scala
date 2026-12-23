@@ -9,7 +9,6 @@ import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Euler, NatLog, 
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
-import scala.annotation.nowarn
 
 class ExactNumberSpec extends AnyFlatSpec with should.Matchers {
 
@@ -145,26 +144,6 @@ class ExactNumberSpec extends AnyFlatSpec with should.Matchers {
     FuzzyNumber(2) should not be FuzzyNumber(2, Radian, None)
   }
 
-  // NOTE the deprecated names kept through 1.14.x (#330, #823), used here and nowhere else in the library.
-  @nowarn("cat=deprecation")
-  private def deprecatedExact: Seq[FuzzyNumber] =
-    Seq(ExactNumber(2), ExactNumber(2, Radian), ExactNumber(Rational.half), ExactNumber(Value.fromInt(3), SquareRoot), Number(5), Number.pi)
-
-  @nowarn("cat=deprecation")
-  private def deprecatedMatch(x: FuzzyNumber): Option[(Value, Representation)] = x match {
-    case ExactNumber(v, r) => Some(v -> r)
-    case _ => None
-  }
-
-  it should "keep the deprecated ExactNumber and Number working (#330, #823)" in {
-    deprecatedExact shouldBe Seq(FuzzyNumber(2), FuzzyNumber(2, Radian), FuzzyNumber(Value.fromRational(Rational.half), PureNumber, None),
-      FuzzyNumber(Value.fromInt(3), SquareRoot, None), FuzzyNumber(5), FuzzyNumber.pi)
-    deprecatedExact.forall(_.isExact) shouldBe true
-    // NOTE ExactNumber(Rational) keeps the Rational: it does not specialize, as FuzzyNumber(Rational) does.
-    deprecatedExact(2).nominalValue shouldBe Value.fromRational(Rational.half)
-    deprecatedMatch(FuzzyNumber(2)) shouldBe Some(Value.fromInt(2) -> PureNumber)
-    deprecatedMatch(FuzzyNumber("2.5*")) shouldBe None
-  }
   it should "succeed with log" in {
     NoFuzz.log(FuzzyNumber(1), FuzzyNumber(2)) shouldBe Some(FuzzyNumber.zero)
     NoFuzz.log(FuzzyNumber(1024), FuzzyNumber(2)) shouldBe Some(FuzzyNumber(10))

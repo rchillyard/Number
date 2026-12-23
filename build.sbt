@@ -1,5 +1,7 @@
 // build.sbt for the Number project
 
+import com.typesafe.tools.mima.core._
+
 ThisBuild / organization := "com.phasmidsoftware"
 
 // NOTE 1.15.0 is a breaking release (#1000): under pvp a minor version may break binary
@@ -123,12 +125,100 @@ testAll := {
 // across all the Phasmid libraries, so the snippet stays correct if a name is ever capitalised.
 lazy val mimaSettings = Seq(
   mimaPreviousArtifacts := Set(organization.value %% moduleName.value % previousRelease),
-  // NOTE there are no filters: 1.14.0's 288 were retired once it was published (#923), as 1.13.0's
-  // were (#798) and 1.12.0's (#686). A filter kept past the release it was written for silently
-  // excuses the same break happening again. The next deliberate break adds its filters here, in
-  // `mimaBinaryIssueFilters ++= Seq(...)`, copied verbatim from MiMa's own failing output, and
-  // re-adds `import com.typesafe.tools.mima.core._` at the top of this file, which the problem
-  // types need. Number keeps its filters here rather than in src/main/mima-filters/.
+  // NOTE 1.15.0's deliberate breaks, grouped by issue and copied verbatim from MiMa's output. Retire
+  // them all once 1.15.0 is published, as 1.14.0's were (#923): a filter kept past the release it was
+  // written for silently excuses the same break happening again. Number keeps its filters here rather
+  // than in src/main/mima-filters/.
+  mimaBinaryIssueFilters ++= Seq(
+    // #910: the lazy-number prototype in core.misc and core.inner, deprecated in 1.14.1 (#930)
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.AndThen"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.AndThen$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Composed"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Composed$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.ComposedDifferentiable"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.ComposedDifferentiable$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.DifferentiableFunction"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Exp"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Exp$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.ExpDifferentiable"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.ExpDifferentiable$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Identity"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Identity$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Known"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.KnownDifferentiableFunction"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyDouble"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyDouble$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyFunction"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyFunction$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyFunction$DoubleLazyFunction$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyFunction$FuzzyLazyFunction$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyFunction$IntLazyFunction$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyFunction$RationalLazyFunction$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyFuzzy"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyFuzzy$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyNumber"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyNumber$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyNumber$DoubleIsLazyNumber$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyNumber$FuzzyIsLazyNumber$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyNumber$RationalIsLazyNumber$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyRational"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.LazyRational$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Named"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Named$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Product"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Product$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Sum"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.inner.Sum$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Bounded"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Bounded$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.DiFunc"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.DiFuncBase"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Exact"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Exact$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Fuzzy"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Fuzzy$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Fuzzy$FuzzyIsFractional"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Fuzzy$FuzzyIsNumeric"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Fuzzy$FuzzyIsOrdering"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Fuzzy$FuzzyNumeric$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.FuzzyBase"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.FuzzyParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Gaussian"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Gaussian$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Inverse"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Inverse$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Negative"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Negative$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Power"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Power$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Times"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Times$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.misc.Valuable"),
+    // #910: the old names of FuzzyNumber: the Number alias and the ExactNumber object (#823)
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.ExactNumber"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.ExactNumber$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Number$package"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Number$package$"),
+    // #910: fuzz members that restated a Shape (#870, #886)
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AbsoluteFuzz.absoluteWiggle$default$1()Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AbsoluteFuzz.absoluteWiggle(Double)Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AbsoluteFuzz.probability(Double,Double)Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AbsoluteFuzz.probabilityOfZero(Double)Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Fuzziness.probability(Double,Double)Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Fuzziness.probabilityOfZero(Double)Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.probability(Double,Double)Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.probabilityOfZero(Double)Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.relativeWiggle$default$1()Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.relativeWiggle(Double)Double"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.FuzzyNumber.probabilityOfZero()scala.Option"),
+    // #910: the ~ operator (#900)
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.FuzzyNumber.~(Double,Int)com.phasmidsoftware.number.core.numerical.FuzzyNumber"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.FuzzyNumber.~(java.lang.String,Int)scala.util.Try"),
+    // #910: QuadraticSolution's never-implemented *(Solution) and NoScalar, deprecated in 1.14.1 (#929)
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.*(com.phasmidsoftware.number.algebra.eager.Solution)com.phasmidsoftware.number.algebra.eager.Solution"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.eager.NoScalar"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.eager.NoScalar$")
+  )
 )
 
 // ============================================================================
