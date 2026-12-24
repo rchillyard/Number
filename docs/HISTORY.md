@@ -9,6 +9,10 @@
     - The logging key `number.expression.match-log-level` (#868), which is no longer read: set `number.logging.expression-matchers`.
     - The lazy-number prototype (#930): `Fuzzy`, `Exact`, `Gaussian`, `Bounded`, `FuzzyParser`, `DiFunc` and its cases, and `Valuable` in `core.misc`; `LazyNumber`, `LazyFunction` and their subclasses in `core.inner`. `Expression` does what it did. Its five specs go with it.
     - In algebra (#929): `QuadraticSolution.*(Solution)`, which could only throw, and `NoScalar`; write `Option[Scalar]` for an absent scalar.
+  - **`Real` and `RationalNumber` share a base, `RationalValued`** (#949). Both hold a `Rational` value with an optional fuzz, which `RationalNumber` always has as `None`. The base defines once what depends only on the value and the fuzz: `maybeFuzz`, `nominalValue`, `maybeDouble`, `toDouble`, `maybeRational`, `compareExact`, `eqv`, `toFuzzyNumber` and `toOldFuzzyNumber`. It is a trait under `Number`, so `RationalNumber` keeps its exactness from `ExactNumber`, and `WholeNumber` stays outside. Each class keeps its own typeclass instance (ring or field), its operators, `normalize` and its rendering.
+    - **Renamed: `Real.toRational` is `maybeRational`**, an `Option[Rational]` that is `Some` only for an exact value. It clashed with `Q.toRational: Rational`, and is now defined for `RationalNumber` too.
+    - `RationalNumber` is now a `MaybeFuzzy`.
+    - `compareExact` no longer compares exactly through an approximate `Real`. `Real(1/2).compareExact(Angle.pi)` was `Some(-1)`, from π's Double; it is `None`, and `compare` uses the approximation as it should.
   - **Methods that threw where the answer exists now give it** (#945). No signature changes. Each fix comes from the #921 audit:
     - `Number.compare(Scalar)` compares an exact number with an angle, as `Real` already did: `WholeNumber(1).compare(Angle.pi)` is -1, where it reported a "logic error".
     - Exponentials combine across bases: e^1 + 2^1 is e^(1 + ln 2), with a fuzzy exponent.

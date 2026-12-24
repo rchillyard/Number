@@ -18,7 +18,7 @@ import com.phasmidsoftware.number.core.inner.{Percent, Rational}
 
 import scala.language.implicitConversions
 import scala.reflect.ClassTag
-import scala.util.{Success, Try}
+import scala.util.Try
 
 /**
   * Represents a rational number based on the `Rational` type, providing various
@@ -40,7 +40,7 @@ import scala.util.{Success, Try}
   *                   Similarly to the `degrees` attribute of `Angle`,
   *                   this is a flag that is primarily cosmetic.
   */
-case class RationalNumber(r: Rational, percentage: Boolean = false)(val maybeName: Option[String] = None) extends ExactNumber with Q with CanAddAndSubtract[RationalNumber] with CanMultiplyAndDivide[RationalNumber] with Scalable[ExactNumber] {
+case class RationalNumber(r: Rational, percentage: Boolean = false)(val maybeName: Option[String] = None) extends RationalValued with ExactNumber with Q with CanAddAndSubtract[RationalNumber] with CanMultiplyAndDivide[RationalNumber] with Scalable[ExactNumber] {
   /**
     * Normalizes the current object to ensure it is represented in a simplified form.
     * If the denominator (r.d) is 1, it represents the object as a WholeNumber.
@@ -100,29 +100,6 @@ case class RationalNumber(r: Rational, percentage: Boolean = false)(val maybeNam
   lazy val maybeQ: Option[Q] = Some(this)
 
   /**
-    * Compares this `RationalNumber` instance with another `Scalar` instance for exact equivalence.
-    * The comparison is performed by checking the type of the given `Scalar` and attempting an exact comparison
-    * if applicable. The result is encapsulated in an `Option[Int]`.
-    *
-    * @param that the `Scalar` instance to compare against
-    * @return an `Option[Int]`:
-    *         - `Some(-1)` if this `RationalNumber` is less than `that`
-    *         - `Some(0)` if this `RationalNumber` is equal to `that`
-    *         - `Some(1)` if this `RationalNumber` is greater than `that`
-    *         - `None` if the exact comparison is not possible
-    */
-  def compareExact(that: Structure): Option[Int] = that match {
-    case RationalNumber(o, _) =>
-      Some(r.compareTo(o))
-    case WholeNumber(x) =>
-      Some(r.compare(Rational(x)))
-    case Real(v, None) => // exact Real only
-      Some(r.compare(v)) // NOTE exact, now that a Real's value is a Rational (#689)
-    case _ =>
-      None
-  }
-
-  /**
     * Converts the given instance of type `T` (a subtype of `Structure`) into an optional transformed instance of the same type.
     *
     * The method attempts to match the input object `t` to specific subtypes (`Real`, `WholeNumber`) and performs
@@ -151,6 +128,11 @@ case class RationalNumber(r: Rational, percentage: Boolean = false)(val maybeNam
     * @return the Rational representation of this RationalNumber.
     */
   lazy val toRational: Rational = r
+
+  /**
+    * The value, as `RationalValued` names it (#949).
+    */
+  lazy val value: Rational = r
 
   /**
     * Scales the current instance of `RationalNumber` by the given `Int` value.
@@ -194,26 +176,6 @@ case class RationalNumber(r: Rational, percentage: Boolean = false)(val maybeNam
     */
   def unary_- : RationalNumber =
     rationalNumberIsField.negate(this)
-
-  /**
-    * Compares two instances of `Eager` for equality.
-    *
-    * This method is intended to check if the provided instances, `x` and `y`,
-    * are equivalent. Currently, this functionality is not implemented
-    * and will return a failure with an appropriate exception message.
-    *
-    * @param that the first `Eager` instance to compare
-    * @return a `Try[Boolean]` where:
-    *         - `Success(true)` indicates the objects are equivalent
-    *         - `Success(false)` indicates the objects are not equivalent
-    *         - `Failure` indicates this functionality is not implemented
-    */
-  override def eqv(that: Eager): Try[Boolean] = (this.normalize, that.normalize) match {
-    case (RationalNumber(rx, _), RationalNumber(ry, _)) =>
-      Success(rx == ry)
-    case _ =>
-      super.eqv(that)
-  }
 
   override def toString: String = {
     val percentage = if (this.percentage) s"($Percent)" else ""
