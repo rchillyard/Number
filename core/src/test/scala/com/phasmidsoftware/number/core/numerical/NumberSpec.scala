@@ -165,12 +165,12 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "work for E∧2 as RealField" in {
     // NOTE (#873) e² is "𝜀²": until #873 this was written "2𝜀", which is now 2e.
     val target = FuzzyNumber("\uD835\uDF00²").normalize.asInstanceOf[RealField]
-    target.x.scale(PureNumber).render shouldBe "7.3890560989307*" // #874: a Box is marked; was "7.3890560989306500[95]"
+    target.x.scale(PureNumber).render shouldBe "7.38905609893065≈" // #906: as algebra renders it (Wolfram: E^2 = 7.3890560989306502272); was "7.3890560989307*"
   }
   it should "work for E, SquareRoot" in {
     val target = FuzzyNumber(math.E * math.E)
     val result = target.sqrt.normalize.asInstanceOf[RealField]
-    result.render shouldBe "2.71828182845905*" // #874: a Box is marked; was "2.7182818284590450[35]"
+    result.render shouldBe "2.718281828459045≈" // #906 (Wolfram: E = 2.7182818284590452354); was "2.71828182845905*"
   }
   it should "work for NatLog, SquareRoot" taggedAs Slow in {
     val target = FuzzyNumber.e
@@ -771,7 +771,9 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   it should "add 1 to √3" in {
     val x1 = FuzzyNumber.one
     val x2 = RealField(FuzzyNumber.root3)
-    (x1 `add` x2) should ===(RealField(2.732050807568878))
+    // Wolfram: 1 + Sqrt[3] = 2.7320508075688772935, whose nearest Double is 2.732050807568877. The old
+    // expected value, 2.732050807568878, passed only while sqrt's fuzz was Some(3) (#906).
+    (x1 `add` x2) should ===(RealField(2.732050807568877))
   }
   it should "add 1 to √5" in {
     val x1 = FuzzyNumber.one
@@ -1272,7 +1274,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   // itself for ever -- a tail call, so a loop rather than a StackOverflow.
   it should "be ln|x| + i.pi for a negative, which is the principal value" in {
     FuzzyNumber.ln(FuzzyNumber(-2)) shouldBe ComplexCartesian(FuzzyNumber(2).ln.asNumber.get, FuzzyNumber.pi)
-    FuzzyNumber.ln(FuzzyNumber(-2)).render shouldBe "(0.69314718055995*+i𝛑)" // #874: a Box is marked; was "(0.69314718055994530[89]+i𝛑)"
+    FuzzyNumber.ln(FuzzyNumber(-2)).render shouldBe "(0.693147180559945≈+i𝛑)" // #906 (Wolfram: Log[2] = 0.69314718055994530942); was "(0.69314718055995*+i𝛑)"
   }
   it should "be i.pi for -1" in {
     FuzzyNumber.ln(FuzzyNumber(-1)) shouldBe ComplexCartesian(FuzzyNumber.zero, FuzzyNumber.pi)

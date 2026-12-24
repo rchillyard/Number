@@ -116,8 +116,8 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
     MonadicOperationExp.relativeFuzz(2.0) shouldBe 2.0
     MonadicOperationExp.relativeFuzz(0.5) shouldBe 0.5
   }
-  it should "have precision loss of 3" in {
-    MonadicOperationExp.fuzz shouldBe Some(3)
+  it should "have precision loss of 1" in {
+    MonadicOperationExp.fuzz shouldBe Some(1) // #906: Math.exp is within one ULP
   }
 
   behavior of "MonadicOperationLn"
@@ -136,8 +136,8 @@ class OperationsSpec extends AnyFlatSpec with should.Matchers {
     MonadicOperationLn.relativeFuzz(math.E) shouldBe 1.0 +- 1E-10
     MonadicOperationLn.relativeFuzz(math.E * math.E) shouldBe 0.5 +- 1E-10
   }
-  it should "have precision loss of 3" in {
-    MonadicOperationLn.fuzz shouldBe Some(3)
+  it should "have precision loss of 1" in {
+    MonadicOperationLn.fuzz shouldBe Some(1) // #906: Math.log is within one ULP
   }
 
   behavior of "MonadicOperationSin"

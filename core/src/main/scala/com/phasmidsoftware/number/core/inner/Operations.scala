@@ -205,7 +205,10 @@ case object MonadicOperationExp extends MonadicOperation {
   /**
     * Relative precision, as used by Fuzziness.createFuzz.
     */
-  val fuzz: Option[Int] = Some(3)
+  // NOTE Math.exp is within one ULP (its Javadoc), which Some(1), 3.2E-16, covers. It was Some(3), 1.28E-15,
+  // which marked e scaled to a number with an asterisk at fourteen places where algebra's e has only noise (#906),
+  // the overstatement #897 fixed for sin, cos and tan.
+  val fuzz: Option[Int] = Some(1)
 
   /**
     * Computes the exponential of the given integer if the input is `0`.
@@ -273,7 +276,8 @@ case object MonadicOperationLn extends MonadicOperation {
   /**
     * Relative precision, as used by Fuzziness.createFuzz.
     */
-  val fuzz: Option[Int] = Some(3)
+  // NOTE Math.log is within one ULP (its Javadoc): Some(1), as for exp (#906).
+  val fuzz: Option[Int] = Some(1)
 
   /**
     * Computes the natural logarithm of an integer. If the input is `1`, it returns `Success(0)`.
@@ -478,7 +482,9 @@ case class MonadicOperationAtan(xSign: Int, ySign: Int) extends MonadicOperation
     if (t == 0) 0.0
     else -2 * t * t * t / (math.pow(1 + t * t, 2) * math.atan(t))
 
-  val fuzz: Option[Int] = Some(4)
+  // NOTE Math.atan is within one ULP; the quadrant's π and the division by π are two more roundings, and
+  // Some(2), 6.4E-16, covers the three (#906). It was Some(4).
+  val fuzz: Option[Int] = Some(2)
 
   /**
     * Adjusts the given angle encapsulated in a Try[Rational], potentially flipping it and normalizing its value.
@@ -628,7 +634,9 @@ case object MonadicOperationSqrt extends MonadicOperation {
   /**
     * Relative precision, as used by Fuzziness.createFuzz.
     */
-  val fuzz: Option[Int] = Some(3)
+  // NOTE Math.sqrt is correctly rounded (IEEE 754), within half an ULP, which Some(0), 1.6E-16, covers (#906).
+  // MonadicOperationRoot keeps Some(3): its pow takes the exponent 1.0 / n, itself rounded.
+  val fuzz: Option[Int] = Some(0)
 
   private lazy val sqrtInt: Int => Try[Int] = // CONSIDER not using squareRoots: there are other ways. (#270)
     x => toTryWithThrowable(Rational.squareRoots.get(x))(OperationsException("Cannot create Int from Double"))
