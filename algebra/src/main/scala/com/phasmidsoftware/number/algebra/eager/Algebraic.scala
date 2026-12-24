@@ -395,7 +395,8 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     *
     * @param other the solution to be added to this quadratic solution
     * @return a new `Solution` representing the sum of this quadratic solution and the specified solution
-    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the addition with the specified solution is unsupported or leads to an error
+    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the addition with the specified solution is unsupported or leads to an error.
+    *       `add(Eager)` is the form that returns a `Failure` instead (#945).
     */
   def +(other: Solution): Solution = other match
     case algebraic: Algebraic =>
@@ -884,7 +885,8 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
     *
     * @param other the `Solution` to add to the current `LinearSolution`
     * @return the resulting `Solution` of the addition if supported
-    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the operation is not valid for the given `Solution`
+    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the operation is not valid for the given `Solution`.
+    *       `add(Eager)` is the form that returns a `Failure` instead (#945).
     */
   def +(other: Solution): Solution = other match {
     case linear: LinearSolution =>
@@ -903,11 +905,14 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
     * @return an optional solution representing the sum of the current solution
     *         and the given solution, or None if the operation is not valid
     */
-  override def add(addend: Eager): Try[Algebraic] = (value, addend) match {
-    case (v: CanAdd[eager.Number] @unchecked, LinearSolution(x: eager.Number)) =>
-      Success(LinearSolution(v + x))
-    case (v: CanAdd[eager.Number], y: eager.Number) =>
-      Success(LinearSolution(v + y))
+  override def add(addend: Eager): Try[Algebraic] = addend match {
+    // NOTE these used to match the value as a CanAdd[Number] @unchecked, which an Angle also is once
+    // erased, so LinearSolution(Angle.pi) + LinearSolution(1) threw a ClassCastException from a method
+    // typed Try (#945). Structure.add decides each pair of types, and fails where it cannot.
+    case LinearSolution(x) =>
+      value.add(x).map(LinearSolution(_))
+    case y: Structure =>
+      value.add(y).map(LinearSolution(_))
     case _ =>
       Failure(AlgebraException(s"LinearSolution.add($addend)"))
   }
@@ -962,8 +967,9 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
     * Scales the given rational value using the current value to produce an optional solution.
     *
     * @param r the rational value used as a multiplier during scaling
-    * @return an optional `Algebraic` as the result of scaling, or `None` if the operation is not valid
-    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the operation is not valid for the given `Solution`
+    * @return the `Algebraic` result of the scaling
+    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] where the value is not a `Scalar`,
+    *       as for an exponential: twice e is not a `Structure`, so there is no exact answer (#945).
     */
   def *(r: Rational): Algebraic = value match {
     case b: Scalar =>

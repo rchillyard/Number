@@ -102,33 +102,41 @@ case class Prime(n: BigInt) {
     fermat(a) == 1 && hasNoSmallerOrder(c, qs)(a)
 
   /**
-    * NOTE: this used to be known to fail for 23. For a prime up to `exhaustiveCandidateBound` the
-    * candidates are now tried in order, so the result is the smallest primitive root (#605).
+    * The smallest primitive root of this prime: the candidates are tried in order from 2, each
+    * with the test in `testPrimitiveRoot`, and p - 1 is factored once.
     *
-    * NOTE: This will yield only one of the primitive roots, the one where k = 1.
+    * NOTE: this used to be known to fail for 23 (#605). Above 10,000 it then tried twenty random
+    * candidates, and `testPrimitiveRoot` gave up on any prime past `Int.MaxValue`, so
+    * `Prime(2147483659).primitiveRoot` threw "too big" (#945). A primitive root is common enough that
+    * the ordered search stops early, so it now serves every prime.
     *
     * https://homepages.math.uic.edu/~leon/mcs425-s08/handouts/PrimitiveElements.pdf
     *
-    * @return
+    * @return the smallest primitive root.
     */
-  lazy val primitiveRoot: BigInt =
-    Prime.getRandomValues(n).find(a => fermat(a) == 1 && testPrimitiveRoot(a)) match
+  lazy val primitiveRoot: BigInt = {
+    val qs = Prime.primeFactors(n - 1)
+    // NOTE not LazyList.range, which refuses a range of more than Int.MaxValue elements.
+    LazyList.iterate(BigInt(2))(_ + 1).takeWhile(_ < n).find(Lucas(n - 1, qs)) match
       case Some(a) =>
         a
       case None =>
         throw PrimeException(s"primitiveRoot: failed to find primitive root for $this (are you sure it's prime?)")
+  }
 
   /**
-    * Method to test whether a BigInt is a primitive root of this Prime.
+    * Method to test whether a BigInt is a primitive root of this Prime: whether its order is p - 1,
+    * that is, a^(p-1) = 1 and a^((p-1)/q) != 1 for each prime q that divides p - 1.
+    *
+    * NOTE: this used to try every power of a below p - 1, which took time in proportion to p and
+    * threw "this prime is too big" past `Int.MaxValue` (#945). This is the same test that `Lucas`
+    * makes, and needs only the factors of p - 1.
     *
     * @param a a BigInt: the candidate primitive root.
     * @return true if a is a primitive root of this.
     */
-  def testPrimitiveRoot(a: BigInt): Boolean = toIntOption match
-    case Some(p) =>
-      (2 until p - 1).forall(j => modPow(a, j) != 1)
-    case None =>
-      throw PrimeException(s"testPrimitiveRoot: this prime is too big")
+  def testPrimitiveRoot(a: BigInt): Boolean =
+    Lucas(n - 1, Prime.primeFactors(n - 1))(a)
 
   /**
     * True if this is a valid prime number,
@@ -450,6 +458,12 @@ object Prime {
     def factorsR(result: List[PrimePower], n: BigInt, ps: LazyList[Prime]): List[PrimePower] = (n, ps) match {
       case (BigOne, _) =>
         result
+      // NOTE once h * h exceeds what is left, what is left is itself prime. Without this the search
+      // went on through every prime up to the largest factor, and the candidates were filtered for
+      // divisors first, so factoring 1000000006 = 2 * 500000003 walked every prime below 500000003
+      // (#945). Under maybeMax the search keeps its cap, and stops where it did before.
+      case (m, h #:: _) if maybeMax.isEmpty && h.toBigInt * h.toBigInt > m =>
+        result :+ PrimePower(Prime(m), 1)
       case (m, h #:: t) =>
         val (count, dividend) = factorCount(h, m)
         val newResult = if count > 0 then result :+ PrimePower(h, count) else result
@@ -462,7 +476,7 @@ object Prime {
       case Some(m) => allPrimes.take(m)
       case None => allPrimes
 
-    factorsR(List.empty, x.abs, candidates.filter(p => p.toBigInt |> x.abs))
+    factorsR(List.empty, x.abs, candidates)
   }
 
   /**
@@ -652,7 +666,8 @@ object Prime {
     factors.size > 2 && factors.forall(f => f.r == 1 && (n - 1) % (f.p.n - 1) == 0)
 
   /**
-    * Generates the candidate values a, with 2 <= a < p, that `Lucas` and `primitiveRoot` try.
+    * Generates the candidate values a, with 2 <= a < p, that `Lucas` tries. (`primitiveRoot` tried
+    * them too until #945; it now tries every candidate in order.)
     *
     * NOTE up to `exhaustiveCandidateBound` this is every candidate, in order, so that a search for a
     * primitive root cannot miss one that exists (#605). It used to be twenty random candidates for
@@ -672,7 +687,7 @@ object Prime {
 
   /**
     * The largest prime for which `getRandomValues` yields every candidate rather than a random
-    * sample (#605). A choice: the search stops at the first primitive root, which comes early.
+    * sample (#605). A choice: the search stops at the first witness, which comes early.
     */
   private final val exhaustiveCandidateBound = 10_000
 

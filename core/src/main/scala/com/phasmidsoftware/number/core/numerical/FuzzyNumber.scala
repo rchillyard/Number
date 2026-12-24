@@ -487,11 +487,15 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
   /**
     * Divide this Number by n.
     *
+    * NOTE a divisor in one of the scaled representations (radians, percent, degrees) is scaled to a
+    * pure number first, as `inverse` cannot invert a percentage or a degree: 1 / 50% is 2, where it
+    * used to throw (#945).
+    *
     * @param n another Number.
     * @return this quotient of this and n, i.e. this/n.
     */
   infix def doDivide(n: FuzzyNumber): FuzzyNumber = n.rep match {
-    case Radian =>
+    case Radian | Percent | Degree =>
       doMultiply(FuzzyNumber.inverse(n.scale(PureNumber)))
     case _ =>
       doMultiply(FuzzyNumber.inverse(n))
@@ -2356,6 +2360,10 @@ object FuzzyNumber {
       *
       * NOTE a NaN is recognized by its value, so that a fuzzy NaN is one too (#880).
       *
+      * NOTE NaN is ordered as `java.lang.Double.compare` orders it: after every other number, and
+      * equal to itself. This used to throw for a NaN and a non-NaN (#945); an `Ordering` must be
+      * total, and sorting a list that holds a NaN is legitimate.
+      *
       * @param x          the first Number.
       * @param y          the second Number.
       * @param confidence the probability criterion for a fuzzy difference to count as zero.
@@ -2365,7 +2373,8 @@ object FuzzyNumber {
       def isNaN(n: FuzzyNumber): Boolean = n.nominalValue == FuzzyNumber.NaN.nominalValue
 
       if (isNaN(x) && isNaN(y)) 0
-      else if (isNaN(x) || isNaN(y)) throw CoreException("cannot compare NaN with non-NaN")
+      else if (isNaN(x)) 1
+      else if (isNaN(y)) -1
       // NOTE the NatLog shortcut is still taken only for an exact x, as before #880. For a fuzzy x
       // it would decide the difference in log space, and two fuzzy values of ln √2 one ulp apart
       // (NumberSpec, "work for Log2, NatLog") would stop comparing equal.
@@ -2880,12 +2889,14 @@ object FuzzyNumber {
       * Converts the given `Number` instance to a `Double`.
       *
       * @param x the `Number` instance to be converted to a `Double`
-      * @return the `Double` representation of the input `Number`
+      * @return the `Double` representation of the input `Number`, and `Double.NaN` for NaN (#945)
       * @note Throws CoreException if the `Number` instance cannot be converted to a `Double`
       */
     def toDouble(x: FuzzyNumber): Double = x.maybeNominalDouble match {
       case Some(y) =>
         y
+      case None if x.nominalValue == FuzzyNumber.NaN.nominalValue =>
+        Double.NaN
       case None =>
         throw CoreException("toDouble: this is invalid")
     }

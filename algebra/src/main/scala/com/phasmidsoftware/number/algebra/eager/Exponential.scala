@@ -535,14 +535,20 @@ object Exponential {
       *
       * @param x the first `Exponential` to combine
       * @param y the second `Exponential` to combine
+      * NOTE across bases, the binary one is rebased: 2^y is e^(y ln 2), so e^x combined with 2^y is
+      * e^(x + y ln 2), whose exponent is fuzzy because ln 2 is. This used to throw (#945).
+      *
       * @return a new `Exponential` representing the sum of the value of the two provided `Exponential` instances
-      * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the input types are not compatible.
       */
     def combine(x: Exponential, y: Exponential): Exponential = (x, y) match {
       case (a: NaturalExponential, b: NaturalExponential) =>
         NaturalExponential(a.exponent + b.exponent) // Add exponents directly
       case (a: BinaryExponential, b: BinaryExponential) =>
         BinaryExponential(a.exponent + b.exponent)
+      case (a: NaturalExponential, b: BinaryExponential) =>
+        NaturalExponential(a.exponent + b.exponent * Real(math.log(2)))
+      case (a: BinaryExponential, b: NaturalExponential) =>
+        combine(b, a)
       case _ =>
         throw AlgebraException(s"Exponential.combine: $x, $y")
     }

@@ -378,14 +378,16 @@ class ExponentialSpec extends AnyFlatSpec with should.Matchers {
     ExponentialIsCommutativeMonoid.empty.number shouldBe WholeNumber.zero
   }
 
-  it should "throw exception when combining different exponential types" in {
+  it should "combine different exponential types by rebasing the binary one (#945)" in {
     import Exponential.ExponentialIsCommutativeMonoid
 
     val nat = NaturalExponential(WholeNumber.one)
     val bin = BinaryExponential(WholeNumber.one)
 
-    an[Exception] should be thrownBy {
-      ExponentialIsCommutativeMonoid.combine(nat, bin)
+    // NOTE this used to throw. Wolfram: N[1 + Log[2], 17] = 1.6931471805599453
+    ExponentialIsCommutativeMonoid.combine(nat, bin) match {
+      case NaturalExponential(x) => x.toDouble shouldBe 1.6931471805599453 +- 1E-15
+      case other => fail(s"expected a NaturalExponential, got $other")
     }
   }
 
