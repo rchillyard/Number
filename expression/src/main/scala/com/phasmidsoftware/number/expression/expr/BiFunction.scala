@@ -244,12 +244,14 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     case BiFunction(a, b, f) =>
       f match {
         case Log => s"log_${b.show}(${a.show})"
-        // NOTE show is render, which writes a product without parentheses (#825).
+        // NOTE show is render, which writes a product without parentheses (#825), and a sum without them
+        // too (#906), so an operand that is a sum is grouped here: (1 + √3) * (√3 + -1) printed as
+        // (1 + √3 * √3 + -1) until it was.
         case Power =>
-          def operand(x: Expression): String = if ProductRendering.isProduct(x) then s"(${x.show})" else x.show
+          def operand(x: Expression): String = if ProductRendering.isProduct(x) then s"(${x.show})" else ProductRendering.grouped(x)
           s"(${operand(a)} ^ ${operand(b)})"
         case Sum => s"(${a.show} + ${b.show})"
-        case Product => s"(${a.show} * ${b.show})"
+        case Product => s"(${ProductRendering.grouped(a)} * ${ProductRendering.grouped(b)})"
         case Atan => s"atan(${a.show},${b.show})"
       }
   }
