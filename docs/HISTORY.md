@@ -20,6 +20,13 @@
     - `Prime.primitiveRoot` and `testPrimitiveRoot` use the factors of p - 1, and work past `Int.MaxValue`. The primitive root is now always the smallest. `Prime.primeFactors` stops at the square root of what is left, where it walked every prime up to the largest factor.
     - `Eager.parse` returns a `Try`, the one level that had no such sibling. `Real("abc")` throws `CoreExceptionWithCause`, as `FuzzyNumber("abc")` does, where a raw `NumberFormatException` escaped.
     - Kept as documented preconditions: `+` on the two solutions (their `add` returns a `Try`), `LinearSolution * Rational` where the product is not a `Structure`, and `Rational.toInt` (`maybeInt` is its sibling).
+  - **The modules write the same value the same way** (#906). Each difference is pinned in `ModuleAgreementSpec`:
+    - e is written "e" in core, as in algebra and expression; core wrote the italic "𝜀", which is still read, so "𝜀²" and "2𝜀" parse as before. `Notation.sE` is "e", and `sEItalic` is the old spelling.
+    - e² is exact in every module: `math"\e^2"`, `exp(2)` and e·e are `NaturalExponential(2)`, rendered "e²", where they were 7.38905609893065≈ or exp(2). algebra writes an exact power of e as core does, "e²", "√e", "e∧-1", where it wrote "e^2"; and both LaTeX renderers write `\mathrm{e}^{2}`.
+    - exp, ln, sqrt and atan claim the error their `Math` function has, as #897 did for sin, cos and tan: 2e renders "5.43656365691809≈" in core, as in algebra, where it was "5.4365636569181*"; ln 2 is "0.693147180559945≈".
+    - A sum has no parentheses of its own: 1 + π renders "1 + 𝛑", where it was "(1 + 𝛑)", and exp(1 + π) "exp(1 + 𝛑)". An operand that needs them keeps them: "2·(1 + 𝛑)".
+    - The LaTeX of a product follows the order render uses: e × 2 is `2 \cdot \mathrm{e}`.
+    - 0.1 × 3 is exactly 0.3 in both modules; the README says which Double renders "0.3≈".
 
 * Version 1.14.2 (fuzz that is counted once, rendering to a width, worksheets that are checked): a patch release, binary-compatible with 1.14.1. MiMa checks it against 1.14.1 with no filters. **In brief:**
   - **A fuzzy factor used twice is one quantity.** An expression collects a repeated fuzzy factor into a power before it combines the factors, so t·t has t's relative fuzz twice (2σ), not √2σ as if the two copies were independent (#971). Eager arithmetic still assumes independent operands.
