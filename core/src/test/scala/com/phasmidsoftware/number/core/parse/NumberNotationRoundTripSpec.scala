@@ -174,17 +174,17 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   // NOTE every form in which a power of e renders must parse back to the same value (#855).
   it should "round-trip every rendered power of e" in {
     val cases = Seq(
-      numerical.FuzzyNumber(1, NatLog) -> "𝜀",
-      numerical.FuzzyNumber(2, NatLog) -> "𝜀²",
-      numerical.FuzzyNumber(5, NatLog) -> "𝜀⁵",
-      numerical.FuzzyNumber(12, NatLog) -> "𝜀∧12",
-      numerical.FuzzyNumber(-1, NatLog) -> "𝜀∧-1",
-      numerical.FuzzyNumber(0, NatLog) -> "𝜀∧0",
-      numerical.FuzzyNumber(Rational.half, NatLog) -> "√𝜀",
-      numerical.FuzzyNumber(Rational(1, 3), NatLog) -> "∛𝜀",
-      numerical.FuzzyNumber(Rational(1, 4), NatLog) -> "∜𝜀",
-      numerical.FuzzyNumber(Rational(2, 3), NatLog) -> "𝜀∧⅔",
-      numerical.FuzzyNumber(Rational(-1, 2), NatLog) -> "𝜀∧-½"
+      numerical.FuzzyNumber(1, NatLog) -> "e",
+      numerical.FuzzyNumber(2, NatLog) -> "e²",
+      numerical.FuzzyNumber(5, NatLog) -> "e⁵",
+      numerical.FuzzyNumber(12, NatLog) -> "e∧12",
+      numerical.FuzzyNumber(-1, NatLog) -> "e∧-1",
+      numerical.FuzzyNumber(0, NatLog) -> "e∧0",
+      numerical.FuzzyNumber(Rational.half, NatLog) -> "√e",
+      numerical.FuzzyNumber(Rational(1, 3), NatLog) -> "∛e",
+      numerical.FuzzyNumber(Rational(1, 4), NatLog) -> "∜e",
+      numerical.FuzzyNumber(Rational(2, 3), NatLog) -> "e∧⅔",
+      numerical.FuzzyNumber(Rational(-1, 2), NatLog) -> "e∧-½"
     )
     cases.foreach { case (x, expected) =>
       x.render shouldBe expected
@@ -213,7 +213,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     // parse (#201); so it is only checked to render as a value.
     numerical.FuzzyNumber.parse("𝜀∧1.5*").get.render shouldBe "4.4816890703380645±5.1%"
     // NOTE an exact exponent keeps the form, and round-trips exactly.
-    for (s <- Seq("𝜀²", "√𝜀", "𝜀∧⅔", "𝜀∧1.5")) numerical.FuzzyNumber.parse(s).get.render shouldBe s
+    for (s <- Seq("e²", "√e", "e∧⅔", "e∧1.5")) numerical.FuzzyNumber.parse(s).get.render shouldBe s
   }
 
   it should "read a multiple of e as that multiple, not a power (#873)" in {
@@ -229,9 +229,25 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     numerical.FuzzyNumber.parse("𝜀").get shouldBe e
   }
 
+  // NOTE until 1.15.0 a NatLog number was written with the italic epsilon, "𝜀". It is written "e" now, as algebra and
+  // expression write it, and the old spelling is still read, to the same number (#906).
+  it should "read the italic epsilon it no longer writes (#906)" in {
+    for ((old, now) <- Seq("𝜀" -> "e", "𝜀²" -> "e²", "𝜀⁵" -> "e⁵", "𝜀∧12" -> "e∧12", "√𝜀" -> "√e", "𝜀∧⅔" -> "e∧⅔", "1𝜀" -> "1e")) {
+      val x = numerical.FuzzyNumber.parse(old).get
+      x shouldBe numerical.FuzzyNumber.parse(now).get
+      x.render shouldBe now.stripPrefix("1")
+    }
+    // NOTE a multiple of e reads the same in either spelling; e followed by digits is still an exponent.
+    // Wolfram: N[2 E, 17] = 5.4365636569180905
+    numerical.FuzzyNumber.parse("2e").get.toNominalDouble.get shouldBe 5.4365636569180905 +- 1E-15
+    numerical.FuzzyNumber.parse("2e").get shouldBe numerical.FuzzyNumber.parse("2𝜀").get
+    // NOTE "2e5" never parsed: an integer takes an exponent only after a decimal point (see NumberParser).
+    numerical.FuzzyNumber.parse("2.0e5").get.toNominalDouble.get shouldBe 200000.0
+  }
+
   it should "render an exact Double power of e with its exponent (#904)" in {
     // NOTE until #904 this rendered as the bare "𝜀". An exact Double is marked to half its last place, as it is elsewhere.
-    numerical.FuzzyNumber(Value.fromDouble(Some(0.3)), NatLog, None).render shouldBe "𝜀∧0.3*"
+    numerical.FuzzyNumber(Value.fromDouble(Some(0.3)), NatLog, None).render shouldBe "e∧0.3*"
   }
 
   // ========== ACCEPTABLE NON-ROUND-TRIPS ==========

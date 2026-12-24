@@ -106,7 +106,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     FuzzyNumber.pi.toString shouldBe "\uD835\uDED1"
   }
   it should "work for E" in {
-    FuzzyNumber.e.toString shouldBe "\uD835\uDF00"
+    FuzzyNumber.e.toString shouldBe "e"
   }
   it should "work for Radian as scalar" in {
     val target = FuzzyNumber.pi.scale(PureNumber)
@@ -130,23 +130,23 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
   it should "work for E∧2" in {
     val target = FuzzyNumber.e `doPower` 2
-    target.toString shouldBe "\uD835\uDF00\u00B2"
+    target.toString shouldBe "e\u00B2"
   }
   it should "work for E∧3" in {
     val target = FuzzyNumber.e `doPower` 3
-    target.toString shouldBe "\uD835\uDF00\u00B3"
+    target.toString shouldBe "e\u00B3"
   }
   it should "work for E∧4" in {
     val target = FuzzyNumber.e `doPower` 4
-    target.toString shouldBe "\uD835\uDF00\u2074"
+    target.toString shouldBe "e\u2074"
   }
   it should "work for E∧10" in {
     val target = FuzzyNumber.e `doPower` 10
-    target.toString shouldBe "\uD835\uDF00∧10"
+    target.toString shouldBe "e∧10"
   }
   it should "work for square root E" in {
     val target = FuzzyNumber.e.sqrt
-    target.toString shouldBe "√\uD835\uDF00"
+    target.toString shouldBe "√e"
   }
   it should "work for i" in {
     val target = FuzzyNumber.i

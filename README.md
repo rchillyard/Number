@@ -496,12 +496,13 @@ In general, the form of a number to be parsed from a String is:
 ```ebnf
 // Grammar for parsing Number strings
 number ::= powerOfE | root | value? representation?
-powerOfE ::= "𝜀" "∧" value | "𝜀" superscript | eRootSign "𝜀"
+powerOfE ::= eSymbol "∧" value | eSymbol superscript | eRootSign eSymbol
+eSymbol ::= "e" | "𝜀"
 superscript ::= "²" | "³" | "⁴" | "⁵" | "⁶" | "⁷" | "⁸" | "⁹"
 eRootSign ::= "√" | "∛" | "∜"
 root ::= rootSign value
 rootSign ::= "√" | "∛" | "³√"
-representation ::= "%" | "°" | "pi" | "PI" | "π" | "𝛑" | "Radian" | "𝜀"
+representation ::= "%" | "°" | "pi" | "PI" | "π" | "𝛑" | "Radian" | eSymbol
 value ::= fuzzyValue | sign? nominalValue
 fuzzyValue ::= sign? integerPart "." fractionalPart? ( fuzz exponent? | exponent fuzz )
 nominalValue ::= integerPart ( "." fractionalPart )? exponent? | rational | vulgarFraction
@@ -514,14 +515,16 @@ fuzzDigits ::= one or two digits
 exponent ::= E sign? digits
 ```
 
-Note that the __e__ and __pi__ symbols are, respectively,
-(in Unicode): \uD835\uDF00 and \uD835\uDED1 (&#xD835;&#xDF00; and &#xD835;&#xDED1;)  
+Note that the __pi__ symbol is, in Unicode, \uD835\uDED1 (&#xD835;&#xDED1;).
+__e__ is written as the letter "e", as algebra and expression write it; until 1.15.0 core wrote the italic epsilon
+"𝜀" (\uD835\uDF00), which is still read (#906). An "e" followed by digits is an exponent, which needs a decimal point
+before it: "2.0e5" is 200000, and "2e" is 2e.  
 A root is written the way it renders, with its sign before the radicand: "√2" is the square root of 2, and "∛5" the cube root of 5
 ("³√", the cube-root sign before 1.13.3, is also read).
-A power of e is written the way it renders, too (#855): "𝜀²" is e², "√𝜀" is the square root of e, and "𝜀∧-1", "𝜀∧⅔" or "𝜀∧1.5*" is e raised to that value.
-A bare "𝜀", or "1𝜀", is e itself; any other value before "𝜀" is that multiple of e, so "2𝜀" is 2e (#873).
+A power of e is written the way it renders, too (#855): "e²" is e², "√e" is the square root of e, and "e∧-1", "e∧⅔" or "e∧1.5*" is e raised to that value.
+A bare "e", or "1e", is e itself; any other value before "e" is that multiple of e, so "2e" is 2e (#873).
 No representation holds 2e exactly, so it is the decimal 5.43656365691809, and renders as one.
-A power of e renders as 𝜀∧y only while its exponent is exact; e × 2, whose exponent would be the fuzzy 1 + ln 2, is
+A power of e renders as e∧y only while its exponent is exact; e × 2, whose exponent would be the fuzzy 1 + ln 2, is
 the same decimal as 2 × e. (In an _Expression_, 2 * e is kept as it is, and renders as 2·e.)
 Every other representation follows the value.
 A number must have at least one of either the value or the representation components.
@@ -845,11 +848,11 @@ target shouldBe FuzzyNumber.one
 ```
 Similarly, if you use the _atan_ method on a _Scalar_ number, the result will be a number (possibly exact) whose representation is __Radian__.
 
-The 𝜀 representation works quite differently.
+The e (__NatLog__) representation works quite differently.
 It is not a simple matter of scaling.
 A _Number_ of the form _Number(x, NatLog)_ actually evaluates to $e∧x$ rather than $e x$.
 
-It would be possible to implement $\pi$ values similarly to 𝜀 values (as evaluations of $e∧{ix}$).
+It would be possible to implement $\pi$ values similarly to e values (as evaluations of $e∧{ix}$).
 However, this is not currently done (future enhancement?).
 See Complex numbers.
 

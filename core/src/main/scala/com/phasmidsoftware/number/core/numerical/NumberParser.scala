@@ -7,7 +7,7 @@ import com.phasmidsoftware.number.core.inner.{BaseRationalParser, ValuableNumber
 import com.phasmidsoftware.number.core.parse.{SignificantSpaceParserException, Spellings}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, WithFuzziness}
 import com.phasmidsoftware.number.core.inner.{CubeRoot, NatLog, PureNumber, Rational, Representation, SquareRoot, Value}
-import com.phasmidsoftware.number.core.inner.Notation.{sCubeRootSign, sCubed, sE, sFourthRootSign, sPower, sSquareRoot, sSquared, sSuperscriptZero}
+import com.phasmidsoftware.number.core.inner.Notation.{sCubeRootSign, sCubed, sE, sEItalic, sFourthRootSign, sPower, sSquareRoot, sSquared, sSuperscriptZero}
 import com.phasmidsoftware.number.core.numerical.*
 import com.phasmidsoftware.number.core.inner.Notation.{Approximately, Asterisk, Ellipsis}
 
@@ -117,19 +117,22 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
   /**
     * Parses a number in natural-log representation the way it renders (#855), as `Logarithmic.asPower`
     * writes it, for e to the power x:
-    *  - "𝜀∧x" for any x, fuzzy or exact, as "𝜀∧-1", "𝜀∧⅔" or "𝜀∧1.5*";
-    *  - "𝜀²" to "𝜀⁹" for the small whole powers;
-    *  - "√𝜀", "∛𝜀" and "∜𝜀" for ½, ⅓ and ¼.
-    * A bare "𝜀" is e itself, and so is "1𝜀": the representation as a suffix, read by `maybeNumber`. Any other
-    * value before "𝜀" is that multiple of e (#873).
+    *  - "e∧x" for any x, fuzzy or exact, as "e∧-1", "e∧⅔" or "e∧1.5*";
+    *  - "e²" to "e⁹" for the small whole powers;
+    *  - "√e", "∛e" and "∜e" for ½, ⅓ and ¼.
+    * A bare "e" is e itself, and so is "1e": the representation as a suffix, read by `maybeNumber`. Any other
+    * value before "e" is that multiple of e (#873). Each form is also read with the italic "𝜀" that was written
+    * until 1.15.0 (#906).
     *
     * NOTE like `rootNumber`, an alternative in `number` rather than in `maybeNumber` (#827).
     *
     * @return a Parser of the `Number` with a `NatLog` representation.
     */
   def natLogNumber: Parser[FuzzyNumber] = {
+    // NOTE "e" is written since 1.15.0, and "𝜀", written before it, is still read (#906).
+    val eSymbol: Parser[String] = sE | sEItalic
     val power: Parser[FuzzyNumber] =
-      (sE ~> sPower ~> generalNumber) >> { r =>
+      (eSymbol ~> sPower ~> generalNumber) >> { r =>
         optionalNumber(Some(r), Some(NatLog)).fold(failure(s"natLogNumber: no value for $r"))(success)
       }
     // The superscripts Logarithmic.asPower writes after the base for a whole power from 2 to 9:
@@ -137,9 +140,9 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     val superscripts: Map[String, Int] =
       Map(sSquared -> 2, sCubed -> 3) ++ (4 to 9).map(i => (sSuperscriptZero.head + i).toChar.toString -> i)
     val superscript: Parser[FuzzyNumber] =
-      sE ~> (superscripts.keys.toList.map(literal).reduce(_ | _)) ^^ { s => FuzzyNumber(superscripts(s), NatLog) }
+      eSymbol ~> (superscripts.keys.toList.map(literal).reduce(_ | _)) ^^ { s => FuzzyNumber(superscripts(s), NatLog) }
     val root: Parser[FuzzyNumber] =
-      ((sSquareRoot ^^^ 2 | sCubeRootSign ^^^ 3 | sFourthRootSign ^^^ 4) <~ sE) ^^ { n => FuzzyNumber(Rational(1, n), NatLog) }
+      ((sSquareRoot ^^^ 2 | sCubeRootSign ^^^ 3 | sFourthRootSign ^^^ 4) <~ eSymbol) ^^ { n => FuzzyNumber(Rational(1, n), NatLog) }
     (power | superscript | root) :| "natLogNumber"
   }
 
@@ -155,9 +158,9 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     */
   def maybeNumber: Parser[Option[FuzzyNumber]] =
     (opt(generalNumber) ~ opt(representation)) :| "maybeNumber" ^^ {
-      // NOTE a value followed by "𝜀" is that multiple of e (#873): "2𝜀" is 2e, a decimal, since no
+      // NOTE a value followed by "e" (or "𝜀") is that multiple of e (#873): "2e" is 2e, a decimal, since no
       // representation holds 2e exactly. Until #873 it was e², which Robin called a bug: the suffix
-      // meant the representation, so the value was read as the exponent. "1𝜀" is e itself.
+      // meant the representation, so the value was read as the exponent. "1e" is e itself.
       case Some(r) ~ Some(NatLog) if !r.value.toOption.contains(Value.fromInt(1)) =>
         optionalNumber(Some(r), None) map (_ `doMultiply` FuzzyNumber.e)
       case no ~ fo => optionalNumber(no, fo)
@@ -301,7 +304,7 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     * @return a `Parser` that produces a `Representation` instance.
     *         The result encapsulates the matched symbol or numerical value of the representation.
     */
-  def representation: Parser[Representation] = (sPercent | sDegree | anyOf(radianSpellings) | sE | failure("representation")) :| "representation" ^^ { w => Representation(w) }
+  def representation: Parser[Representation] = (sPercent | sDegree | anyOf(radianSpellings) | sE | sEItalic | failure("representation")) :| "representation" ^^ { w => Representation(w) }
 
 }
 

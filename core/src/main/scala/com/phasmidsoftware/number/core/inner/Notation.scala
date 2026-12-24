@@ -330,14 +330,26 @@ object Notation {
   val sPi: String = "𝛑"
 
   /**
-    * The base of natural logarithms: "𝜀", MATHEMATICAL ITALIC SMALL EPSILON (U+1D700).
+    * The base of natural logarithms, as a `NatLog` representation writes it: "e", the letter that algebra and
+    * expression write (#906). It was "𝜀", which `sEItalic` keeps for reading.
     */
-  val sE: String = "𝜀"
+  val sE: String = "e"
 
   /**
-    * The imaginary exponential, e to the i: "𝜀ⁱ".
+    * The italic epsilon, "𝜀", MATHEMATICAL ITALIC SMALL EPSILON (U+1D700), that a `NatLog` representation wrote
+    * until 1.15.0 (#906). It is read as e, so that what was written before still parses, but never written.
+    */
+  val sEItalic: String = "𝜀"
+
+  /**
+    * The imaginary exponential, e to the i: "eⁱ".
     */
   val sEi: String = sE + "ⁱ"
+
+  /**
+    * The imaginary exponential as it was written until 1.15.0: "𝜀ⁱ". Read, never written (#906).
+    */
+  val sEiItalic: String = sEItalic + "ⁱ"
 
   /**
     * The golden ratio and its conjugate: "𝛗" and "𝛙", MATHEMATICAL BOLD SMALL PHI and PSI.
@@ -367,8 +379,7 @@ object Notation {
 
   /**
     * The letter e, as the expression constant `E` and a complex exponential write it: "e",
-    * "2e∧i½𝛑". NOTE this is not `sE`, the italic epsilon a `NatLog` representation writes, and
-    * the two spellings of one constant are a known inconsistency, not a choice made here.
+    * "2e∧i½𝛑". Since 1.15.0 it is also `sE`, which a `NatLog` representation writes (#906).
     */
   val sELatin: String = "e"
 
