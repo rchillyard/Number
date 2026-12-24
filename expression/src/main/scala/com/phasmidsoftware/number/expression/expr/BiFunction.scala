@@ -42,10 +42,14 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     case Product =>
       ProductRendering.render(Seq(a, b))
     case Power =>
-      def operand(x: Expression): String = if ProductRendering.isProduct(x) then s"(${x.render})" else x.render
+      def operand(x: Expression): String = if ProductRendering.isProduct(x) then s"(${x.render})" else ProductRendering.grouped(x)
       s"(${operand(a)} $f ${operand(b)})"
+    // NOTE a sum has no parentheses of its own (#906): 1 + π rendered as "(1 + 𝛑)" at the top level, which no
+    // other form did. Whatever takes a sum as an operand and binds tighter groups it: see `ProductRendering.grouped`.
+    case Sum =>
+      s"${a.render} $f ${b.render}"
     case _ =>
-      s"(${a.render} $f ${b.render})"
+      s"(${ProductRendering.grouped(a)} $f ${ProductRendering.grouped(b)})"
   }
 
   /**
@@ -761,8 +765,12 @@ object BiFunction {
     bi.f match {
       case Sum =>
         s"${latexOperand(bi.a, sumPrecedence)} + ${latexOperand(bi.b, productPrecedence)}"
+      // NOTE the factors in the order render writes them (#906): e × 2 renders as 2·e, and was written e · 2.
       case Product =>
-        s"${latexOperand(bi.a, productPrecedence)} ${LatexRenderer.latexCdot} ${latexOperand(bi.b, powerPrecedence)}"
+        ProductRendering.ordered(Seq(bi.a, bi.b)).zipWithIndex.map {
+          case (x, 0) => latexOperand(x, productPrecedence)
+          case (x, _) => latexOperand(x, powerPrecedence)
+        }.mkString(s" ${LatexRenderer.latexCdot} ")
       case Power =>
         s"${latexOperand(bi.a, atomicPrecedence)}^{${toLatex(bi.b)}}"
       case Log =>

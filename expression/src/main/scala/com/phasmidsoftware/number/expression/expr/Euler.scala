@@ -53,7 +53,7 @@ case class Euler(r: Expression, θ: Expression) extends CompositeExpression {
     * Renders as r*e^(i*theta) using the render representations of r and theta.
     */
   lazy val renderAsExpression: String =
-    r.render + "*e^(i*" + θ.render + ")"
+    ProductRendering.grouped(r) + "*e^(i*" + ProductRendering.grouped(θ) + ")"
 
   override lazy val toString: String = s"Euler(${r.show}, ${θ.show})"
 

@@ -71,4 +71,23 @@ class ModuleAgreementSpec extends AnyFlatSpec with Matchers {
   it should "still take ln of e² back to 2" in {
     lazymath"\ln{\e^2}".materialize shouldBe WholeNumber(2)
   }
+
+  behavior of "a product's LaTeX (#906, item 6c)"
+
+  it should "write the factors in the order render does" in {
+    lazymath"\e * 2".render shouldBe "2·e"
+    latex.toLatex(lazymath"\e * 2") shouldBe """2 \cdot \mathrm{e}"""
+    latex.toLatex(lazymath"2 * \e") shouldBe """2 \cdot \mathrm{e}"""
+  }
+
+  behavior of "a sum at the top level (#906, item 7)"
+
+  it should "render without parentheses of its own" in {
+    puremath"1 + \pi".render shouldBe "1 + 𝛑"
+    lazymath"1 + \pi".render shouldBe "1 + 𝛑"
+  }
+  it should "keep the parentheses an operand needs" in {
+    lazymath"2 * (1 + \pi)".render shouldBe "2·(1 + 𝛑)"
+    lazymath"\exp(1 + \pi)".render shouldBe "exp(1 + 𝛑)"
+  }
 }

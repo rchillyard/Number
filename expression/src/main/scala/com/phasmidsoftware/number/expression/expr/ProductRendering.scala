@@ -20,12 +20,15 @@ import com.phasmidsoftware.number.core.inner.Notation.{sCubeRootSign, sFourthRoo
   * expression such as `2 ∧ ½` and an `InversePower` value render. It is recognized by its rendering
   * because that is what the rule is about: where the root symbol goes.
   *
-  * NOTE a product has no parentheses of its own: `·` and juxtaposition bind tighter than `+`, and a
-  * sum renders its own parentheses. Only a power needs them around a product operand, since
-  * `½𝛑 ^ 2` would not say which is squared; see `BiFunction.renderAsExpression`.
+  * NOTE a product has no parentheses of its own: `·` and juxtaposition bind tighter than `+`. Only a
+  * power needs them around a product operand, since `½𝛑 ^ 2` would not say which is squared; see
+  * `BiFunction.renderAsExpression`. A sum has none of its own either, since 1.15.0 (#906), so it is
+  * `grouped` wherever it is an operand of something that binds tighter: `2·(1 + 𝛑)`.
   *
-  * NOTE this is `render` only. `toString` keeps the infix `*` form, and `toLatex` is unchanged.
-  * Multiplication is commutative, so the reordering changes the presentation, not the value.
+  * NOTE `toString` keeps the infix `*` form. `toLatex` writes the factors in the same order, `ordered`,
+  * joined by `\cdot` (#906): it kept the order as written, so lazymath's e × 2 rendered as 2·e and
+  * was written `\mathrm{e} \cdot 2`. Multiplication is commutative, so the reordering changes the
+  * presentation, not the value.
   */
 private[expr] object ProductRendering {
 
@@ -34,13 +37,7 @@ private[expr] object ProductRendering {
     * @return the rendering of their product.
     */
   def render(factors: Seq[Expression]): String = {
-    val all = flatten(factors)
-    val (numbers, notNumbers) = all.partition(isExactNumber)
-    val (surds, notSurds) = notNumbers.partition(isSurd)
-    val (is, notI) = notSurds.partition(_ == I)
-    val (pis, rest) = notI.partition(_ == Pi)
-    val run = numbers.take(1) ++ surds.take(1) ++ is.take(1) ++ pis.take(1)
-    val others = numbers.drop(1) ++ surds.drop(1) ++ is.drop(1) ++ pis.drop(1) ++ rest
+    val (run, others) = split(factors)
     val runString = run match {
       case Seq() =>
         None
@@ -49,7 +46,54 @@ private[expr] object ProductRendering {
       case xs =>
         Some(xs.map(_.render).mkString)
     }
-    (runString.toSeq ++ others.map(_.render)).mkString(sMiddleDot)
+    (runString.toSeq ++ others.map(grouped)).mkString(sMiddleDot)
+  }
+
+  /**
+    * @param factors the factors of a product, which may themselves be products.
+    * @return the factors in the order `render` writes them, with a leading 1 dropped when something
+    *         follows it (#906).
+    */
+  def ordered(factors: Seq[Expression]): Seq[Expression] = {
+    val (run, others) = split(factors)
+    run ++ others match {
+      case Seq(one, tail*) if tail.nonEmpty && one.render == "1" =>
+        tail
+      case xs =>
+        xs
+    }
+  }
+
+  /**
+    * @return true if `x`, once simplified, is a sum, so that it needs parentheses as an operand of
+    *         anything that binds tighter than `+` (#906).
+    */
+  def isSum(x: Expression): Boolean = x.simplify match {
+    case BiFunction(_, _, Sum) =>
+      true
+    case Aggregate(Sum, _) =>
+      true
+    case _ =>
+      false
+  }
+
+  /**
+    * @return the rendering of `x` as an operand of something that binds tighter than `+`: in
+    *         parentheses if it is a sum, since a sum has none of its own (#906).
+    */
+  def grouped(x: Expression): String =
+    if isSum(x) then s"(${x.render})" else x.render
+
+  /**
+    * The juxtaposed run (an exact number, a surd, `i`, `𝛑`) and everything after it.
+    */
+  private def split(factors: Seq[Expression]): (Seq[Expression], Seq[Expression]) = {
+    val all = flatten(factors)
+    val (numbers, notNumbers) = all.partition(isExactNumber)
+    val (surds, notSurds) = notNumbers.partition(isSurd)
+    val (is, notI) = notSurds.partition(_ == I)
+    val (pis, rest) = notI.partition(_ == Pi)
+    (numbers.take(1) ++ surds.take(1) ++ is.take(1) ++ pis.take(1), numbers.drop(1) ++ surds.drop(1) ++ is.drop(1) ++ pis.drop(1) ++ rest)
   }
 
   /**

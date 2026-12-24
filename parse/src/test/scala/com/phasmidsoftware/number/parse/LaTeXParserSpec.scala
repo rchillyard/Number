@@ -90,7 +90,7 @@ class LaTeXParserSpec extends AnyFlatSpec with should.Matchers {
       UniFunction(One, Exp) -> """\exp(1)""",
       UniFunction(Pi, Negate) -> """-\pi""",
       BiFunction(Pi, Two, Sum) -> """\pi + 2""",
-      BiFunction(Pi, Two, Product) -> """\pi \cdot 2""",
+      BiFunction(Two, Pi, Product) -> """2 \cdot \pi""",
       BiFunction(Pi, Two, Power) -> """\pi^{2}"""
     )
     for ((x, latex) <- roundTrips) {
@@ -107,13 +107,15 @@ class LaTeXParserSpec extends AnyFlatSpec with should.Matchers {
     uni.toLatex(UniFunction(Pi, Reciprocal)) shouldBe """\frac{1}{\pi}"""
     bi.toLatex(BiFunction(Two, E, Log)) shouldBe """\log_{\mathrm{e}}(2)"""
     bi.toLatex(BiFunction(Two, One, Atan)) shouldBe """\operatorname{atan}(2, 1)"""
+    // NOTE a product is written in the order render uses, the number first (#906): this was "\pi \cdot 2".
+    bi.toLatex(BiFunction(Pi, Two, Product)) shouldBe """2 \cdot \pi"""
   }
 
   it should "parenthesize an operand that binds less tightly than its operator (#766)" in {
     import com.phasmidsoftware.number.algebra.util.LatexRenderer
     val bi = summon[LatexRenderer[BiFunction]]
     val piPlusE = BiFunction(Pi, E, Sum)
-    bi.toLatex(BiFunction(piPlusE, Two, Product)) shouldBe """(\pi + \mathrm{e}) \cdot 2"""
+    bi.toLatex(BiFunction(piPlusE, Two, Product)) shouldBe """2 \cdot (\pi + \mathrm{e})""" // #906: the number first
     bi.toLatex(BiFunction(piPlusE, Two, Power)) shouldBe """(\pi + \mathrm{e})^{2}"""
     bi.toLatex(BiFunction(Two, piPlusE, Sum)) shouldBe """2 + (\pi + \mathrm{e})"""
     assertParses("""(\pi + \mathrm{e}) \cdot 2""", BiFunction(piPlusE, Two, Product))

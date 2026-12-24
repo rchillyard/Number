@@ -215,7 +215,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   it should "render" in {
     val e = BiFunction(Literal(1), Pi, Sum)
     e.toString shouldBe """(1 + 𝛑)"""
-    e.render shouldBe "(1 + 𝛑)"
+    e.render shouldBe "1 + 𝛑" // #906: a sum has no parentheses of its own; toString keeps them
     // NOTE the fuzz widened when a dyadic operation began to state its own rounding (#702).
     // It was "4.141592653589793*", i.e. a fuzz too fine to render: adding 1 to pi rounds, and
     // one unit roundoff of 4.14 is 4.6E-16.
