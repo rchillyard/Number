@@ -12,7 +12,7 @@ import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.core.misc.FP.recover
 import com.phasmidsoftware.number.algebra.util.AlgebraException
-import com.phasmidsoftware.number.core.misc.FP
+import com.phasmidsoftware.number.core.misc.{CoreExceptionWithCause, FP}
 import com.phasmidsoftware.number.core.inner.Notation.{sInfinity, sPlusMinus}
 import com.phasmidsoftware.number.core.inner.Notation
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, Gaussian, IEEE754, PureNumber, Rational, RelativeFuzz, Representation, Value}
@@ -896,8 +896,13 @@ object Real {
           case _ =>
             throw AlgebraException(s"field $f is of unsupported type")
         }
-      case Failure(_) =>
-        fromDecimalString(w)
+      // NOTE a string that is not a number at all used to escape as a raw NumberFormatException from
+      // BigDecimal (#945); it now fails as FuzzyNumber("abc") does, naming the string.
+      case Failure(e) =>
+        Try(fromDecimalString(w)) match {
+          case scala.util.Success(r) => r
+          case scala.util.Failure(_) => throw CoreExceptionWithCause(s"Real.apply(String): cannot parse $w", e)
+        }
     }
     //    FP.getOrThrow[Real](z.map(x => Real(x)).toOption, AlgebraException(s"Real.apply(String): cannot parse $w"))
   }

@@ -192,6 +192,27 @@ class PrimeSpec extends AnyFlatSpec with should.Matchers {
     }
   }
 
+  it should "stop factoring at the square root, so a large prime factor is quick (#945)" in {
+    // Wolfram: FactorInteger[1000000006] = {{2, 1}, {500000003, 1}}; FactorInteger[2147483658] = {{2, 1}, {3, 1}, {149, 1}, {2402107, 1}}
+    failAfter(Span(10, Seconds)) {
+      Prime.primeFactors(1000000006L) shouldBe Seq(2, 500000003).map(Prime(_))
+      Prime.primeFactors(2147483658L) shouldBe Seq(2, 3, 149, 2402107).map(Prime(_))
+    }
+  }
+  it should "find the smallest primitive root of a prime past Int.MaxValue (#945)" in {
+    // Wolfram: PrimitiveRoot[23] = 5, PrimitiveRoot[1000000007] = 5, PrimitiveRoot[2147483647] = 7,
+    // PrimitiveRoot[2147483659] = 2 (and PrimeQ[2147483659] = True)
+    failAfter(Span(10, Seconds)) {
+      Prime(23).primitiveRoot shouldBe BigInt(5)
+      Prime(1000000007L).primitiveRoot shouldBe BigInt(5)
+      Prime(2147483647L).primitiveRoot shouldBe BigInt(7)
+      Prime(2147483659L).primitiveRoot shouldBe BigInt(2)
+      Prime(2147483659L).testPrimitiveRoot(2) shouldBe true
+      // DERIVED: 4 = 2^2 is a square, so its order divides (p-1)/2 and it is no primitive root.
+      Prime(2147483659L).testPrimitiveRoot(4) shouldBe false
+    }
+  }
+
   it should "implement primeFactorMultiplicity" in {
     Prime.primeFactorMultiplicity(23) shouldBe Seq(PrimePower(Prime(23), 1))
     Prime.primeFactorMultiplicity(70) shouldBe Seq(PrimePower(Prime(2), 1), PrimePower(Prime(5), 1), PrimePower(Prime(7), 1))

@@ -13,7 +13,6 @@ import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.Rational
 
-import scala.annotation.unused
 import scala.reflect.ClassTag
 import scala.util.{Failure, Try}
 
@@ -147,7 +146,13 @@ trait Scalar extends Structure {
     case (a: Angle, b: Angle) =>
       FP.recover(for (p <- a.convert(Real.zero); q <- b.convert(Real.zero)) yield p.multiply(q))(AlgebraException(s"multiplyScalars: unable to convert Angles $a and $b to Real"))
     // NOTE an Angle and a Number used to have two cases here that called Angle.multiply, which
-    // only ever returns a Failure; they now fail in the case below, like any other pair (#505).
+    // only ever returns a Failure (#505). They now convert the angle to a Real, as addScalars does,
+    // and give a dimensionless Real (#945). Whether the product should stay an Angle is the angle
+    // modulation question, which this does not answer.
+    case (n: Number, a: Angle) =>
+      FP.toTry(a.convert(Real.zero))(Failure(AlgebraException(s"unable to convert $a to Real"))).flatMap(n.multiply)
+    case (a: Angle, n: Number) =>
+      FP.toTry(a.convert(Real.zero))(Failure(AlgebraException(s"unable to convert $a to Real"))).flatMap(_.multiply(n))
     case _ =>
       Failure(Exception(s"Cannot multiply $x and $y"))
 
@@ -200,12 +205,9 @@ object Scalar {
         summon[DyadicOperator[Number]].op(f)(a, b)
       case (a: Angle, b: Angle) =>
         summon[DyadicOperator[Angle]].op(f)(a, b)
-
-      // Cross-type operations:
-      case (x: Number, y: Angle) =>
-        tryConvertAndCompareScalar(f)(x, y.asInstanceOf[B])
-      case (x: Angle, y: Number) =>
-        tryConvertAndCompareScalar(f)(y, x.asInstanceOf[B])
+      // NOTE a Number with an Angle goes to f, which converts the angle where it can. This used to
+      // fail every such pair before f was asked, so the cross-type cases of addScalars and the rest
+      // were unreachable, and Angle.pi.sum(Real(2)) threw (#945).
       case (a, b) =>
         f(a, b)
     }
@@ -230,7 +232,4 @@ object Scalar {
     case ip: InversePower => InversePower.inversePowerLatexRenderer.toLatex(ip)
     case s => s.render // Fallback to render method
   }
-
-  private def tryConvertAndCompareScalar[B <: Scalar, Z](@unused f: (Scalar, B) => Try[Z])(s: Scalar, e: B): Try[Z] =
-    FP.fail(s"Scalar: unsupported cross-type operation: ${s.getClass.getSimpleName} op ${e.getClass.getSimpleName}")
 }

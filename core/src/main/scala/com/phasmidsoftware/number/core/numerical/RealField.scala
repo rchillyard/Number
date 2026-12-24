@@ -362,13 +362,15 @@ case class RealField(x: FuzzyNumber) extends Field {
     x.toPureNumber.toNominalDouble
 
   /**
-    * Converts the true value of this RealField to a Double.
-    * If the conversion is unsuccessful, it throws a CoreException.
+    * Converts the true value of this RealField to a Double: `Double.NaN` for NaN, as IEEE 754 says,
+    * where this used to throw a "logic error" (#945).
+    * If the conversion is otherwise unsuccessful, it throws a CoreException.
     *
     * @return the Double representation of this RealField.
     */
   lazy val toDouble: Double =
-    recover(maybeDouble)(CoreException("RealField.toDouble: logic error: x"))
+    if (maybeDouble.isEmpty && x.nominalValue == FuzzyNumber.NaN.nominalValue) Double.NaN
+    else recover(maybeDouble)(CoreException(s"RealField.toDouble: cannot convert $x"))
 
   // NOTE equals and hashCode were overridden here with what the case class generates anyway:
   // equality of x, and a hash of x. They were removed (#372); no parent defines either, so the

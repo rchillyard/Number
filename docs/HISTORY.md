@@ -9,6 +9,17 @@
     - The logging key `number.expression.match-log-level` (#868), which is no longer read: set `number.logging.expression-matchers`.
     - The lazy-number prototype (#930): `Fuzzy`, `Exact`, `Gaussian`, `Bounded`, `FuzzyParser`, `DiFunc` and its cases, and `Valuable` in `core.misc`; `LazyNumber`, `LazyFunction` and their subclasses in `core.inner`. `Expression` does what it did. Its five specs go with it.
     - In algebra (#929): `QuadraticSolution.*(Solution)`, which could only throw, and `NoScalar`; write `Option[Scalar]` for an absent scalar.
+  - **Methods that threw where the answer exists now give it** (#945). No signature changes. Each fix comes from the #921 audit:
+    - `Number.compare(Scalar)` compares an exact number with an angle, as `Real` already did: `WholeNumber(1).compare(Angle.pi)` is -1, where it reported a "logic error".
+    - Exponentials combine across bases: e^1 + 2^1 is e^(1 + ln 2), with a fuzzy exponent.
+    - A `Number` and an `Angle` add, subtract, multiply and divide, the angle becoming a `Real`. Scalar's dispatcher used to fail every such pair before the operation was asked, so the cases already written for them were unreachable. `Angle.pi.sum(Real(2))` and `.product` follow.
+    - `LinearSolution.add`, typed `Try`, threw a raw `ClassCastException` for an angle and a number. It now adds them.
+    - NaN is ordered as `java.lang.Double.compare` orders it, last and equal to itself, so a list holding a NaN sorts. `toDouble` of a NaN is `Double.NaN`, from both `Numeric[FuzzyNumber]` and `RealField`.
+    - `FuzzyNumber.doDivide` scales a percentage or a number of degrees before inverting it: 1 / 50% is 2.
+    - `Rational.renderAsPercent` widens instead of throwing: 1000 renders as 100000.00% at two places.
+    - `Prime.primitiveRoot` and `testPrimitiveRoot` use the factors of p - 1, and work past `Int.MaxValue`. The primitive root is now always the smallest. `Prime.primeFactors` stops at the square root of what is left, where it walked every prime up to the largest factor.
+    - `Eager.parse` returns a `Try`, the one level that had no such sibling. `Real("abc")` throws `CoreExceptionWithCause`, as `FuzzyNumber("abc")` does, where a raw `NumberFormatException` escaped.
+    - Kept as documented preconditions: `+` on the two solutions (their `add` returns a `Try`), `LinearSolution * Rational` where the product is not a `Structure`, and `Rational.toInt` (`maybeInt` is its sibling).
 
 * Version 1.14.2 (fuzz that is counted once, rendering to a width, worksheets that are checked): a patch release, binary-compatible with 1.14.1. MiMa checks it against 1.14.1 with no filters. **In brief:**
   - **A fuzzy factor used twice is one quantity.** An expression collects a repeated fuzzy factor into a power before it combines the factors, so t·t has t's relative fuzz twice (2σ), not √2σ as if the two copies were independent (#971). Eager arithmetic still assumes independent operands.

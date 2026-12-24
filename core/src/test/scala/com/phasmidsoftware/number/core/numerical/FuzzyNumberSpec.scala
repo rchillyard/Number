@@ -999,9 +999,11 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   }
 
   behavior of "compare a fuzzy number (#880)"
-  it should "refuse to compare with NaN, as an exact number does" in {
-    assertThrows[CoreException](FuzzyNumber("2.5*").compare(FuzzyNumber.NaN))
-    assertThrows[CoreException](FuzzyNumber(2.5).compare(FuzzyNumber.NaN))
+  it should "order NaN last, as an exact number does" in {
+    // NOTE both used to throw, and agreed in that (#880); NaN now sorts last, as java.lang.Double.compare has it (#945).
+    FuzzyNumber("2.5*").compare(FuzzyNumber.NaN) shouldBe -1
+    FuzzyNumber(2.5).compare(FuzzyNumber.NaN) shouldBe -1
+    FuzzyNumber(Rational(5, 2)).compare(FuzzyNumber.NaN) shouldBe -1
   }
   it should "order two Euler numbers by angle, as an exact number does" in {
     val x = FuzzyNumber(Value.fromRational(r"1/2"), Euler, Some(RelativeFuzz(0.001, Gaussian)))

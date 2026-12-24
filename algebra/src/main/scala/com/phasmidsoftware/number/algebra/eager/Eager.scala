@@ -462,15 +462,26 @@ object Eager:
     *
     * @param str the input string representing a numerical value.
     * @return a `Valuable` representation of the parsed `Number`.
-    * @note Throws CoreExceptionWithCause if parsing the string fails.
+    * @note Throws CoreExceptionWithCause if parsing the string fails: `parse` is the form that returns
+    *       a `Failure` instead.
     */
   def apply(str: String): Eager =
-    NumberParser.parseNumber(str) match {
-      case Success(number) =>
-        Structure(number)
+    parse(str) match {
+      case Success(eager) =>
+        eager
       case Failure(exception) =>
-        throw CoreExceptionWithCause("Eager.apply", exception)
+        throw CoreExceptionWithCause(s"Eager.apply: cannot parse $str", exception)
     }
+
+  /**
+    * Parses the given string into an `Eager`, as `apply` does, but without throwing: the one level
+    * that had no such sibling, where `Real` has `parseString` and `FuzzyNumber` has `parse` (#945).
+    *
+    * @param str the input string representing a numerical value.
+    * @return a `Success` of the parsed value, or a `Failure` if the string is not a number.
+    */
+  def parse(str: String): Try[Eager] =
+    NumberParser.parseNumber(str).map(Structure(_))
 
   /**
     * Creates an `Eager` instance representing the given double value.

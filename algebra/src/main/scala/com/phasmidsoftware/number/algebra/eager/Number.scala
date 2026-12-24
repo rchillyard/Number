@@ -69,8 +69,6 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
     *         - a negative value if the current instance is less than `that`.
     *         - zero if the current instance is equal to `that`.
     *         - a positive value if the current instance is greater than `that`.
-    *
-    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the conversion to a comparable value is not possible
     */
   def compare(that: Scalar): Int = that match {
     case number: Number =>
@@ -79,8 +77,15 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
       radians.convert(this) match {
         case Some(x) =>
           compare(x)
+        // NOTE an angle converts only to itself and to Real, so an exact number compares with its
+        // Real, as Real.compare already does. This used to throw a "logic error" (#945).
         case None =>
-          throw AlgebraException(s"Number.compare(Scalar): logic error: $this, $that")
+          radians.convert(Real.zero) match {
+            case Some(r) =>
+              compare(r)
+            case None =>
+              throw AlgebraException(s"Number.compare(Scalar): cannot compare $this with $that")
+          }
       }
   }
 

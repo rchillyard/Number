@@ -722,11 +722,18 @@ case class Rational private[inner](n: BigInt, d: BigInt) {
   /**
     * Converts a number to a percentage representation with a specified number of decimal places.
     *
+    * The result is at least `4 + places` characters before the percent sign, padded on the left, and
+    * wider where the percentage needs it: 1000 renders as 100000.00% at two places, where it used
+    * to throw (#945).
+    *
     * @param places The number of decimal places to include in the percentage representation.
     * @return A string representation of the number as a percentage with the specified number of decimal places.
     */
-  def renderAsPercent(places: Int): String =
-    (this * 100).renderApproximate(4 + places, Some(places)) + Percent
+  def renderAsPercent(places: Int): String = {
+    val percent = this * 100
+    val needed = String.format(s"%.${places}f", roundDouble(percent.toDouble, places)).length
+    percent.renderApproximate(math.max(4 + places, needed), Some(places)) + Percent
+  }
 
   /**
     * Multiplies this Rational number by a given Long value and returns the result as a new Rational number.
