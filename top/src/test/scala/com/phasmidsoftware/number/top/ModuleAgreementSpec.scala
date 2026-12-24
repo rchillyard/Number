@@ -90,4 +90,16 @@ class ModuleAgreementSpec extends AnyFlatSpec with Matchers {
     lazymath"2 * (1 + \pi)".render shouldBe "2·(1 + 𝛑)"
     lazymath"\exp(1 + \pi)".render shouldBe "exp(1 + 𝛑)"
   }
+
+  behavior of "0.1 × 3 (#906, item 4)"
+
+  it should "be exactly 0.3 in core and algebra, from a Double or a String" in {
+    (FuzzyNumber(0.1) doMultiply FuzzyNumber(3)).render shouldBe "0.3"
+    (Real(0.1) * Real(3.0)).render shouldBe "0.3"
+    math"0.1 * 3".render shouldBe "0.3"
+  }
+  it should "mark the Double Scala computes, 0.30000000000000004, as noise in both" in {
+    FuzzyNumber(0.1 * 3.0).render shouldBe "0.3≈"
+    Real(0.1 * 3.0).render shouldBe "0.3≈"
+  }
 }

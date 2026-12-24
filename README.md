@@ -447,7 +447,7 @@ renders "2.5\*". For a fuzzy value, the shape of its fuzz decides how it is writ
   γ, which the library holds to fifty places, renders all fifty;
 * a fuzz that is only **double-precision noise**, no more than four unit roundoffs of the value (4u|x|,
   about 4.4E-16 relative), is marked "≈" (#900), and the value is written as the shortest decimal within
-  those four unit roundoffs. So 0.1 × 3.0, the Double 0.30000000000000004, renders "0.3≈"; π held as a
+  those four unit roundoffs. So the Double 0.1 * 3.0, which is 0.30000000000000004, renders "0.3≈"; π held as a
   Double renders "3.141592653589793≈"; 1 + π renders "4.141592653589793≈"; and 2.5 + 2.5, whose fuzz is
   about 8E-16, renders "5.≈". The mark claims four unit roundoffs, which is never less than the fuzz it
   replaces. Like an asterisk, it needs a decimal point, and goes before any exponent: 1E16 + 1, which a
@@ -490,6 +490,12 @@ The rules are a little different if you define a number using a floating-point l
 the compiler will treat that as a fuzzy number, even though it ends with two zeroes because the compiler essentially ignores them.
 However, _Real(1.23)_ will be considered exact while _Real(1.234)_ will not.
 It's best always to use a String if you want to be explicit about the fuzziness.
+
+**0.1 × 3 is exact in both modules** (#906). Core's `FuzzyNumber(0.1)` and algebra's `Real(0.1)` each read the
+Double 0.1 as the decimal it was written as, 1/10, so the library's product with 3 is exactly 0.3, rendered "0.3"
+in both. What renders "0.3≈" is a product that Scala has already computed: `0.1 * 3.0` is the Double
+0.30000000000000004 before either module sees it, and `FuzzyNumber(0.1 * 3.0)` and `Real(0.1 * 3.0)` both mark
+it as noise. So where the README says 0.1 × 3.0 renders "0.3≈", it means that Double.
 
 In general, the form of a number to be parsed from a String is:
 
