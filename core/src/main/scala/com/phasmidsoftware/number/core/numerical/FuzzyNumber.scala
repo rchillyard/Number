@@ -5,10 +5,8 @@
 package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.Value.{fromDouble, fromInt, fromRational}
-import com.phasmidsoftware.number.core.misc.FP.{optional, toTry}
 import com.phasmidsoftware.number.core.misc.CoreExceptionWithCause
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
-import com.phasmidsoftware.number.core.inner.RationalParser.parseComponents
 import scala.annotation.tailrec
 import scala.language.{implicitConversions, postfixOps}
 import com.phasmidsoftware.number.core.inner.*
@@ -1193,13 +1191,6 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
   def isProbablyZero(confidence: Double = comparisonConfidence): Boolean =
     GeneralNumber.isZero(this) || (for (f <- fuzz; x <- toNominalDouble) yield withinWiggleRoom(confidence, f, x)).getOrElse(false)
 
-  @deprecated("use thresholdConfidence, which is the same quantity (#886)", "1.14.0")
-  def probabilityOfZero: Option[Double] =
-    for {
-      f <- fuzz
-      x <- Value.maybeDouble(nominalValue)
-    } yield f.thresholdConfidence(x)
-
   def thresholdConfidence: Option[Double] =
     for {
       f <- fuzz
@@ -1924,7 +1915,7 @@ object FuzzyNumber {
 
   /**
     * Represents the mathematical concept of infinity as a lazy value of type `Number`.
-    * The value is constructed using an exact representation of infinity via the `ExactNumber` class.
+    * The value is exact: it has no fuzz.
     */
   lazy val `∞`: FuzzyNumber = FuzzyNumber(Value.fromRational(Rational.infinity), PureNumber, None)
 
@@ -1940,73 +1931,6 @@ object FuzzyNumber {
     * Exact value of √5
     */
   lazy val root5: FuzzyNumber = FuzzyNumber(5, SquareRoot)
-
-  // NOTE the `~` operators for attaching fuzz now live in Fuzziness, beside the Box and
-  // Gaussian constructors they are built from. Import Fuzziness.~ for them (#619).
-
-  /**
-    * Attaches a stated uncertainty to a `Double`, yielding a fuzzy `Number`: an alternative to
-    * parsing a fuzzy number from a String.
-    *
-    * NOTE this and its String counterpart below live here, beside the type they build, rather
-    * than beside `lastPlaceDigits`, which they call. `lastPlaceDigits` moved to
-    * `core.inner.Fuzziness` with the rest of the fuzz model, which cannot know about `Number`
-    * (issues #640 and #631); these cannot follow it, because a `Number` is exactly what they
-    * return. What #619 asked to keep visible is the contrast between `Fuzziness.halfLastPlace`,
-    * which is **Box** because it says only how many digits were written, and
-    * `Fuzziness.lastPlaceDigits`, which is **Gaussian** because the author is stating a measured
-    * uncertainty; those two are still side by side, and `~` is the Gaussian one.
-    *
-    * NOTE use the String counterpart below, rather than this, where the fractional part ends in
-    * a zero: a `Double` cannot preserve that, and the precision would be understated.
-    *
-    * @param x a Double.
-    */
-  extension (x: Double)
-    /**
-      * Yields a scalar `Number` whose value is x and whose fuzziness is Gaussian, with the given
-      * two digits standing in the last two places of x as written.
-      *
-      * @param y a two-digit Int.
-      * @return a Number with absolute, Gaussian fuzziness.
-      */
-    @deprecated("write the stated uncertainty in the String instead, as \"1836.15267343(11)\": the parser gives the same number (#900)", "1.14.0")
-    def ~(y: Int): FuzzyNumber =
-      if (y >= 10 && y < 100)
-        FuzzyNumber(x, PureNumber, Some(Fuzziness.lastPlaceDigits(y, BigDecimal(x).scale)))
-      else
-        throw CoreException(s"The ~ operator for defining fuzz for numbers must be followed by two digits: " + y)
-
-  /**
-    * Attaches a stated uncertainty to a number written as a String, yielding a fuzzy `Number`.
-    *
-    * This differs from the `Double` form in two ways. The input is a String, so that trailing
-    * zeros in the fractional part are not lost, which would otherwise understate the precision.
-    * And the result is a `Try[Number]`, because the String may not parse.
-    *
-    * NOTE the string is parsed twice, once by `Number.parse` for the value and once by
-    * `parseComponents` for the written precision. See #621.
-    *
-    * @param w a String.
-    */
-  extension (w: String)
-    /**
-      * Yields a scalar `Number` whose value is w and whose fuzziness is Gaussian, with the given
-      * two digits standing in the last two places of w as written.
-      *
-      * @param n a two-digit Int.
-      * @return a Try of a Number with absolute, Gaussian fuzziness.
-      */
-    @deprecated("write the stated uncertainty in the String instead, as \"1836.15267343(11)\": the parser gives the same number (#900)", "1.14.0")
-    def ~(n: Int): Try[FuzzyNumber] =
-      for {
-        x <- FuzzyNumber.parse(w)
-        components <- parseComponents(w)
-        f <- toTry(components._3)(Failure(CoreException(s"no fractional part: " + w)))
-        exp = components._4.getOrElse("0")
-        e <- toTry(summon[Numeric[Int]].parseString(exp))(Failure(CoreException(s"Logic error: " + exp)))
-        y <- toTry(optional[Int](x => x >= 10 && x < 100)(n))(Failure(CoreException(s"The ~ operator for defining fuzz for numbers must be followed by two digits: " + n)))
-      } yield x.make(Some(Fuzziness.lastPlaceDigits(y, f.length, e)))
 
   /**
     * Implicit class to operate on Numbers introduced as integers.

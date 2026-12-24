@@ -16,7 +16,6 @@ class ExpressionConfigSpec extends AnyFlatSpec with should.Matchers {
   it should "take its default from core's reference.conf, with no application.conf of its own" in {
     val config = ConfigFactory.load()
     config.getString("number.logging.expression-matchers") shouldBe "off"
-    config.hasPath("number.expression.match-log-level") shouldBe false
     ExpressionConfig.matchLogLevel shouldBe LogOff
   }
 }

@@ -7,7 +7,6 @@ import com.phasmidsoftware.number.core.misc.CoreExceptionWithCause
 import com.phasmidsoftware.number.core.numerical.Field.convertToNumber
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.{NumberIsOrdering, inverse, negate, one, root2, zeroR}
 import org.scalatest.flatspec.AnyFlatSpec
-import scala.annotation.nowarn
 import org.scalatest.matchers.should
 import org.scalatest.tagobjects.Slow
 
@@ -401,41 +400,23 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     target.nominalValue shouldBe Left(Right(Rational(31415927, 10000000)))
   }
 
-  // NOTE the ~ operator is deprecated (#900); these cover it until it goes in 1.15.0.
-  behavior of "the ~ operator on Double"
+  // NOTE these covered the ~ operator, removed in 1.15.0 (#900, #910); a stated uncertainty is written in the String.
+  behavior of "a stated uncertainty in the String"
   it should "get mu" in {
-    @nowarn("cat=deprecation")
-    def mu: FuzzyNumber = {
-      import FuzzyNumber.~
-      1836.15267343 ~ 11
-    }
-    val x = mu
+    val x = FuzzyNumber("1836.15267343(11)")
     x.isExact shouldBe false
     x.render shouldBe "1836.15267343(11)"
     RealField(x) shouldEqual Constants.mu
   }
-  it should "get G using the ~ operator on String" in {
-    @nowarn("cat=deprecation")
-    def g: scala.util.Try[FuzzyNumber] = {
-      import FuzzyNumber.~
-      "6.67430E-11" ~ 15
-    }
-    val xy = g
-    xy.isSuccess shouldBe true
-    val x = xy.get
+  it should "get G" in {
+    val x = FuzzyNumber("6.67430(15)E-11")
     x.isExact shouldBe false
-    // NOTE a match rather than asInstanceOf (#244), so a wrong type fails with its value.
     x.fuzz shouldBe Some(AbsoluteFuzz(1.5E-15, Gaussian))
-    RealField(x) shouldEqual Constants.G // "6.67430(15)E-11"
+    RealField(x) shouldEqual Constants.G
     x.render shouldBe "6.67430(15)E-11"
   }
   it should "get alpha" in {
-    @nowarn("cat=deprecation")
-    def alpha: FuzzyNumber = {
-      import FuzzyNumber.~
-      0.0072973525693 ~ 11
-    }
-    val x = alpha
+    val x = FuzzyNumber("0.0072973525693(11)")
     x.isExact shouldBe false
     x shouldEqual FuzzyNumber(sAlpha)
     x.render shouldBe "0.0072973525693(11)"
@@ -1426,7 +1407,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
 
   // NOTE: Following are tests of Numeric[Number]
-  private val nn: Numeric[FuzzyNumber] = summon[Numeric[Number]]
+  private val nn: Numeric[FuzzyNumber] = summon[Numeric[FuzzyNumber]]
 
   behavior of "Numeric toInt"
   it should "work for 1" in {
@@ -1562,7 +1543,7 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
   }
 
   // NOTE: Following are tests of Fractional[Number]
-  private val nf: Fractional[FuzzyNumber] = summon[Fractional[Number]]
+  private val nf: Fractional[FuzzyNumber] = summon[Fractional[FuzzyNumber]]
 
   behavior of "Numeric div"
   it should "work for 1/2" in {

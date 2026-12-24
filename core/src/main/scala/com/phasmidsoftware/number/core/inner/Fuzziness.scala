@@ -149,34 +149,6 @@ sealed trait Fuzziness[T] {
     }
 
   /**
-    * Computes the probability that random points will be found with the range `-x` to `+x` where `l` is a measure of the magnitude of this Fuzziness.
-    * TODO change the types of l and x to be T (#322)
-    *
-    * @param l the size or scale of the probability density function (e.g., standard deviation for a Gaussian distribution).
-    * @param x the specific point that bounds the region we're interested in.
-    * @return the calculated probability density at the given point.
-    */
-  @deprecated("use shape.probability(l, x): this ignores the fuzz's own size", "1.14.0")
-  def probability(l: Double, x: Double): Double =
-    shape.probability(l, x)
-
-  /**
-    * Returns the probability that a number with this fuzz and nominal value `x` is actually zero:
-    * the tail of the error beyond |x|. It is the same quantity as `thresholdConfidence`, and is
-    * defined as it (#886; see `Shape` for the terms).
-    *
-    * NOTE this used to pass |x| as the size and ask for the wiggle of a fuzz of size 0.317, so its
-    * answer did not depend on this fuzz at all (#886).
-    *
-    * @param x the nominal value of the number.
-    * @return probability in [0, 1], where 1.0 means x is certainly zero
-    *         and 0.0 means x is certainly non-zero.
-    */
-  @deprecated("use thresholdConfidence(x), which is the same quantity (#886)", "1.14.0")
-  def probabilityOfZero(x: Double): Double =
-    thresholdConfidence(x)
-
-  /**
     * Returns the tail of the error beyond |x|: the largest confidence c at which a number with this
     * fuzz and nominal value `x` is still probably zero, so that `wiggle(c) == |x|` (#887; see
     * `Shape` for the terms). In statistics, it is the p-value of the hypothesis that the true value
@@ -387,22 +359,6 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
     */
   def wiggle(confidence: Double = oneSigma): T =
     tv.fromDouble(shape.wiggle(tolerance, confidence))
-
-  /**
-    * The same quantity as `wiggle`, but typed as the RATIO it is (#744).
-    *
-    * `wiggle` is declared on `Fuzziness`, which does not know whether it is absolute or relative,
-    * so its result is a bare `T` and nothing stops it being compared against a quantity of the
-    * other dimension. This method exists only on this class, so reaching it is itself the proof
-    * that the fuzz is relative -- a caller holding a `Fuzziness` has to establish the shape before
-    * it can ask.
-    *
-    * @param confidence the confidence we wish to have in the result: typical value: oneSigma.
-    * @return the wiggle room as a `RelativeTolerance`.
-    */
-  @deprecated("use relativeWiggleAt(t, confidence), which gives the same typed ratio at a value", "1.14.0")
-  def relativeWiggle(confidence: Double = oneSigma): RelativeTolerance =
-    RelativeTolerance(shape.wiggle(tolerance, confidence))
 
   /**
     * The tail of the error beyond |x|, as the trait describes. A relative fuzz is an absolute one of
@@ -617,20 +573,6 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
     */
   def wiggle(confidence: Double = oneSigma): T =
     tv.fromDouble(shape.wiggle(tv.toDouble(magnitude), confidence))
-
-  /**
-    * The same quantity as `wiggle`, but typed as the HALF-WIDTH it is (#744).
-    *
-    * The counterpart of `RelativeFuzz.relativeWiggle`, and for the same reason: `wiggle` comes
-    * from `Fuzziness`, which does not know its own dimension, whereas reaching this method proves
-    * the fuzz is absolute.
-    *
-    * @param confidence the confidence we wish to have in the result: typical value: oneSigma.
-    * @return the wiggle room as an `AbsoluteMagnitude`, in the units of the value.
-    */
-  @deprecated("use absoluteWiggleAt(t, confidence), which gives the same typed half-width at a value", "1.14.0")
-  def absoluteWiggle(confidence: Double = oneSigma): AbsoluteMagnitude =
-    AbsoluteMagnitude(shape.wiggle(tv.toDouble(magnitude), confidence))
 
   /**
     * The tail of the error beyond |x|, as the trait describes.
@@ -934,7 +876,7 @@ object Fuzziness {
     * nothing to state, so the value is marked; anything coarser is a real uncertainty and is stated.
     *
     * NOTE ABSOLUTE: the result is a magnitude in the units of the value, compared against
-    * `FuzzyNumber.absoluteWiggle`, whereas `AssumedRelativeUlp` and `IEEE754.UnitRoundoff` are
+    * `AbsoluteFuzz.absoluteWiggleAt`, whereas `AssumedRelativeUlp` and `IEEE754.UnitRoundoff` are
     * RELATIVE, dimensionless ratios. Since #744's step 3 the types say so: this returns an
     * `AbsoluteMagnitude`, and a `RelativeTolerance` does not compare with it (#361 was the live
     * instance of the confusion). Converting between the two needs the value, which is why this is

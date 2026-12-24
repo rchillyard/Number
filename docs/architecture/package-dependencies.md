@@ -149,7 +149,8 @@ files, the last two rewritten instead) and four in tests.
 [#641](https://github.com/rchillyard/Number/issues/641), which moved `LazyNumber.scala` and
 `LazyFunction.scala` into `core.inner`. They were the only two files in `core.misc` that imported
 `Rational`, and nothing anywhere depends on them, so they could sit at any layer at or above
-`inner` — but not below it, which is what `core.misc` is.
+`inner` — but not below it, which is what `core.misc` is. 1.15.0 removed them, with the rest of
+the lazy-number prototype ([#910](https://github.com/rchillyard/Number/issues/910)).
 
 [#360](https://github.com/rchillyard/Number/issues/360) CONSIDERs redefining `asNumber` as
 `Option[Field]` or `Option[RealField]`. It is unaffected either way now: `Rational` has not declared

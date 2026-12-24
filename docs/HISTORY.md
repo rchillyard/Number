@@ -1,6 +1,15 @@
 # Migration and Version History
 
 ## Versions
+* Version 1.15.0 (unreleased; a breaking release): under pvp a minor version may break binary compatibility. MiMa checks it against 1.14.2, with a filter for each deliberate break, grouped by issue in `mimaSettings`. **In brief, so far:**
+  - **Removed: everything that 1.14.0 and 1.14.1 deprecated** (#910). Each was deprecated with its replacement named, so code that compiled under 1.14.2 without deprecation warnings, and logged no warning about its configuration, is unaffected.
+    - The old names of `FuzzyNumber` (#823, #330): `type Number` and `val Number`, and the object `ExactNumber` with its `apply`, `unapply` and `log`. Write `FuzzyNumber(2)` and `case FuzzyNumber(v, rep, None)`. A bare `Number` in a file that imports `core.numerical.*` now means `java.lang.Number`, so `summon[Numeric[Number]]` fails to compile rather than finding `FuzzyNumber`'s instance. The private helper that `ExactNumber.scala` also held is now in `NoFuzz.scala`.
+    - Five fuzz members that restated a `Shape` (#870, #886): `Fuzziness.probability(l, x)`, use `shape.probability(l, x)`; `Fuzziness.probabilityOfZero(x)` and `FuzzyNumber.probabilityOfZero`, use `thresholdConfidence`; `RelativeFuzz.relativeWiggle` and `AbsoluteFuzz.absoluteWiggle`, use `relativeWiggleAt` and `absoluteWiggleAt`.
+    - The `~` operator on a `Double` and on a `String` (#900): write the stated uncertainty in the String, `FuzzyNumber("1836.15267343(11)")`.
+    - The logging key `number.expression.match-log-level` (#868), which is no longer read: set `number.logging.expression-matchers`.
+    - The lazy-number prototype (#930): `Fuzzy`, `Exact`, `Gaussian`, `Bounded`, `FuzzyParser`, `DiFunc` and its cases, and `Valuable` in `core.misc`; `LazyNumber`, `LazyFunction` and their subclasses in `core.inner`. `Expression` does what it did. Its five specs go with it.
+    - In algebra (#929): `QuadraticSolution.*(Solution)`, which could only throw, and `NoScalar`; write `Option[Scalar]` for an absent scalar.
+
 * Version 1.14.2 (fuzz that is counted once, rendering to a width, worksheets that are checked): a patch release, binary-compatible with 1.14.1. MiMa checks it against 1.14.1 with no filters. **In brief:**
   - **A fuzzy factor used twice is one quantity.** An expression collects a repeated fuzzy factor into a power before it combines the factors, so t·t has t's relative fuzz twice (2σ), not √2σ as if the two copies were independent (#971). Eager arithmetic still assumes independent operands.
   - **Rule 2 is configured.** Its ratio, ten, is the setting `number.fuzzy.negligible-ratio`. Two Boxes, whose half-widths add, use `number.fuzzy.negligible-ratio-linear`, 200 (#971).

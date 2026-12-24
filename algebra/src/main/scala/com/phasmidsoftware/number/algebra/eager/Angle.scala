@@ -684,8 +684,8 @@ object Angle {
   // NOTE on `normalize` above.
   val negPi: Angle = new Angle(WholeNumber.minusOne)(Some(s"-$sPi"))
   val negPiBy2: Angle = new Angle(RationalNumber(Rational.half).negate)(Some(s"-$sHalf$sPi"))
-  // NOTE NoScalar cannot stand in for this (#539): it is not an Angle, so apply(Value) could not
-  // return it, and it throws from signum and compareExact where this answers.
+  // NOTE NoScalar, removed in 1.15.0 (#910), could not stand in for this (#539): it was not an Angle,
+  // so apply(Value) could not return it, and it threw from signum and compareExact where this answers.
   private val nan: Angle = Angle(RationalNumber(Rational.NaN))
 
   // NOTE `showAngle` was here until #755. `Show[Angle]` now comes from `Renderable`'s companion,

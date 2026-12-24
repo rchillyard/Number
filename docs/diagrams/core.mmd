@@ -3,7 +3,6 @@ classDiagram
 
   class AbsoluteFuzz {
     -def *(convolute:Fuzziness~T~,independent:Boolean,value:Double) Fuzziness
-    -[D] def absoluteWiggle(confidence:Double) AbsoluteMagnitude
     -def getQualifiedString(t:T,forceScientific:Boolean) Tuple2~Boolean,Strin
     -def normalize(t:T,relativeStyle:Boolean) Option~Fuzziness~T~~
     -def relative(t:T) Option~RelativeFuzz~T~~
@@ -12,7 +11,8 @@ classDiagram
     -def transform~..~ _
     -def wiggle(confidence:Double) T
     -val asPercentage String
-    ...(6 more, 1 deprecated)
+    -val magnitude T
+    ...(5 more)
   }
   class AbstractInfiniteSeries {
     <<abstract>>
@@ -32,11 +32,6 @@ classDiagram
     -def evaluateToTolerance(epsilon:Double) Try~X~
     -def term(i:Int) Option~X~
     -val terms Seq~X~
-  }
-  class AndThen {
-    <<deprecated>>
-    -val f Function1~X,X~
-    -val g Function1~X,X~
   }
   class AnyRoot {
     -def asRoot(value:Value) Option~String~
@@ -101,13 +96,6 @@ classDiagram
     <<trait>>
     +def circularEquivalent Boolean
     +def preferMax Boolean
-  }
-  class Bounded {
-    <<deprecated>>
-    -def combine(o:Fuzzy,f:PairFunction,df_dx:PairFunction,df_dy:PairFunction
-    -def newFuzzy(x:Double,delta:Double) Fuzzy
-    -val delta Double
-    -val mu Double
   }
   class CF {
     -def render(depth:Int) String
@@ -177,19 +165,6 @@ classDiagram
     -def signum Int
     ...(17 more)
   }
-  class Composed {
-    <<deprecated>>
-    -val f Function1~X,X~
-    -val g Function1~X,X~
-  }
-  class ComposedDifferentiable {
-    <<deprecated>>
-    -def df_dx(i:Int) Function1~X,Double~
-    -val arity Int
-    -val f Function1~X,X~
-    -val g1 DiFunc~X~
-    -val g2 DiFunc~X~
-  }
   class ConFrac {
     -def +:(p:Pair) ConFrac
     -def markovEstimate(n:Int) Double
@@ -238,28 +213,6 @@ classDiagram
     -val e Throwable
     -val str String
   }
-  class DiFunc {
-    <<trait>>
-    <<deprecated>>
-    +def arity Int
-    +def df_dx(i:Int) Function1~X,Double~
-    +def f Function1~X,X~
-  }
-  class DiFuncBase {
-    <<abstract>>
-    <<deprecated>>
-    -def df_dx(i:Int) Function1~X,Double~
-    -val arity Int
-    -val ds _
-    -val f Function1~X,X~
-    -val g Function1~X,X~
-  }
-  class DifferentiableFunction {
-    <<abstract>>
-    <<deprecated>>
-    -val ds _
-    -val g Function1~X,X~
-  }
   class Dimensioned {
     <<trait>>
     +def fromDouble(x:Double) A
@@ -274,22 +227,6 @@ classDiagram
   class Evaluatable {
     <<trait>>
     +def toDouble(epsilon:Double) Option~Double~
-  }
-  class Exact {
-    <<deprecated>>
-    -def combine(o:Fuzzy,f:PairFunction,df_dx:PairFunction,df_dy:PairFunction
-    -def map(f:DiFunc~Double~) Fuzzy
-    -def map2(f:DiFunc~Double~) _
-    -def newFuzzy(x:Double,delta:Double) Fuzzy
-    -val x Double
-  }
-  class Exp {
-    <<deprecated>>
-    -val ev Numeric~X~
-  }
-  class ExpDifferentiable {
-    <<deprecated>>
-    -val ev FuzzyIsFractional
   }
   class ExpressionParser {
     <<abstract>>
@@ -367,40 +304,11 @@ classDiagram
     +def wiggle(confidence:Double) T
     +val shape Shape
     +val style Boolean
-    ...(6 more, 2 deprecated)
+    ...(4 more)
   }
-  %% com.phasmidsoftware.number.core.misc.Fuzzy
-  class misc_Fuzzy {
-    <<trait>>
-    <<deprecated>>
-    +def fuzz Double
-    +def get Double
-    +def getRealDistribution RealDistribution
-    +def map(f:DiFunc~Double~) Fuzzy
-    +def map2(f:DiFunc~Double~) _
-    +def power(x:Fuzzy) Fuzzy
-    +def prob(x:Double,delta:Double) Try~Double~
-    -def compare(x:Fuzzy,y:Fuzzy) Int
-  }
-  %% com.phasmidsoftware.number.core.numerical.Fuzzy
-  class numerical_Fuzzy {
+  class Fuzzy {
     <<trait>>
     +def same(confidence:Double) _
-  }
-  class FuzzyBase {
-    <<abstract>>
-    <<deprecated>>
-    +def combine(o:Fuzzy,f:PairFunction,df_dx:PairFunction,df_dy:PairFunction
-    +def newFuzzy(x:Double,delta:Double) Fuzzy
-    -def *(that:Fuzzy) Fuzzy
-    -def *(that:Long) Fuzzy
-    -def +(that:Fuzzy) Fuzzy
-    -def +(that:Long) Fuzzy
-    -def -(that:Fuzzy) Fuzzy
-    -def -(that:Long) Fuzzy
-    -def /(that:Fuzzy) Fuzzy
-    -def /(that:Long) Fuzzy
-    ...(27 more)
   }
   class FuzzyNumber {
     -def add(x:Field) Field
@@ -413,30 +321,10 @@ classDiagram
     -def asReal Option~RealField~
     -def atan(y:FuzzyNumber) FuzzyNumber
     -def compare(other:FuzzyNumber) Int
-    ...(85 more, 1 deprecated)
+    ...(84 more)
   }
   class FuzzyNumberException {
     -val str String
-  }
-  class FuzzyParser {
-    <<deprecated>>
-    -def exponent Parser~String~
-    -def fraction Parser~String~
-    -def fuzz Parser~String~
-    -def fuzzBox Parser~String~
-    -def fuzzy Parser~Fuzzy~
-    -def fuzzyGaussian Parser~Fuzzy~
-    -def fuzzyRep Parser~Tuple4~String,Option~String~,Option~String~,Option~S
-    -def nominal Parser~Tuple3~String,Option~String~,Option~String~~~
-  }
-  class Gaussian {
-    <<deprecated>>
-    -def combine(o:Fuzzy,f:PairFunction,df_dx:PairFunction,df_dy:PairFunction
-    -def map2(f:DiFunc~Double~) _
-    -def newFuzzy(x:Double,delta:Double) Fuzzy
-    -def parseString(str:String) Option~Fuzzy~
-    -val mu Double
-    -val sigma Double
   }
   class HasValue {
     <<trait>>
@@ -453,7 +341,6 @@ classDiagram
     -def render(t:Double) String
     -def scale(t:Double,f:Double) Double
   }
-  class Identity
   class InfiniteProduct {
     -def primes LazyList~Int~
     -def toDouble(n:Int) Double
@@ -491,69 +378,12 @@ classDiagram
     -def modulate(v:Value) Value
     ...(8 more)
   }
-  class Known {
-    <<abstract>>
-    <<deprecated>>
-    -val name String
-  }
-  class KnownDifferentiableFunction {
-    <<abstract>>
-    <<deprecated>>
-    -val ds _
-    -val g Function1~X,X~
-    -val name String
-  }
-  class LazyDouble {
-    <<deprecated>>
-    -def construct(x:=,f:Function1~Double,Double~) LazyNumber~Double~
-    -def fromInt(x:Int) LazyDouble
-    -def parseString(str:String) Option~LazyNumber~Double~~
-    -val f Function1~Double,Double~
-    -val x Double
-  }
-  class LazyFunction {
-    <<abstract>>
-    <<deprecated>>
-    -def composeX(f:Function1~X,X~) Function1~X,X~
-    -def compose~..~ _
-  }
-  class LazyFuzzy {
-    <<deprecated>>
-    -def construct(x:=,f:Function1~Fuzzy,Fuzzy~) LazyNumber~Fuzzy~
-    -def fromInt(x:Int) LazyFuzzy
-    -def parseString(str:String) Option~LazyNumber~Fuzzy~~
-    -val f Function1~Fuzzy,Fuzzy~
-    -val x Fuzzy
-  }
-  class LazyNumber {
-    <<abstract>>
-    <<deprecated>>
-    +def construct(x:=,f:Function1~X,X~) LazyNumber~X~
-    -def *(that:LazyNumber~X~) LazyNumber~X~
-    -def +(that:LazyNumber~X~) LazyNumber~X~
-    -def -(that:LazyNumber~X~) LazyNumber~X~
-    -def /(that:LazyNumber~X~) LazyNumber~X~
-    -def compare(x:LazyNumber~X~,y:LazyNumber~X~) Int
-    -def div(x:LazyNumber~X~,y:LazyNumber~X~) LazyNumber~X~
-    -def fAdd(y:=) Sum~X~
-    -def fDiv(y:=) Product~X~
-    -def fMult(y:=) Product~X~
-    ...(20 more)
-  }
   class LazyPowerSeries {
     <<abstract>>
     -val coefficients LazyList~Y~
     -val f Function1~X,Y~
     -val xn Numeric~X~
     -val yn Numeric~Y~
-  }
-  class LazyRational {
-    <<deprecated>>
-    -def construct(x:=,f:Function1~Rational,Rational~) LazyNumber~Rational~
-    -def fromInt(x:Int) LazyRational
-    -def parseString(str:String) Option~LazyNumber~Rational~~
-    -val f Function1~Rational,Rational~
-    -val x Rational
   }
   class LogLevel {
     <<trait>>
@@ -647,11 +477,6 @@ classDiagram
     <<trait>>
     -val isAlgebraic Boolean
   }
-  class Named {
-    <<deprecated>>
-    -val f Function1~X,X~
-    -val name String
-  }
   class Newton {
     -def solve(tries:Int,threshold:Double,initial:Double) Try~Double~
     -val dfByDx Function1~Double,Double~
@@ -726,10 +551,6 @@ classDiagram
     -def nthDerivative(n:Int,x:X) X
     -val render String
   }
-  class Power {
-    <<deprecated>>
-    -val y Double
-  }
   class PowerSeries {
     <<trait>>
   }
@@ -754,10 +575,6 @@ classDiagram
     -def totient BigInt
     -val p Prime
     -val r Int
-  }
-  class Product {
-    <<deprecated>>
-    -val y X
   }
   class QueryFunctions {
     <<trait>>
@@ -833,12 +650,12 @@ classDiagram
     -def asPercentage String
     -def getQualifiedString(t:T,forceScientific:Boolean) Tuple2~Boolean,Strin
     -def normalize(t:T,relative:Boolean) Option~Fuzziness~T~~
-    -[D] def relativeWiggle(confidence:Double) RelativeTolerance
     -def thresholdConfidence(x:Double) Double
     -def transform~..~ _
     -def wiggle(confidence:Double) T
     -val normalizeShape Fuzziness~T~
-    ...(5 more)
+    -val rendersAsPercentage Boolean
+    ...(4 more)
   }
   class RepeatingDecimal {
     -def value Try~Rational~
@@ -925,10 +742,6 @@ classDiagram
     +def push(x:A) Stack~A~
     -def iterator Iterator~A~
   }
-  class Sum {
-    <<deprecated>>
-    -val y X
-  }
   class Takeable {
     <<trait>>
     +def take(n:Int) Takeable
@@ -942,10 +755,6 @@ classDiagram
     -val point FuzzyNumber
     -val startFunction SeriesFunction
     -val terms LazyList~FuzzyNumber~
-  }
-  class Times {
-    <<deprecated>>
-    -val y Double
   }
   class Tolerance {
     -val maxDenom BigInt
@@ -961,11 +770,6 @@ classDiagram
     -def toGaussianAbsolute~..~ _
     -def wiggle(l:Double,confidence:Double) Double
     -val ratio Double
-  }
-  class Valuable {
-    <<trait>>
-    <<deprecated>>
-    +def get X
   }
   class ValuableNumber {
     <<trait>>
@@ -983,50 +787,31 @@ classDiagram
   Fuzziness <|-- AbsoluteFuzz
   Series <|-- AbstractInfiniteSeries
   Series <|-- AbstractSeries
-  LazyFunction <|-- AndThen
   InversePower <|-- AnyRoot
   Complex <|-- BaseComplex
   BaseRationalParser <|-- BaseNumberParser
   Spellings <|-- BaseNumberParser
   Polynomial <|-- BasePolynomial
   SignificantSpaceParsers <|-- BaseRationalParser
-  FuzzyBase <|-- Bounded
   Multivariate <|-- Complex
   BaseComplex <|-- ComplexCartesian
   BaseNumberParser <|-- ComplexParser
   BaseComplex <|-- ComplexPolar
-  LazyFunction <|-- Composed
-  LazyFunction <|-- ComposedDifferentiable
-  DiFunc <|-- ComposedDifferentiable
   Evaluatable <|-- ConFrac
   Takeable <|-- ConFrac
-  DiFunc <|-- DiFuncBase
-  DiFuncBase <|-- DifferentiableFunction
   Operation <|-- DyadicOperation
-  FuzzyBase <|-- Exact
-  Known <|-- Exp
-  KnownDifferentiableFunction <|-- ExpDifferentiable
   ExpressionParser <|-- ExpressionParserNumeric
   Numerical <|-- Field
   Approximatable <|-- Field
   PowerSeries <|-- FinitePowerSeries
   AbstractSeries <|-- FiniteSeries
   WithFuzziness <|-- Fuzz
-  misc_Fuzzy <|-- FuzzyBase
   Fuzz <|-- FuzzyNumber
   Numerical <|-- FuzzyNumber
-  FuzzyBase <|-- Gaussian
   HasValue <|-- HasValueDouble
-  Known <|-- Identity
   AbstractInfiniteSeries <|-- InfiniteSeries
   Representation <|-- InversePower
-  LazyFunction <|-- Known
-  DifferentiableFunction <|-- KnownDifferentiableFunction
-  LazyNumber <|-- LazyDouble
-  LazyNumber <|-- LazyFuzzy
-  Valuable <|-- LazyNumber
   PowerSeries <|-- LazyPowerSeries
-  LazyNumber <|-- LazyRational
   Representation <|-- Logarithmic
   Operation <|-- MonadicOperation
   MonadicOperation <|-- MonadicOperationAtan
@@ -1035,20 +820,15 @@ classDiagram
   MonadicOperation <|-- MonadicOperationRoot
   MonadicOperation <|-- MonadicOperationScale
   Field <|-- Multivariate
-  LazyFunction <|-- Named
   InversePower <|-- NthRoot
   BasePolynomial <|-- NumberPolynomial
   NumberLike <|-- Numerical
-  DiFuncBase <|-- Power
-  Known <|-- Product
   BasePolynomial <|-- RationalPolynomial
   Field <|-- RealField
   Fuzziness <|-- RelativeFuzz
   ValuableNumber <|-- RepeatingDecimal
   CoreContext <|-- RestrictedContext
   Representation <|-- Scalar
-  Known <|-- Sum
   PowerSeries <|-- TaylorSeries
-  DiFuncBase <|-- Times
   Shape <|-- Trapezoid
   ValuableNumber <|-- VulgarFractionNumber

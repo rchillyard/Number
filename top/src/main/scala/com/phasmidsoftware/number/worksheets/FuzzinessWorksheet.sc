@@ -1,7 +1,7 @@
 // FuzzinessWorksheet.sc
 
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
-// NOTE the `~` operator, `3.1415927 ~ 12`, is deprecated (#900): write the uncertainty in the String.
+// NOTE the `~` operator, `3.1415927 ~ 12`, was removed in 1.15.0 (#900, #910): write the uncertainty in the String.
 import FuzzyNumber.NumberIsFractional.given
 import com.phasmidsoftware.number.algebra.eager.Eager
 import com.phasmidsoftware.number.expression.expr.Expression
