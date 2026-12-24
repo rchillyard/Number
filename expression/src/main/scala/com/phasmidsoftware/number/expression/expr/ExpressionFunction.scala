@@ -595,6 +595,13 @@ case object Ln extends ExpressionMonoFunction(Notation.sLn, lift1(x => x.ln), Pa
       Some(x)
     case Eager.minusOne =>
       Some(Eager(-ComplexPolar(numerical.FuzzyNumber.pi, numerical.FuzzyNumber.piBy2)))
+    // NOTE ln of e to an exact power is that power (#906). Since exp(2) became the exact e², ln(exp(2)) reaches
+    // here as ln(e²) rather than cancelling as ln(exp(x)).
+    case x: eager.NaturalExponential if x.isExact =>
+      x.exponent match {
+        case q: (eager.WholeNumber | RationalNumber) => Some(q)
+        case _ => None
+      }
     case _ =>
       None
   }
@@ -635,6 +642,9 @@ case object Exp extends ExpressionMonoFunction(Notation.sExp, lift1(x => x.exp),
       Some(Eager.e)
     case Eager.i =>
       Some(algebra.eager.Complex(ComplexCartesian(numerical.FuzzyNumber.one.cos, numerical.FuzzyNumber.one.sin)))
+    // NOTE e to an exact rational power is exact, as core keeps it (#906): exp(2) is e², not 7.38905609893065≈.
+    case q: (eager.WholeNumber | RationalNumber) if q.isExact =>
+      Some(eager.NaturalExponential(q))
     case _ =>
       None
   }
@@ -955,6 +965,16 @@ case object Power extends ExpressionBiFunction(Notation.sPower, lift2((x, y) => 
     //      Some(b)
     case (x: eager.InversePower, y: eager.ExactNumber) =>
       x.pow(y).asInstanceOf[Option[Eager]]
+    // NOTE e to an exact rational power is exact, as core keeps it (#906): (e^r)^y is e^(ry).
+    case (x: eager.NaturalExponential, y: (eager.WholeNumber | RationalNumber)) if x.isExact && y.isExact =>
+      x.exponent match {
+        case r: Q if r.isExact =>
+          val q = r.toRational * y.toRational
+          // NOTE a whole exponent is a WholeNumber, as exp(2) makes it, so that the two are equal.
+          Some(eager.NaturalExponential(if (q.isWhole) eager.WholeNumber(q.toBigInt) else RationalNumber(q)))
+        case _ =>
+          None
+      }
     case (x: eager.Number, RationalNumber(Inverse(n), _)) =>
       Some(eager.InversePower(n, x))
     case (x: CanPower[eager.Structure] @unchecked, y: Q) if x.isExact && y.isExact =>

@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.parse
 
-import com.phasmidsoftware.number.algebra.eager.{Eager, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{Eager, NaturalExponential, WholeNumber}
 import com.phasmidsoftware.number.expression.algebraic.QuadraticEquation
 import com.phasmidsoftware.number.expression.expr.*
 import org.scalatest.flatspec.AnyFlatSpec
@@ -84,7 +84,7 @@ class ExpressionParserSpec extends AnyFlatSpec with should.Matchers {
   it should "lazymath e" in {
     lazymath"""\e""" shouldBe E
     lazymath"""\mathrm{e}""" shouldBe E
-    lazymath"""\e^2""" shouldBe UniFunction(2, Exp)
+    lazymath"""\e^2""" shouldBe Literal(NaturalExponential(WholeNumber(2))) // #906: e² is exact; was exp(2)
   }
   it should "puremath functions" in {
     puremath"""\sin(\pi)""" shouldBe UniFunction(Pi, Sine)
@@ -112,7 +112,7 @@ class ExpressionParserSpec extends AnyFlatSpec with should.Matchers {
     withClue(s"actual: ${actual.debug}\nexpected: ${expected.debug}\n") {
       actual shouldBe expected // NOTE that we accept that this does not simplify down to Zero
     }
-    lazymath"""\exp(2)""" shouldBe UniFunction(Two, Exp)
+    lazymath"""\exp(2)""" shouldBe Literal(NaturalExponential(WholeNumber(2))) // #906: e² is exact; was exp(2)
   }
   it should "puremath symbols" in {
     puremath"½" shouldBe Half

@@ -358,8 +358,17 @@ case class NaturalExponential(exponent: Number)(val maybeName: Option[String] = 
     * @return a string representation of the `Exponential` in terms of π
     */
   lazy val render: String = maybeName getOrElse {
-    val numberStr = exponent.render
-    sELatin + (if (numberStr == "1") "" else s"^$numberStr")
+    // NOTE an exact exponent is written as core writes a NatLog number: "e²", "√e", "e∧-1" (#906). It was "e^2".
+    val maybePower: Option[String] = exponent match {
+      case q: Q if q.isExact =>
+        inner.NatLog.asPower(inner.Value.fromRational(q.toRational))
+      case _ =>
+        None
+    }
+    maybePower getOrElse {
+      val numberStr = exponent.render
+      sELatin + (if (numberStr == "1") "" else s"^$numberStr")
+    }
   }
 
   /**
@@ -507,7 +516,9 @@ object Exponential {
 
   // In Exponential companion object
   implicit val latexRenderer: LatexRenderer[Exponential] = LatexRenderer.instance {
-    case log: NaturalExponential => s"$latexE${log.renderNumber}"
+    // NOTE an exponent is braced, as LaTeX needs for any but one character: e² was \mathrm{e}^2 (#906).
+    case log: NaturalExponential if log.exponent.normalize == WholeNumber.one => latexE
+    case log: NaturalExponential => s"$latexE^{${summon[LatexRenderer[Eager]].toLatex(log.exponent)}}"
     case log => s"${log.base.render}${log.renderNumber}"
   }
 

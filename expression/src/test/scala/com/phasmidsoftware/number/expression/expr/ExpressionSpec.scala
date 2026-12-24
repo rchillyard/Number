@@ -514,7 +514,8 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   }
   it should "evaluate e * e" in {
     val expression: Expression = E * E
-    expression.simplify shouldBe UniFunction(2, Exp)
+    // NOTE #906: e² is exact, as core keeps it; this simplified to the function exp(2).
+    expression.simplify shouldBe Literal(algebra.eager.NaturalExponential(algebra.eager.WholeNumber(2)))
   }
   // TODO Issue #140
   it should "evaluate phi * phi" in {
@@ -561,7 +562,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     val y: em.MatchResult[Expression] = x.structuralMatcher(x)
     y shouldBe em.Match(BiFunction(E, ValueExpression(2), Power))
     val simplified = y.get.simplify
-    simplified shouldBe UniFunction(2, Exp)
+    simplified shouldBe Literal(algebra.eager.NaturalExponential(algebra.eager.WholeNumber(2))) // #906: was exp(2)
   }
   it should "evaluate phi * phi" in {
     val phi = expr.Root(QuadraticEquation.goldenRatioEquation, 0)

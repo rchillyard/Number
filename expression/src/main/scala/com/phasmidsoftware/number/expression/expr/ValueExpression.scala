@@ -303,8 +303,15 @@ object ValueExpression {
       LatexRenderer.latexE
     case Half =>
       LatexRenderer.frac("1", "2")
+    // NOTE a literal is often named by its own render, which is Unicode: lazymath"\e^2" simplified to a literal
+    // named "e²", and its LaTeX was "e²" (#906). A name that only repeats the render gives way to the value's LaTeX.
     case ve =>
-      ve.maybeName.getOrElse(summon[LatexRenderer[Eager]].toLatex(ve.value))
+      ve.maybeName match {
+        case Some(name) if name != ve.value.render =>
+          name
+        case maybeName =>
+          scala.util.Try(summon[LatexRenderer[Eager]].toLatex(ve.value)).getOrElse(maybeName.getOrElse(ve.value.render))
+      }
   }
 }
 

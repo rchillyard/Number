@@ -146,9 +146,11 @@ class ExponentialSpec extends AnyFlatSpec with should.Matchers {
     NaturalExponential(WholeNumber.zero)(Some("1")).render shouldBe "1"
     NaturalExponential(WholeNumber.one)(Some("e")).render shouldBe "e"
     NaturalExponential(WholeNumber.one).render shouldBe "e"
-    NaturalExponential(WholeNumber(2)).render shouldBe "e^2"
-    NaturalExponential(WholeNumber(-1)).render shouldBe "e^-1"
-    NaturalExponential(RationalNumber(1, 2)).render shouldBe "e^½"
+    // NOTE #906: an exact power is written as core writes it; these were "e^2", "e^-1" and "e^½".
+    NaturalExponential(WholeNumber(2)).render shouldBe "e²"
+    NaturalExponential(WholeNumber(-1)).render shouldBe "e∧-1"
+    NaturalExponential(RationalNumber(1, 2)).render shouldBe "√e"
+    NaturalExponential(RationalNumber(2, 3)).render shouldBe "e∧⅔"
   }
 
   it should "have correct zero" in {
