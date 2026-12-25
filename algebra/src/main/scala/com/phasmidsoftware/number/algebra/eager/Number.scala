@@ -233,8 +233,7 @@ trait Number extends Scalar with Unitary with Ordered[Scalar] {
   /**
     * Adds this `Number` instance to another `Number` instance and returns the result.
     *
-    * CONSIDER: there is an alternative way of adding Numbers and that is to summon an commutative addend. Which should we be using? (#557)
-    * This method allows for appropriate conversions whereas the other method does not.
+    * This is the one addition of `Number`s: `NumberIsAdditiveCommutativeMonoid.plus` delegates to it (#557).
     *
     * The addition is performed based on the types of the two `Number` instances:
     * - If both are `WholeNumber`, their values are added directly.
@@ -548,42 +547,18 @@ object Number {
     lazy val zero: Number = Number.zero
 
     /**
-      * Adds two `Number` instances together.
+      * Adds two `Number` instances together, as `x + y`.
       *
-      * The method determines the type of the given `Number` instances and performs the appropriate
-      * addition operation. It supports addition for `Real`, `RationalNumber`, and `WholeNumber` types.
-      * If the types are incompatible or cannot be converted to corresponding types, it throws a `AlgebraException`.
-      *
-      * This method is marked as `@tailrec` to optimize recursive addition operations.
+      * NOTE until 1.15.0 this was a second, separate dispatch over Real, RationalNumber and WholeNumber.
+      * It converted as `Number.+` does, but did not normalize, so 1/2 + 1/2 was RationalNumber(1) here
+      * and WholeNumber(1) from `+`. Now there is one addition of `Number`s, and this delegates to it (#557).
       *
       * @param x the first `Number` instance
       * @param y the second `Number` instance
       * @return a `Number` instance representing the result of the addition of `x` and `y`
       * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the types of `x` and `y` cannot be added
       */
-    @tailrec
-    def plus(x: Number, y: Number): Number = (x, y) match {
-      case (a: Real, b: Real) =>
-        realIsRing.plus(a, b)
-      case (_, _: Real) =>
-        plus(y, x)
-      case (a: Real, b) =>
-        FP.recover(b.convert(Real.zero).map(bAsReal => realIsRing.plus(a, bAsReal)))
-            (throw AlgebraException("Number.plus: logic error: cannot convert " + b + " to a Real"))
-      case (a: RationalNumber, b: RationalNumber) =>
-        rationalNumberIsField.plus(a, b)
-      case (_, _: RationalNumber) =>
-        plus(y, x)
-      case (a: RationalNumber, b) =>
-        FP.recover(b.convert(RationalNumber.zero).map(bAsRational => rationalNumberIsField.plus(a, bAsRational)))
-            (throw AlgebraException("Number.plus: logic error: cannot convert " + b + " to a Real"))
-      case (a: WholeNumber, b: WholeNumber) =>
-        WholeNumberIsCommutativeRing.plus(a, b)
-      case (_, _: WholeNumber) =>
-        plus(y, x)
-      case _ =>
-        throw AlgebraException("Number.plus: logic error: cannot add " + x + " and " + y)
-    }
+    def plus(x: Number, y: Number): Number = x + y
   }
 
   given Convertible[Number, Number] with

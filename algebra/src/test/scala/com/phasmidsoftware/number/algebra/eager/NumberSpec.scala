@@ -138,4 +138,23 @@ class NumberSpec extends AnyFlatSpec with Matchers {
     RationalNumber(Rational.half).compareExact(Real(Rational.half, None)()) shouldBe Some(0)
     (WholeNumber(2): Number).eqv(exactTwo) shouldBe scala.util.Success(true)
   }
+
+  behavior of "adding Numbers (#557)"
+
+  it should "give the same sum from the monoid as from +, normalized" in {
+    val monoid = Number.NumberIsAdditiveCommutativeMonoid
+    val half: Number = RationalNumber(Rational.half)
+    // DERIVED: 1/2 + 1/2 = 1, which normalizes to a WholeNumber; the monoid gave RationalNumber(1) until 1.15.0.
+    val sum = monoid.plus(half, half)
+    sum shouldBe a[WholeNumber]
+    sum shouldBe WholeNumber(1)
+    val pairs: Seq[(Number, Number)] = Seq(
+      (WholeNumber(2), WholeNumber(3)),
+      (WholeNumber(2), half),
+      (half, RationalNumber(Rational(1, 3))),
+      (Real(1.5), WholeNumber(2)),
+      (half, Real(1.5))
+    )
+    for ((x, y) <- pairs) monoid.plus(x, y) shouldBe (x + y)
+  }
 }
