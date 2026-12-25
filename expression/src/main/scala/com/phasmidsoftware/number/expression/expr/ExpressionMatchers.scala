@@ -147,10 +147,12 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
   /**
     * Matcher which matches on Expressions that directly represents a specific given Field.
     *
+    * NOTE `matches` is the Matchers library's equality matcher, which a private `matchNumber` restated (#459).
+    *
     * @param x the Number to match.
     * @return a Matcher[Expression, Number].
     */
-  def matchValue(x: Valuable): ExpressionMatcher[Valuable] = (value & matchNumber(x)) :| s"matchValue($x)"
+  def matchValue(x: Valuable): ExpressionMatcher[Valuable] = (value & matches(x)) :| s"matchValue($x)"
 
   /**
     * Matcher which matches on Expressions that directly represent Numbers.
@@ -374,21 +376,6 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
     case a =>
       Miss("angleEliminatorAggregate: not a Product Aggregate", a)
   }
-
-  /**
-    * Method to define a `Matcher` to match a specific Number.
-    * CONSIDER using `matches`. (#459)
-    *
-    * @param x the `Number` to match.
-    * @return a `AutoMatcher[Field]` which matches only on x.
-    */
-  private def matchNumber(x: Valuable): AutoMatcher[Valuable] =
-    Matcher("ExpressionMatchers:matchNumber") {
-      case `x` =>
-        Match(x)
-      case e =>
-        Miss("matchNumber", e)
-    }
 
   /**
     * Return a `Match` if the size of the list was reduced, otherwise return a `Miss`.
