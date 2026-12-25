@@ -1,7 +1,7 @@
 import com.phasmidsoftware.number.algebra.eager.Angle.𝛑
 import com.phasmidsoftware.number.algebra.eager.{Eager, Real}
 import com.phasmidsoftware.number.expression.expr.{Literal, Pi}
-import com.phasmidsoftware.number.parse.ExpressionParser.*
+import com.phasmidsoftware.number.expression.parse.ExpressionParser.*
 
 import scala.util.Random
 

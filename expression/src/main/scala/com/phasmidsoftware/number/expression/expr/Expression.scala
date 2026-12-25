@@ -657,8 +657,8 @@ object Expression {
     */
   // NOTE the body used to be `apply(w)`, under an `@nowarn("cat=deprecation")` because
   // `Expression.apply(String)` was deprecated in 1.6.5 in favour of the `puremath` and `lazymath`
-  // interpolators -- which live in the `parse` module, below this one, so neither of the two
-  // callers could follow the advice. `apply(String)` is gone in 1.13.0 and its body is here
+  // interpolators -- which lived in the `parse` module, above this one, so neither of the two
+  // callers could follow the advice. They are in this module's `expression.parse` since 1.15.0 (#800). `apply(String)` is gone in 1.13.0 and its body is here
   // instead, so the conversion is unchanged and the suppression is no longer needed.
   implicit def fromString(w: String): Expression =
     parse(w) getOrElse Noop(w)

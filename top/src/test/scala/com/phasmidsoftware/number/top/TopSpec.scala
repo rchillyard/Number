@@ -102,7 +102,7 @@ class TopSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfter {
 
   import Expression.ExpressionOps
   import Rational.r
-  import com.phasmidsoftware.number.parse.ExpressionParser.*
+  import com.phasmidsoftware.number.expression.parse.ExpressionParser.*
 
   behavior of "Noop"
   it should "return Noop" in {

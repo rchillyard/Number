@@ -2,7 +2,7 @@ package com.phasmidsoftware.number.top
 
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, NaturalExponential, WholeNumber}
 import com.phasmidsoftware.number.expression.expr.*
-import com.phasmidsoftware.number.parse.ExpressionParser.puremath
+import com.phasmidsoftware.number.expression.parse.ExpressionParser.puremath
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 

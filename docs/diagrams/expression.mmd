@@ -194,6 +194,9 @@ classDiagram
     -val parity Parity
     -val sinh Boolean
   }
+  class LaTeXParserException {
+    -val message String
+  }
   class LinearEquation {
     -def *(factor:Rational) Equation
     -def branched(index:Int) Expression
@@ -253,6 +256,9 @@ classDiagram
   }
   class Parity {
     <<abstract>>
+  }
+  class PlainParserException {
+    -val message String
   }
   class QuadraticEquation {
     -def *(x:Rational) Equation

@@ -4,7 +4,7 @@ import com.phasmidsoftware.number.algebra.core.Q
 import com.phasmidsoftware.number.algebra.eager.{Eager, InversePower, QuadraticSolution, RationalNumber}
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.*
 import com.phasmidsoftware.number.expression.expr.∅
-import com.phasmidsoftware.number.parse.ExpressionParser.*
+import com.phasmidsoftware.number.expression.parse.ExpressionParser.*
 
 // These strings are in Latex format.
 // You can use the Unicode or the escape mechanism

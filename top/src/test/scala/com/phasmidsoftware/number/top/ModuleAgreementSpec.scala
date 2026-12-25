@@ -4,7 +4,7 @@ import com.phasmidsoftware.number.algebra.eager.{NaturalExponential, Real, Whole
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import com.phasmidsoftware.number.algebra.util.LatexRenderer
 import com.phasmidsoftware.number.expression.expr.Expression
-import com.phasmidsoftware.number.parse.ExpressionParser.*
+import com.phasmidsoftware.number.expression.parse.ExpressionParser.*
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 

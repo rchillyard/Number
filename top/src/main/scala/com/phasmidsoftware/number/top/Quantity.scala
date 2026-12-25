@@ -322,7 +322,7 @@ object Quantity:
     *
     * This method interprets the input string, which should include a numerical
     * value and an optional physical unit, and attempts to construct a measurable
-    * quantity. If parsing fails, it returns a `Failure` containing a `UnitsParserException`.
+    * quantity. If parsing fails, it returns a `Left` containing the `ParseError`.
     *
     * NOTE this method is the most flexible means of constructing a `Quantity`, 
     * but it suffers from the lack of type safety.
@@ -331,8 +331,8 @@ object Quantity:
     *                 is expected to include a numerical value followed optionally
     *                 by a unit.
     *
-    * @return a `Try` containing the parsed `Quantity[?]` if the input is successfully
-    *         parsed, or a `Failure` with a `UnitsParserException` if an error occurs.
+    * @return a `Right` containing the parsed `Quantity[?]` if the input is successfully
+    *         parsed, or a `Left` with the `ParseError` if it is not.
     */
   def parse(quantity: String): Either[ParseError, Quantity[?]] =
     QuantityParser.parse(quantity)

@@ -35,8 +35,8 @@ Number is organized into multiple modules:
 
 * **`algebra`** - Algebraic structures based on Cats typeclasses
 * **`dimensions`** - Typesafe dimensional quantities and units
-* **`parse`** - Parsing facilities for (lazy) expressions and (eager) algebraic structures
-* **`expression`** - Lazy expression evaluation (being migrated to algebra)
+* **`parse`** - Parsing of physical units into the `dimensions` module's `Unit`s
+* **`expression`** - Lazy expression evaluation (being migrated to algebra), and its parsers, including the `puremath` and `lazymath` interpolators
 * **`core`** - Legacy numeric types (FuzzyNumber, Field, Rational, Complex, Representation, Fuzz, ****etc.)
 * **`top`** - Top level example code
 
@@ -1247,7 +1247,7 @@ val eager: Eager = expression // yields 5
 ```
 
 The best way to define expressions (or the eager values) is to use the LaTeX-like syntax which you can invoke
-using one of the following interpolators (defined in `com.phasmidsoftware.number.parse.ExpressionParser`):
+using one of the following interpolators (defined in `com.phasmidsoftware.number.expression.parse.ExpressionParser`):
 
 * **`puremath`** - Parses an infix expression resulting in an `Expression` but without any simplification.
 * **`lazymath`** - Equivalent to `puremath` but with simplification.
@@ -1270,7 +1270,7 @@ val twoPi: Eager = math"""2\pi"""
 You just need to import the interpolators as follows:
 
 ```scala
-import com.phasmidsoftware.number.parse.ExpressionParser.*
+import com.phasmidsoftware.number.expression.parse.ExpressionParser.*
 ```
 
 Another way to define expressions is to use the empty expression symbol `∅`.

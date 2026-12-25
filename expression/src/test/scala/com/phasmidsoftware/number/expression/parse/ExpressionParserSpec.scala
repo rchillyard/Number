@@ -2,7 +2,7 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.parse
+package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.algebra.eager.{Eager, NaturalExponential, WholeNumber}
 import com.phasmidsoftware.number.expression.algebraic.QuadraticEquation
@@ -14,7 +14,7 @@ class ExpressionParserSpec extends AnyFlatSpec with should.Matchers {
 
   behavior of "ExpressionParser"
 
-  import com.phasmidsoftware.number.parse.ExpressionParser.*
+  import com.phasmidsoftware.number.expression.parse.ExpressionParser.*
 
   it should "puremath number expressions" in {
     puremath"-1" shouldBe UniFunction(One, Negate)
