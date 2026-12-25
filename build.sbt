@@ -225,7 +225,10 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.Complex"),
     ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.ComplexCartesian"),
     ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.ComplexPolar"),
-    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Multivariate")
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Multivariate"),
+    // #515: FuzzyEq.eqv takes the confidence first
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.core.FuzzyEq.eqv(java.lang.Object,java.lang.Object,Double)Boolean"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.FuzzyEq.eqv(Double,java.lang.Object,java.lang.Object)Boolean")
   )
 )
 

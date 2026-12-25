@@ -76,7 +76,7 @@ class TopSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfter {
   implicit object FuzzyEagerEquality extends Equality[Eager] {
     def areEqual(a: Eager, b: Any): Boolean = (a, b) match {
       case (x: Eager, y: Eager) =>
-        summon[FuzzyEq[Eager]].eqv(x, y, 0.5)
+        summon[FuzzyEq[Eager]].eqv(0.5)(x, y)
       case _ =>
         a == b
     }
