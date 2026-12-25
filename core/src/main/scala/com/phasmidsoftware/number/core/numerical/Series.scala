@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.numerical
 
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzz, Fuzziness, HasValue}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzz, Fuzziness, HasValue, PureNumber}
 import com.phasmidsoftware.number.core.inner.Notation
 import com.phasmidsoftware.number.core.inner.HasValue.DoubleHasValue
 
@@ -155,6 +155,23 @@ object Series {
     }
 
   /**
+    * The value of a term, with its sign, as the stopping test and the tail interval read it.
+    *
+    * NOTE a `FuzzyNumber` in a representation other than `PureNumber` is read as its value, not its
+    * coefficient. `Numeric.toDouble` gives the coefficient, so a term of the sine series at 𝛑/100,
+    * x⁵/120 = 2.55E-10, read as 8.1E-11, and was left out at a tolerance of 1E-10 (#1001).
+    *
+    * @param x a term.
+    * @return its value as a `Double`.
+    */
+  def value[X: Numeric](x: X): Double = x match {
+    case n: FuzzyNumber if n.rep != PureNumber =>
+      n.scale(PureNumber).toNominalDouble getOrElse summon[Numeric[X]].toDouble(x)
+    case _ =>
+      summon[Numeric[X]].toDouble(x)
+  }
+
+  /**
     * Adds the omitted tail, known to lie in `interval`, to a partial sum `x`.
     *
     * The tail is a hard limit, not a random error, so it is a Box. Its centre is the midpoint of the
@@ -171,8 +188,11 @@ object Series {
     x match {
       case n: FuzzyNumber =>
         val mid = (low + high) / 2
-        // NOTE the interval is in n's own units, as the terms were read (sine's are multiples of 𝛑).
-        val moved = if (mid == 0) n else n doAdd FuzzyNumber(mid, n.rep)
+        // NOTE the interval is in pure units, as `value` reads the terms, so the partial sum is taken
+        // to its pure form first. The interval used to be in n's own units (sine's terms are multiples
+        // of 𝛑), because the terms were read as their coefficients (#1001).
+        val pure = n.scale(PureNumber)
+        val moved = if (mid == 0) pure else pure doAdd FuzzyNumber(mid)
         moved.addFuzz(AbsoluteFuzz((high - low) / 2, Box))
       case f =>
         f.addFuzz(AbsoluteFuzz(math.max(-low, high), Box))
@@ -205,10 +225,10 @@ abstract class AbstractSeries[X: Numeric](terms: Seq[X]) extends Series[X] {
     * @note Throws java.lang.ClassCastException if `X` is not `Fuzz[Double]`.
     */
   def evaluateToTolerance(epsilon: Double): Try[X] = {
-    val magnitude: X => Double = x => math.abs(summon[Numeric[X]].toDouble(x))
+    val magnitude: X => Double = x => math.abs(Series.value(x))
     val taken = terms.takeWhile(x => magnitude(x) > epsilon)
     val triedX: Try[X] = Try(taken.sum)
-    val interval = Series.tailInterval(convergence, terms, taken.length, epsilon)(summon[Numeric[X]].toDouble)
+    val interval = Series.tailInterval(convergence, terms, taken.length, epsilon)(Series.value(_))
     val result: Try[Fuzz[Double]] = triedX map {
       case f: Fuzz[Double] @unchecked =>
         Series.addTail(interval)(f)
@@ -286,12 +306,12 @@ abstract class AbstractInfiniteSeries[X: Numeric](terms: LazyList[X]) extends Se
     * @note Throws java.lang.ClassCastException if `X` is not `Fuzz[Double]`.
     */
   def evaluateToTolerance(epsilon: Double): Try[X] = {
-    def absDouble(x: X) = math.abs(xn.toDouble(x))
+    def absDouble(x: X) = math.abs(Series.value(x)(using xn))
 
     val isValid: X => Boolean = x => x == xn.zero || absDouble(x) > epsilon
     val taken = terms.takeWhile(isValid)
     val triedX = Try(taken.sum(using xn))
-    val interval = Series.tailInterval(convergence, terms, taken.length, epsilon)(xn.toDouble)
+    val interval = Series.tailInterval(convergence, terms, taken.length, epsilon)(Series.value(_)(using xn))
     val result: Try[Fuzz[Double]] = triedX map {
       case f: Fuzz[Double] @unchecked =>
         Series.addTail(interval)(f)

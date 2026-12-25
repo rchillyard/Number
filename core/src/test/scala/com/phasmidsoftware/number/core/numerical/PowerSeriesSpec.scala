@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.core.numerical
 
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.misc.Factorial
-import com.phasmidsoftware.number.core.inner.AbsoluteFuzz
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, PureNumber}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 import scala.language.implicitConversions
@@ -61,6 +61,27 @@ class PowerSeriesSpec extends AnyFlatSpec with should.Matchers {
     }
     halfWidth shouldBe 1.2750820199386727E-10 +- 1E-17
     math.abs(difference.toNominalDouble.get) should be <= halfWidth
+  }
+
+  it should "compare each term's value with epsilon, not its coefficient of pi (#1001)" in {
+    val taylorSeries: TaylorSeries = TaylorSeries.createSine(FuzzyNumber.zeroR)
+    val piOver100: FuzzyNumber = FuzzyNumber.pi.divide(RealField(100)).asReal.get.x
+    val series: Series[FuzzyNumber] = taylorSeries.apply(piOver100)
+    // NOTE x^5/120 is 2.55E-10 but its coefficient of pi is 8.1E-11, so at epsilon = 1E-10 it used to be
+    // left out, and the estimate was the same as at 1E-8.
+    // Wolfram: with x = Pi/100, x^5/120 = 2.5501640398773454E-10, x^7/5040 = 5.9926452932079208E-15,
+    // Sin[x] = 0.031410759078128294
+    val at8 = series.evaluateToTolerance(1E-8).get
+    val at10 = series.evaluateToTolerance(1E-10).get
+    at8.rep shouldBe PureNumber
+    at10.rep shouldBe PureNumber
+    // The tail after x^5/120 lies between -x^7/5040 and 0: a Box of half-width x^7/5040/2.
+    at10.fuzz match {
+      case Some(AbsoluteFuzz(m, _)) => m shouldBe 2.9963226466039604E-15 +- 1E-20
+      case f => fail(s"expected an absolute fuzz, not $f")
+    }
+    at10.toNominalDouble.get shouldBe 0.031410759078128294 +- 3E-15
+    at8.toNominalDouble.get should not be at10.toNominalDouble.get
   }
 
   // NOTE the terms are now built from a running product rather than a factorial per term (#366);
