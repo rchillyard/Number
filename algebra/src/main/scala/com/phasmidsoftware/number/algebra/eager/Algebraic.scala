@@ -223,7 +223,7 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     // cancels with itself: `√5 * -1` is `√5`. An InversePower is a principal root and cannot be
     // negative, so only the magnitude may be folded in.
     case (x: Structure, y: Scalar) if x.isZero =>
-      val magnitude: Structure = y * Rational(math.abs(coefficient))
+      val magnitude: Scalar = y * Rational(math.abs(coefficient))
       if (coefficient < 0) magnitude.negate else magnitude
     case (x, y: Structure) if y.isZero =>
       x
@@ -297,11 +297,19 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     * the solution's `offset`, and the resulting solution's conjugate
     * is returned as a new instance of `QuadraticSolution`.
     *
+    * NOTE a base that is not a `Scalar` (an `InversePower` or an `Exponential`) has no negation of its
+    * own kind, and -(b + c·o) has no form as a `QuadraticSolution` then. Until 1.15.0 the base's own
+    * `negate` threw for it; since #497 the throw is here, where the reason is (#1011).
+    *
     * @return a new QuadraticSolution instance that represents the negation and conjugation
     *         of the current quadratic solution
     */
-  lazy val negate: QuadraticSolution =
-    copy(base = base.negate)(None).conjugate
+  lazy val negate: QuadraticSolution = base match {
+    case b: Scalar =>
+      copy(base = b.negate)(None).conjugate
+    case b =>
+      throw AlgebraException(s"QuadraticSolution.negate: the base $b is not a Scalar, so it cannot be negated (#1011)")
+  }
 
   /**
     * Checks if the solution represented by this instance is equivalent to zero.
@@ -871,11 +879,21 @@ case class LinearSolution(value: Structure)(val maybeName: Option[String] = None
   def signum: Int = value.signum
 
   /**
-    * Negates the current instance of the solution by inverting its base and offset values.
+    * Negates this solution: a `LinearSolution` of the negated value when the value is a `Scalar`,
+    * otherwise the `QuadraticSolution` 0 + (-1)·value.
     *
-    * @return a new instance of `QuadraticSolution` representing the negated version of the current solution
+    * NOTE until 1.15.0 this was typed `LinearSolution`, and threw for an `InversePower` or an `Exponential`
+    * value, whose `negate` could only throw (#497).
+    *
+    * @return the negation of this solution.
     */
-  lazy val negate: LinearSolution = LinearSolution(value.negate)
+  lazy val negate: Algebraic = value match {
+    case x: Scalar =>
+      LinearSolution(x.negate)
+    // NOTE an `InversePower` or an `Exponential` has no negation of its own kind; -x is 0 + (-1)·x (#497).
+    case x =>
+      QuadraticSolution(WholeNumber.zero, x, -1, false)
+  }
 
   /**
     * Adds the specified `Solution` to the current `LinearSolution` and returns a new `Solution`

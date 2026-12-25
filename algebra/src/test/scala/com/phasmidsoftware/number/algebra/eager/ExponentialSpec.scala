@@ -158,14 +158,10 @@ class ExponentialSpec extends AnyFlatSpec with should.Matchers {
     exp.zero.number shouldBe WholeNumber.zero
   }
 
-  it should "throw exception for negate" in {
-    val exp = NaturalExponential(WholeNumber.one)
-    an[Exception] should be thrownBy exp.negate
-  }
-
-  it should "throw exception for unary_-" in {
-    val exp = NaturalExponential(WholeNumber.one)
-    an[UnsupportedOperationException] should be thrownBy (-exp)
+  // NOTE until 1.15.0 these threw at run time; an Exponential has no negation of its own kind (#497).
+  it should "have no negate or unary_- (#497)" in {
+    "NaturalExponential(WholeNumber.one).negate" shouldNot compile
+    "-NaturalExponential(WholeNumber.one)" shouldNot compile
   }
 
   it should "create unit correctly" in {
@@ -327,9 +323,8 @@ class ExponentialSpec extends AnyFlatSpec with should.Matchers {
     unit.number shouldBe WholeNumber(5)
   }
 
-  it should "throw exception for negate" in {
-    val exp = BinaryExponential(WholeNumber.one)
-    an[Exception] should be thrownBy exp.negate
+  it should "have no negate (#497)" in {
+    "BinaryExponential(WholeNumber.one).negate" shouldNot compile
   }
 
   it should "have scaleFunction that computes 2^x" in {

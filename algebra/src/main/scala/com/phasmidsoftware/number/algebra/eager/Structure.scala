@@ -32,8 +32,12 @@ import scala.util.{Failure, Try}
   * `Structure` does not support ordering because not all Structures are comparable.
   *
   * Multidimensional mathematical quantities like `Solution` cannot be represented by a `Structure` object.
+  *
+  * NOTE until 1.15.0 every `Structure` was `Negatable[Structure]`, so `Exponential` and `InversePower`
+  * had a `negate` that could only throw. Negation is now declared where it is defined: on `Scalar`,
+  * on `Solution`, and by `CanNegate` (#497).
   */
-trait Structure extends Eager with WithFuzziness with Negatable[Structure] {
+trait Structure extends Eager with WithFuzziness {
 
   /**
     * Compares this `Structure` with another for exact equivalence.
