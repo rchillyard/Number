@@ -550,9 +550,35 @@ classDiagram
     -def describe String
     -def typeName String
   }
+  class UnitAlgebra {
+    <<trait>>
+    +def power(u:U,n:Int) Option~U~
+    +def product(a:U,b:U) U
+    +def quotient(a:U,b:U) U
+    +def symbols Seq~String~
+    +def unit(symbol:String) Option~U~
+  }
+  class UnitRendering {
+    -def power(u:String,n:Int) Option~String~
+    -def product(a:String,b:String) String
+    -def quotient(a:String,b:String) String
+    -def unit(symbol:String) Option~String~
+    -val symbols Seq~String~
+  }
   class Unitary {
     <<trait>>
     +def isUnity Boolean
+  }
+  class UnitsGrammar {
+    <<trait>>
+    +def unitAlgebra UnitAlgebra~U~
+    -def knownUnitParser Parser~U~
+    -def superscriptParser Parser~Int~
+    -def unitPowerParser Parser~U~
+    -def unitProductParser Parser~U~
+    -def unitTermParser Parser~U~
+    -def unitsParser Parser~U~
+    -val skipWhitespace Boolean
   }
   class Valuable {
     <<trait>>
@@ -683,6 +709,8 @@ classDiagram
   WithFuzziness <|-- Structure
   Nat <|-- Succ
   Functional <|-- Transformed
+  UnitAlgebra <|-- UnitRendering
+  Spellings <|-- UnitsGrammar
   Renderable <|-- Valuable
   Numeric <|-- Valuable
   Zeroable <|-- Valuable

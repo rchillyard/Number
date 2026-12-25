@@ -27,24 +27,15 @@ classDiagram
   }
   class UnitsParser {
     <<trait>>
-    -def knownUnitParser Parser~Unit~_~~
     -def parseUnit(input:String) Either~ParseError,Unit~_~~
-    -def superscriptParser Parser~Int~
-    -def unitPowerParser Parser~Unit~_~~
-    -def unitProductParser Parser~Unit~_~~
-    -def unitTermParser Parser~Unit~_~~
-    -def unitsParser Parser~Unit~_~~
-    -val skipWhitespace Boolean
-  }
-  class UnitsParserException {
-    -val msg String
+    -def unitAlgebra UnitAlgebra~Unit~_~~
   }
   %% cross-module parents
-  class Spellings {
+  class UnitsGrammar {
     <<trait>>
   }
 
   ParseError <|-- DimensionError
   ParseError <|-- SyntaxError
   ParseError <|-- UnitError
-  Spellings <|-- UnitsParser
+  UnitsGrammar <|-- UnitsParser

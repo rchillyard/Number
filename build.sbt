@@ -248,7 +248,13 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.NaturalExponential"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.NaturalExponential.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
     ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Structure"),
-    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Transformed")
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Transformed"),
+    // #793: UnitsParser is the wiring for the generic UnitsGrammar; UnitsParserException is gone
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.parse.UnitsParser.$init$(com.phasmidsoftware.number.parse.UnitsParser)Unit"),
+    ProblemFilters.exclude[NewMixinForwarderProblem]("com.phasmidsoftware.number.parse.UnitsParser.unitsParser()scala.util.parsing.combinator.Parsers#Parser"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.parse.UnitsParser.com$phasmidsoftware$number$algebra$grammar$UnitsGrammar$_setter_$skipWhitespace_=(Boolean)Unit"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.UnitsParserException"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.UnitsParserException$")
   )
 )
 

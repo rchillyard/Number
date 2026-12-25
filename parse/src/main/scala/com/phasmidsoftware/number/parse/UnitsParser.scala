@@ -1,23 +1,26 @@
 package com.phasmidsoftware.number.parse
 
+import com.phasmidsoftware.number.algebra.grammar.{UnitAlgebra, UnitsGrammar}
 import com.phasmidsoftware.number.dimensions.core.*
-import com.phasmidsoftware.number.core.inner.Notation.{sCubed, sSquared, sSuperscriptMinus, sSuperscriptOne}
-import com.phasmidsoftware.number.core.inner.Lexicon
-import com.phasmidsoftware.number.core.parse.Spellings
 
 import scala.util.Try
-import scala.util.parsing.combinator.RegexParsers
 
 /**
-  * Object responsible for parsing unit expressions into their corresponding
-  * `Unit` representations. This supports basic SI units, common derivations,
-  * unit powers, products, and divisions.
+  * Parses unit expressions into the dimensions module's `Unit`s: basic SI units, common derived units,
+  * powers, products and quotients.
+  *
+  * NOTE until 1.15.0 this held the grammar itself, building `Unit`s directly. The grammar is now
+  * `UnitsGrammar`, generic over what it builds, in algebra.grammar beside the other grammars, and this is
+  * the wiring: `UnitsParser.unitIsUnitAlgebra` is the `UnitAlgebra` for `Unit`s (#793).
   */
-trait UnitsParser extends RegexParsers with Spellings {
-  // Disable automatic whitespace skipping — units have no spaces.
-  override val skipWhitespace: Boolean = false
+trait UnitsParser extends UnitsGrammar[Unit[?]] {
 
   type PhysicalUnit[D <: Dimension] = com.phasmidsoftware.number.dimensions.core.Unit[D]
+
+  /**
+    * @return the algebra of the dimensions module's units.
+    */
+  def unitAlgebra: UnitAlgebra[Unit[?]] = UnitsParser.unitIsUnitAlgebra
 
   /**
     * Parses the given input string into a unit of measurement or returns an error.
@@ -26,81 +29,39 @@ trait UnitsParser extends RegexParsers with Spellings {
     * @return `Right` with the parsed unit, or `Left` with a `ParseError`
     */
   def parseUnit(input: String): Either[ParseError, Unit[?]] =
-    // #921: a parser action can throw (an unsupported or oversized exponent), so catch it here.
+    // #921: an action can still throw (a caret power too large for an Int), so catch it here.
     // NOTE scala.util is spelled out because the parsers' own Success and Failure are in scope.
     Try(parseAll(unitsParser, input)) match {
       case scala.util.Success(Success(u, _)) => Right(u)
       case scala.util.Success(f: NoSuccess) => Left(UnitError(f.msg))
       case scala.util.Failure(e) => Left(UnitError(e.getMessage))
     }
-
-  /**
-    * Parses a complete unit expression involving optional division.
-    * e.g. "kg·m/s²"
-    */
-  def unitsParser: Parser[Unit[?]] =
-    (unitProductParser ~ ("/" ~> unitProductParser).?) ^^ {
-      case num ~ None => num
-      case num ~ Some(den) => num / den
-    }
-
-  /**
-    * Tries each known unit symbol (longest first) and returns the corresponding Unit.
-    */
-  private def knownUnitParser: Parser[Unit[?]] = {
-    val sortedSymbols = unitRegistry.keys.toSeq.sortBy(-_.length)
-    sortedSymbols
-      .map(sym => literal(sym) ^^^ unitRegistry(sym))
-      .reduce(_ | _)
-  }
-
-  /**
-    * Parses superscript characters or caret-based power expressions into integers.
-    * Supports ², ³, ⁻¹, ⁻², ⁻³, and ^<integer>.
-    */
-  private def superscriptParser: Parser[Int] = {
-    val unicodePowers: Parser[Int] =
-      (s"$sSuperscriptMinus$sCubed" ^^^ -3) | (s"$sSuperscriptMinus$sSquared" ^^^ -2) | (s"$sSuperscriptMinus$sSuperscriptOne" ^^^ -1) | (sCubed ^^^ 3) | (sSquared ^^^ 2)
-    val caretPower: Parser[Int] =
-      "^" ~> "-?[0-9]+".r ^^ (_.toInt)
-    unicodePowers | caretPower
-  }
-
-  /**
-    * Parses a known unit with an optional power expression.
-    */
-  private def unitPowerParser: Parser[Unit[?]] =
-    (knownUnitParser ~ superscriptParser.?) ^^ {
-      case u ~ None => u
-      case u ~ Some(2) => u.squared
-      case u ~ Some(3) => u.cubed
-      case u ~ Some(-1) => u.invert
-      case u ~ Some(-2) => u.squared.invert
-      case u ~ Some(-3) => u.cubed.invert
-      case _ ~ Some(exp) => throw UnitsParserException(s"Unsupported exponent: $exp")
-    }
-
-  /**
-    * Parses a unit expression, optionally wrapped in parentheses.
-    */
-  private def unitTermParser: Parser[Unit[?]] =
-    ("(" ~> unitProductParser <~ ")") | unitPowerParser
-
-  /**
-    * Parses a product of units joined by "·" or "*".
-    */
-  private def unitProductParser: Parser[Unit[?]] =
-    (unitTermParser ~ (anyOf(Lexicon.unitProduct) ~> unitTermParser).*) ^^ {
-      case first ~ rest => rest.foldLeft(first)(_ * _)
-    }
 }
 
 object UnitsParser extends UnitsParser {
   def parse(input: String): Either[ParseError, Unit[?]] = parseUnit(input)
+
+  /**
+    * The `UnitAlgebra` for the dimensions module's `Unit`s: the symbols are those of `unitRegistry`, and
+    * the powers are those that the grammar writes as superscripts, 2, 3, -1, -2 and -3. Any other power
+    * is unsupported, as it was when the grammar threw for it.
+    */
+  given unitIsUnitAlgebra: UnitAlgebra[Unit[?]] with {
+    def symbols: Seq[String] = unitRegistry.keys.toSeq
+
+    def unit(symbol: String): Option[Unit[?]] = unitRegistry.get(symbol)
+
+    def product(a: Unit[?], b: Unit[?]): Unit[?] = a * b
+
+    def quotient(a: Unit[?], b: Unit[?]): Unit[?] = a / b
+
+    def power(u: Unit[?], n: Int): Option[Unit[?]] = n match {
+      case 2 => Some(u.squared)
+      case 3 => Some(u.cubed)
+      case -1 => Some(u.invert)
+      case -2 => Some(u.squared.invert)
+      case -3 => Some(u.cubed.invert)
+      case _ => None
+    }
+  }
 }
-/**
-  * Exception thrown to indicate an error encountered while parsing units.
-  *
-  * @param msg The error message describing the reason for the exception.
-  */
-case class UnitsParserException(msg: String) extends Exception(msg)
