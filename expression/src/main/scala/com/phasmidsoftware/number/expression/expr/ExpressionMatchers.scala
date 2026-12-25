@@ -394,12 +394,15 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
   private def matchOrMiss(f: ExpressionBiFunction, list: List[Expression])(a: Aggregate): MatchResult[Expression] =
     if list.isEmpty
     then
-      // NOTE if the first term of xs is an angle, then the result will be an angle.
-      // CONSIDER using convert here. (#460)
-      if (a.xs.headOption.getOrElse(Zero).materialize.isInstanceOf[Angle])
-        Match(Literal(Angle.zero))
-      else
-        Match(Zero)
+      // NOTE every term cancelled, so the result is the identity of f: one for a product, zero for a sum.
+      // A sum whose first term is an angle is an angle. Until 1.15.1 a product gave zero too (#460).
+      f match
+        case Product =>
+          Match(One)
+        case _ if a.xs.headOption.getOrElse(Zero).materialize.isInstanceOf[Angle] =>
+          Match(Literal(Angle.zero))
+        case _ =>
+          Match(Zero)
     else if list != a.xs
     // CONSIDER writing instead `MatchCheck(CompositeExpression(f, list))` But be careful! (#461)
     then
