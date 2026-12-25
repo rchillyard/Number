@@ -4,6 +4,7 @@ import com.phasmidsoftware.number.algebra.eager.Structure
 import com.phasmidsoftware.number.dimensions.core.*
 import com.phasmidsoftware.number.expression.expr.{Expression, Literal}
 import com.phasmidsoftware.number.core.numerical.NumberParser
+import com.phasmidsoftware.number.expression.parse.{LaTeXParser, LaTeXParserException}
 import com.phasmidsoftware.number.parse.*
 
 import scala.util.Try
@@ -59,7 +60,7 @@ object QuantityParser extends RegexParsers with UnitsParser {
   /**
     * Attempts to parse `numStr` with `LaTeXParser`, falling back to `NumberParser`.
     *
-    * @throws com.phasmidsoftware.number.parse.LaTeXParserException if both fail.
+    * @throws com.phasmidsoftware.number.expression.parse.LaTeXParserException if both fail.
     */
   def doParseNumber(numStr: String): Expression =
     LaTeXParser.parse(numStr) match {

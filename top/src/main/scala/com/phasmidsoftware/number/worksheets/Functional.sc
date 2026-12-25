@@ -5,7 +5,7 @@
 import cats.implicits.toShow
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, NaturalExponential, WholeNumber}
 import com.phasmidsoftware.number.expression.expr.{E, Pi, Root}
-import com.phasmidsoftware.number.parse.ExpressionParser.puremath
+import com.phasmidsoftware.number.expression.parse.ExpressionParser.puremath
 
 // Euler's constant (as an expression)
 E

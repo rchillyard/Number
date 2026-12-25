@@ -2,7 +2,7 @@
  * Copyright (c) 2026. Phasmid Software
  */
 
-package com.phasmidsoftware.number.parse
+package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.algebra.eager.WholeNumber
 import com.phasmidsoftware.number.algebra.grammar.{LaTeXRendering, MathAlgebra, PlainRendering, Program}

@@ -2,7 +2,7 @@
  * Copyright (c) 2026. Phasmid Software
  */
 
-package com.phasmidsoftware.number.parse
+package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.algebra.grammar.PlainGrammar
 import com.phasmidsoftware.number.expression.expr.Expression
@@ -16,11 +16,12 @@ import scala.util.Try
   * the same ones `LaTeXParser` uses, so "pi / 2" here and `\frac{\pi}{2}` there build the same
   * `Expression` (#777).
   *
-  * NOTE this replaces expression's `expression.parse.ExpressionParser`, which built a sequence of
-  * tokens that nothing read. It is here, beside `LaTeXParser`, rather than there, because a parser
-  * that builds an `Expression` in `expression.parse` would join that package's cycle with `mill`
-  * to `expr`'s cycle with `algebraic`. (Neither `expression.parse` nor `expression.mill` exists
-  * now: the mill and its parsers moved down to `algebra.grammar.mill` in #768.)
+  * NOTE this replaced an older `expression.parse.ExpressionParser`, which built a sequence of tokens
+  * that nothing read. Until 1.15.0 it sat in the parse module, beside `LaTeXParser`, because a parser
+  * that built an `Expression` in the old `expression.parse` would have joined that package's cycle
+  * with `mill` to `expr`'s cycle with `algebraic`. #768 moved the mill down to `algebra.grammar.mill`,
+  * which removed that cycle, so the three front ends now live here, in a new `expression.parse` that
+  * depends on `expr` and nothing in `expr` depends on (#800).
   */
 object PlainParser extends PlainGrammar[Expression] {
 

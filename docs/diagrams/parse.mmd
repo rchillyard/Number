@@ -4,18 +4,12 @@ classDiagram
   class DimensionError {
     -val message String
   }
-  class LaTeXParserException {
-    -val message String
-  }
   class ParseError {
     <<trait>>
     +def message String
     -def toException ParseException
   }
   class ParseException {
-    -val message String
-  }
-  class PlainParserException {
     -val message String
   }
   class SyntaxError {

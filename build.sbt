@@ -254,7 +254,18 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[NewMixinForwarderProblem]("com.phasmidsoftware.number.parse.UnitsParser.unitsParser()scala.util.parsing.combinator.Parsers#Parser"),
     ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.parse.UnitsParser.com$phasmidsoftware$number$algebra$grammar$UnitsGrammar$_setter_$skipWhitespace_=(Boolean)Unit"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.UnitsParserException"),
-    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.UnitsParserException$")
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.UnitsParserException$"),
+    // #800: the Expression front ends move from the parse module to expression.parse
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.ExpressionParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.ExpressionParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.LaTeXParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.LaTeXParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.LaTeXParserException"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.LaTeXParserException$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.PlainParser"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.PlainParser$"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.PlainParserException"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.parse.PlainParserException$")
   )
 )
 
@@ -421,7 +432,7 @@ lazy val parse = (project in file("parse"))
     )
   )
   .settings(mimaSettings)
-  .dependsOn(core, algebra, expression, dimensions)
+  .dependsOn(core, algebra, dimensions)
 
 lazy val top = (project in file("top"))
   .settings(

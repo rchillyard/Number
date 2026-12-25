@@ -7,7 +7,7 @@ import com.phasmidsoftware.number.algebra.core.RestrictedContext
 import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational}
 import com.phasmidsoftware.number.expression.expr.{BiFunction, Expression, Literal, Pi, Power}
-import com.phasmidsoftware.number.parse.ExpressionParser.lazymath
+import com.phasmidsoftware.number.expression.parse.ExpressionParser.lazymath
 
 val g: Expression = Eager("9.81*")
 val t: Expression = Eager("16.5*")

@@ -2,12 +2,12 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.parse
+package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, WholeNumber}
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.expression.expr.*
-import com.phasmidsoftware.number.parse.ExpressionParser.puremath
+import com.phasmidsoftware.number.expression.parse.ExpressionParser.puremath
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
 
