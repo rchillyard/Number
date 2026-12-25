@@ -257,6 +257,19 @@ object CompositeExpression {
     */
   def create(f: ExpressionBiFunction, xs: Eager*): Expression =
     apply(f, xs map (x => Literal(x)(Some(x.render))))
+
+  /**
+    * Renders the terms of a sum: a term whose rendering starts with a minus sign follows a " - ",
+    * not a " + ", so 𝛑 - 1 renders as "𝛑 - 1", not "𝛑 + -1" (#1008). A unary minus and a binary one
+    * apply to the same following term, so the rendering means what it did.
+    *
+    * @param xs the terms of the sum, at least one.
+    * @return the rendering of the sum.
+    */
+  private[expr] def renderSum(xs: Seq[Expression]): String =
+    xs.map(_.render).reduceLeft { (acc, t) =>
+      if t.startsWith("-") then s"$acc - ${t.drop(1)}" else s"$acc + $t"
+    }
 }
 
 /**

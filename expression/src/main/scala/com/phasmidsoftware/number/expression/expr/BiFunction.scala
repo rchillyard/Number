@@ -47,7 +47,7 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     // NOTE a sum has no parentheses of its own (#906): 1 + π rendered as "(1 + 𝛑)" at the top level, which no
     // other form did. Whatever takes a sum as an operand and binds tighter groups it: see `ProductRendering.grouped`.
     case Sum =>
-      s"${a.render} $f ${b.render}"
+      CompositeExpression.renderSum(Seq(a, b))
     case _ =>
       s"(${ProductRendering.grouped(a)} $f ${ProductRendering.grouped(b)})"
   }
@@ -765,8 +765,12 @@ object BiFunction {
   implicit val biFunctionLatexRenderer: LatexRenderer[BiFunction] = LatexRenderer.instance { bi =>
     val toLatex = summon[LatexRenderer[Expression]].toLatex
     bi.f match {
+      // NOTE a negative second operand is written as a difference, "\pi - 1" rather than "\pi + (-1)" (#1008).
       case Sum =>
-        s"${latexOperand(bi.a, sumPrecedence)} + ${latexOperand(bi.b, productPrecedence)}"
+        val first = latexOperand(bi.a, sumPrecedence)
+        val second = toLatex(bi.b)
+        if precedence(bi.b) >= productPrecedence && second.startsWith("-") then s"$first - ${second.drop(1)}"
+        else s"$first + ${latexOperand(bi.b, productPrecedence)}"
       // NOTE the factors in the order render writes them (#906): e × 2 renders as 2·e, and was written e · 2.
       case Product =>
         ProductRendering.ordered(Seq(bi.a, bi.b)).zipWithIndex.map {

@@ -73,7 +73,7 @@ case class Aggregate(function: ExpressionBiFunction, xs: Seq[Expression]) extend
       ProductRendering.render(xs)
     // NOTE a sum has no parentheses of its own (#906); see `BiFunction.renderAsExpression`.
     case Sum =>
-      xs.map(_.render).mkString(s" $function ")
+      CompositeExpression.renderSum(xs)
     case _ =>
       xs.map(ProductRendering.grouped).mkString("(", s" $function ", ")")
   }
