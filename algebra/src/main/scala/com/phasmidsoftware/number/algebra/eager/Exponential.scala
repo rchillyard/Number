@@ -250,17 +250,6 @@ abstract class Exponential(val number: Number) extends Transformed with CanAdd[E
   }
 
   /**
-    * Computes the additive inverse of the current `Exponential` instance.
-    *
-    * This method negates the current Exponential, returning a new `Exponential` instance
-    * with the opposite value, relative to `Exponential.zero`.
-    *
-    * @return a new `Exponential` instance representing the additive inverse of the current Exponential.
-    */
-  def unary_- : Exponential = // TODO Issue #929
-    throw new UnsupportedOperationException("Exponential.unary_-")
-
-  /**
     * Adds the specified `Exponential` to the current `Exponential` instance. NOTE Issue #929
     * This method combines the current Exponential with the provided Exponential
     * by adding their respective values, returning a new `Exponential` instance
@@ -313,15 +302,6 @@ case class NaturalExponential(exponent: Number)(val maybeName: Option[String] = 
     * equal `value`.
     */
   lazy val zero: Exponential = NaturalExponential(WholeNumber.zero)(Some("1"))
-
-  /**
-    * Returns a new instance of `Structure` that is the negation of the current instance.
-    * CONSIDER sorting out the use of CanNegate so that we can extend that for Structure. (#497)
-    *
-    * @return a `Structure` representing the negation of this instance
-    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the input is not a Real number.
-    */
-  lazy val negate: Structure = throw AlgebraException(s"NaturalExponential.negate: not supported")
 
   /**
     * Compares the current `Exponential` instance with another `Number` to determine their exact order.
@@ -408,16 +388,6 @@ case class BinaryExponential(exponent: Number)(val maybeName: Option[String] = N
     * equal `value`.
     */
   lazy val zero: Exponential = NaturalExponential(WholeNumber.zero)
-
-  /**
-    * Returns a new instance of `Structure` that is the negation of the current instance.
-    * CONSIDER sorting out the use of CanNegate so that we can extend that for Structure. (#497)
-    * TODO sort this out. (#497)
-    *
-    * @return a `Structure` representing the negation of this instance
-    */
-  lazy val negate: Structure = 
-    throw AlgebraException(s"BinaryExponential.negate: not supported")
 
   /**
     * Compares the current `Exponential` instance with another `Number` to determine their exact order.

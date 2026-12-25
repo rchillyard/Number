@@ -847,7 +847,7 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
   }
 
   // The remaining three tests are all about the SAME solution: QuadraticSolution(0, √5, -1).
-  // It has no monotone form, because an InversePower is a principal root — its `negate` throws
+  // It has no monotone form, because an InversePower is a principal root — it has no `negate` (#497)
   // and scaling it by -1 squares the sign away — so the minus sign has nowhere to go but the
   // coefficient. Dropping it was the second half of #655. See also #523.
   it should "not reduce the negative difference by dropping its coefficient" in {
@@ -860,6 +860,19 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "render the negative difference without recursing" in {
     psiMinusPhi.render shouldBe "(0 - √5)"
+  }
+
+  it should "negate a linear solution whose value is a surd as 0 + (-1)·√5 (#497)" in {
+    val surd = InversePower(2, WholeNumber(5))
+    // DERIVED: -(√5) has no InversePower form, so it is the quadratic solution with base 0 and coefficient -1.
+    LinearSolution(surd)().negate shouldBe QuadraticSolution(WholeNumber.zero, surd, -1, false)
+  }
+
+  it should "say why it cannot negate a quadratic solution whose base is a surd (#1011)" in {
+    val surd = InversePower(2, WholeNumber(2))
+    val q = new QuadraticSolution(surd, WholeNumber.one, 1)(None)
+    val thrown = the[com.phasmidsoftware.number.algebra.util.AlgebraException] thrownBy q.negate
+    thrown.getMessage shouldBe s"QuadraticSolution.negate: the base $surd is not a Scalar, so it cannot be negated (#1011)"
   }
 
   it should "still cancel the surd when the two branches are added" in {

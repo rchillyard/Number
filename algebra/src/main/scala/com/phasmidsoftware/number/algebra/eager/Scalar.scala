@@ -26,7 +26,7 @@ import scala.util.{Failure, Try}
   *
   * Multidimensional mathematical quantities such as Complex cannot be represented by a `Scalar` object.
   */
-trait Scalar extends Structure {
+trait Scalar extends Structure with Negatable[Structure] {
 
   /**
     * Represents the scaleFactor of a scalar value as a `Double`.
@@ -75,7 +75,6 @@ trait Scalar extends Structure {
 
   /**
     * Returns a new instance of `Structure` that is the negation of the current instance.
-    * CONSIDER sorting out the use of CanNegate so that we can extend that for Structure. (#497)
     *
     * @return a `Structure` representing the negation of this instance
     */

@@ -164,16 +164,6 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
       None
 
   /**
-    * Returns a new instance of `Structure` that is the negation of the current instance.
-    * CONSIDER sorting out the use of CanNegate so that we can extend that for Structure. (#497)
-    *
-    * @return a `Structure` representing the negation of this instance
-    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the negation operation is not defined for the current instance
-    */
-  def negate: Structure =
-    throw AlgebraException(s"InversePower.negate: invalid operation ($this)")
-
-  /**
     * Compares this `InversePower` instance with another `Functional` instance.
     *
     * @param that The `Functional` instance to compare against.

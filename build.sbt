@@ -235,7 +235,20 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Log.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Power.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Product.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
-    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Sum.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context")
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Sum.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
+    // #497: Structure is no longer Negatable; Exponential and InversePower lose the negations that could only throw
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.BinaryExponential"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.BinaryExponential.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Exponential"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Exponential.unary_-()com.phasmidsoftware.number.algebra.eager.Exponential"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Functional"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.InversePower"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.LinearSolution.negate()com.phasmidsoftware.number.algebra.eager.LinearSolution"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.NaturalExponential"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.NaturalExponential.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Transformed")
   )
 )
 

@@ -60,7 +60,6 @@ classDiagram
     -val base Number
     -val exponent Number
     -val maybeName Option~String~
-    -val negate Structure
     -val render String
     -val zero Exponential
   }
@@ -194,7 +193,7 @@ classDiagram
     -def fuzzyEqv(confidence:Double) _
     -def isExact Boolean
     -def isUnity Boolean
-    ...(9 more)
+    ...(8 more)
   }
   class Factor {
     -def isMultiple(x:Int) Boolean
@@ -225,7 +224,7 @@ classDiagram
     -def fuzz Option~Fuzziness~Double~~
     -def fuzzyEqv(confidence:Double) _
     -def getRoot(r:Rational,lookups:Map~Int,Map~Int,Int~~) Option~Int~
-    ...(23 more)
+    ...(22 more)
   }
   class Item {
     <<trait>>
@@ -347,7 +346,6 @@ classDiagram
     -val base Number
     -val exponent Number
     -val maybeName Option~String~
-    -val negate Structure
     -val render String
     -val zero Exponential
   }
@@ -678,11 +676,11 @@ classDiagram
   MathAlgebra <|-- RenderingAlgebra
   Context <|-- RestrictedContext
   Structure <|-- Scalar
+  Negatable <|-- Scalar
   Eager <|-- Solution
   Negatable <|-- Solution
   Eager <|-- Structure
   WithFuzziness <|-- Structure
-  Negatable <|-- Structure
   Nat <|-- Succ
   Functional <|-- Transformed
   Renderable <|-- Valuable
