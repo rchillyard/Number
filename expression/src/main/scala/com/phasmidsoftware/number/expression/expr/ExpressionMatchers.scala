@@ -147,10 +147,12 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
   /**
     * Matcher which matches on Expressions that directly represents a specific given Field.
     *
+    * NOTE `matches` is the Matchers library's equality matcher, which a private `matchNumber` restated (#459).
+    *
     * @param x the Number to match.
     * @return a Matcher[Expression, Number].
     */
-  def matchValue(x: Valuable): ExpressionMatcher[Valuable] = (value & matchNumber(x)) :| s"matchValue($x)"
+  def matchValue(x: Valuable): ExpressionMatcher[Valuable] = (value & matches(x)) :| s"matchValue($x)"
 
   /**
     * Matcher which matches on Expressions that directly represent Numbers.
@@ -295,15 +297,11 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
           Miss("literalsCombiner: no pure numbers", g)
         case (literals, others) =>
           // ASIDE next, we evaluate an Aggregate based solely on the pure number elements (literals) and combine the result with the other elements (others)
-          // CONSIDER using CompositeExpression.apply (#458)
-          (Aggregate(f, literals).evaluate(RestrictedContext(PureNumber)), others) match {
-            case (Some(z), Nil) =>
-              Match(z)
-            case (Some(z), h :: Nil) =>
-              Match(BiFunction(z, h, f))
-            case (Some(z), _) =>
-              Match(Aggregate(f, others :+ z))
-            case _ =>
+          // NOTE CompositeExpression.apply chooses the form by the number of terms (#458).
+          Aggregate(f, literals).evaluate(RestrictedContext(PureNumber)) match {
+            case Some(z) =>
+              Match(CompositeExpression(f, (z: Expression) +: others))
+            case None =>
               Miss(s"literalsCombiner: cannot combine literals", Aggregate(f, others))
           }
       }
@@ -380,21 +378,6 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
   }
 
   /**
-    * Method to define a `Matcher` to match a specific Number.
-    * CONSIDER using `matches`. (#459)
-    *
-    * @param x the `Number` to match.
-    * @return a `AutoMatcher[Field]` which matches only on x.
-    */
-  private def matchNumber(x: Valuable): AutoMatcher[Valuable] =
-    Matcher("ExpressionMatchers:matchNumber") {
-      case `x` =>
-        Match(x)
-      case e =>
-        Miss("matchNumber", e)
-    }
-
-  /**
     * Return a `Match` if the size of the list was reduced, otherwise return a `Miss`.
     * If the list is empty, a match on an appropriate identity is returned.
     * If the list is shorter than the original, a `Match` on a new `Aggregate` is returned.
@@ -411,12 +394,15 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
   private def matchOrMiss(f: ExpressionBiFunction, list: List[Expression])(a: Aggregate): MatchResult[Expression] =
     if list.isEmpty
     then
-      // NOTE if the first term of xs is an angle, then the result will be an angle.
-      // CONSIDER using convert here. (#460)
-      if (a.xs.headOption.getOrElse(Zero).materialize.isInstanceOf[Angle])
-        Match(Literal(Angle.zero))
-      else
-        Match(Zero)
+      // NOTE every term cancelled, so the result is the identity of f: one for a product, zero for a sum.
+      // A sum whose first term is an angle is an angle. Until 1.15.1 a product gave zero too (#460).
+      f match
+        case Product =>
+          Match(One)
+        case _ if a.xs.headOption.getOrElse(Zero).materialize.isInstanceOf[Angle] =>
+          Match(Literal(Angle.zero))
+        case _ =>
+          Match(Zero)
     else if list != a.xs
     // CONSIDER writing instead `MatchCheck(CompositeExpression(f, list))` But be careful! (#461)
     then

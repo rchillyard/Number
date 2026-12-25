@@ -31,6 +31,20 @@ class ExpressionParserSpec extends AnyFlatSpec with should.Matchers {
     puremath"3^2+4" shouldBe BiFunction(BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(2))(Some("2")), Power), Literal(WholeNumber(4))(Some("4")), Sum)
     puremath"3^2+4*5" shouldBe BiFunction(BiFunction(Literal(WholeNumber(3))(Some("3")), Literal(WholeNumber(2))(Some("2")), Power), BiFunction(Literal(WholeNumber(4))(Some("4")), Literal(WholeNumber(5))(Some("5")), Product), Sum)
   }
+  it should "render a difference as a difference, and read it back (#1008)" in {
+    val latex = summon[com.phasmidsoftware.number.algebra.util.LatexRenderer[Expression]]
+    val e = lazymath"\pi - 1"
+    e.render shouldBe "𝛑 - 1"
+    latex.toLatex(e) shouldBe "\\pi - 1"
+    PlainParser.parse(e.render).get shouldBe puremath"\pi - 1"
+    puremath"${latex.toLatex(e)}" shouldBe puremath"\pi - 1"
+    // a sum of three terms, as an Aggregate, which orders its terms
+    Aggregate(Sum, Seq(Pi, MinusOne, Two)).render shouldBe "-1 + 2 + 𝛑"
+    Aggregate(Sum, Seq(Pi, UniFunction(E, Negate), Two)).render shouldBe "2 - (e) + 𝛑" // the parentheses are Negate's own
+    // a negative first term keeps its sign
+    BiFunction(MinusOne, Pi, Sum).render shouldBe "-1 + 𝛑"
+  }
+
   it should "lazymath number expressions" in {
     lazymath"1" shouldBe One
     lazymath"-1" shouldBe MinusOne

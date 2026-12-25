@@ -1702,6 +1702,18 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     result.get shouldBe Two
   }
   
+  it should "cancel every term of an Aggregate Product to one, not zero (#460)" in {
+    val e = Aggregate(Product, Seq(Pi, E, UniFunction(Pi, Reciprocal), UniFunction(E, Reciprocal)))
+    // DERIVED: pi * e * (1/pi) * (1/e) = 1
+    Expression.em.complementaryTermsEliminatorAggregate(e) shouldBe em.Match(One)
+  }
+
+  it should "cancel every term of an Aggregate Sum to zero, an angle when the first term is (#460)" in {
+    val e = Aggregate(Sum, Seq(Pi, E, UniFunction(Pi, Negate), UniFunction(E, Negate)))
+    // DERIVED: pi + e - pi - e = 0, and pi is an Angle
+    Expression.em.complementaryTermsEliminatorAggregate(e) shouldBe em.Match(Literal(Angle.zero))
+  }
+
   behavior of "simplifyParity"
 
   it should "simplify sinh(x) + sinh(-x) to zero" in {

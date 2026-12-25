@@ -12,7 +12,6 @@ import com.phasmidsoftware.number.core.inner.PureNumber
 import com.phasmidsoftware.number.expression.expr.Expression.em
 import com.phasmidsoftware.number.{algebra, expression}
 
-import scala.annotation.unused
 import scala.language.implicitConversions
 
 /**
@@ -225,17 +224,19 @@ object CompositeExpression {
     *         - If the sequence contains a single element, that element is returned.
     *         - If the sequence contains two elements, a `BiFunction` expression is returned.
     *         - Otherwise, an `Aggregate` expression is created from the sequence.
+    *
+    * NOTE until 1.15.1 `f` was ignored and the result was always a sum (#458).
     */
-  def apply(@unused f: ExpressionBiFunction, xs: Seq[Expression]): Expression =
+  def apply(f: ExpressionBiFunction, xs: Seq[Expression]): Expression =
     xs.toList match {
       case Nil =>
         throw new IllegalArgumentException("Empty Sequence")
       case h :: Nil =>
         h
       case h :: j :: Nil =>
-        BiFunction(h, j, Sum)
+        BiFunction(h, j, f)
       case _ =>
-        Aggregate(Sum, xs)
+        Aggregate(f, xs)
     }
 
   /**
@@ -256,6 +257,19 @@ object CompositeExpression {
     */
   def create(f: ExpressionBiFunction, xs: Eager*): Expression =
     apply(f, xs map (x => Literal(x)(Some(x.render))))
+
+  /**
+    * Renders the terms of a sum: a term whose rendering starts with a minus sign follows a " - ",
+    * not a " + ", so 𝛑 - 1 renders as "𝛑 - 1", not "𝛑 + -1" (#1008). A unary minus and a binary one
+    * apply to the same following term, so the rendering means what it did.
+    *
+    * @param xs the terms of the sum, at least one.
+    * @return the rendering of the sum.
+    */
+  private[expr] def renderSum(xs: Seq[Expression]): String =
+    xs.map(_.render).reduceLeft { (acc, t) =>
+      if t.startsWith("-") then s"$acc - ${t.drop(1)}" else s"$acc + $t"
+    }
 }
 
 /**
