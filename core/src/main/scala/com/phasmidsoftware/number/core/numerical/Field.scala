@@ -282,15 +282,15 @@ object Field {
 }
 
 /**
-  * Represents a trait for multivariate algebraic fields.
-  * CONSIDER renaming this Algebraic. (#321)
+  * A `Field` whose values are those of an algebraically closed field: every non-constant polynomial
+  * with coefficients in it has a root in it, so `isAlgebraic` is true. `Complex` is the one such field
+  * here; `RealField`, its sibling under `Field`, is not algebraically closed.
   *
-  * A multivariate field is characterized by being algebraic, where
-  * algebraic fields can be expressed as the root of non-zero polynomials
-  * with rational coefficients. This trait extends the behavior of a `Field`
-  * with additional multivariate-specific characteristics and operations.
+  * NOTE until 1.15.0 this was `Multivariate`, which named the two components a complex value has
+  * rather than the property `isAlgebraic` records (#321). `Algebraic` would have collided with the
+  * algebra module's own `Algebraic`.
   */
-trait Multivariate extends Field {
+trait AlgebraicField extends Field {
   /**
     * @return true.
     */

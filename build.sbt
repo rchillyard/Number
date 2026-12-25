@@ -219,7 +219,23 @@ lazy val mimaSettings = Seq(
     // #910: QuadraticSolution's never-implemented *(Solution) and NoScalar, deprecated in 1.14.1 (#929)
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.*(com.phasmidsoftware.number.algebra.eager.Solution)com.phasmidsoftware.number.algebra.eager.Solution"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.eager.NoScalar"),
-    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.eager.NoScalar$")
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.eager.NoScalar$"),
+    // #321: Multivariate is renamed AlgebraicField
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.BaseComplex"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.Complex"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.ComplexCartesian"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.ComplexPolar"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Multivariate"),
+    // #515: FuzzyEq.eqv takes the confidence first
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.core.FuzzyEq.eqv(java.lang.Object,java.lang.Object,Double)Boolean"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.FuzzyEq.eqv(Double,java.lang.Object,java.lang.Object)Boolean"),
+    // #450: rightContext takes the overall context first
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Atan.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.ExpressionBiFunction.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Log.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Power.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Product.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Sum.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context")
   )
 )
 

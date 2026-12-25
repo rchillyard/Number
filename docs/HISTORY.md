@@ -32,6 +32,9 @@
     - A sum has no parentheses of its own: 1 + π renders "1 + 𝛑", where it was "(1 + 𝛑)", and exp(1 + π) "exp(1 + 𝛑)". An operand that needs them keeps them: "2·(1 + 𝛑)".
     - The LaTeX of a product follows the order render uses: e × 2 is `2 \cdot \mathrm{e}`.
     - 0.1 × 3 is exactly 0.3 in both modules; the README says which Double renders "0.3≈".
+  - **`Multivariate` is `AlgebraicField`** (#321). It is the trait under `Field` that `Complex` extends, and `isAlgebraic` is true on it because ℂ is algebraically closed; `RealField` is its sibling. Code that names `Multivariate` must name `AlgebraicField`.
+  - **`FuzzyEq.eqv` takes the confidence first** (#515): `eqv(p)(x, y)`, where it was `eqv(x, y, p)`, as `Field.same(confidence)(x1, x2)` does. `FuzzyEq.instance` and the `~=` and `fuzzyEqv` extensions are unchanged.
+  - **`ExpressionBiFunction.rightContext` takes the overall context first** (#450): `rightContext(context)(rep)`, where it was `rightContext(rep)(context)`, so that `rightContext(context)` is the function from the left-hand value's representation to the right-hand context. Its scaladoc no longer says the context comes from the left-hand operand: it is the overall one (#439).
 
 * Version 1.14.2 (fuzz that is counted once, rendering to a width, worksheets that are checked): a patch release, binary-compatible with 1.14.1. MiMa checks it against 1.14.1 with no filters. **In brief:**
   - **A fuzzy factor used twice is one quantity.** An expression collects a repeated fuzzy factor into a power before it combines the factors, so t·t has t's relative fuzz twice (2σ), not √2σ as if the two copies were independent (#971). Eager arithmetic still assumes independent operands.

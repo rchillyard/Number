@@ -13,9 +13,19 @@ package com.phasmidsoftware.number.algebra.core
   * @tparam A The type for which fuzzy equality is defined.
   */
 trait FuzzyEq[A]:
-  def eqv(x: A, y: A, p: Double): Boolean
-// CONSIDER the following alternative signature: (#515)
-//  def eqv(p: Double)(x: A, y: A): Boolean
+  /**
+    * Tests whether `x` and `y` are equal at confidence `p`.
+    *
+    * NOTE until 1.15.0 this was `eqv(x, y, p)`. The confidence comes first now, as in `Field.same`
+    * and `fuzzyEqv(p)(y)` on the solution types, so that `eqv(p)` is itself the comparison at that
+    * confidence (#515).
+    *
+    * @param p the confidence: the probability below which the values are judged to differ.
+    * @param x the first value.
+    * @param y the second value.
+    * @return true if `x` and `y` are equal at confidence `p`.
+    */
+  def eqv(p: Double)(x: A, y: A): Boolean
 
 object FuzzyEq:
   /**
@@ -45,7 +55,7 @@ object FuzzyEq:
       * @return `true` if the values are considered approximately equal within the default threshold, otherwise `false`.
       */
     infix def ~=(y: A): Boolean =
-      fe.eqv(x, y, 0.5)
+      fe.eqv(0.5)(x, y)
     /**
       * Compares the current value with another value using fuzzy equality logic.
       * The comparison allows for an approximate equality check with a specified probability threshold.
@@ -56,7 +66,7 @@ object FuzzyEq:
       * @return `true` if the values are considered approximately equal within the specified threshold, otherwise `false`.
       */
     def ~=(y: A, p: Double): Boolean =
-      fe.eqv(x, y, p)
+      fe.eqv(p)(x, y)
     /**
       * Compares the current value with another value using fuzzy equality logic.
       * The comparison allows for an approximate equality check with a specified probability threshold.
@@ -67,7 +77,7 @@ object FuzzyEq:
       * @return `true` if the values are considered approximately equal within the specified threshold, otherwise `false`.
       */
     def fuzzyEqv(y: A, p: Double = 0.5): Boolean =
-      fe.eqv(x, y, p)
+      fe.eqv(p)(x, y)
 
   /**
     * Creates a new `FuzzyEq` instance for the type `A` using the provided comparison function.
@@ -79,4 +89,5 @@ object FuzzyEq:
     * @return A `FuzzyEq[A]` instance that uses the provided function for fuzzy equality checks.
     */
   def instance[A](f: (A, A, Double) => Boolean): FuzzyEq[A] =
-    (x: A, y: A, p: Double) => f(x, y, p)
+    new FuzzyEq[A]:
+      def eqv(p: Double)(x: A, y: A): Boolean = f(x, y, p)

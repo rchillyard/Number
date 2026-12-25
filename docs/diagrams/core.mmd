@@ -33,6 +33,10 @@ classDiagram
     -def term(i:Int) Option~X~
     -val terms Seq~X~
   }
+  class AlgebraicField {
+    <<trait>>
+    -val isAlgebraic Boolean
+  }
   class AnyRoot {
     -def asRoot(value:Value) Option~String~
     -def convert(v:Value,rep:Representation) Option~Value~
@@ -473,10 +477,6 @@ classDiagram
     -val relativeCurvature Function1~Double,Double~
     -val relativeFuzz Function1~Double,Double~
   }
-  class Multivariate {
-    <<trait>>
-    -val isAlgebraic Boolean
-  }
   class Newton {
     -def solve(tries:Int,threshold:Double,initial:Double) Try~Double~
     -val dfByDx Function1~Double,Double~
@@ -787,13 +787,14 @@ classDiagram
   Fuzziness <|-- AbsoluteFuzz
   Series <|-- AbstractInfiniteSeries
   Series <|-- AbstractSeries
+  Field <|-- AlgebraicField
   InversePower <|-- AnyRoot
   Complex <|-- BaseComplex
   BaseRationalParser <|-- BaseNumberParser
   Spellings <|-- BaseNumberParser
   Polynomial <|-- BasePolynomial
   SignificantSpaceParsers <|-- BaseRationalParser
-  Multivariate <|-- Complex
+  AlgebraicField <|-- Complex
   BaseComplex <|-- ComplexCartesian
   BaseNumberParser <|-- ComplexParser
   BaseComplex <|-- ComplexPolar
@@ -819,7 +820,6 @@ classDiagram
   MonadicOperation <|-- MonadicOperationModulate
   MonadicOperation <|-- MonadicOperationRoot
   MonadicOperation <|-- MonadicOperationScale
-  Field <|-- Multivariate
   InversePower <|-- NthRoot
   BasePolynomial <|-- NumberPolynomial
   NumberLike <|-- Numerical

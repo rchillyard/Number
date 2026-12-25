@@ -336,14 +336,15 @@ sealed abstract class ExpressionBiFunction(
     * Defines the `Context` appropriate for evaluating the right-hand parameter of this function
     * based on the provided `Representation`.
     *
-    * CONSIDER eliminating context as a parameter, or maybe changing it to the overall context (#439)
-    * as used by leftContext.
+    * NOTE until 1.15.0 the parameter lists were the other way round; the overall context comes first
+    * now, so that `rightContext(context)` is the function from the left-hand value's representation to
+    * the right-hand context (#450).
     *
-    * @param rep the `Representation` used to determine the specific right-hand `Context`.
-    * @param context the initial `Context` typically derived from the evaluation of the left-hand parameter.
+    * @param context the overall `Context`, the one passed to `leftContext`.
+    * @param rep the `Representation` of the evaluated left-hand parameter.
     * @return the updated right-hand `Context` for use in further evaluations.
     */
-  def rightContext(rep: Representation)(context: Context): Context
+  def rightContext(context: Context)(rep: Representation): Context
 
   /**
     * Applies the function exactly to the given input of type `P`, returning an
@@ -384,9 +385,10 @@ sealed abstract class ExpressionBiFunction(
     */
   def evaluate(a: Expression, b: Expression)(context: Context): Option[Eager] = {
     val cLeft = leftContext(context)
+    val cRightFor = rightContext(context) // NOTE the right-hand context, given the left-hand value's representation (#450)
     val eo = for {
       x <- a.evaluate(cLeft)
-      cRight <- x.maybeRep(cLeft).map(q => rightContext(q)(context)) // NOTE Don't split this up.
+      cRight <- x.maybeRep(cLeft).map(cRightFor)
       y <- b.evaluate(cRight)
       z <- applyExact((x, y))
     } yield z
@@ -455,7 +457,7 @@ case object Atan extends ExpressionBiFunction(Notation.sAtan, ExpressionFunction
     * @param context the input evaluation `Context` that specifies the right-hand context for the operation.
     * @return the same `Context` object passed as input, representing the right-hand evaluation context.
     */
-  def rightContext(rep: Representation)(context: Context): Context =
+  def rightContext(context: Context)(rep: Representation): Context =
     RestrictedContext(PureNumber) `or` AnyRoot
 
   /**
@@ -520,7 +522,7 @@ case object Log extends ExpressionBiFunction(Notation.sLog, lift2(RealField.log)
     * @param context the input evaluation `Context` that specifies the right-hand context for the operation.
     * @return the same `Context` object passed as input, representing the right-hand evaluation context.
     */
-  def rightContext(rep: Representation)(context: Context): Context =
+  def rightContext(context: Context)(rep: Representation): Context =
     RestrictedContext(PureNumber)
 
   /**
@@ -757,7 +759,7 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), Some(e
     * @param context the `Context` typically based on the value of the left-hand parameter.
     * @return the right-hand `Context` of the binary function.
     */
-  def rightContext(rep: Representation)(context: Context): Context =
+  def rightContext(context: Context)(rep: Representation): Context =
     RestrictedContext(rep)
 
   /**
@@ -828,13 +830,11 @@ case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multipl
     * The method evaluates the provided context and returns a new `Context` that is derived
     * based on the specific rules for different types of contexts.
     *
-    * CONSIDER reworking this method to take a Representation (from the left-hand parameter) and a Context (the overall context). (#450)
-    * Otherwise, I don't think it's going to work properly.
     *
     * @param context the initial `Context` to be evaluated and transformed.
     * @return the resulting `Context` after applying the transformation logic.
     */
-  def rightContext(rep: Representation)(context: Context): Context = context match {
+  def rightContext(context: Context)(rep: Representation): Context = context match {
     case AnyScalar | AnyContext =>
       context `or` RestrictedContext(PureNumber)
     case AnyLog =>
@@ -943,7 +943,7 @@ case object Power extends ExpressionBiFunction(Notation.sPower, lift2((x, y) => 
     * @return the updated `Context` after applying the evaluation logic. Returns `None` if the input
     *         context matches `Some(PureNumber)`, otherwise returns `Some(PureNumber)`.
     */
-  def rightContext(rep: Representation)(context: Context): Context =
+  def rightContext(context: Context)(rep: Representation): Context =
     AnyScalar // ignore both parameters
 
   /**

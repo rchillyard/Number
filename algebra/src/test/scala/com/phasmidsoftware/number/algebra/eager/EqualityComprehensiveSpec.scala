@@ -26,7 +26,7 @@ class EqualityComprehensiveSpec extends AnyFlatSpec with Matchers {
   // Scala 3 extension method for infix fuzzy equality on Eager
   extension (x: Eager)
     infix def ~==(y: Eager): Boolean =
-      FuzzyEq[Eager].eqv(x, y, 0.5)
+      FuzzyEq[Eager].eqv(0.5)(x, y)
 
   behavior of "=== (Exact Equality)"
 
