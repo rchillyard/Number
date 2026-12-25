@@ -295,15 +295,11 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
           Miss("literalsCombiner: no pure numbers", g)
         case (literals, others) =>
           // ASIDE next, we evaluate an Aggregate based solely on the pure number elements (literals) and combine the result with the other elements (others)
-          // CONSIDER using CompositeExpression.apply (#458)
-          (Aggregate(f, literals).evaluate(RestrictedContext(PureNumber)), others) match {
-            case (Some(z), Nil) =>
-              Match(z)
-            case (Some(z), h :: Nil) =>
-              Match(BiFunction(z, h, f))
-            case (Some(z), _) =>
-              Match(Aggregate(f, others :+ z))
-            case _ =>
+          // NOTE CompositeExpression.apply chooses the form by the number of terms (#458).
+          Aggregate(f, literals).evaluate(RestrictedContext(PureNumber)) match {
+            case Some(z) =>
+              Match(CompositeExpression(f, (z: Expression) +: others))
+            case None =>
               Miss(s"literalsCombiner: cannot combine literals", Aggregate(f, others))
           }
       }

@@ -12,7 +12,6 @@ import com.phasmidsoftware.number.core.inner.PureNumber
 import com.phasmidsoftware.number.expression.expr.Expression.em
 import com.phasmidsoftware.number.{algebra, expression}
 
-import scala.annotation.unused
 import scala.language.implicitConversions
 
 /**
@@ -225,17 +224,19 @@ object CompositeExpression {
     *         - If the sequence contains a single element, that element is returned.
     *         - If the sequence contains two elements, a `BiFunction` expression is returned.
     *         - Otherwise, an `Aggregate` expression is created from the sequence.
+    *
+    * NOTE until 1.15.1 `f` was ignored and the result was always a sum (#458).
     */
-  def apply(@unused f: ExpressionBiFunction, xs: Seq[Expression]): Expression =
+  def apply(f: ExpressionBiFunction, xs: Seq[Expression]): Expression =
     xs.toList match {
       case Nil =>
         throw new IllegalArgumentException("Empty Sequence")
       case h :: Nil =>
         h
       case h :: j :: Nil =>
-        BiFunction(h, j, Sum)
+        BiFunction(h, j, f)
       case _ =>
-        Aggregate(Sum, xs)
+        Aggregate(f, xs)
     }
 
   /**

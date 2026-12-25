@@ -752,6 +752,11 @@ class CompositeExpressionSpec extends AnyFlatSpec with Matchers {
     target shouldBe an[Aggregate]
   }
 
+  it should "build with the function it is given, not always Sum (#458)" in {
+    CompositeExpression(Product, Seq(One, Two)) shouldBe BiFunction(One, Two, Product)
+    CompositeExpression(Product, Seq(One, Two, Pi)) shouldBe Aggregate(Product, Seq(One, Two, Pi))
+  }
+
   it should "throw exception for empty sequence" in {
     an[IllegalArgumentException] should be thrownBy CompositeExpression(Sum, Seq.empty)
   }
