@@ -15,10 +15,9 @@ import com.phasmidsoftware.number.algebra.util.AlgebraException
 import com.phasmidsoftware.number.core.misc.{CoreExceptionWithCause, FP}
 import com.phasmidsoftware.number.core.inner.Notation.{sInfinity, sPlusMinus}
 import com.phasmidsoftware.number.core.inner.Notation
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, Gaussian, IEEE754, PureNumber, Rational, RelativeFuzz, Representation, Value}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, AbsoluteMagnitude, Gaussian, IEEE754, PureNumber, Rational, RelativeFuzz, Value}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Constants.gammaDigits
-import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import com.phasmidsoftware.number.core.inner.Fuzziness
 import com.phasmidsoftware.number.core.numerical.NumberParser
 import org.slf4j.LoggerFactory
@@ -40,7 +39,7 @@ import scala.util.{Failure, Success, Try}
   * @param value the central numeric value of the fuzzy number
   * @param fuzz  the optional fuzziness associated with the numeric value
   */
-case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName: Option[String] = None) extends Number with R with CanAddAndSubtract[Real] with Scalable[Real] with CanMultiplyAndDivide[Real] with CanPower[Number] with MaybeFuzzy {
+case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName: Option[String] = None) extends RationalValued with R with CanAddAndSubtract[Real] with Scalable[Real] with CanMultiplyAndDivide[Real] with CanPower[Number] {
   /**
     * Computes the result of raising an instance of type `T` to the power 
     * specified by the given `ExactNumber`.
@@ -117,16 +116,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   def asDouble: Double = value.toDouble
 
   /**
-    * Retrieves the nominal (non-fuzzy) value associated with the entity.
-    *
-    * This value represents the precise or primary measurement or parameter of the entity,
-    * without considering any associated fuzziness or uncertainty.
-    *
-    * @return The nominal value as a `Double`.
-    */
-  lazy val nominalValue: Double = value.toDouble
-
-  /**
     * Converts the specified value into an exact rational representation if possible,
     * and wraps it in an Option. If the conversion fails, it returns None.
     *
@@ -157,19 +146,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   lazy val isExact: Boolean = fuzz.isEmpty
 
   /**
-    * Represents an optional fuzziness value associated with the implementing entity.
-    *
-    * This method provides a way to retrieve the fuzziness information if it exists.
-    * The fuzziness is represented as an `Option[Fuzziness[Double]]`:
-    * - `Some(Fuzziness[Double])`: Indicates the presence of fuzziness.
-    * - `None`: Indicates the absence of fuzziness.
-    *
-    * @return An `Option` containing a `Fuzziness[Double]` if fuzziness is present,
-    *         or `None` if it is not.
-    */
-  lazy val maybeFuzz: Option[Fuzziness[Double]] = fuzz
-
-  /**
     * Converts the given numeric value to an optional representation.
     *
     * This method accepts a number of type `T`, where `T` is a subtype of Number,
@@ -187,28 +163,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     case _ =>
       None
   }
-
-  /**
-    * If this `Valuable` is exact, it returns the exact value as a `Double`.
-    * Otherwise, it returns `None`.
-    * NOTE: do NOT implement this method to return a Double for a Real--only for exact numbers.
-    *
-    * @return Some(x) where x is a Double if this is exact, else None.
-    */
-  override lazy val maybeDouble: Option[Double] =
-    Option.when(isExact)(value.toDouble)
-
-  /**
-    * Converts the approximate representation of this number into a `Double`.
-    *
-    * This method attempts to approximate the value of this number by invoking
-    * the `approximation` method with `force = true`. If the approximation exists,
-    * it is converted to a `Double`. If no approximation can be obtained, a
-    * `AlgebraException` is thrown to indicate a logic error.
-    *
-    * @return the approximate value as a `Double`.
-    */
-  override lazy val toDouble: Double = value.toDouble
 
   /**
     * Determines if the current number is equal to zero.
@@ -306,33 +260,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   override lazy val negate: Real = copy(value = -value)(None)
 
   /**
-    * Compares the current `Number` instance with another `Number` instance exactly.
-    *
-    * This method should only be used when both `Number` instances are exact. An exact
-    * comparison ensures a precise evaluation without considering any approximations
-    * or fuzziness. If either `Number` is not exact, this method is expected to
-    * throw an exception, as the operation is undefined for non-exact numbers.
-    *
-    * @param that the `Number` to compare against
-    * @return an integer value:
-    *         - negative if the current `Number` is lower than `that`
-    *         - zero if the current `Number` is equal to `that`
-    *         - positive if the current `Number` is greater than `that`
-    */
-  def compareExact(that: Structure): Option[Int] =
-    if isExact && that.isExact then
-      that match {
-        case Real(x, _) =>
-          Some(value.compare(x))
-        case WholeNumber(x) =>
-          Some(value.compare(Rational(x)))
-        case n =>
-          n.convert(this) map (x => value.compare(x.value))
-      }
-    else
-      None
-
-  /**
     * Compares the current `Number` instance with another `Number` instance.
     *
     * This method performs a comparison of two `Number` instances. If both numbers are exact, it uses exact comparison.
@@ -372,17 +299,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     * nothing. Only a `Real` that really carries fuzz is rendered as fuzzy now.
     */
   lazy val render: String = renderWith(Notation.strictGum)
-
-  /**
-    * Converts this `Number` into its corresponding `Rational` representation, if possible.
-    *
-    * @return an `Option[Rational]` containing the `Rational` representation of this `Number`
-    *         if it can be converted, or `None` if the conversion is not possible.
-    */
-  lazy val toRational: Option[Rational] = fuzz match {
-    case Some(value)  => None
-    case None         => Some(value)
-  }
 
   /**
     * NOTE gated on exactness exactly as `render` is (#738). `show` keeps its own copy of that line
@@ -527,36 +443,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   def divide(other: Real): Try[Real] = Try(this / other)
 
   /**
-    * Converts the current `Real` instance into an instance of `FuzzyNumber`.
-    *
-    * This method creates a `FuzzyNumber` using the value of the current
-    * `Real`, its numeric type as `PureNumber`, and its associated fuzziness.
-    *
-    * @return a `FuzzyNumber` representation of this `Real` instance
-    */
-  // NOTE `.toDouble` is correct and not a loss to be fixed: the destination is a FuzzyNumber,
-  // and since #682 a fuzzy `numerical.Number` always carries a Double. A Real holding more
-  // precision than that cannot hand it across this boundary, which is the asymmetry #689 records.
-  lazy val toOldFuzzyNumber: FuzzyNumber =
-    FuzzyNumber(Value.fromDouble(Some(value.toDouble)), PureNumber, fuzz)
-
-  /**
-    * Determines whether this instance is equivalent to another instance of type `Eager`.
-    * NOTE: no normalization is performed or required.
-    *
-    *
-    * @param that The instance of `Eager` to compare with this instance.
-    * @return A `Try[Boolean]` indicating success with `true` if the instances are equivalent, 
-    *         success with `false` if they are not, or a failure in case of an error.
-    */
-  override def eqv(that: Eager): Try[Boolean] = (this, that) match {
-    case (a: Real, b: Real) =>
-      Success(a.value == b.value && sameFuzziness(a, b))
-    case _ =>
-      super.eqv(that)
-  }
-
-  /**
     * Determines if the given `that` object is approximately equal to this object within a specified precision `p`.
     *
     * This method performs fuzzy equivalence checks between two objects, incorporating uncertainty
@@ -584,27 +470,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     case _ =>
       super.fuzzyEqv(confidence)(that)
   }
-
-  /**
-    * Converts the current value into a FuzzyNumber instance.
-    *
-    * This lazy value constructs a FuzzyNumber using the given `value`,
-    * with `Value.fromDouble` to handle conversion, and applies a level
-    * of fuzziness determined by `fuzz`. It sets the type of the number
-    * to `PureNumber`.
-    *
-    * @return A FuzzyNumber representation of the current value.
-    */
-  // NOTE as for `toOldFuzzyNumber` above: a FuzzyNumber takes a Double, by #682's invariant.
-  //
-  // NOTE this called `new FuzzyNumber` until #666 and so bypassed the companion's `apply`, which
-  // is where the half-ULP floor lives. A `Real` holds a `Rational` and has no ULP to be floored
-  // at -- gamma really is known to fifty places -- but the thing being built here is a `Double`,
-  // and it was arriving with gamma's `AbsoluteFuzz(5.0E-51)` still attached to a value whose own
-  // half-ULP is 5.55E-17. That is #689's thirty-five orders of magnitude, crossing the boundary
-  // by the one door that did not check. Measured before the change.
-  def toFuzzyNumber(rep: Representation): FuzzyNumber =
-    FuzzyNumber(Value.fromDouble(Some(value.toDouble)), rep, fuzz)
 
   /**
     * Render this `Real`, with the strict-GUM setting given rather than read (#856). See `render`,
@@ -705,31 +570,6 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
     */
   private[eager] lazy val scaleByPi: Real =
     multiply(Real.pi).getOrElse(throw AlgebraException(s"scaleByPi: logic error: cannot multiply $this by π"))
-
-  /**
-    * Determine whether two `Real`s of equal value are equally well known (#704).
-    *
-    * This used to be the second half of a case-class `==`, which compares the fuzz by
-    * CONSTRUCTOR: so `x * one` and `x` were unequal whenever the generator had made `x`
-    * absolute, since #680 states a product in relative space. The two sides said the same
-    * thing about the same value and `==` said they differed, which is what kept `Real` out of
-    * `NumberLawSpec`'s generator. `Fuzziness.sameQuantity` asks the question that was meant.
-    *
-    * NOTE an exact `Real` is NOT equal to a fuzzy one, however narrow its fuzz. That is a
-    * claim about exactness rather than a difference of notation, and `isExact` is `fuzz.isEmpty`.
-    *
-    * NOTE `equals` is deliberately left alone, so `==` still compares the representation while
-    * `eqv` compares the quantity -- the same division #670 drew for `Angle`, where `==`
-    * compares representatives and `eqv` compares points.
-    */
-  private def sameFuzziness(a: Real, b: Real): Boolean = (a.fuzz, b.fuzz) match {
-    case (None, None) =>
-      true
-    case (Some(f), Some(g)) =>
-      Fuzziness.sameQuantity(a.value.toDouble, f, g)
-    case _ =>
-      false
-  }
 }
 
 /**

@@ -428,15 +428,29 @@ classDiagram
   class RationalNumber {
     -def *(factor:Rational) ExactNumber
     -def -(that:RationalNumber) _
-    -def compareExact(that:Structure) Option~Int~
     -def convert~..~ _
-    -def eqv(that:Eager) Try~Boolean~
     -def signum Int
     -def unary_- RationalNumber
     -val maybeName Option~String~
     -val maybeQ Option~Q~
     -val maybeZ Option~Z~
-    ...(7 more)
+    -val normalize ExactNumber
+    -val one RationalNumber
+    ...(6 more)
+  }
+  class RationalValued {
+    <<trait>>
+    +def fuzz Option~Fuzziness~Double~~
+    +def value Rational
+    -def compareExact(that:Structure) Option~Int~
+    -def eqv(that:Eager) Try~Boolean~
+    -def sameFuzziness(that:RationalValued) Boolean
+    -def toFuzzyNumber(rep:Representation) FuzzyNumber
+    -val maybeDouble Option~Double~
+    -val maybeFuzz Option~Fuzziness~Double~~
+    -val maybeRational Option~Rational~
+    -val nominalValue Double
+    ...(2 more)
   }
   class Real {
     -def *(factor:Rational) Real
@@ -447,9 +461,9 @@ classDiagram
     -def add(other:Real) Try~Real~
     -def asDouble Double
     -def compare(that:Number) Int
-    -def compareExact(that:Structure) Option~Int~
     -def convert~..~ _
-    ...(36 more)
+    -def divide(other:Real) Try~Real~
+    ...(26 more)
   }
   class Renderable {
     <<trait>>
@@ -647,18 +661,20 @@ classDiagram
   Algebraic <|-- QuadraticSolution
   Scalar <|-- Radians
   Functional <|-- Radians
+  RationalValued <|-- RationalNumber
   ExactNumber <|-- RationalNumber
   Q <|-- RationalNumber
   CanAddAndSubtract <|-- RationalNumber
   CanMultiplyAndDivide <|-- RationalNumber
   Scalable <|-- RationalNumber
-  Number <|-- Real
+  Number <|-- RationalValued
+  MaybeFuzzy <|-- RationalValued
+  RationalValued <|-- Real
   R <|-- Real
   CanAddAndSubtract <|-- Real
   Scalable <|-- Real
   CanMultiplyAndDivide <|-- Real
   CanPower <|-- Real
-  MaybeFuzzy <|-- Real
   MathAlgebra <|-- RenderingAlgebra
   Context <|-- RestrictedContext
   Structure <|-- Scalar
