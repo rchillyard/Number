@@ -71,8 +71,11 @@ case class Aggregate(function: ExpressionBiFunction, xs: Seq[Expression]) extend
     // NOTE a product renders as ProductRendering describes: ln(i) is ½i𝛑 (#825).
     case Product =>
       ProductRendering.render(xs)
+    // NOTE a sum has no parentheses of its own (#906); see `BiFunction.renderAsExpression`.
+    case Sum =>
+      xs.map(_.render).mkString(s" $function ")
     case _ =>
-      xs.map(_.render).mkString("(", s" $function ", ")")
+      xs.map(ProductRendering.grouped).mkString("(", s" $function ", ")")
   }
 
   /**

@@ -215,7 +215,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   it should "render" in {
     val e = BiFunction(Literal(1), Pi, Sum)
     e.toString shouldBe """(1 + 𝛑)"""
-    e.render shouldBe "(1 + 𝛑)"
+    e.render shouldBe "1 + 𝛑" // #906: a sum has no parentheses of its own; toString keeps them
     // NOTE the fuzz widened when a dyadic operation began to state its own rounding (#702).
     // It was "4.141592653589793*", i.e. a fuzz too fine to render: adding 1 to pi rounds, and
     // one unit roundoff of 4.14 is 4.6E-16.
@@ -514,7 +514,8 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   }
   it should "evaluate e * e" in {
     val expression: Expression = E * E
-    expression.simplify shouldBe UniFunction(2, Exp)
+    // NOTE #906: e² is exact, as core keeps it; this simplified to the function exp(2).
+    expression.simplify shouldBe Literal(algebra.eager.NaturalExponential(algebra.eager.WholeNumber(2)))
   }
   // TODO Issue #140
   it should "evaluate phi * phi" in {
@@ -561,7 +562,7 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     val y: em.MatchResult[Expression] = x.structuralMatcher(x)
     y shouldBe em.Match(BiFunction(E, ValueExpression(2), Power))
     val simplified = y.get.simplify
-    simplified shouldBe UniFunction(2, Exp)
+    simplified shouldBe Literal(algebra.eager.NaturalExponential(algebra.eager.WholeNumber(2))) // #906: was exp(2)
   }
   it should "evaluate phi * phi" in {
     val phi = expr.Root(QuadraticEquation.goldenRatioEquation, 0)

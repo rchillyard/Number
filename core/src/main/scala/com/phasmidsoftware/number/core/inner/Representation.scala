@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.core.inner
 
 import com.phasmidsoftware.number.core.inner.Operations.doComposeValueDyadic
 import com.phasmidsoftware.number.core.inner.Rational.{cubeRoots, squareRoots, toIntOption}
-import com.phasmidsoftware.number.core.inner.Notation.{sCubeRoot, sCubeRootSign, sCubed, sDegree, sE, sEi, sFourthRootSign, sI, sPi, sPower, sSquareRoot, sSquared, sSuperscriptZero}
+import com.phasmidsoftware.number.core.inner.Notation.{sCubeRoot, sCubeRootSign, sCubed, sDegree, sE, sEItalic, sEi, sEiItalic, sFourthRootSign, sI, sPi, sPower, sSquareRoot, sSquared, sSuperscriptZero}
 import com.phasmidsoftware.number.core.inner.Representation.{composeDyadic, sPercent}
 import com.phasmidsoftware.number.core.inner.Value.{fromDouble, scaleDouble, valueToString}
 import com.phasmidsoftware.number.core.misc.CoreException
@@ -1763,9 +1763,9 @@ object Representation {
       Degree
     case w if radianSpellings.contains(w) =>
       Radian
-    case `sE` =>
+    case `sE` | `sEItalic` =>
       NatLog
-    case `sEi` =>
+    case `sEi` | `sEiItalic` =>
       Euler
     case _ =>
       PureNumber

@@ -15,5 +15,5 @@ val xy: Try[FuzzyNumber] = Success(
   FuzzyNumber(Left(Left(Some(1.6449340671820603))),,Some(AbsoluteFuzz(5.005005005004858E-7,Box)))
 )
 val x: com.phasmidsoftware.number.expression.expr.Expression = ln(√-1)
-val y: L2.type = ln(2) ≈ 0.69314718055995*
+val y: L2.type = ln(2) ≈ 0.693147180559945≈
 val z: Transcendental = exp(ln(2)) ≈ 2

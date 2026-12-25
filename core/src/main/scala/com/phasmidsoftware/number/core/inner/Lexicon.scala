@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.inner.Notation.{sE, sELatin, sMiddleDot, sPi, sPower, sSquareRoot}
+import com.phasmidsoftware.number.core.inner.Notation.{sE, sEItalic, sMiddleDot, sPi, sPower, sSquareRoot}
 
 /**
   * The spellings a parser accepts, where `Notation` holds the one the library writes.
@@ -35,11 +35,11 @@ object Lexicon {
   val pi: Seq[String] = piSymbols ++ piWords
 
   /**
-    * The base of natural logarithms: the italic "𝜀" a representation writes, and the letter "e"
-    * the expression constant writes. NOTE core's number parser does not take "e", which there
-    * begins an exponent.
+    * The base of natural logarithms: the letter "e" every module writes, and the italic "𝜀" that a
+    * representation wrote until 1.15.0 (#906). NOTE in core's number parser "e" followed by digits is an
+    * exponent: "2e5" is 200000, and "2e" is 2e.
     */
-  val e: Seq[String] = Seq(sE, sELatin)
+  val e: Seq[String] = Seq(sE, sEItalic)
 
   /**
     * Subtraction: the hyphen-minus, the minus sign (U+2212) and the en dash (U+2013).

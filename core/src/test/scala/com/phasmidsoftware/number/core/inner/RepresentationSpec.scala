@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sE, sEi, sPi}
+import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sE, sEItalic, sEi, sEiItalic, sPi}
 import com.phasmidsoftware.number.core.inner.Representation.{radianSpellings, sPercent, sPiAlt1}
 import com.phasmidsoftware.number.core.inner.Value.{fromInt, fromRational}
 import com.phasmidsoftware.number.core.numerical.{FuzzyNumber, GeneralNumber}
@@ -164,8 +164,13 @@ class RepresentationSpec extends AnyFlatSpec with should.Matchers {
     FuzzyNumber.pi.rep shouldBe Radian
   }
   it should "sE and sEi" in {
-    sE shouldBe "\uD835\uDF00"
-    sEi shouldBe "\uD835\uDF00ⁱ"
+    sE shouldBe "e" // #906: was the italic epsilon, still read as sEItalic
+    sEi shouldBe "eⁱ"
+    sEItalic shouldBe "\uD835\uDF00"
+    Representation(sE) shouldBe NatLog
+    Representation(sEItalic) shouldBe NatLog
+    Representation(sEi) shouldBe Euler
+    Representation(sEiItalic) shouldBe Euler
   }
 
   // NOTE a "deprecated Factor aliases" block stood here until 1.13.0, checking that `Factor`, its

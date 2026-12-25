@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.core.inner
 
-import com.phasmidsoftware.number.core.inner.Notation.{sE, sELatin, sMiddleDot, sPi, sPower, sSquareRoot}
+import com.phasmidsoftware.number.core.inner.Notation.{sE, sEItalic, sMiddleDot, sPi, sPower, sSquareRoot}
 import com.phasmidsoftware.number.core.parse.Spellings
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
@@ -30,7 +30,7 @@ class LexiconSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "hold the alternative operators" in {
-    Lexicon.e shouldBe Seq(sE, sELatin)
+    Lexicon.e shouldBe Seq(sE, sEItalic) // #906: e is written, the italic epsilon still read
     Lexicon.minus shouldBe Seq("-", "−", "–")
     Lexicon.times shouldBe Seq("*", "×", sMiddleDot) // the middle dot since #828
     Lexicon.divide shouldBe Seq("/", "÷")

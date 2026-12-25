@@ -16,7 +16,10 @@ val half: Field = RealField(r"1/2")
 val root3: Field = three power half
 val twoFuzzy: Field = (root3 add one) multiply (root3 add -one)
 
-val ok = implicitly[Fuzzy[Field]].same(0.8)(twoFuzzy, Constants.two)
+// NOTE the library's comparison confidence (0.317) rather than 0.8, which passed only while sqrt claimed
+// eight ULPs of error for itself (#906). twoFuzzy is 1.9999999999999996 ± 4.4E-16 relative, and 2 lies
+// inside that interval, but not within the narrow central band that a confidence of 0.8 asks for.
+val ok = implicitly[Fuzzy[Field]].same()(twoFuzzy, Constants.two)
 
 val two: RealField = 1 + one
 

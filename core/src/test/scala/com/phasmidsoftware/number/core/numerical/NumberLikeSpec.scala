@@ -110,7 +110,7 @@ class NumberLikeSpec extends AnyFlatSpec with should.Matchers {
     Constants.zero.render shouldBe "0"
     Constants.half.render shouldBe "½"
     Constants.pi.render shouldBe "\uD835\uDED1"
-    Constants.e.render shouldBe "\uD835\uDF00"
+    Constants.e.render shouldBe "e"
     Constants.root2.render shouldBe "√2"
   }
 }

@@ -44,29 +44,29 @@ class RealFieldSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality 
     Constants.pi.toString shouldBe "\uD835\uDED1"
   }
   it should "work for E" in {
-    Constants.e.toString shouldBe "\uD835\uDF00"
+    Constants.e.toString shouldBe "e"
   }
   it should "work for E∧2" in {
     val target = Constants.e `power` RealField(2)
-    target.toString shouldBe "\uD835\uDF00\u00B2"
+    target.toString shouldBe "e\u00B2"
   }
   it should "work for E∧3" in {
     val target = Constants.e `power` 3
-    target.toString shouldBe "\uD835\uDF00\u00B3"
+    target.toString shouldBe "e\u00B3"
   }
   it should "work for E∧4" in {
     val target = Constants.e `power` 4
-    target.toString shouldBe "\uD835\uDF00\u2074"
+    target.toString shouldBe "e\u2074"
   }
   it should "work for E∧10" in {
     val target = Constants.e `power` 10
-    target.toString shouldBe "\uD835\uDF00∧10"
+    target.toString shouldBe "e∧10"
   }
 
   behavior of "render"
   it should "work for square root E" in {
     val target = Constants.e.sqrt
-    target.render shouldBe "±√\uD835\uDF00"
+    target.render shouldBe "±√e"
   }
 
   behavior of "toDouble"

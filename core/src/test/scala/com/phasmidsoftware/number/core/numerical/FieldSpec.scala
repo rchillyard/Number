@@ -29,7 +29,7 @@ class FieldSpec extends AnyFlatSpec with should.Matchers {
   it should "take the natural log of 2" in {
     val x = Constants.two.ln
     x should matchPattern { case RealField(FuzzyNumber(Left(Left(Some(0.6931471805599453))), PureNumber, _)) => }
-    x.render shouldBe "0.69314718055995*" // #874: a Box is marked; was "0.69314718055994530[89]"
+    x.render shouldBe "0.693147180559945≈" // #906: Math.log is within one ULP, so only noise (Wolfram: Log[2] = 0.69314718055994530942); was "0.69314718055995*"
   }
   it should "add infinity to infinity" in {
     val result = Constants.infinity `add` Constants.infinity
