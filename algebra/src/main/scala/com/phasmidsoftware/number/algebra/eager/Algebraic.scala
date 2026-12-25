@@ -298,8 +298,10 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     * is returned as a new instance of `QuadraticSolution`.
     *
     * NOTE a base that is not a `Scalar` (an `InversePower` or an `Exponential`) has no negation of its
-    * own kind, and -(b + c·o) has no form as a `QuadraticSolution` then. Until 1.15.0 the base's own
-    * `negate` threw for it; since #497 the throw is here, where the reason is (#1011).
+    * own kind, so its `Real` approximation is negated instead: -(√2 + 1) is -1.4142135623730951≈ - 1, the
+    * right value, fuzzy in the base. Until 1.15.0 the base's own `negate` threw for it, and in 1.15.0 this
+    * method did (#1011). The base is -p/2 by the quadratic formula, so it is a `Scalar` wherever the
+    * library builds one; only `Algebraic.apply` and the constructor can give it another kind of base.
     *
     * @return a new QuadraticSolution instance that represents the negation and conjugation
     *         of the current quadratic solution
@@ -308,7 +310,12 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     case b: Scalar =>
       copy(base = b.negate)(None).conjugate
     case b =>
-      throw AlgebraException(s"QuadraticSolution.negate: the base $b is not a Scalar, so it cannot be negated (#1011)")
+      b.approximation(force = true) match {
+        case Some(r) =>
+          copy(base = r.negate)(None).conjugate
+        case None =>
+          throw AlgebraException(s"QuadraticSolution.negate: the base $b has no Real approximation to negate (#1011)")
+      }
   }
 
   /**
