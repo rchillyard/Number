@@ -228,7 +228,14 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Multivariate"),
     // #515: FuzzyEq.eqv takes the confidence first
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.core.FuzzyEq.eqv(java.lang.Object,java.lang.Object,Double)Boolean"),
-    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.FuzzyEq.eqv(Double,java.lang.Object,java.lang.Object)Boolean")
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.FuzzyEq.eqv(Double,java.lang.Object,java.lang.Object)Boolean"),
+    // #450: rightContext takes the overall context first
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Atan.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.ExpressionBiFunction.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Log.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Power.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Product.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Sum.rightContext(com.phasmidsoftware.number.core.inner.Representation,com.phasmidsoftware.number.algebra.core.Context)com.phasmidsoftware.number.algebra.core.Context")
   )
 )
 
