@@ -214,6 +214,8 @@ lazy val mimaSettings = Seq(
     // #910: the ~ operator (#900)
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.FuzzyNumber.~(Double,Int)com.phasmidsoftware.number.core.numerical.FuzzyNumber"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.numerical.FuzzyNumber.~(java.lang.String,Int)scala.util.Try"),
+    // #949: Real.toRational is renamed maybeRational, which RationalValued defines for both
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Real.toRational()scala.Option"),
     // #910: QuadraticSolution's never-implemented *(Solution) and NoScalar, deprecated in 1.14.1 (#929)
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.*(com.phasmidsoftware.number.algebra.eager.Solution)com.phasmidsoftware.number.algebra.eager.Solution"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.eager.NoScalar"),
