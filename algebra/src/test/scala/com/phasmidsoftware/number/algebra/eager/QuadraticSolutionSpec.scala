@@ -868,11 +868,17 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
     LinearSolution(surd)().negate shouldBe QuadraticSolution(WholeNumber.zero, surd, -1, false)
   }
 
-  it should "say why it cannot negate a quadratic solution whose base is a surd (#1011)" in {
+  it should "negate a quadratic solution whose base is a surd through its approximation (#1011)" in {
     val surd = InversePower(2, WholeNumber(2))
     val q = new QuadraticSolution(surd, WholeNumber.one, 1)(None)
-    val thrown = the[com.phasmidsoftware.number.algebra.util.AlgebraException] thrownBy q.negate
-    thrown.getMessage shouldBe s"QuadraticSolution.negate: the base $surd is not a Scalar, so it cannot be negated (#1011)"
+    val negated = q.negate
+    negated.base shouldBe a[Real]
+    negated.offset shouldBe WholeNumber.one
+    negated.coefficient shouldBe -1
+    // Wolfram: -(Sqrt[2] + 1) = -2.4142135623730950488...
+    negated.approximate.toDouble shouldBe -2.414213562373095 +- 1E-15
+    // DERIVED: negating twice gives the value back, now with a Real base.
+    negated.negate.approximate.toDouble shouldBe q.approximate.toDouble +- 1E-15
   }
 
   it should "still cancel the surd when the two branches are added" in {
