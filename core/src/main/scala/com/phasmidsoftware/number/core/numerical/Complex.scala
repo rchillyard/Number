@@ -17,7 +17,7 @@ import scala.util.*
   * A Complex is a Field and also supports the various methods defined below.
   *
   */
-trait Complex extends Multivariate {
+trait Complex extends AlgebraicField {
   /**
     * @return true.
     */

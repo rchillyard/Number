@@ -219,7 +219,13 @@ lazy val mimaSettings = Seq(
     // #910: QuadraticSolution's never-implemented *(Solution) and NoScalar, deprecated in 1.14.1 (#929)
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.*(com.phasmidsoftware.number.algebra.eager.Solution)com.phasmidsoftware.number.algebra.eager.Solution"),
     ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.eager.NoScalar"),
-    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.eager.NoScalar$")
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.eager.NoScalar$"),
+    // #321: Multivariate is renamed AlgebraicField
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.BaseComplex"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.Complex"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.ComplexCartesian"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.core.numerical.ComplexPolar"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.core.numerical.Multivariate")
   )
 )
 

@@ -125,8 +125,8 @@ case class RealField(x: FuzzyNumber) extends Field {
         if (signum < 0) Constants.negInfinity else Constants.infinity
       case field if field.isInfinite =>
         if (field.signum < 0) Constants.negInfinity else Constants.infinity
-      case multivariate: Multivariate =>
-        multivariate.add(this)
+      case algebraic: AlgebraicField =>
+        algebraic.add(this)
       // NOTE a sum involving an Euler number e∧iθ is complex unless θ is an exact whole number, so it is
       // added as a ComplexPolar of modulus 1 (#883). A real one is left to the Number sum, which gives ±1.
       case RealField(r) if isComplexEuler(x) || isComplexEuler(r) =>
