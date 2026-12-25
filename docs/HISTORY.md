@@ -1,7 +1,17 @@
 # Migration and Version History
 
 ## Versions
-* Version 1.15.1 (a patch): binary compatible with 1.15.0, which MiMa checks with no filters.
+* Version 1.15.1 (negation that does not throw, differences that read as differences): a patch release, binary-compatible with 1.15.0. MiMa checks it against 1.15.0 with no filters. **In brief:**
+  - **`QuadraticSolution.negate` no longer throws** for a base that is not a `Scalar`; it negates the base's approximation (#1011).
+  - **A difference renders as a difference:** 𝛑 - 1, not 𝛑 + -1, in plain text and in LaTeX (#1008).
+  - **Three notes in `ExpressionMatchers` resolved** (#458, #459, #460), one of which found a wrong result.
+  - **Results that change, because the old ones were wrong:**
+    - A product whose terms all cancel simplifies to 1, not 0 (#460).
+    - -(√2 + 1), built with a surd base, is -1.4142135623730951≈ - 1, where `negate` threw (#1011).
+    - 𝛑 - 1 renders as "𝛑 - 1" and "\pi - 1"; the worksheets print (√3 - 1) where they printed (√3 + -1) (#1008).
+
+    Every issue closed in 1.15.1, with a line on its fix, is listed in [the 1.15.1 release notes](releaseNotes/1_15_1.md).
+
   - **`QuadraticSolution.negate` no longer throws for a base that is not a `Scalar`** (#1011). In 1.15.0 a base such as √2 or e, which has no negation of its own kind, made `negate` throw an `AlgebraException`. The base's `Real` approximation is negated instead, so -(√2 + 1) is -1.4142135623730951≈ - 1: the right value, fuzzy in the base. The library builds every `QuadraticSolution` with a `Scalar` base (-p/2), so only one made directly, through its constructor or `Algebraic.apply`, can take this path. Narrowing `base` to a `Scalar`, so that such a value cannot be built, is a breaking change and waits for 1.16.0.
   - **`CompositeExpression.apply` builds with the function it is given** (#458). It ignored its function and always built a sum; only tests called it, all with a sum. `literalsCombiner` now uses it in place of its own dispatch on the number of terms, so a combined literal comes first in an `Aggregate` rather than last.
   - `ExpressionMatchers.matchValue` uses the Matchers library's `matches` in place of a private `matchNumber` that restated it (#459).
