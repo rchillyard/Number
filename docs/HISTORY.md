@@ -1,7 +1,22 @@
 # Migration and Version History
 
 ## Versions
-* Version 1.15.0 (unreleased; a breaking release): under pvp a minor version may break binary compatibility. MiMa checks it against 1.14.2, with a filter for each deliberate break, grouped by issue in `mimaSettings`. **In brief, so far:**
+* Version 1.15.0 (the 1.14 deprecations removed, the modules in agreement, the parsers in their modules): a breaking release. Under pvp a minor version may break binary compatibility; MiMa checks it against 1.14.2 with 124 filters, grouped by issue in `mimaSettings`. **In brief**, with the detail in the paragraphs below:
+  - **Removed: everything 1.14.0 and 1.14.1 deprecated** (#910), each with its replacement named when it was deprecated: the `Number` and `ExactNumber` aliases for `FuzzyNumber`, the `~` operator, five fuzz members that restated a shape, the old logging setting, the lazy-number prototype in core, and algebra's `NoScalar`.
+  - **The modules agree** (#906): e is written "e" everywhere, e² is exact in every module, exp, ln, sqrt and atan claim the error their `Math` function has, a sum has no parentheses of its own, and a product's LaTeX follows its rendering. `ModuleAgreementSpec` pins each.
+  - **Methods that threw where the answer exists now give it** (#945): an exact number compares with an angle, exponentials combine across bases, a `Number` and an `Angle` combine, NaN sorts, and `Prime.primitiveRoot` works past `Int.MaxValue`.
+  - **algebra's types are tidier.** `Real` and `RationalNumber` share a base, `RationalValued` (#949); there is one addition of `Number`s (#557); negation is declared only where it is defined (#497).
+  - **The parsers are where their types are.** `ExpressionParser` with `puremath` and `lazymath`, `PlainParser` and `LaTeXParser` are in the expression module (#800); the units grammar is generic, beside the other grammars (#793).
+  - **Wrong results corrected** in series estimates (#860, #1001), the cancellation of a fuzzy literal (#727), and a LaTeX numeral with a stated uncertainty (#906).
+  - **What breaks.**
+    - Removed: the 1.14.x deprecations (#910); `negate` and `unary_-` on `Exponential` and `InversePower`, which could only throw (#497); `UnitsParserException` (#793).
+    - Renamed or moved: `Real.toRational` is `maybeRational` (#949); `Multivariate` is `AlgebraicField` (#321); `FuzzyEq.eqv(x, y, p)` is `eqv(p)(x, y)` (#515); `rightContext(rep)(context)` is `rightContext(context)(rep)` (#450); `Notation.sE` is "e" (#906); the three Expression parsers are in `com.phasmidsoftware.number.expression.parse`, in number-expression (#800).
+    - Retyped: `LinearSolution.negate` returns an `Algebraic` (#497).
+
+    MiMa's 124 filters, all inline in `build.sbt`, list every binary change against 1.14.2.
+
+    Every issue closed in 1.15.0, with a line on its fix, is listed in [the 1.15.0 release notes](releaseNotes/1_15_0.md).
+
   - **Removed: everything that 1.14.0 and 1.14.1 deprecated** (#910). Each was deprecated with its replacement named, so code that compiled under 1.14.2 without deprecation warnings, and logged no warning about its configuration, is unaffected.
     - The old names of `FuzzyNumber` (#823, #330): `type Number` and `val Number`, and the object `ExactNumber` with its `apply`, `unapply` and `log`. Write `FuzzyNumber(2)` and `case FuzzyNumber(v, rep, None)`. A bare `Number` in a file that imports `core.numerical.*` now means `java.lang.Number`, so `summon[Numeric[Number]]` fails to compile rather than finding `FuzzyNumber`'s instance. The private helper that `ExactNumber.scala` also held is now in `NoFuzz.scala`.
     - Five fuzz members that restated a `Shape` (#870, #886): `Fuzziness.probability(l, x)`, use `shape.probability(l, x)`; `Fuzziness.probabilityOfZero(x)` and `FuzzyNumber.probabilityOfZero`, use `thresholdConfidence`; `RelativeFuzz.relativeWiggle` and `AbsoluteFuzz.absoluteWiggle`, use `relativeWiggleAt` and `absoluteWiggleAt`.
@@ -39,6 +54,16 @@
   - **Negation is declared where it is defined** (#497). `Structure` is no longer `Negatable[Structure]`; `Scalar` is, and `Solution` stays `Negatable[Solution]`. So `Exponential`, `NaturalExponential`, `BinaryExponential` and `InversePower` have no `negate`, and `Exponential` no `unary_-`: each could only throw, and now the call does not compile. `LinearSolution.negate` is typed `Algebraic`, and negates a non-scalar value x exactly, as 0 + (−1)·x; `QuadraticSolution.negate` with a non-scalar base still fails, now with an error that says why (#1011).
   - **The units grammar is generic** (#793), as the others are: `UnitsGrammar[U]`, over a `UnitAlgebra[U]`, is in `algebra.grammar` beside `PlainGrammar` and `LaTeXGrammar`, and `UnitRendering` gives it a round-trip test. `UnitsParser` keeps `parseUnit`, `unitsParser` and `parse`, and is now the wiring, with `UnitsParser.unitIsUnitAlgebra` for the dimensions module's `Unit`s. An unsupported power (`m^4`) is a parse failure, so `UnitsParserException`, which nothing else threw, is gone; `parseUnit` returns a `UnitError` for it as before.
   - **The Expression parsers are in the expression module** (#800): `ExpressionParser` (with the `puremath` and `lazymath` interpolators), `PlainParser` and `LaTeXParser`, and their exceptions, move from `com.phasmidsoftware.number.parse` in number-parse to `com.phasmidsoftware.number.expression.parse` in number-expression. Change the import; code that used only these needs number-expression rather than number-parse. number-parse now holds the units parser and `ParseError`, and no longer depends on number-expression.
+  - **The tail of a series is a shifted Box** (#860). `Convergence.tailInterval` gives the signed interval the omitted tail lies in, and `evaluateToTolerance` moves the estimate to its midpoint, with a Box of half the interval's width. An alternating series' tail lies between 0 and its first omitted term; a p-series' between the integral-test bounds, 1/(j+1) and 1/j for Basel. A geometric or bounded series knows only a magnitude, so it stays symmetric.
+  - **x - x and x / x cancel for a fuzzy `Literal`** (#727). A new first phase of simplification, `simplifyComplementary`, recognises the pair by the shape of the tree before the operands are folded, including one level of nesting, as in (a + x) - x. It applies only to a fuzzy, finite operand, nonzero for a quotient; an exact one already cancelled by evaluation.
+  - **A polar zero is valid** (#256): `BaseComplex` no longer prints a warning for it. Infinity at π/2 plus 1 is (1, ∞), because cos(π/2) is exactly 0. **`LinearSolution.conjugate` returns itself** (#527), which was right: a linear polynomial has one root.
+  - **A stated uncertainty is part of a LaTeX numeral** (#906): `math"1836.15267343(11)"` is the fuzzy `Real` 1836.15267343(11), where it was 1836.15267343 × 11. 2(3) is still 6. lazymath's roots are written as their solutions are, `\sqrt{2}`.
+  - **Results that change, because the old ones were wrong:**
+    - A series estimate: Basel's π at tolerance 1E-3 is 3.141602838602603±0.015%, where it was 3.1111323022281687±1% (#860); the Taylor series for sin(π/100) is 0.0314107589506±1.3E-10, a pure number, where it stopped a term early and printed 0.0099983551065𝛑 (#1001).
+    - A fuzzy literal less itself is exactly 0, where it carried the doubled fuzz of two independent operands (#727).
+    - `math"1836.15267343(11)"`, as above (#906).
+    - `Real(1/2).compareExact(Angle.pi)` is `None`, where it compared π's Double as if it were exact (#949).
+    - The additive monoid of `Number` gives ½ + ½ as `WholeNumber(1)`, as `+` does, where it gave `RationalNumber(1)` (#557).
 
 * Version 1.14.2 (fuzz that is counted once, rendering to a width, worksheets that are checked): a patch release, binary-compatible with 1.14.1. MiMa checks it against 1.14.1 with no filters. **In brief:**
   - **A fuzzy factor used twice is one quantity.** An expression collects a repeated fuzzy factor into a power before it combines the factors, so t·t has t's relative fuzz twice (2σ), not √2σ as if the two copies were independent (#971). Eager arithmetic still assumes independent operands.
