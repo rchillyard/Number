@@ -190,4 +190,48 @@ class EagerSpec extends AnyFlatSpec with should.Matchers {
   it should "make a BinaryExponential from a Log2 number" in {
     Structure.createStructure(com.phasmidsoftware.number.core.inner.Value.fromInt(3), com.phasmidsoftware.number.core.inner.Log2, None) shouldBe BinaryExponential(WholeNumber(3))
   }
+
+  behavior of "renderInStyle and toLatexInStyle (#1024)"
+
+  import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Rational}
+  import com.phasmidsoftware.number.core.inner.RationalStyle.{Auto, Decimal, Fraction}
+
+  it should "render a RationalNumber in each style, from an Eager" in {
+    // DERIVED: 22/7 = 3.<142857>; 1/8 = 0.125.
+    val piApprox: Eager = RationalNumber(Rational(22, 7))
+    piApprox.renderInStyle(Fraction) shouldBe "22/7"
+    piApprox.renderInStyle(Decimal) shouldBe "3.<142857>"
+    piApprox.renderInStyle(Auto) shouldBe "22/7"
+    piApprox.renderInStyle(Auto, fractionWidth = 3) shouldBe "3.<142857>"
+    val eighth: Eager = RationalNumber(Rational(1, 8))
+    eighth.renderInStyle(Fraction) shouldBe "⅛"
+    eighth.renderInStyle(Fraction, vulgar = false) shouldBe "1/8"
+    eighth.renderInStyle(Decimal, vulgar = false) shouldBe "0.125"
+  }
+
+  it should "write the LaTeX in the same style" in {
+    val piApprox: Eager = RationalNumber(Rational(22, 7))
+    piApprox.toLatexInStyle(Fraction) shouldBe "\\tfrac{22}{7}"
+    piApprox.toLatexInStyle(Decimal) shouldBe "3.\\overline{142857}"
+    RationalNumber(Rational(-1, 8)).toLatexInStyle(Decimal, vulgar = false) shouldBe "-0.125"
+  }
+
+  it should "apply to a Real with no fuzz" in {
+    val third: Eager = new Real(Rational(1, 3), None)()
+    third.renderInStyle(Decimal, vulgar = false) shouldBe "0.<3>"
+    third.renderInStyle(Fraction, vulgar = false) shouldBe "1/3"
+    third.toLatexInStyle(Fraction, vulgar = false) shouldBe "\\tfrac{1}{3}"
+  }
+
+  it should "leave everything else as render writes it" in {
+    val seven: Eager = WholeNumber(7)
+    seven.renderInStyle(Decimal) shouldBe "7"
+    seven.toLatexInStyle(Fraction) shouldBe "7"
+    val percent: Eager = new RationalNumber(Rational(1, 8), percentage = true)()
+    percent.renderInStyle(Fraction) shouldBe percent.render
+    val named: Eager = new RationalNumber(Rational(22, 7))(Some("piApprox"))
+    named.renderInStyle(Decimal) shouldBe "piApprox"
+    val fuzzy: Eager = new Real(Rational(1, 3), Some(AbsoluteFuzz(0.01, Box)))()
+    fuzzy.renderInStyle(Fraction) shouldBe fuzzy.render
+  }
 }

@@ -587,6 +587,10 @@ has one, 3.14 or 0.125; otherwise as a fraction, 22/7 or `\tfrac{22}{7}`, when t
 digits (10 by default), and as a fraction otherwise. The `decimal` style, the default until 1.15.2, writes every
 repeating value it can as a repeating decimal, 22/7 as 3.<142857>. Set these in your `application.conf`, or pass
 `-Dnumber.render.rational-style=decimal`. See [Configuration](#configuration) for the other rendering settings.
+The settings are read once, so to choose a style for one rendering, use _renderInStyle_ or _toLatexInStyle_ on any
+_Eager_ value, which take the style and, optionally, the other settings: `e.renderInStyle(RationalStyle.Decimal)` is
+3.<142857> for 22/7, and `e.toLatexInStyle(RationalStyle.Fraction)` is `\tfrac{22}{7}` (#1024). The style applies to
+a _RationalNumber_ or a _Real_ with no fuzz; any other value renders as _render_ writes it.
 
 For a table, where every entry must fit the same space, use _render(width)_: at most _width_ characters,
 everything counted, unpadded (#950).

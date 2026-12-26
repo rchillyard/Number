@@ -555,6 +555,63 @@ object Eager:
   }
 
   /**
+    * Renders an `Eager` value, choosing the style of a rational per call rather than from the settings
+    * (#1024). An extension, so that `e.renderInStyle(RationalStyle.Fraction)` works on any `Eager`
+    * without unwrapping it to core's `Rational`, and so that no trait gains a member.
+    *
+    * The style applies where the value is a rational: a `RationalNumber`, or a `Real` with no fuzz.
+    * Everything else renders as `render` does, because the style says nothing about it: a
+    * `WholeNumber` reads the same in every style, a fuzzy value is not a rational, and a named value
+    * or a percentage keeps the rendering it has.
+    *
+    * NOTE the settings themselves (`Notation.rationalStyle` and the rest) are read from config once,
+    * and `render` caches its first result on each value, so this is the way to vary the style at run
+    * time.
+    */
+  extension (e: Eager)
+    /**
+      * The rendering of this value with an explicit rational style. See `Rational.renderLossless`
+      * for the styles and the other settings.
+      *
+      * @param style         the style for a rational that is not whole.
+      * @param vulgar        whether to use a vulgar-fraction glyph where there is one.
+      * @param longestPeriod the longest period written as a repeating decimal.
+      * @param fractionWidth the widest `n/d` that the `Auto` style writes in place of a repeating decimal.
+      * @return the plain rendering.
+      */
+    def renderInStyle(style: core.inner.RationalStyle, vulgar: Boolean = core.inner.Notation.useVulgarFractions, longestPeriod: Int = core.inner.Notation.longestPeriod, fractionWidth: Int = core.inner.Notation.fractionWidth): String =
+      styledRational(e) match {
+        case Some(r) => r.renderLossless(style, vulgar, longestPeriod, fractionWidth)
+        case None => e.render
+      }
+
+    /**
+      * The LaTeX for this value with an explicit rational style, as `renderInStyle` chooses it: 22/7
+      * is `\\tfrac{22}{7}` in the `Auto` or `Fraction` style and `3.\\overline{142857}` in the `Decimal` one.
+      *
+      * @param style         the style for a rational that is not whole.
+      * @param vulgar        whether to use a vulgar-fraction glyph where there is one.
+      * @param longestPeriod the longest period written as a repeating decimal.
+      * @param fractionWidth the widest `n/d` that the `Auto` style writes in place of a repeating decimal.
+      * @return the LaTeX.
+      */
+    def toLatexInStyle(style: core.inner.RationalStyle, vulgar: Boolean = core.inner.Notation.useVulgarFractions, longestPeriod: Int = core.inner.Notation.longestPeriod, fractionWidth: Int = core.inner.Notation.fractionWidth): String =
+      styledRational(e) match {
+        case Some(r) => RationalNumber.rationalToLatex(r, r.renderLossless(style, vulgar, longestPeriod, fractionWidth))
+        case None => e.toLatex
+      }
+
+  /**
+    * The rational that a style applies to, if `e` is one: an unnamed, non-percentage `RationalNumber`,
+    * or an unnamed `Real` with no fuzz.
+    */
+  private def styledRational(e: Eager): Option[Rational] = e match {
+    case q@RationalNumber(r, false) if q.maybeName.isEmpty => Some(r)
+    case x@Real(r, None) if x.maybeName.isEmpty => Some(r)
+    case _ => None
+  }
+
+  /**
     * LatexRenderer for Eager (general case).
     *
     * Attempts to render based on the concrete type.
