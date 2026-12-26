@@ -46,6 +46,16 @@ class SeriesSpec extends AnyFlatSpec with Matchers with FuzzyEquality {
     nothing.isSuccess shouldBe true
     nothing.get.x shouldBe 0.0
   }
+  it should "evaluateToTolerance an exact Rational series with a clear failure" in {
+    // NOTE AbstractSeries has its own evaluateToTolerance, beside AbstractInfiniteSeries's, and both
+    // failed with a bare MatchError on a non-fuzzy sum. A Rational cannot carry the uncertainty of
+    // a truncation, so this one says so too (#1028).
+    val exact: FiniteSeries[Rational] = FiniteSeries(Seq(Rational(1, 2), Rational(1, 3), Rational(1, 7)))
+    val result = exact.evaluateToTolerance(0.1)
+    result.isSuccess shouldBe false
+    result.failed.get shouldBe a[SeriesException]
+    result.failed.get.getMessage should include("must be fuzzy")
+  }
 
   behavior of "InfiniteSeries"
   // NOTE 1, 2, 3, ... does not converge at all; this fixture is only used for `term` and
