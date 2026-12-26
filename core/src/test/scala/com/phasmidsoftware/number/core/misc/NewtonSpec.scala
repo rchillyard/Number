@@ -32,6 +32,21 @@ class NewtonSpec extends AnyFlatSpec with should.Matchers {
     }
   }
 
+  it should "fail at a stationary point that is not a root (#307)" in {
+    // DERIVED: x² + 1 has no real root, and its slope 2x is zero at the initial guess 0, where f is 1.
+    // This used to be Success(0.0).
+    val newton = Newton({ x => x * x + 1 }, { x => 2 * x })
+    val result = newton.solve(10, 1E-10, 0.0)
+    result.isFailure shouldBe true
+    result.failed.get.getMessage should include("slope is zero")
+  }
+
+  it should "still succeed at a stationary point that is a root" in {
+    // DERIVED: x² has a double root at 0, where the slope is zero too; f(0) = 0 is within the threshold.
+    val newton = Newton({ x => x * x }, { x => 2 * x })
+    newton.solve(10, 1E-10, 0.0) shouldBe Success(0.0)
+  }
+
   // NOTE a commented-out test named "worksheet", under a "Newton Worksheet" heading, was deleted
   // here in #677. It had no assertions at all: five `println`s of Euler's identity and the
   // half-pi trig values, which is a scratchpad rather than a test, and it has nothing to do with

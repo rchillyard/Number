@@ -384,39 +384,32 @@ object Complex {
   /**
     * LatexRenderer for Complex numbers.
     *
-    * Renders as a + bi where:
-    * - a is the real part
-    * - b is the imaginary part
-    * - Special cases for 0, purely real, purely imaginary handled
+    * Renders the Cartesian form as `a + bi`, each part in LaTeX, as its `Structure` writes it:
+    * `\tfrac{1}{2} - \tfrac{22}{7}i`, `1 + i`, `-3i`, `0`. A coefficient of one is not written, and
+    * a negative imaginary part follows " - " rather than " + ".
+    *
+    * NOTE until #577 the parts were written with `render` and `toString`, so a rational part came out
+    * as a Unicode glyph (½ + i⅓), a negative imaginary part as `1 + i-2`, and a unit one beside a
+    * real part as `1 + i1`. The coefficient also came after the i, where the scaladoc said `a + bi`.
     */
   implicit val complexLatexRenderer: LatexRenderer[Complex] = LatexRenderer.instance { c =>
     val complex = c.complex.asCartesian
     val real = complex.real
     val imag = complex.imag
 
-    // Helper to check if a number is effectively zero
-    def isZero(n: com.phasmidsoftware.number.core.numerical.FuzzyNumber): Boolean =
-      n.isZero
+    // NOTE a part that Structure cannot represent falls back to its plain rendering rather than throw.
+    def latex(n: numerical.FuzzyNumber): String =
+      Try(Structure(n).toLatex).getOrElse(n.render)
 
-    // Helper to check if a number is effectively one
-    def isOne(n: com.phasmidsoftware.number.core.numerical.FuzzyNumber): Boolean =
-      n.isUnity
+    lazy val negative = imag.signum() < 0
+    lazy val magnitude = if negative then FuzzyNumber.negate(imag) else imag
+    lazy val imaginary = (if magnitude.isUnity then "" else latex(magnitude)) + sI
 
-    // Helper to check if a number is effectively negative one
-    def isNegOne(n: com.phasmidsoftware.number.core.numerical.FuzzyNumber): Boolean =
-      n == FuzzyNumber.negOne
-
-    // TODO do it with latex (#577)
-    (isZero(real), isZero(imag)) match {
+    (real.isZero, imag.isZero) match {
       case (true, true) => "0"
-      case (true, false) =>
-        if (isOne(imag)) sI
-        else if (isNegOne(imag)) s"-$sI"
-        else s"$sI$imag"
-      case (false, true) =>
-        real.render
-      case (false, false) =>
-        s"$real + $sI${imag.render}"
+      case (true, false) => (if negative then "-" else "") + imaginary
+      case (false, true) => latex(real)
+      case (false, false) => latex(real) + (if negative then " - " else " + ") + imaginary
     }
   }
 }

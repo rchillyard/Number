@@ -395,9 +395,13 @@ case class Literal(override val value: Eager)(override val maybeName: Option[Str
       Some(r.reciprocal)
     //      case (Reciprocal, a: Algebraic) =>
     //            (a.invert)
+    // NOTE invert is declared as a Field, though both implementations give a Complex. This was an
+    // unchecked asInstanceOf until #394; anything else now gives None rather than a ClassCastException.
     case (Reciprocal, c: Complex) =>
-      // TODO asInstanceOf (#394)
-      Some(Complex(c.complex.invert.asInstanceOf[numerical.Complex]))
+      c.complex.invert match {
+        case z: numerical.Complex => Some(Complex(z))
+        case _ => None
+      }
     case (function, q) if q.isExact =>
       function.applyExact(q)
     case _ =>
