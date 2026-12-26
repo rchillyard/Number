@@ -29,7 +29,8 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
   it should "render proper fractions" in {
     Rational(1, 2).toLatex shouldBe "\\tfrac{1}{2}"
     Rational(3, 4).toLatex shouldBe "\\tfrac{3}{4}"
-    Rational(22, 7).toLatex shouldBe "3.\\overline{142857}"
+    // NOTE since #1024 a repeating value whose n/d is short is written as the fraction.
+    Rational(22, 7).toLatex shouldBe "\\tfrac{22}{7}"
   }
 
   it should "render infinity as \\infty and NaN as text (#765)" in {
@@ -85,15 +86,20 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "overline a repeating group up to the configured length and no further (#926)" in {
-    // DERIVED: 22/7 = 3.(142857) has a period of 6, 1/41 = 0.(02439) of 5, 1/17 = 0.(0588235294117647) of 16.
+    // DERIVED: 1/300000000 = 0.00000000(3) has a period of 1, 1/17 = 0.(0588235294117647) of 16.
+    // NOTE since #1024 the overline is reached only where n/d is wider than
+    // number.render.fraction-width (10): 1/300000000 is 11 characters. 22/7 and 1/41, which tested
+    // this before, are now written as fractions.
     com.phasmidsoftware.number.core.inner.Notation.longestPeriod shouldBe 10
-    Rational(22, 7).toLatex shouldBe "3.\\overline{142857}"
-    Rational(1, 41).toLatex shouldBe "0.\\overline{02439}"
+    Rational(1, 300000000).toLatex shouldBe "0.00000000\\overline{3}"
+    Rational(22, 7).toLatex shouldBe "\\tfrac{22}{7}"
+    Rational(1, 41).toLatex shouldBe "\\tfrac{1}{41}"
     Rational(1, 17).toLatex shouldBe "\\tfrac{1}{17}"
   }
 
   it should "keep the sign of a negative repeating decimal (#926)" in {
-    Rational(-22, 7).toLatex shouldBe "-3.\\overline{142857}"
+    Rational(-1, 300000000).toLatex shouldBe "-0.00000000\\overline{3}"
+    Rational(-22, 7).toLatex shouldBe "-\\tfrac{22}{7}"
     Rational(-1, 17).toLatex shouldBe "-\\tfrac{1}{17}"
     Rational(-7918, 7919).toLatex shouldBe "-\\frac{7918}{7919}"
   }

@@ -263,7 +263,7 @@ class RealSpec extends AnyFlatSpec with Matchers {
     // NOTE this is the same `renderLossless` that toString uses, so the two finally agree (#689).
     Real(Rational(1, 2)).render shouldBe "½"
     Real(Rational(1, 3)).render shouldBe "⅓"
-    Real(Rational(22, 7)).render shouldBe "3.<142857>"
+    Real(Rational(22, 7)).render shouldBe "22/7" // #1024
   }
 
   it should "tell an exact value apart from a fuzzy one with the same digits" in {

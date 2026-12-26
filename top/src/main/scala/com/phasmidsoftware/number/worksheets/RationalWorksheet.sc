@@ -5,7 +5,7 @@
   */
 
 import com.phasmidsoftware.number.algebra.util.LatexRenderer as LatexRendererOps
-import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.core.inner.{Rational, RationalStyle}
 import com.phasmidsoftware.number.core.inner.Rational.*
 import com.phasmidsoftware.number.algebra.eager.RationalNumber.given
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.{LatexRendererOps, nthRoot}
@@ -19,8 +19,10 @@ val three = 2 + Rational.one // should be Rational 3
 three.toLatex
 
 val tenOverThree = 10 :/ 3
-tenOverThree.render // should be 3.<3> indicating a recurrence
+tenOverThree.render // should be 10/3: a short fraction is written n/d (#1024)
 tenOverThree.toLatex
+// The Decimal style writes the repeating decimal instead: 3.<3> indicating a recurrence
+tenOverThree.renderLossless(RationalStyle.Decimal, vulgar = true, longestPeriod = 10)
 
 // Rationals are good at ensuring no loss of (apparent) precision. For example...
 val good: Rational = (6 :/ 10) / 3
@@ -56,17 +58,17 @@ val fourFifthsAlt = r"4/5"
 fourFifths.toLatex
 
 val sixSevenths = 6 :/ 7
-sixSevenths.render // should be 0.<857142>
+sixSevenths.render // should be 6/7 (0.<857142> in the Decimal style)
 val sixSeventhsAlt = r"6/7"
 sixSevenths.toLatex
 
 val tenElevenths = 10 :/ 11
-tenElevenths.render // should be 0.<90>
+tenElevenths.render // should be 10/11 (0.<90> in the Decimal style)
 val tenEleventhsAlt = r"10/11"
 tenElevenths.toLatex
 
 val twelveThirteenths = 12 :/ 13
-twelveThirteenths.render // should be 0.<923076>
+twelveThirteenths.render // should be 12/13 (0.<923076> in the Decimal style)
 val twelveThirteenthsAlt = r"12/13"
 twelveThirteenths.toLatex
 

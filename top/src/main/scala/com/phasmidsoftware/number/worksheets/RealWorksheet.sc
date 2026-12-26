@@ -43,5 +43,5 @@ RealField("1.1000[1]").render // has explicit (box) error bounds
 RealField("1.1000[5]").render // has explicit (box) error bounds
 RealField("1.1000(5)").render // has explicit (Gaussian) error bounds
 RealField("0.577215664901533").render // 15 or more decimal places
-RealField("1.<3>").render // 4/3
+RealField("1.<3>").render // 4/3, written as the fraction since #1024
 

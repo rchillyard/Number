@@ -75,15 +75,18 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     numerical.FuzzyNumber.parse(result).get shouldBe parsed
   }
 
+  // NOTE since #1024 a repeating value whose n/d is short renders as n/d, so these read a repeating
+  // decimal and render a fraction, and the fraction reads back as the same value.
   it should "round-trip repeating decimals with integer parts" in {
     val cases = Seq(
-      "1.<3>" -> Rational(4, 3),
-      "2.<6>" -> Rational(8, 3)
+      ("1.<3>", Rational(4, 3), "4/3"),
+      ("2.<6>", Rational(8, 3), "8/3")
     )
-    cases.foreach { case (original, expectedRational) =>
+    cases.foreach { case (original, expectedRational, expectedRender) =>
       val parsed = numerical.FuzzyNumber.parse(original).get
       parsed.toNominalRational shouldBe Some(expectedRational)
-      parsed.render shouldBe original
+      parsed.render shouldBe expectedRender
+      numerical.FuzzyNumber.parse(expectedRender).get.toNominalRational shouldBe Some(expectedRational)
     }
   }
 
@@ -97,7 +100,7 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
   it should "round-trip repeating decimals with non-repeating parts" in {
     val cases = Seq(
       ("0.1<6>", Rational(1, 6), "⅙"),
-      ("0.08<3>", Rational(1, 12), "0.08<3>"),
+      ("0.08<3>", Rational(1, 12), "1/12"),
       ("0.5<0>", Rational(1, 2), "½")
     )
     cases.foreach { case (original, expectedRational, expectedRender) =>
@@ -116,13 +119,14 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
 
   it should "round-trip repeating decimals with two-digit patterns" in {
     val cases = Seq(
-      "0.<12>" -> Rational(4, 33),
-      "0.<09>" -> Rational(1, 11)
+      ("0.<12>", Rational(4, 33), "4/33"),
+      ("0.<09>", Rational(1, 11), "1/11")
     )
-    cases.foreach { case (original, expectedRational) =>
+    cases.foreach { case (original, expectedRational, expectedRender) =>
       val parsed = numerical.FuzzyNumber.parse(original).get
       parsed.toNominalRational shouldBe Some(expectedRational)
-      parsed.render shouldBe original
+      parsed.render shouldBe expectedRender
+      numerical.FuzzyNumber.parse(expectedRender).get.toNominalRational shouldBe Some(expectedRational)
     }
   }
 

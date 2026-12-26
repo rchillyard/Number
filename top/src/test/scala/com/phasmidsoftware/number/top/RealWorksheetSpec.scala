@@ -71,6 +71,6 @@ class RealWorksheetSpec extends AnyFlatSpec with should.Matchers {
     val fourThirds = RealField("1.<3>") // 4/3
     fourThirds.isExact shouldBe true
     fourThirds shouldBe RealField(Rational(4, 3))
-    fourThirds.render shouldBe "1.<3>"
+    fourThirds.render shouldBe "4/3" // #1024
   }
 }

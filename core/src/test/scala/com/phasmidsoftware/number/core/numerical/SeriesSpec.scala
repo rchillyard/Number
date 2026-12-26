@@ -46,6 +46,16 @@ class SeriesSpec extends AnyFlatSpec with Matchers with FuzzyEquality {
     nothing.isSuccess shouldBe true
     nothing.get.x shouldBe 0.0
   }
+  it should "evaluateToTolerance an exact Rational series with a clear failure" in {
+    // NOTE AbstractSeries has its own evaluateToTolerance, beside AbstractInfiniteSeries's, and both
+    // failed with a bare MatchError on a non-fuzzy sum. A Rational cannot carry the uncertainty of
+    // a truncation, so this one says so too (#1028).
+    val exact: FiniteSeries[Rational] = FiniteSeries(Seq(Rational(1, 2), Rational(1, 3), Rational(1, 7)))
+    val result = exact.evaluateToTolerance(0.1)
+    result.isSuccess shouldBe false
+    result.failed.get shouldBe a[SeriesException]
+    result.failed.get.getMessage should include("must be fuzzy")
+  }
 
   behavior of "InfiniteSeries"
   // NOTE 1, 2, 3, ... does not converge at all; this fixture is only used for `term` and
@@ -74,11 +84,19 @@ class SeriesSpec extends AnyFlatSpec with Matchers with FuzzyEquality {
     // smaller would not return at all.
     val result = t.evaluateToTolerance(1.5)
     // NOTE evaluateToTolerance has to state the uncertainty left by truncating, so X must be a
-    // Fuzz[Double]. An InfiniteSeries[Int] is not, so it cannot be evaluated this way -- and it
-    // fails with a MatchError caught by the Try, not with the ClassCastException the scaladoc
-    // on AbstractInfiniteSeries.evaluateToTolerance promises.
+    // Fuzz[Double]. An InfiniteSeries[Int] is not, so it cannot be evaluated this way. It used to
+    // fail with a bare MatchError; now it says why (#1028).
     result.isSuccess shouldBe false
-    result.failed.get shouldBe a[MatchError]
+    result.failed.get shouldBe a[SeriesException]
+  }
+  it should "evaluateToTolerance an exact Rational series with a clear failure" in {
+    // NOTE the Basel series built from Rational, not FuzzyNumber, used to fail with a MatchError on
+    // its (enormous) partial sum. A Rational cannot carry the uncertainty of the omitted tail. See #1028.
+    val exact: InfiniteSeries[Rational] = InfiniteSeries(LazyList.from(1).map(x => Rational(x).invert.power(2)), Convergence.PSeries(2))
+    val result = exact.evaluateToTolerance(1E-3)
+    result.isSuccess shouldBe false
+    result.failed.get shouldBe a[SeriesException]
+    result.failed.get.getMessage should include("must be fuzzy")
   }
 
   behavior of "Basel Problem"

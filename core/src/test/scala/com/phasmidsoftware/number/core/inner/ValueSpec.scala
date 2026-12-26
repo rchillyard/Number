@@ -57,7 +57,7 @@ class ValueSpec extends AnyFlatSpec with should.Matchers {
     maybeDouble(fromDouble(None)) shouldBe None
   }
   it should "valueToString 1" in {
-    valueToString(fromRational(Rational("22/7")), skipOne = false) shouldBe "3.<142857>"
+    valueToString(fromRational(Rational("22/7")), skipOne = false) shouldBe "22/7" // #1024
   }
   it should "valueToString 2" in {
     // Wolfram: 524287 = 2^19 - 1 is prime and MultiplicativeOrder[10, 524287] is 74898, so no repeating

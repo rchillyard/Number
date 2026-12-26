@@ -21,7 +21,7 @@ public class NumberTest {
     public void stringToNumber1() {
         String pi = "22/7";
         FuzzyNumber x = NumberJ.stringToNumber(pi);
-        assertEquals("3.<142857>", x.toString());
+        assertEquals("22/7", x.toString()); // #1024
     }
 
     @Test

@@ -720,9 +720,11 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
     val r = Rational(1, 2)
     r.render shouldBe "\u00BD"
   }
-  it should "be recurring when exact: 5/3" in {
+  it should "be a fraction when it repeats and n/d is short: 5/3 (#1024)" in {
     val r = Rational(5, 3)
-    r.render shouldBe "1.<6>"
+    r.render shouldBe "5/3"
+    // NOTE the Decimal style, the default until #1024, writes the repeating decimal.
+    r.renderLossless(RationalStyle.Decimal, vulgar = true, 10) shouldBe "1.<6>"
   }
   it should "be decimal when not exact: pi" in { //fixed
     val pi = Rational(BigDecimal(math.Pi))
@@ -796,18 +798,26 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
 
     (3 :/ 4 render) shouldBe "¾"
     (4 :/ 5 render) shouldBe "⅘"
-    (6 :/ 7 render) shouldBe "0.<857142>"
-    (10 :/ 11 render) shouldBe "0.<90>"
-    (12 :/ 13 render) shouldBe "0.<923076>"
-    // NOTE a period of 16 is longer than number.render.longest-period (10), so n/d (#927).
+    // NOTE a repeating value whose n/d is at most number.render.fraction-width (10) is n/d (#1024).
+    (6 :/ 7 render) shouldBe "6/7"
+    (10 :/ 11 render) shouldBe "10/11"
+    (12 :/ 13 render) shouldBe "12/13"
     (16 :/ 17 render) shouldBe "16/17"
     (7918 :/ 7919 render) shouldBe "7918/7919"
+    // NOTE in the Decimal style a period of 16 is longer than number.render.longest-period (10), so n/d (#927).
+    def decimal(r: Rational) = r.renderLossless(RationalStyle.Decimal, vulgar = true, 10)
+    decimal(6 :/ 7) shouldBe "0.<857142>"
+    decimal(10 :/ 11) shouldBe "0.<90>"
+    decimal(12 :/ 13) shouldBe "0.<923076>"
+    decimal(16 :/ 17) shouldBe "16/17"
   }
   it should "work for various composite denominators" in {
     import Rational.*
 
-    (2 :/ 7 render) shouldBe "0.<285714>"
-    (1 :/ 14 render) shouldBe "0.0<714285>"
+    (2 :/ 7 render) shouldBe "2/7"
+    (1 :/ 14 render) shouldBe "1/14"
+    (2 :/ 7).renderLossless(RationalStyle.Decimal, vulgar = true, 10) shouldBe "0.<285714>"
+    (1 :/ 14).renderLossless(RationalStyle.Decimal, vulgar = true, 10) shouldBe "0.0<714285>"
   }
 
   behavior of "findRepeatingSequence"
@@ -1347,11 +1357,14 @@ class RationalSpec extends flatspec.AnyFlatSpec with should.Matchers with Privat
 
   behavior of "Reciprocals of Primes"
   it should "invert 37 and render as ..." in {
-    Rational(37).invert.renderLossless shouldBe "0.<027>"
+    // NOTE the default style writes 1/37, which fits in number.render.fraction-width (#1024).
+    Rational(37).invert.renderLossless shouldBe "1/37"
+    Rational(37).invert.renderLossless(RationalStyle.Decimal, vulgar = true, 10) shouldBe "0.<027>"
   }
   // NOTE FIXED Issue #184
   it should "invert 137 and render as 0.<00729927>" in {
-    Rational(137).invert.render shouldBe "0.<00729927>"
+    Rational(137).invert.render shouldBe "1/137"
+    Rational(137).invert.renderLossless(RationalStyle.Decimal, vulgar = true, 10) shouldBe "0.<00729927>"
     Rational(137).invert.findRepeatingSequence shouldBe Success("0.<00729927>")
   }
 
