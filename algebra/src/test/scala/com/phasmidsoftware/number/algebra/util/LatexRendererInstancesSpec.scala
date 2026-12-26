@@ -298,6 +298,35 @@ class LatexRendererInstancesSpec extends AnyFlatSpec with Matchers {
     psi.toLatex shouldBe "\\psi"
   }
 
+  behavior of "Complex LatexRenderer (#577)"
+
+  it should "write a + bi, each part in LaTeX" in {
+    import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, FuzzyNumber}
+    Complex(ComplexCartesian(1, 2)).toLatex shouldBe "1 + 2i"
+    Complex(ComplexCartesian(3.14, 1.0)).toLatex shouldBe "3.14 + i"
+    // NOTE a rational part is a fraction, not the Unicode glyph that render writes.
+    Complex(ComplexCartesian(FuzzyNumber(Rational(1, 2)), FuzzyNumber(Rational(1, 3)))).toLatex shouldBe "\\tfrac{1}{2} + \\tfrac{1}{3}i"
+  }
+
+  it should "write a negative imaginary part after a minus sign" in {
+    import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, FuzzyNumber}
+    // NOTE these were "1 + i-2", "1 + i-1" and "½ + i-22/7".
+    Complex(ComplexCartesian(1, -2)).toLatex shouldBe "1 - 2i"
+    Complex(ComplexCartesian(1, -1)).toLatex shouldBe "1 - i"
+    Complex(ComplexCartesian(FuzzyNumber(Rational(1, 2)), FuzzyNumber(Rational(-22, 7)))).toLatex shouldBe "\\tfrac{1}{2} - \\tfrac{22}{7}i"
+  }
+
+  it should "write zero, purely real and purely imaginary values" in {
+    import com.phasmidsoftware.number.core.numerical.ComplexCartesian
+    Complex(ComplexCartesian(0, 0)).toLatex shouldBe "0"
+    Complex(ComplexCartesian(5, 0)).toLatex shouldBe "5"
+    Complex(ComplexCartesian(0, 1)).toLatex shouldBe "i"
+    Complex(ComplexCartesian(0, -1)).toLatex shouldBe "-i"
+    Complex(ComplexCartesian(0, 2)).toLatex shouldBe "2i"
+    // NOTE this was "i-3".
+    Complex(ComplexCartesian(0, -3)).toLatex shouldBe "-3i"
+  }
+
   behavior of "Integration with existing render method"
 
   it should "provide LaTeX rendering separate from display rendering" in {
