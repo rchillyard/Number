@@ -23,5 +23,5 @@ val res5: Eager = QuadraticSolution(
   imaginary = false
 )
 val res6: String = "\\varphi"
-val piApprox: Eager = RationalNumber(3.<142857>)
+val piApprox: Eager = RationalNumber(22/7)
 val res7: String = "22/7"

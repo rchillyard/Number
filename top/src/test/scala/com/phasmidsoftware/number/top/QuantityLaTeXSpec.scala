@@ -16,7 +16,7 @@ class QuantityLaTeXSpec extends AnyFlatSpec with Matchers {
 
   it should "render rational number with unit" in {
     val distance = Quantity(RationalNumber(22, 7), Meter)
-    distance.renderLaTeX shouldBe "3.\\overline{142857}\\,\\text{m}"
+    distance.renderLaTeX shouldBe "\\tfrac{22}{7}\\,\\text{m}" // #1024
   }
 
   it should "render quotient units as fractions" in {

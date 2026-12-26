@@ -130,10 +130,17 @@ object Notation {
 
   /**
     * How a rational that is not whole is written: the setting `number.render.rational-style`,
-    * `decimal` (the default) or `fraction`, read once (#927).
+    * `auto` (the default since #1024), `decimal` or `fraction`, read once (#927).
     */
   lazy val rationalStyle: RationalStyle =
     RationalStyle.parse(ConfigFactory.load().getString("number.render.rational-style"))
+
+  /**
+    * The widest `n/d`, sign included, that the `Auto` style writes in place of a repeating decimal:
+    * the setting `number.render.fraction-width`, 10 in core's reference.conf, read once (#1024).
+    */
+  lazy val fractionWidth: Int =
+    ConfigFactory.load().getInt("number.render.fraction-width")
 
   /**
     * Whether a rational with a vulgar-fraction glyph is written with it, ⅓ and ¾, or without, 0.<3>

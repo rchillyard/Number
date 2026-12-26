@@ -580,10 +580,13 @@ The latex renderer is defined in the trait _LatexRenderable_.
 Its purpose is to render a _Valuable_ object in a form suitable for use in a LaTeX document,
 that's to say as a mathematical expression.
 For this to work, you will need to import com.phasmidsoftware.number.algebra.util.LatexRenderer._
-A rational whose decimal repeats is written with an overline, as 22/7 is `3.\overline{142857}`, when the
-repeating group is at most `number.render.longest-period` digits (10 by default); otherwise it is written
-as a fraction, in _render_ as well as in LaTeX. Set it in your `application.conf`, or pass
-`-Dnumber.render.longest-period=20`. See [Configuration](#configuration) for the other rendering settings.
+A rational that is not whole is written, in _render_ as well as in LaTeX, as a terminating decimal where it
+has one, 3.14 or 0.125; otherwise as a fraction, 22/7 or `\tfrac{22}{7}`, when that is at most
+`number.render.fraction-width` characters (10 by default, #1024). A wider one is written as a repeating decimal,
+0.00000000<3> or `0.00000000\overline{3}`, when the repeating group is at most `number.render.longest-period`
+digits (10 by default), and as a fraction otherwise. The `decimal` style, the default until 1.15.2, writes every
+repeating value it can as a repeating decimal, 22/7 as 3.<142857>. Set these in your `application.conf`, or pass
+`-Dnumber.render.rational-style=decimal`. See [Configuration](#configuration) for the other rendering settings.
 
 For a table, where every entry must fit the same space, use _render(width)_: at most _width_ characters,
 everything counted, unpadded (#950).
@@ -1429,7 +1432,8 @@ Override any of them in your own `application.conf`, or with a system property s
 | Setting | Default | What it decides |
 |---|---|---|
 | `number.render.strict-gum` | `false` | State every fuzz, GUM-style, rather than mark it with an asterisk |
-| `number.render.rational-style` | `decimal` | `decimal` writes a rational as a decimal where it can; `fraction` always as `n/d` |
+| `number.render.rational-style` | `auto` | `auto` writes a terminating decimal, else a short `n/d`, else as `decimal`; `decimal` writes a rational as a decimal where it can; `fraction` always as `n/d` |
+| `number.render.fraction-width` | `10` | The widest `n/d` that `auto` writes in place of a repeating decimal |
 | `number.render.longest-period` | `10` | The longest repeating group written as a repeating decimal; longer is `n/d` |
 | `number.render.vulgar-fractions` | `true` | Write ½, ⅓, ¾ and the other glyphs; `false` avoids them |
 | `number.render.scientific-at-least` | `10000` | Magnitudes at least this are written in scientific notation |

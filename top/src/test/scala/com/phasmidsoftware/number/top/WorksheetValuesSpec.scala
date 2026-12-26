@@ -3,7 +3,7 @@ package com.phasmidsoftware.number.top
 import com.phasmidsoftware.number.algebra.eager.RationalNumber
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.core.inner.Rational.RationalOps
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, ConFrac, Prime, Primes, Rational, RelativeFuzz, Value}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, ConFrac, Prime, Primes, Rational, RationalStyle, RelativeFuzz, Value}
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber.NumberIsFractional.mkNumericOps
 import com.phasmidsoftware.number.expression.expr.*
@@ -54,10 +54,16 @@ class WorksheetValuesSpec extends AnyFlatSpec with should.Matchers {
   it should "find the repeating decimals" in {
     // Wolfram: RealDigits[10/3] = {{{3}}, 1}; RealDigits[6/7] = {{{8,5,7,1,4,2}}, 0};
     // RealDigits[10/11] = {{{9,0}}, 0}; RealDigits[12/13] = {{{9,2,3,0,7,6}}, 0}.
-    (10 :/ 3).render shouldBe "3.<3>"
-    (6 :/ 7).render shouldBe "0.<857142>"
-    (10 :/ 11).render shouldBe "0.<90>"
-    (12 :/ 13).render shouldBe "0.<923076>"
+    // NOTE since #1024 the default writes each as n/d, and the Decimal style as the repeating decimal.
+    (10 :/ 3).render shouldBe "10/3"
+    (6 :/ 7).render shouldBe "6/7"
+    (10 :/ 11).render shouldBe "10/11"
+    (12 :/ 13).render shouldBe "12/13"
+    def decimal(r: Rational) = r.renderLossless(RationalStyle.Decimal, vulgar = true, 10)
+    decimal(10 :/ 3) shouldBe "3.<3>"
+    decimal(6 :/ 7) shouldBe "0.<857142>"
+    decimal(10 :/ 11) shouldBe "0.<90>"
+    decimal(12 :/ 13) shouldBe "0.<923076>"
   }
 
   it should "write 7918/7919 as a fraction, its period being too long" in {

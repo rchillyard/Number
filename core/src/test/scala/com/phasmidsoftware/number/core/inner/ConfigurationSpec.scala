@@ -18,7 +18,8 @@ class ConfigurationSpec extends AnyFlatSpec with Matchers {
 
   it should "have the documented defaults" in {
     config.getBoolean("number.render.strict-gum") shouldBe false
-    config.getString("number.render.rational-style") shouldBe "decimal"
+    config.getString("number.render.rational-style") shouldBe "auto"
+    config.getInt("number.render.fraction-width") shouldBe 10
     config.getInt("number.render.longest-period") shouldBe 10
     config.getBoolean("number.render.vulgar-fractions") shouldBe true
     config.getDouble("number.render.scientific-at-least") shouldBe 10000.0
@@ -36,7 +37,8 @@ class ConfigurationSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "be what the library reads" in {
-    Notation.rationalStyle shouldBe RationalStyle.Decimal
+    Notation.rationalStyle shouldBe RationalStyle.Auto
+    Notation.fractionWidth shouldBe 10
     Notation.longestPeriod shouldBe 10
     Notation.useVulgarFractions shouldBe true
     Notation.scientificAtLeast shouldBe 10000.0
@@ -52,9 +54,10 @@ class ConfigurationSpec extends AnyFlatSpec with Matchers {
 
   behavior of "RationalStyle.parse"
 
-  it should "read either style, ignoring case, and nothing else" in {
+  it should "read any of the three styles, ignoring case, and nothing else" in {
     RationalStyle.parse("decimal") shouldBe RationalStyle.Decimal
     RationalStyle.parse("Fraction") shouldBe RationalStyle.Fraction
+    RationalStyle.parse("AUTO") shouldBe RationalStyle.Auto
     an[IllegalArgumentException] should be thrownBy RationalStyle.parse("lossless")
   }
 
@@ -65,8 +68,25 @@ class ConfigurationSpec extends AnyFlatSpec with Matchers {
     Rational(1, 8).renderLossless(RationalStyle.Decimal, vulgar = true, 10) shouldBe "⅛"
     Rational(22, 7).renderLossless(RationalStyle.Decimal, vulgar = true, 10) shouldBe "3.<142857>"
     Rational(1, 17).renderLossless(RationalStyle.Decimal, vulgar = true, 10) shouldBe "1/17"
-    Rational(22, 7).renderLossless shouldBe "3.<142857>"
+    Rational(22, 7).renderLossless(RationalStyle.Auto, vulgar = true, 10, 10) shouldBe "22/7"
+    Rational(22, 7).renderLossless shouldBe "22/7"
     Rational(1, 17).renderLossless shouldBe "1/17"
+  }
+
+  it should "write a short repeating value as n/d in the Auto style, but a terminating one as a decimal (#1024)" in {
+    // DERIVED: 157/50 = 3.14 terminates; 22/7 = 3.<142857>; 1/300000000 = 0.00000000<3>.
+    def auto(r: Rational, vulgar: Boolean = true, width: Int = 10) = r.renderLossless(RationalStyle.Auto, vulgar, 10, width)
+    auto(Rational(157, 50)) shouldBe "3.14"
+    auto(Rational(3, 2), vulgar = false) shouldBe "1.5"
+    auto(Rational(22, 7)) shouldBe "22/7"
+    auto(Rational(-22, 7)) shouldBe "-22/7"
+    auto(Rational(1, 12)) shouldBe "1/12"
+    auto(Rational(1, 3)) shouldBe "⅓"
+    auto(Rational(1, 3), vulgar = false) shouldBe "1/3"
+    // NOTE an n/d wider than fractionWidth falls back to the Decimal style's rule.
+    auto(Rational(22, 7), width = 3) shouldBe "3.<142857>"
+    auto(Rational(1, 300000000)) shouldBe "0.00000000<3>"
+    auto(Rational(1, 30000000)) shouldBe "1/30000000"
   }
 
   it should "avoid the glyphs when vulgar is false" in {
