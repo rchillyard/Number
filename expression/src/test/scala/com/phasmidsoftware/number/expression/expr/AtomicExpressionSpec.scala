@@ -294,6 +294,17 @@ class AtomicExpressionSpec extends AnyFlatSpec with should.Matchers with TableDr
     }
   }
 
+  behavior of "a Complex literal"
+
+  it should "take its reciprocal (#394)" in {
+    import com.phasmidsoftware.number.core.numerical.ComplexCartesian
+    // DERIVED: 1/(2i) = -i/2. The reciprocal was an unchecked asInstanceOf until #394.
+    Literal(Complex(ComplexCartesian(0, 2))).monadicFunction(Reciprocal) match {
+      case Some(IsEager(c: Complex)) => c.complex.isSame(ComplexCartesian(0, -0.5)) shouldBe true
+      case x => fail(s"Expected a Complex, got $x")
+    }
+  }
+
   // ============================================================================
   // I Tests (imaginary Unit)
   // ============================================================================
