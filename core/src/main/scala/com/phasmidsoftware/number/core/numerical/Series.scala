@@ -9,7 +9,7 @@ import com.phasmidsoftware.number.core.inner.Notation
 import com.phasmidsoftware.number.core.inner.HasValue.DoubleHasValue
 
 import scala.Option.when
-import scala.util.Try
+import scala.util.{Failure, Success, Try}
 
 /**
   * A trait representing a mathematical series, where terms can be computed
@@ -198,7 +198,34 @@ object Series {
         f.addFuzz(AbsoluteFuzz(math.max(-low, high), Box))
     }
   }
+
+  /**
+    * Adds the omitted tail to a partial sum, as `addTail` does, if the sum can carry uncertainty.
+    *
+    * A truncated sum is only an estimate, and the tail it leaves out can be far larger than the
+    * tolerance that stopped it (for the Basel series at 1E-6 it is about 1E-3), so an exact type
+    * such as `Rational`, `Int` or `Double` cannot state the result honestly. Such a sum is refused
+    * with a `SeriesException` that says so, rather than the bare `MatchError` it used to give (#1028).
+    *
+    * @param interval the least and greatest values of the omitted tail.
+    * @param x        the partial sum.
+    * @tparam X the type of the series' terms, which must be a `Fuzz[Double]`, such as `FuzzyNumber`.
+    * @return `Success` of the whole sum with the tail's uncertainty added, or `Failure` if `X` is not a `Fuzz`.
+    */
+  def withTail[X](interval: (Double, Double))(x: X): Try[X] = x match {
+    case f: Fuzz[Double] @unchecked =>
+      Success(addTail(interval)(f).asInstanceOf[X])
+    case _ =>
+      Failure(SeriesException(s"evaluateToTolerance: the terms must be fuzzy (a Fuzz[Double] such as FuzzyNumber) so the truncated sum can carry the uncertainty of its omitted tail, but the sum is a ${x.getClass.getSimpleName}: $x"))
+  }
 }
+
+/**
+  * An exception thrown, or returned in a `Failure`, by a `Series`.
+  *
+  * @param str the message.
+  */
+case class SeriesException(str: String) extends Exception(str)
 
 /**
   * Represents an abstract mathematical series, inheriting from the `Series` trait.
@@ -213,8 +240,6 @@ abstract class AbstractSeries[X: Numeric](terms: Seq[X]) extends Series[X] {
 
   /**
     * Evaluates the series by summing the terms until their absolute value falls below a given threshold.
-    * NOTE: the result of this method is always a `Try[Number]`, regardless of `X`.
-    * If X and Number are not the same, a `ClassCastException` will be thrown.
     *
     * @param epsilon The threshold value for determining the cutoff in the series evaluation.
     *                Terms with an absolute value less than this will not be included.
@@ -222,19 +247,14 @@ abstract class AbstractSeries[X: Numeric](terms: Seq[X]) extends Series[X] {
     * @return A `Try` containing the result of the series evaluation if successful, or an exception
     *         if the computation fails.
     *
-    * @note Throws java.lang.ClassCastException if `X` is not `Fuzz[Double]`.
+    * @note `X` must be a `Fuzz[Double]`, such as `FuzzyNumber`: otherwise the result is a `Failure`
+    *       of `SeriesException`. See `Series.withTail`.
     */
   def evaluateToTolerance(epsilon: Double): Try[X] = {
     val magnitude: X => Double = x => math.abs(Series.value(x))
     val taken = terms.takeWhile(x => magnitude(x) > epsilon)
-    val triedX: Try[X] = Try(taken.sum)
     val interval = Series.tailInterval(convergence, terms, taken.length, epsilon)(Series.value(_))
-    val result: Try[Fuzz[Double]] = triedX map {
-      case f: Fuzz[Double] @unchecked =>
-        Series.addTail(interval)(f)
-    }
-    //    val result: Try[Fuzz[Double]] = Series.composeFuzz[Double](ratio)(triedDouble)
-    result.asInstanceOf[Try[X]]
+    Try(taken.sum) flatMap Series.withTail(interval)
   }
 
   /**
@@ -294,8 +314,6 @@ abstract class AbstractInfiniteSeries[X: Numeric](terms: LazyList[X]) extends Se
 
   /**
     * Evaluates the series by summing the terms until their absolute value falls below a given threshold.
-    * NOTE: the result of this method is always a `Try[Number]`, regardless of `X`.
-    * If X and Number are not the same, a `ClassCastException` will be thrown.
     *
     * @param epsilon The threshold value for determining the cutoff in the series evaluation.
     *                Terms with an absolute value less than this will not be included.
@@ -303,20 +321,16 @@ abstract class AbstractInfiniteSeries[X: Numeric](terms: LazyList[X]) extends Se
     * @return A `Try` containing the result of the series evaluation if successful, or an exception
     *         if the computation fails.
     *
-    * @note Throws java.lang.ClassCastException if `X` is not `Fuzz[Double]`.
+    * @note `X` must be a `Fuzz[Double]`, such as `FuzzyNumber`: otherwise the result is a `Failure`
+    *       of `SeriesException`. See `Series.withTail`.
     */
   def evaluateToTolerance(epsilon: Double): Try[X] = {
     def absDouble(x: X) = math.abs(Series.value(x)(using xn))
 
     val isValid: X => Boolean = x => x == xn.zero || absDouble(x) > epsilon
     val taken = terms.takeWhile(isValid)
-    val triedX = Try(taken.sum(using xn))
     val interval = Series.tailInterval(convergence, terms, taken.length, epsilon)(Series.value(_)(using xn))
-    val result: Try[Fuzz[Double]] = triedX map {
-      case f: Fuzz[Double] @unchecked =>
-        Series.addTail(interval)(f)
-    }
-    result.asInstanceOf[Try[X]]
+    Try(taken.sum(using xn)) flatMap Series.withTail(interval)
   }
 
   /**
