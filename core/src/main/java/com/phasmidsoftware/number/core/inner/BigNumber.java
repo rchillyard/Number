@@ -771,15 +771,17 @@ public class BigNumber extends java.lang.Number implements Comparable<BigNumber>
      * Retrieves a specific element based on the given index.
      *
      * @param i the index of the element to retrieve; if 0, retrieves the whole number;
-     *          if positive, retrieves the corresponding decimal index;
-     *          if negative, returns 0.
+     *          if positive, retrieves the corresponding decimal index.
      * @return the element value as a long; the whole number if the index is 0,
-     * the decimal value if the index is positive, or 0 if the index is negative.
+     * the decimal value if the index is positive.
+     * @throws IllegalArgumentException if the index is negative.
      */
     private long element(final int i) {
         if (i == 0) return whole.longValueExact();
         else if (i > 0) return decimals[i - 1];
-        else return 0; // CONSIDER throwing an exception. (#263)
+        // NOTE this returned 0 until #263. Its only caller, multiply, counts up from 0, so a negative
+        // index is a bug in the caller, and a zero would have hidden it in a wrong product.
+        else throw new IllegalArgumentException("BigNumber.element: negative index " + i);
     }
 
     /**
