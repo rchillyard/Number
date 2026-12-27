@@ -299,7 +299,8 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
       // The other terms may also be literal constants but not evaluatable in the `PureNumber` context.
       // NOTE that we might be being a little over-restrictive here.
       // CONSIDER relaxing `isAtomic` (#457)
-      xs.partition(exp => exp.isAtomic && exp.evaluate(RestrictedContext(PureNumber)).isDefined) match {
+      // NOTE a cell reference is not a literal, whatever its value: A1 + 1 + 2 is A1 + 3, not 5 (#1049, as #1042).
+      xs.partition(exp => exp.isAtomic && exp.references.isEmpty && exp.evaluate(RestrictedContext(PureNumber)).isDefined) match {
         case (Nil, _) =>
           Miss("literalsCombiner: no pure numbers", g)
         case (literals, others) =>

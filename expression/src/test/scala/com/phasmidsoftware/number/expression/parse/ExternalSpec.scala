@@ -136,6 +136,14 @@ class ExternalSpec extends AnyFlatSpec with should.Matchers {
     val parser = new PlainParser(resolver("A4" -> sqrt3, "B2" -> PlainParser("-sqrt(3)").get.materialize))
     parser("A4 + B2").map(_.simplify.references) shouldBe Success(Set(CellReference("A4"), b2))
   }
+  it should "not fold a reference into the literals of a sum or product (#1049)" in {
+    val parser = new PlainParser(resolver("A1" -> WholeNumber(2)))
+    for (w <- Seq("A1 + 1 + 2", "1 + A1 + 2", "2 * A1 * 3")) {
+      parser(w).map(_.simplify.references) shouldBe Success(Set(a1))
+    }
+    parser("A1 + 1 + 2").map(_.materialize) shouldBe Success(WholeNumber(5))
+    parser("2 * A1 * 3").map(_.materialize) shouldBe Success(WholeNumber(12))
+  }
   it should "keep the reference when simplifying, not its value" in {
     val parsed = new PlainParser(resolver("A1" -> WholeNumber(2)))("A1 + 1")
     parsed.map(_.simplify.references) shouldBe Success(Set(a1))
