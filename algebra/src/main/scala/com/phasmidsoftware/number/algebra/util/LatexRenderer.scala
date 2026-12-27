@@ -60,6 +60,15 @@ object LatexRenderer {
   val latexCdot: String = "\\cdot"
 
   /**
+    * The LaTeX spelling of a cell reference, in upright type as a name is set: "\mathrm{A2}" or
+    * "\mathrm{Sheet2!A2}" (#1037).
+    *
+    * @param reference the reference as it is written in plain text, such as "Sheet2!A2".
+    * @return the LaTeX for it.
+    */
+  def latexReference(reference: String): String = s"\\mathrm{$reference}"
+
+  /**
     * Constructor for creating LatexRenderer instances from functions.
     *
     * @param f the function that converts A to LaTeX

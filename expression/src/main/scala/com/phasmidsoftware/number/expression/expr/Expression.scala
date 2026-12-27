@@ -178,13 +178,36 @@ trait Expression extends Lazy with Approximate {
     *
     * @return an `Eager` representation of this `Expression` achieved through evaluation and/or approximation.
     */
-  // updated materialize:
+  // NOTE where a cell reference has no value, the failure names it rather than reporting a logic error (#1037).
   lazy val materialize: Eager = {
     val asIs = simplify.evaluateAsIs
     val maybeValuable = asIs.map(normalizeIfAppropriate)
       .orElse(approximation)
       .orElse(approximationComplex)
-    recover(maybeValuable)(ExpressionException(s"materialize: logic error on $this"))
+    lazy val unresolved = externals.filter(_.resolved.isEmpty).map(_.reference).distinct.sorted
+    recover(maybeValuable)(ExpressionException(
+      if unresolved.nonEmpty then s"materialize: unresolved references: ${unresolved.map(_.render).mkString(", ")}"
+      else s"materialize: logic error on $this"))
+  }
+
+  /**
+    * The cell references in this `Expression`, such as "A2" and "Sheet2!B3" (#1037).
+    *
+    * A spreadsheet can use these to find which cells a formula depends on, and so what to
+    * recalculate, without evaluating anything.
+    *
+    * @return the set of references, empty for an expression that has none.
+    */
+  lazy val references: Set[CellReference] =
+    externals.map(_.reference).toSet
+
+  /**
+    * Every `External` leaf of this `Expression`, in order, with repeats.
+    */
+  private[expr] lazy val externals: Seq[External] = this match {
+    case x: External => Seq(x)
+    case c: CompositeExpression => c.terms.flatMap(_.externals)
+    case _ => Nil
   }
 
   /**
@@ -1019,13 +1042,15 @@ object Expression {
     case _: LinearRoot => 9
     case _: QuadraticRoot => 10
     case _: AbstractTranscendental => 11
+    case _: External => 12
 
   /**
     * LatexRenderer for Expression - delegates to specific implementations.
     */
   given LatexRenderer[Expression] = LatexRenderer.instance {
     case lit: ValueExpression => summon[LatexRenderer[ValueExpression]].toLatex(lit)
-    case comp: CompositeExpression if comp.isEager => comp.evaluateAsIs match {
+    // NOTE a composite with a cell reference is written as its formula, not as the value it has now (#1037).
+    case comp: CompositeExpression if comp.isEager && comp.references.isEmpty => comp.evaluateAsIs match {
       case Some(e) => summon[LatexRenderer[Eager]].toLatex(e)
       case _ => comp.simplify match {
         case uni: UniFunction => summon[LatexRenderer[UniFunction]].toLatex(uni)
@@ -1045,6 +1070,8 @@ object Expression {
     // NOTE any other root is written as its solution is: lazymath"\sqrt{2}" simplifies to a
     // QuadraticRoot, which fell through to render and gave "√2", which is not LaTeX (#906).
     case r: AbstractRoot => summon[LatexRenderer[Eager]].toLatex(r.solution)
+    // NOTE a cell reference is a name, set upright (#1037).
+    case x: External => LatexRenderer.latexReference(x.render)
     // Add any other Expression subtypes
     case other => other.render
   }

@@ -4,8 +4,9 @@
 
 package com.phasmidsoftware.number.algebra.grammar
 
+import com.phasmidsoftware.number.algebra.core.CellReference
 import com.phasmidsoftware.number.algebra.eager.Eager
-import com.phasmidsoftware.number.algebra.util.LatexRenderer.{latexCdot, latexE, latexGamma, latexInfinity, latexPhi, latexPi, latexPsi}
+import com.phasmidsoftware.number.algebra.util.LatexRenderer.{latexCdot, latexE, latexGamma, latexInfinity, latexPhi, latexPi, latexPsi, latexReference}
 import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sExp, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPsi, sReciprocal, sSine, sSinh, sSquareRoot}
 
 /**
@@ -144,6 +145,9 @@ object PlainRendering extends RenderingAlgebra {
   val half: Rendering = atom(sHalf)
   val infinity: Rendering = atom(sInfinity)
   val i: Rendering = atom(sI)
+
+  /** A cell reference as it is written: "A2" or "Sheet2!A2" (#1037). */
+  override def reference(r: CellReference): Rendering = atom(r.render)
 }
 
 /**
@@ -176,4 +180,7 @@ object LaTeXRendering extends RenderingAlgebra {
   val half: Rendering = atom(sHalf)
   val infinity: Rendering = atom(latexInfinity)
   val i: Rendering = atom(sI)
+
+  /** A cell reference in upright type: "\mathrm{A2}" or "\mathrm{Sheet2!A2}" (#1037). */
+  override def reference(r: CellReference): Rendering = atom(latexReference(r.render))
 }

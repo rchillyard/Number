@@ -60,6 +60,11 @@ trait CompositeExpression extends Expression {
   def shouldStaySymbolic: Boolean = this match {
     case _: Euler =>
       true
+    // NOTE a formula with a cell reference stays as it is written: its value is the reference's
+    // value when it is evaluated, not when it is simplified (#1037). This must precede the
+    // Nameable pair, which needs both operands to be named.
+    case c if c.references.nonEmpty =>
+      true
     case n: Nameable =>
       n.keepSymbolic
     // NOTE a coefficient stays outside a root: ½ · √3 is ½√3, not √¾, although it materializes to

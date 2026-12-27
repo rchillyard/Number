@@ -39,7 +39,7 @@ import scala.util.parsing.combinator.RegexParsers
   * @param algebra the constructors for the result.
   * @tparam E the type of the result.
   */
-class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with Spellings {
+class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with Spellings with CellReferenceParsers {
 
   /**
     * Parses a plain-text expression, all of which must be consumed.
@@ -104,10 +104,13 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
     }
 
   // NOTE a function comes first, so that "exp(1)" is not read as the constant e; i comes last.
+  // A cell reference comes before the constants, so that "PI1", a column and a row, is not read
+  // as pi followed by a 1 (#1037).
   def atom: Parser[E] =
     function |
       surd |
       number |
+      reference |
       (anyOf(Lexicon.pi) ^^^ algebra.pi) |
       (sPhi ^^^ algebra.phi) |
       (sPsi ^^^ algebra.psi) |
@@ -119,6 +122,12 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
       (sI ^^^ algebra.i) |
       ("(" ~> expr <~ ")") |
       failure("expected a number, a constant, a function or a parenthesized expression")
+
+  /**
+    * A reference to a value defined outside the expression, such as the cell "A2" or "Sheet2!A2" (#1037).
+    */
+  def reference: Parser[E] =
+    cellReference ^^ algebra.reference
 
   /**
     * A vulgar fraction other than ½ (which is the constant `half`), as `Rational.render` writes it:

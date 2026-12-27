@@ -26,7 +26,7 @@ import scala.util.parsing.combinator.RegexParsers
   * @param algebra the constructors for the result.
   * @tparam E the type of the result.
   */
-class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with Spellings {
+class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with Spellings with CellReferenceParsers {
 
   // Whitespace is handled explicitly via the `ws` parser (matching the
   // original FastParse NoWhitespace behaviour).
@@ -163,10 +163,16 @@ class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
 
   private def symbolicAtom: Parser[E] =
     function |
+      reference |
       mathSymbol |
       frac |
       sqrt |
       ("(" ~> ws ~> expr <~ ws <~ ")")
+
+  // NOTE a cell reference is a name, so it is set upright: "\mathrm{A2}" or "\mathrm{Sheet2!A2}" (#1037).
+  // It does not clash with "\mathrm{e}" or "\mathrm{\pi}", which are not references.
+  private def reference: Parser[E] =
+    ("""\mathrm{""" ~> cellReference <~ "}") ^^ algebra.reference
 
   // ── Implicit multiplication ───────────────────────────────────────────────
 

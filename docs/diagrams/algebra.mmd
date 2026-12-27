@@ -106,6 +106,15 @@ classDiagram
     <<trait>>
     +def pow(that:ExactNumber) Option~T~
   }
+  class CellReference {
+    -val cell String
+    -val render String
+    -val sheet Option~String~
+  }
+  class CellReferenceParsers {
+    <<trait>>
+    -def cellReference Parser~CellReference~
+  }
   class Circle {
     <<trait>>
   }
@@ -240,7 +249,7 @@ classDiagram
     -def number Parser~E~
     -def numeral Parser~String~
     -def parse(input:String) ParseResult~E~
-    ...(12 more)
+    ...(13 more)
   }
   class LatexRenderer {
     <<trait>>
@@ -296,7 +305,7 @@ classDiagram
     +def sinh(x:E) E
     +def squareRoot(x:E) E
     +def sum(a:E,b:E) E
-    ...(2 more)
+    ...(3 more)
   }
   class MaybeFuzzy {
     <<trait>>
@@ -388,8 +397,8 @@ classDiagram
     -def parse(input:String) ParseResult~E~
     -def power Parser~E~
     -def quotient(a:E,b:E) E
-    -def surd Parser~E~
-    ...(4 more)
+    -def reference Parser~E~
+    ...(5 more)
   }
   class Program {
     <<trait>>
@@ -646,6 +655,7 @@ classDiagram
   Can <|-- CanMultiply
   CanMultiply <|-- CanMultiplyAndDivide
   Can <|-- CanNegate
+  Renderable <|-- CellReference
   R <|-- Circle
   Solution <|-- Complex
   CoreContext <|-- Context
@@ -667,6 +677,7 @@ classDiagram
   Scalable <|-- InversePower
   CanPower <|-- InversePower
   Spellings <|-- LaTeXGrammar
+  CellReferenceParsers <|-- LaTeXGrammar
   Valuable <|-- Lazy
   Algebraic <|-- LinearSolution
   Mill <|-- ListMill
@@ -681,6 +692,7 @@ classDiagram
   Unitary <|-- Number
   Item <|-- Operand
   Spellings <|-- PlainGrammar
+  CellReferenceParsers <|-- PlainGrammar
   R <|-- Q
   Algebraic <|-- QuadraticSolution
   Scalar <|-- Radians
