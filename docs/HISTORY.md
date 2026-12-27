@@ -1,6 +1,15 @@
 # Migration and Version History
 
 ## Versions
+* Version 1.15.3 (cell references): a patch release, binary-compatible with 1.15.2. MiMa checks it against 1.15.2 with no filters. **In brief:**
+  - **Cell references:** a formula may refer to a value defined outside it, such as the spreadsheet cell `A2` or `Sheet2!A2` (`\mathrm{A2}` in LaTeX), looked up through a resolver supplied by whoever parses the formula (#1037).
+  - **Simplification respects them:** a reference survives simplification, its value is used only on evaluation, and rules that would change its sign or meaning are not applied to it (#1040, #1041, #1042).
+  - **Results that change:** for code written against 1.15.2, only parsing. Plain text that matches a cell reference, such as `A1`, `ZZ100`, `PI1` or `Sheet2!A2`, and LaTeX such as `\mathrm{A1}`, now parse as references; in 1.15.2 they failed to parse. Formulas without references simplify and evaluate exactly as before.
+
+    Every issue closed in 1.15.3, with a line on its fix, is listed in [the 1.15.3 release notes](releaseNotes/1_15_3.md).
+
+  - **Cell references** (#1037). `CellReference(sheet, cell)` is in `algebra.core`, with `CellReference.Resolver`, a function from a reference to an `Option[Valuable]`. `MathAlgebra` has a new constructor, `reference`, which by default is `invalid`, so existing algebras are unaffected; the plain and LaTeX renderings write it, and both grammars read it, before the constants. In the expression module a reference is the leaf `External(reference)(resolve)`: the resolver is in a second parameter list, so equality sees only the reference. `ExpressionAlgebra`, `PlainParser` and `LaTeXParser` are now classes that take a resolver; their companion objects, which existing code uses, resolve nothing. `Expression.references` lists a formula's references without evaluating anything, and `materialize` names any reference that has no value, where it reported a logic error. An `Expression` computes its value once, so a spreadsheet parses a formula again to recalculate it, and the resolver, not the library, detects circular references.
+  - **Simplification and references** (#1040, #1041, #1042). A reference's sign and value are not known until evaluation, so: a power is not distributed over a product with a reference, which kept `sqrt(A1 * 2)` from being exact and could give the wrong sign (#1040); a power of a power with a reference is not collapsed, since `(A1^2)^(1/2)` is the magnitude of A1 (#1041); and the repeated-factor rule (#971) and the product of two inexact operands no longer evaluate a reference during simplification (#1042).
 * Version 1.15.2 (short fractions as fractions, a style chosen per call, failures that say why): a patch release, binary-compatible with 1.15.1. MiMa checks it against 1.15.1 with no filters. **In brief:**
   - **A short fraction renders as a fraction by default:** 22/7 is "22/7" and `\tfrac{22}{7}`, not 3.<142857>, under the new `Auto` style (#1024). A terminating decimal is still a decimal.
   - **A style chosen per call from algebra:** `renderInStyle` and `toLatexInStyle` on any `Eager` (#1024).
