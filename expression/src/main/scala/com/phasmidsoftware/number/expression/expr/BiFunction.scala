@@ -160,7 +160,11 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
       em.Match(a ∧ Two)
     case BiFunction(BiFunction(w, x, Sum), BiFunction(y, UniFunction(z, Negate), Sum), Product) if w == y && x == z =>
       em.Match((w ∧ Two) - (x ∧ Two))
-    case BiFunction(BiFunction(a, b, Product), p, Power) =>
+    // NOTE a power is not distributed over a product with a cell reference (#1040). (a·b)^p is a^p·b^p
+    // only where a and b are not both negative, and a reference's sign is not known until it is
+    // evaluated: sqrt(A1·-4) with A1 = -1 is 2, but √-4·√A1 is -2. Kept whole, the product is
+    // evaluated first, which also keeps sqrt(A1·2) exact (√3 for A1 = 3/2).
+    case x@BiFunction(BiFunction(a, b, Product), p, Power) if x.references.isEmpty =>
       em.Match((a ∧ p) * (b ∧ p))
     case BiFunction(BiFunction(a, b, Power), p, Power) =>
       em.Match(a ∧ (b * p))
