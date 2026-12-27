@@ -4,6 +4,7 @@
 
 package com.phasmidsoftware.number.algebra.grammar
 
+import com.phasmidsoftware.number.algebra.core.CellReference
 import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber}
 import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sCubeRootSign, sCubed, sExp, sFourthRootSign, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPsi, sReciprocal, sSine, sSinh, sSquareRoot, vulgarFractions}
 import com.phasmidsoftware.number.core.inner.{Lexicon, Rational}
@@ -104,10 +105,13 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
     }
 
   // NOTE a function comes first, so that "exp(1)" is not read as the constant e; i comes last.
+  // A cell reference comes before the constants, so that "PI1", a column and a row, is not read
+  // as pi followed by a 1 (#1037).
   def atom: Parser[E] =
     function |
       surd |
       number |
+      reference |
       (anyOf(Lexicon.pi) ^^^ algebra.pi) |
       (sPhi ^^^ algebra.phi) |
       (sPsi ^^^ algebra.psi) |
@@ -119,6 +123,12 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
       (sI ^^^ algebra.i) |
       ("(" ~> expr <~ ")") |
       failure("expected a number, a constant, a function or a parenthesized expression")
+
+  /**
+    * A reference to a value defined outside the expression, such as the cell "A2" or "Sheet2!A2" (#1037).
+    */
+  def reference: Parser[E] =
+    CellReference.pattern ^^ (w => CellReference.parse(w).fold(algebra.invalid(s"not a cell reference: $w"))(algebra.reference))
 
   /**
     * A vulgar fraction other than ½ (which is the constant `half`), as `Rational.render` writes it:

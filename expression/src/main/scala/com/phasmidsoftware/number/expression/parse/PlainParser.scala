@@ -4,8 +4,9 @@
 
 package com.phasmidsoftware.number.expression.parse
 
+import com.phasmidsoftware.number.algebra.core.CellReference
 import com.phasmidsoftware.number.algebra.grammar.PlainGrammar
-import com.phasmidsoftware.number.expression.expr.Expression
+import com.phasmidsoftware.number.expression.expr.{Expression, ExpressionAlgebra}
 
 import scala.util.Try
 
@@ -22,8 +23,13 @@ import scala.util.Try
   * with `mill` to `expr`'s cycle with `algebraic`. #768 moved the mill down to `algebra.grammar.mill`,
   * which removed that cycle, so the three front ends now live here, in a new `expression.parse` that
   * depends on `expr` and nothing in `expr` depends on (#800).
+  *
+  * A cell reference, such as "A2" or "Sheet2!A2", looks its value up with `resolve` (#1037). The
+  * companion object is the parser whose `resolve` finds nothing; a spreadsheet makes its own.
+  *
+  * @param resolve how to look up the value of a cell reference.
   */
-object PlainParser extends PlainGrammar[Expression] {
+class PlainParser(resolve: CellReference.Resolver) extends PlainGrammar[Expression](using new ExpressionAlgebra(resolve)) {
 
   /**
     * Parses all of the given string.
@@ -40,6 +46,11 @@ object PlainParser extends PlainGrammar[Expression] {
       scala.util.Failure(PlainParserException(m))
   }
 }
+
+/**
+  * The plain-text parser in which no cell reference has a value.
+  */
+object PlainParser extends PlainParser(CellReference.unresolved)
 
 /**
   * This exception is thrown when an error occurs while parsing plain-text input.

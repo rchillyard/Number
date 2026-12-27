@@ -1291,6 +1291,30 @@ val theAnswer2: Expression = ∅ + 𝛑 + 42 - 𝛑 // Also defines an expressio
 
 The empty expression ∅ evaluates to the identity for either additive or multiplicative operations.
 
+### Cell references
+
+A formula may refer to a value defined outside it, such as a spreadsheet cell: `A2`, or `Sheet2!A2` with a sheet
+(in LaTeX, `\mathrm{A2}`).
+The library does not know what a reference refers to.
+Whoever parses the formula supplies a `CellReference.Resolver`, a function from a `CellReference` to an
+`Option[Valuable]`, and the formula asks it for the value when it is evaluated.
+The value may be eager, or lazy, such as the formula in another cell.
+
+```scala
+val cells: CellReference.Resolver = r => Map("A1" -> WholeNumber(2), "B2" -> WholeNumber(5)).get(r.render)
+val formula: Expression = new PlainParser(cells)("A1 * B2 + 1").get
+formula.references  // Set(A1, B2)
+formula.materialize // 11
+```
+
+A reference is kept when a formula is simplified: its value is used only when the formula is evaluated.
+`references` lists the references in a formula without evaluating anything, so a spreadsheet can tell which cells
+depend on which.
+Where a reference has no value, `materialize` fails with a message that names it.
+An `Expression` computes its value once, so to recalculate, parse the formula again.
+The library does not detect a circular reference: a resolver that can meet one must keep track of what it is
+resolving and answer `None`.
+
 ## Core Module
 
 **Note**: This section describes the legacy `core` module (as of version 1.2.11). New code should use the `algebra` module (see above). The `core` module is being gradually superseded as we migrate to a cleaner type hierarchy based on mathematical structures.

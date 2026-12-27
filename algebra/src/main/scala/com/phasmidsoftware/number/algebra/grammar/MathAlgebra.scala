@@ -5,6 +5,7 @@
 package com.phasmidsoftware.number.algebra.grammar
 
 import algebra.ring.Field
+import com.phasmidsoftware.number.algebra.core.CellReference
 import com.phasmidsoftware.number.algebra.eager.Eager
 
 /**
@@ -116,6 +117,17 @@ trait MathAlgebra[E] {
 
   /** The hyperbolic cosine of x. */
   def cosh(x: E): E
+
+  /**
+    * A reference to a value defined outside the expression, such as the cell "A2" or "Sheet2!A2" (#1037).
+    *
+    * By default an algebra cannot represent one, so this is `invalid`. An algebra that can, such
+    * as the one for `Expression`, or a rendering, overrides it.
+    *
+    * @param r the reference.
+    * @return the result for the reference.
+    */
+  def reference(r: CellReference): E = invalid(s"cannot represent the cell reference ${r.render}")
 }
 
 object MathAlgebra {

@@ -138,7 +138,20 @@ classDiagram
     -def unit(x:Eager) Lazy
     -val approximation Option~Real~
     -val approximationComplex Option~Eager~
-    ...(8 more)
+    ...(10 more)
+  }
+  class ExpressionAlgebra {
+    -def cosh(x:Expression) Expression
+    -def cosine(x:Expression) Expression
+    -def exp(x:Expression) Expression
+    -def invalid(message:String) Expression
+    -def literal(x:Eager) Expression
+    -def ln(x:Expression) Expression
+    -def negate(x:Expression) Expression
+    -def number(x:Eager) Expression
+    -def power(a:Expression,b:Expression) Expression
+    -def product(a:Expression,b:Expression) Expression
+    ...(15 more)
   }
   class ExpressionBiFunction {
     <<abstract>>
@@ -187,12 +200,28 @@ classDiagram
     -val name String
     -val parity Parity
   }
+  class External {
+    -def approximation(force:Boolean) Option~Real~
+    -def evaluate(context:Context) Option~Eager~
+    -def isExact Boolean
+    -def isUnity Boolean
+    -def isZero Boolean
+    -def maybeDouble Option~Double~
+    -def maybeRep(context:Context) Option~Representation~
+    -def protectedName Boolean
+    -def resolved Option~Valuable~
+    -def simplifyAtomic AutoMatcher~Expression~
+    ...(5 more)
+  }
   class Hyperbolic {
     <<abstract>>
     -def applyExact(x:Eager) Option~Eager~
     -def paramContext(context:Context) Context
     -val parity Parity
     -val sinh Boolean
+  }
+  class LaTeXParser {
+    -val resolve Resolver
   }
   class LaTeXParserException {
     -val message String
@@ -256,6 +285,9 @@ classDiagram
   }
   class Parity {
     <<abstract>>
+  }
+  class PlainParser {
+    -val resolve Resolver
   }
   class PlainParserException {
     -val message String
@@ -347,12 +379,17 @@ classDiagram
   class Branched {
     <<trait>>
   }
+  class LaTeXGrammar
   class Lazy {
+    <<trait>>
+  }
+  class MathAlgebra {
     <<trait>>
   }
   class Nameable {
     <<trait>>
   }
+  class PlainGrammar
   class Renderable {
     <<trait>>
   }
@@ -377,15 +414,19 @@ classDiagram
   CompositeExpression <|-- Euler
   Lazy <|-- Expression
   Approximate <|-- Expression
+  MathAlgebra <|-- ExpressionAlgebra
   ExpressionFunction <|-- ExpressionBiFunction
   ExpressionFunction <|-- ExpressionMonoFunction
+  AtomicExpression <|-- External
   ExpressionMonoFunction <|-- Hyperbolic
+  LaTeXGrammar <|-- LaTeXParser
   Equation <|-- LinearEquation
   AbstractRoot <|-- LinearRoot
   ValueExpression <|-- Literal
   CompositeExpression <|-- Multiple
   ValueExpression <|-- NamedConstant
   AtomicExpression <|-- Noop
+  PlainGrammar <|-- PlainParser
   Equation <|-- QuadraticEquation
   AbstractRoot <|-- QuadraticRoot
   AtomicExpression <|-- Root

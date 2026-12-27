@@ -6,15 +6,28 @@ package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager}
 import com.phasmidsoftware.number.algebra.grammar.MathAlgebra
-import com.phasmidsoftware.number.algebra.core.{Q, RestrictedContext}
+import com.phasmidsoftware.number.algebra.core.{CellReference, Q, RestrictedContext}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational}
 import com.phasmidsoftware.number.expression.algebraic.QuadraticEquation
 import scala.util.Try
 
 /**
   * The constructors with which the infix grammar builds an `Expression` (#774).
+  *
+  * A cell reference, such as "A2", is built as an `External` that looks its value up with
+  * `resolve` (#1037). The companion object is the instance whose `resolve` finds nothing, which is
+  * the `given` for `Expression`; a spreadsheet makes its own instance with its own `resolve`.
+  *
+  * @param resolve how to look up the value of a cell reference.
   */
-object ExpressionAlgebra extends MathAlgebra[Expression] {
+class ExpressionAlgebra(resolve: CellReference.Resolver) extends MathAlgebra[Expression] {
+
+  import ExpressionAlgebra.*
+
+  /**
+    * A cell reference, which looks its value up with this algebra's `resolve` (#1037).
+    */
+  override def reference(r: CellReference): Expression = External(r)(resolve)
 
   /**
     * A plain numeral, which becomes one of the named constants (Zero, One, Two...) where it is one.
@@ -107,6 +120,12 @@ object ExpressionAlgebra extends MathAlgebra[Expression] {
   def sinh(x: Expression): Expression = UniFunction(x, Sinh)
 
   def cosh(x: Expression): Expression = UniFunction(x, Cosh)
+}
+
+/**
+  * The `ExpressionAlgebra` in which no cell reference has a value, which is `Expression`'s `given`.
+  */
+object ExpressionAlgebra extends ExpressionAlgebra(CellReference.unresolved) {
 
   /**
     * The number a + k√d, with d positive: the form in which sums and products of rationals and
@@ -163,12 +182,16 @@ object ExpressionAlgebra extends MathAlgebra[Expression] {
   /**
     * Extractor for an expression that evaluates exactly to a rational number.
     * NOTE evaluating some expressions throws rather than giving None, so it is guarded.
+    * NOTE an expression with a cell reference is not one: its value is the reference's value when
+    * it is evaluated, which is not known when the expression is built (#1037).
     */
   private object ExactRational {
-    def unapply(x: Expression): Option[Rational] = Try(x.evaluate(RestrictedContext(PureNumber))).toOption.flatten match {
-      case Some(q: Q) => Some(q.toRational)
-      case _ => None
-    }
+    def unapply(x: Expression): Option[Rational] =
+      if x.references.nonEmpty then None
+      else Try(x.evaluate(RestrictedContext(PureNumber))).toOption.flatten match {
+        case Some(q: Q) => Some(q.toRational)
+        case _ => None
+      }
   }
 
   /**
