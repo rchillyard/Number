@@ -41,10 +41,7 @@ trait CompositeExpression extends Expression {
     *
     * @return `true` if the operands are to remain as is; `false` otherwise.
     */
-  def leaveOperandsAsIs: Boolean = terms.exists {
-    case c: CompositeExpression => c.leaveOperandsAsIs
-    case _ => false
-  }
+  def leaveOperandsAsIs: Boolean = CompositeExpression.staysIntact(this)
 
   /**
     * Determines if all components within a given `Expression` are named.
@@ -215,6 +212,29 @@ trait CompositeExpression extends Expression {
   * Provides a utility method to create an `Expression` from a function and a sequence of `Expression`s.
   */
 object CompositeExpression {
+
+  /**
+    * Whether `x` must reach its parent as it is, unsimplified, so that the parent can recognize it:
+    * cosh² and sinh², and a pair of hyperbolic functions, which the Pythagorean identities match
+    * before the functions are expanded. It holds of a composite with such a term too, at any depth.
+    *
+    * NOTE this is narrower than `leaveOperandsAsIs`. A product with a repeated fuzzy factor keeps its
+    * own operands, so that the factor is collected into a power first (#971), but it does not need
+    * to stay as it is: its parent may simplify it, which collects the factor. It used to propagate
+    * like the hyperbolic cases, and then (x + 1)·(x - 1), expanded, kept x·x, 1·x, x·-1 and 1·-1
+    * unsimplified whenever x was fuzzy or a cell reference, and was not reduced to x² - 1 (#1047).
+    *
+    * @param x the expression.
+    * @return true if `x` is to stay as it is.
+    */
+  private[expr] def staysIntact(x: Expression): Boolean = x match {
+    case IsCoshSquared(_) | IsSinhSquared(_) | BiFunction(IsHyperbolic(_), IsHyperbolic(_), _) =>
+      true
+    case c: CompositeExpression =>
+      c.terms.exists(staysIntact)
+    case _ =>
+      false
+  }
 
   /**
     * Applies a given `ExpressionBiFunction` to a sequence of `Expression` instances and

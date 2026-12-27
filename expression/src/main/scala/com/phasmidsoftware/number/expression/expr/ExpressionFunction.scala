@@ -929,10 +929,15 @@ case object Power extends ExpressionBiFunction(Notation.sPower, lift2((x, y) => 
     * This method evaluates the provided context to compute the appropriate left
     * evaluation context based on specific rules or conditions.
     *
+    * NOTE the context is for the power, not its base: √3 is not a pure number, but √3 ∧ 2 is. This
+    * was `context`, so -1 + A4 ∧ 2 with A4 = √3, where the sum asks a pure number of its right
+    * operand, could not be evaluated, though A4 ∧ 2 - 1 could (#1047). `evaluate` checks that the
+    * power qualifies for `context`.
+    *
     * @param context the input `Context` to evaluate.
-    * @return None.
+    * @return AnyContext.
     */
-  def leftContext(context: Context): Context = context
+  def leftContext(context: Context): Context = AnyContext
 
   /**
     * Determines the right-hand evaluation context for a given input context.
