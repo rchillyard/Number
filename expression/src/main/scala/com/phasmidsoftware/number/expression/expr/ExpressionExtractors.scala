@@ -549,10 +549,13 @@ object RepeatedFactors {
   /**
     * The power `b ∧ n`, evaluated at once where `b` is a value: the power is where the fuzz is
     * correlated, and once it is a value it combines with its neighbours as any value does.
+    *
+    * NOTE a cell reference is not evaluated here: it is not exact, so it is collected, but its value
+    * is used only when the formula is evaluated, and A1·A1 stays A1 ∧ 2 (#1042).
     */
   private def collect(b: Expression, n: Int): Expression = {
     val power = b ∧ Expression(n)
-    if (b.isAtomic) power.evaluateAsIs.orElse(power.approximation).map(Expression(_)).getOrElse(power) else power
+    if (b.isAtomic && b.references.isEmpty) power.evaluateAsIs.orElse(power.approximation).map(Expression(_)).getOrElse(power) else power
   }
 
   private def factors(e: Expression): Seq[Expression] = e match {

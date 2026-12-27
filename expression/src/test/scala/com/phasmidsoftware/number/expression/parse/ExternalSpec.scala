@@ -100,6 +100,18 @@ class ExternalSpec extends AnyFlatSpec with should.Matchers {
     parser("(A1^2)^(1/2)").map(_.materialize) shouldBe Success(RationalNumber(Rational(3, 2)))
     parser("(A1^2)^(1/2)").map(_.simplify.references) shouldBe Success(Set(a1))
   }
+  it should "keep a repeated reference when simplifying, not its value (#1042)" in {
+    val parser = new PlainParser(resolver("A1" -> RationalNumber(Rational(-3, 2)), "B2" -> WholeNumber(5)))
+    parser("A1 * A1").map(_.simplify) shouldBe Success(BiFunction(External.unresolved(a1), Two, Power))
+    parser("A1 * A1").map(_.materialize) shouldBe Success(RationalNumber(Rational(9, 4)))
+    parser("sqrt(A1 * A1)").map(_.simplify.references) shouldBe Success(Set(a1))
+    parser("sqrt(A1 * A1)").map(_.materialize) shouldBe Success(RationalNumber(Rational(3, 2)))
+  }
+  it should "keep two references when simplifying their product (#1042)" in {
+    val parser = new PlainParser(resolver("A1" -> RationalNumber(Rational(-3, 2)), "B2" -> WholeNumber(5)))
+    parser("A1 * B2").map(_.simplify.references) shouldBe Success(Set(a1, b2))
+    parser("A1 * B2").map(_.materialize) shouldBe Success(RationalNumber(Rational(-15, 2)))
+  }
   it should "keep the reference when simplifying, not its value" in {
     val parsed = new PlainParser(resolver("A1" -> WholeNumber(2)))("A1 + 1")
     parsed.map(_.simplify.references) shouldBe Success(Set(a1))

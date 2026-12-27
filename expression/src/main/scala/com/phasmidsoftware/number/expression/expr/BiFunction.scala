@@ -401,7 +401,9 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
       case (QuadraticRoot(quadratic: QuadraticEquation, b1, _), QuadraticRoot(e2, b2, _)) if quadratic == e2 && b1 != b2 =>
         em.Match(quadratic.conjugateProduct)
       // CONSIDER the following case should be copied for Sum (not just Product) (#400)
-      case (a, b) if !a.isExact && !b.isExact =>
+      // NOTE a cell reference is not exact, but its value is not combined here: it is used only when
+      // the formula is evaluated (#1042).
+      case (a, b) if !a.isExact && !b.isExact && a.references.isEmpty && b.references.isEmpty =>
         // NOTE if both a and b are inexact, we might as well combine them here
         // CONSIDER is this really such a good idea? We have simplifyByEvaluation to fall back on later. (#400)
         em.matchIfSuccess(a.materialize.multiply(b.materialize).map(Literal(_)))((a, b))
