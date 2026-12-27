@@ -6,9 +6,10 @@ package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.algebra.core.CellReference.Resolver
 import com.phasmidsoftware.number.algebra.core.{CellReference, Valuable}
-import com.phasmidsoftware.number.algebra.eager.WholeNumber
+import com.phasmidsoftware.number.algebra.eager.{RationalNumber, WholeNumber}
 import com.phasmidsoftware.number.algebra.grammar.{LaTeXRendering, PlainRendering}
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
+import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.expression.expr.*
 import org.scalatest.concurrent.TimeLimits.failAfter
 import org.scalatest.flatspec.AnyFlatSpec
@@ -84,6 +85,32 @@ class ExternalSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "simplify a reference minus itself to zero" in {
     new PlainParser(resolver("A1" -> WholeNumber(5)))("A1 - A1").map(_.simplify) shouldBe Success(Zero)
+  }
+  it should "keep a root over a product with a reference exact (#1040)" in {
+    val parser = new PlainParser(resolver("A1" -> RationalNumber(Rational(3, 2))))
+    parser("sqrt(A1 * 2)").map(_.materialize.render) shouldBe Success("√3")
+    parser("(A1 * 2)^(1/2)").map(_.materialize.render) shouldBe Success("√3")
+    parser("sqrt(A1 * 2)").map(_.simplify.references) shouldBe Success(Set(a1))
+  }
+  it should "not distribute a root over a product whose factors may both be negative (#1040)" in {
+    new PlainParser(resolver("A1" -> WholeNumber(-1)))("sqrt(A1 * -4)").map(_.materialize) shouldBe Success(WholeNumber(2))
+  }
+  it should "not collapse a power of a power with a reference (#1041)" in {
+    val parser = new PlainParser(resolver("A1" -> RationalNumber(Rational(-3, 2))))
+    parser("(A1^2)^(1/2)").map(_.materialize) shouldBe Success(RationalNumber(Rational(3, 2)))
+    parser("(A1^2)^(1/2)").map(_.simplify.references) shouldBe Success(Set(a1))
+  }
+  it should "keep a repeated reference when simplifying, not its value (#1042)" in {
+    val parser = new PlainParser(resolver("A1" -> RationalNumber(Rational(-3, 2)), "B2" -> WholeNumber(5)))
+    parser("A1 * A1").map(_.simplify) shouldBe Success(BiFunction(External.unresolved(a1), Two, Power))
+    parser("A1 * A1").map(_.materialize) shouldBe Success(RationalNumber(Rational(9, 4)))
+    parser("sqrt(A1 * A1)").map(_.simplify.references) shouldBe Success(Set(a1))
+    parser("sqrt(A1 * A1)").map(_.materialize) shouldBe Success(RationalNumber(Rational(3, 2)))
+  }
+  it should "keep two references when simplifying their product (#1042)" in {
+    val parser = new PlainParser(resolver("A1" -> RationalNumber(Rational(-3, 2)), "B2" -> WholeNumber(5)))
+    parser("A1 * B2").map(_.simplify.references) shouldBe Success(Set(a1, b2))
+    parser("A1 * B2").map(_.materialize) shouldBe Success(RationalNumber(Rational(-15, 2)))
   }
   it should "keep the reference when simplifying, not its value" in {
     val parsed = new PlainParser(resolver("A1" -> WholeNumber(2)))("A1 + 1")

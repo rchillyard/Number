@@ -160,9 +160,15 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
       em.Match(a ∧ Two)
     case BiFunction(BiFunction(w, x, Sum), BiFunction(y, UniFunction(z, Negate), Sum), Product) if w == y && x == z =>
       em.Match((w ∧ Two) - (x ∧ Two))
-    case BiFunction(BiFunction(a, b, Product), p, Power) =>
+    // NOTE a power is not distributed over a product with a cell reference (#1040). (a·b)^p is a^p·b^p
+    // only where a and b are not both negative, and a reference's sign is not known until it is
+    // evaluated: sqrt(A1·-4) with A1 = -1 is 2, but √-4·√A1 is -2. Kept whole, the product is
+    // evaluated first, which also keeps sqrt(A1·2) exact (√3 for A1 = 3/2).
+    case x@BiFunction(BiFunction(a, b, Product), p, Power) if x.references.isEmpty =>
       em.Match((a ∧ p) * (b ∧ p))
-    case BiFunction(BiFunction(a, b, Power), p, Power) =>
+    // NOTE nor is a power of a power with a cell reference collapsed (#1041). (a^b)^p is a^(b·p) only
+    // where a is not negative or b·p keeps the sign: (A1^2)^(1/2) is |A1|, not A1.
+    case x@BiFunction(BiFunction(a, b, Power), p, Power) if x.references.isEmpty =>
       em.Match(a ∧ (b * p))
     case BiFunction(NthRoot(radicand, n, _), IsIntegral(exp), Power) if n == exp =>
       em.Match(Literal(radicand)(None))
@@ -395,7 +401,9 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
       case (QuadraticRoot(quadratic: QuadraticEquation, b1, _), QuadraticRoot(e2, b2, _)) if quadratic == e2 && b1 != b2 =>
         em.Match(quadratic.conjugateProduct)
       // CONSIDER the following case should be copied for Sum (not just Product) (#400)
-      case (a, b) if !a.isExact && !b.isExact =>
+      // NOTE a cell reference is not exact, but its value is not combined here: it is used only when
+      // the formula is evaluated (#1042).
+      case (a, b) if !a.isExact && !b.isExact && a.references.isEmpty && b.references.isEmpty =>
         // NOTE if both a and b are inexact, we might as well combine them here
         // CONSIDER is this really such a good idea? We have simplifyByEvaluation to fall back on later. (#400)
         em.matchIfSuccess(a.materialize.multiply(b.materialize).map(Literal(_)))((a, b))
