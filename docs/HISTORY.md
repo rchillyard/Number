@@ -1,6 +1,25 @@
 # Migration and Version History
 
 ## Versions
+* Version 1.15.2 (short fractions as fractions, a style chosen per call, failures that say why): a patch release, binary-compatible with 1.15.1. MiMa checks it against 1.15.1 with no filters. **In brief:**
+  - **A short fraction renders as a fraction by default:** 22/7 is "22/7" and `\tfrac{22}{7}`, not 3.<142857>, under the new `Auto` style (#1024). A terminating decimal is still a decimal.
+  - **A style chosen per call from algebra:** `renderInStyle` and `toLatexInStyle` on any `Eager` (#1024).
+  - **Failures that say why:** a non-fuzzy series gives a `SeriesException`, not a `MatchError` (#1028), and Newton's method fails at a stationary point that is not a root, where it claimed success (#307).
+  - **`Complex` LaTeX in LaTeX:** 1 - 2i, not "1 + i-2" (#577).
+  - **The default that changes:** a rational that is not whole, whose decimal repeats and whose `n/d` is at most 10 characters, renders as `n/d`: 22/7, 1/12 and 4/3 where 1.15.1 wrote 3.<142857>, 0.08<3> and 1.<3>. Terminating decimals (3.14, 0.125) and the vulgar-fraction glyphs (⅓, ¾) are unchanged. Set `number.render.rational-style = decimal` to restore the 1.15.1 rendering exactly.
+  - **Results that change, because the old ones were wrong:**
+    - `Newton.solve` fails where the slope is zero and f is not, where it returned that point as the root (#307).
+    - `Series.evaluateToTolerance` on non-fuzzy terms fails with a `SeriesException` explaining why, where it failed with a bare `MatchError` (#1028).
+    - The LaTeX of a `Complex` is "1 - 2i", "-3i", "1 + i" and `\tfrac{1}{2} + \tfrac{1}{3}i`, where it was "1 + i-2", "i-3", "1 + i1" and "½ + i⅓" (#577).
+
+    Every issue closed in 1.15.2, with a line on its fix, is listed in [the 1.15.2 release notes](releaseNotes/1_15_2.md).
+
+  - **The `Auto` rational style, now the default** (#1024). For a rational that is not whole, after the vulgar-fraction glyphs: a terminating decimal where there is one; otherwise `n/d` when it is at most `number.render.fraction-width` characters, sign included (10 by default); otherwise the `Decimal` rule, a repeating decimal with a period of at most `number.render.longest-period` and `n/d` beyond it. A terminating decimal stays a decimal because an exact decimal is a `Rational` too: a parsed 3.14 is 157/50. `Rational.renderLossless` has a four-argument overload taking the width; the three-argument one is kept.
+  - **`renderInStyle` and `toLatexInStyle`** (#1024), extension methods on `Eager`, take a `RationalStyle` and, optionally, the other settings. The style applies to a `RationalNumber` or a `Real` with no fuzz; a whole number, a fuzzy value, a percentage or a named value renders as `render` writes it. The settings themselves are still read from config once, and `render` caches its first result on each value, so these are the way to vary the style at run time.
+  - **`SeriesException`** (#1028). Both implementations of `evaluateToTolerance` share `Series.withTail`, which adds the omitted tail to a `Fuzz[Double]` sum and gives a `Failure` of `SeriesException` for any other.
+  - **`Newton.solve` at a stationary point** (#307). A zero slope used to return `Success` of the current estimate; it is now a `Failure` naming the point and the value of f there, unless f is already within the threshold, as at the double root of x².
+  - **`Complex` LaTeX** (#577). Each part is rendered as LaTeX through its `Structure`, a negative imaginary part follows a minus sign, a coefficient of one is not written, and the coefficient comes before the i.
+  - Smaller changes: the reciprocal of a `Complex` in `ValueExpression` no longer uses an unchecked cast (part of #394); `BigNumber.element` throws for a negative index rather than returning 0 (#263); `ExampleMainProgram` prints its examples in one loop (#1030).
 * Version 1.15.1 (negation that does not throw, differences that read as differences): a patch release, binary-compatible with 1.15.0. MiMa checks it against 1.15.0 with no filters. **In brief:**
   - **`QuadraticSolution.negate` no longer throws** for a base that is not a `Scalar`; it negates the base's approximation (#1011).
   - **A difference renders as a difference:** 𝛑 - 1, not 𝛑 + -1, in plain text and in LaTeX (#1008).

@@ -390,7 +390,20 @@ object RationalNumber {
     * - Handles negative values appropriately
     */
   implicit val rationalLatexRenderer: LatexRenderer[Rational] = LatexRenderer.instance { r =>
-    r.renderLossless match {
+    rationalToLatex(r, r.renderLossless)
+  }
+
+  /**
+    * The LaTeX for a `Rational`, from the plain rendering of it that the caller chose: `renderLossless`
+    * with the default settings for `rationalLatexRenderer`, or with an explicit style for
+    * `Eager.toLatexInStyle` (#1024).
+    *
+    * @param r the value.
+    * @param w a lossless rendering of r, as `renderLossless` writes it.
+    * @return the LaTeX for w.
+    */
+  private[algebra] def rationalToLatex(r: Rational, w: String): String =
+    w match {
       // NOTE renderLossless gives the Unicode infinity and a bare NaN, which LaTeX would set as text (#765).
       case _ if r.isNaN =>
         LatexRenderer.latexNaN
@@ -419,7 +432,6 @@ object RationalNumber {
       case x =>
         x
     }
-  }
 
   private val scientificForm = """(-?\d+(?:\.\d+)?)E([+-]?\d+)""".r
 
