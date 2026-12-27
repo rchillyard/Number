@@ -95,6 +95,11 @@ class ExternalSpec extends AnyFlatSpec with should.Matchers {
   it should "not distribute a root over a product whose factors may both be negative (#1040)" in {
     new PlainParser(resolver("A1" -> WholeNumber(-1)))("sqrt(A1 * -4)").map(_.materialize) shouldBe Success(WholeNumber(2))
   }
+  it should "not collapse a power of a power with a reference (#1041)" in {
+    val parser = new PlainParser(resolver("A1" -> RationalNumber(Rational(-3, 2))))
+    parser("(A1^2)^(1/2)").map(_.materialize) shouldBe Success(RationalNumber(Rational(3, 2)))
+    parser("(A1^2)^(1/2)").map(_.simplify.references) shouldBe Success(Set(a1))
+  }
   it should "keep the reference when simplifying, not its value" in {
     val parsed = new PlainParser(resolver("A1" -> WholeNumber(2)))("A1 + 1")
     parsed.map(_.simplify.references) shouldBe Success(Set(a1))

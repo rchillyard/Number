@@ -166,7 +166,9 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     // evaluated first, which also keeps sqrt(A1·2) exact (√3 for A1 = 3/2).
     case x@BiFunction(BiFunction(a, b, Product), p, Power) if x.references.isEmpty =>
       em.Match((a ∧ p) * (b ∧ p))
-    case BiFunction(BiFunction(a, b, Power), p, Power) =>
+    // NOTE nor is a power of a power with a cell reference collapsed (#1041). (a^b)^p is a^(b·p) only
+    // where a is not negative or b·p keeps the sign: (A1^2)^(1/2) is |A1|, not A1.
+    case x@BiFunction(BiFunction(a, b, Power), p, Power) if x.references.isEmpty =>
       em.Match(a ∧ (b * p))
     case BiFunction(NthRoot(radicand, n, _), IsIntegral(exp), Power) if n == exp =>
       em.Match(Literal(radicand)(None))
