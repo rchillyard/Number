@@ -4,7 +4,6 @@
 
 package com.phasmidsoftware.number.algebra.grammar
 
-import com.phasmidsoftware.number.algebra.core.CellReference
 import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber}
 import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sCubeRootSign, sCubed, sExp, sFourthRootSign, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPsi, sReciprocal, sSine, sSinh, sSquareRoot, vulgarFractions}
 import com.phasmidsoftware.number.core.inner.{Lexicon, Rational}
@@ -40,7 +39,7 @@ import scala.util.parsing.combinator.RegexParsers
   * @param algebra the constructors for the result.
   * @tparam E the type of the result.
   */
-class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with Spellings {
+class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with Spellings with CellReferenceParsers {
 
   /**
     * Parses a plain-text expression, all of which must be consumed.
@@ -128,7 +127,7 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
     * A reference to a value defined outside the expression, such as the cell "A2" or "Sheet2!A2" (#1037).
     */
   def reference: Parser[E] =
-    CellReference.pattern ^^ (w => CellReference.parse(w).fold(algebra.invalid(s"not a cell reference: $w"))(algebra.reference))
+    cellReference ^^ algebra.reference
 
   /**
     * A vulgar fraction other than ½ (which is the constant `half`), as `Rational.render` writes it:

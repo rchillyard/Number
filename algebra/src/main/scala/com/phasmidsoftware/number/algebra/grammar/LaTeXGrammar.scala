@@ -4,7 +4,6 @@
 
 package com.phasmidsoftware.number.algebra.grammar
 
-import com.phasmidsoftware.number.algebra.core.CellReference
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, Number, RationalNumber}
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.{latexCdot, latexE, latexGamma, latexInfinity, latexPhi, latexPi, latexPsi}
 import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sDegree, sExp, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPsi, sReciprocal, sSine, sSinh, sSquareRoot}
@@ -27,7 +26,7 @@ import scala.util.parsing.combinator.RegexParsers
   * @param algebra the constructors for the result.
   * @tparam E the type of the result.
   */
-class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with Spellings {
+class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with Spellings with CellReferenceParsers {
 
   // Whitespace is handled explicitly via the `ws` parser (matching the
   // original FastParse NoWhitespace behaviour).
@@ -173,7 +172,7 @@ class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
   // NOTE a cell reference is a name, so it is set upright: "\mathrm{A2}" or "\mathrm{Sheet2!A2}" (#1037).
   // It does not clash with "\mathrm{e}" or "\mathrm{\pi}", which are not references.
   private def reference: Parser[E] =
-    ("""\mathrm{""" ~> CellReference.pattern <~ "}") ^^ (w => CellReference.parse(w).fold(algebra.invalid(s"not a cell reference: $w"))(algebra.reference))
+    ("""\mathrm{""" ~> cellReference <~ "}") ^^ algebra.reference
 
   // ── Implicit multiplication ───────────────────────────────────────────────
 

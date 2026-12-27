@@ -111,6 +111,10 @@ classDiagram
     -val render String
     -val sheet Option~String~
   }
+  class CellReferenceParsers {
+    <<trait>>
+    -def cellReference Parser~CellReference~
+  }
   class Circle {
     <<trait>>
   }
@@ -673,6 +677,7 @@ classDiagram
   Scalable <|-- InversePower
   CanPower <|-- InversePower
   Spellings <|-- LaTeXGrammar
+  CellReferenceParsers <|-- LaTeXGrammar
   Valuable <|-- Lazy
   Algebraic <|-- LinearSolution
   Mill <|-- ListMill
@@ -687,6 +692,7 @@ classDiagram
   Unitary <|-- Number
   Item <|-- Operand
   Spellings <|-- PlainGrammar
+  CellReferenceParsers <|-- PlainGrammar
   R <|-- Q
   Algebraic <|-- QuadraticSolution
   Scalar <|-- Radians

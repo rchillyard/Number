@@ -59,6 +59,8 @@ class ExternalSpec extends AnyFlatSpec with should.Matchers {
   it should "parse a reference as an External" in {
     PlainParser("A1") shouldBe Success(External.unresolved(a1))
     PlainParser("A1 + 1") shouldBe Success(BiFunction(External.unresolved(a1), One, Sum))
+    PlainParser("A1+1") shouldBe Success(BiFunction(External.unresolved(a1), One, Sum))
+    PlainParser("2*(A1)") shouldBe Success(BiFunction(Two, External.unresolved(a1), Product))
     PlainParser("Sheet2!B2").map(_.render) shouldBe Success("Sheet2!B2")
   }
   it should "read PI1 as a cell, not as pi times one" in {
