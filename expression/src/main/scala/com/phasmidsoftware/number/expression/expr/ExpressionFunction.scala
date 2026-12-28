@@ -763,6 +763,57 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), Some(e
     RestrictedContext(rep)
 
   /**
+    * Evaluates a sum, as any function is evaluated, or, where that fails, as a rational plus a
+    * square root, the exact quadratic value that `1 + sqrt(3)` simplifies to.
+    *
+    * NOTE the right operand is evaluated in the left operand's representation, which keeps a sum of
+    * values that cannot be added exactly from being added. A rational and a square root can be: they
+    * make a `QuadraticSolution`, which `applyExact` already builds. But √3 is not a pure number, nor
+    * 1 a square root, so the pair was refused before `applyExact` was reached. A formula has this
+    * pair to add when a cell reference stands for the root: 1 + A4 with A4 = √3 cannot be simplified,
+    * since a reference's value is not used in simplification (#1051), and was approximated (#1053).
+    *
+    * @param a       the first expression.
+    * @param b       the second expression.
+    * @param context the context of the sum.
+    * @return the sum, if it can be evaluated exactly in `context`.
+    */
+  override def evaluate(a: Expression, b: Expression)(context: Context): Option[Eager] =
+    // NOTE only for a sum with a cell reference. A written-out sum such as 1 + √3 is made exact in
+    // simplification, through the Root machinery, whose forms multiply out exactly; evaluated here
+    // first, it pre-empted them, and (√3 + 1)·(√3 - 1) was no longer 2.
+    super.evaluate(a, b)(context) orElse Option.when(a.references.nonEmpty || b.references.nonEmpty) {
+      // A rational, or an exact quadratic value, with a square root of a rational as one.
+      def quadratic(x: Eager): Option[Eager] = x match {
+        case q: (eager.WholeNumber | RationalNumber) => Some(q)
+        case s: eager.QuadraticSolution if s.isExact => Some(s)
+        case ip@eager.InversePower(2, _: (eager.WholeNumber | RationalNumber)) =>
+          Some(eager.QuadraticSolution(eager.WholeNumber(0), ip, 1)())
+        case _ => None
+      }
+      // NOTE -√3 has no exact value as an `InversePower`, so a negation is looked through, and its
+      // operand's quadratic value negated: 1 - A4 is 1 + (0 - √3).
+      def quadraticOf(e: Expression): Option[Eager] = e match {
+        case UniFunction(y, Negate) =>
+          quadraticOf(y) flatMap {
+            case s: eager.QuadraticSolution => Some(s.negate)
+            case w: eager.WholeNumber => Some(w.negate)
+            case r: RationalNumber => Some(r.negate)
+            case _ => None
+          }
+        case _ =>
+          e.evaluate(AnyContext).flatMap(quadratic)
+      }
+      val eo = for {
+        x <- quadraticOf(a)
+        y <- quadraticOf(b)
+        if x.isInstanceOf[eager.QuadraticSolution] || y.isInstanceOf[eager.QuadraticSolution]
+        z <- applyExact(x, y)
+      } yield z
+      context.qualifyingEagerValue(eo)
+    }.flatten
+
+  /**
     * Applies a binary operation to the provided `Valuable` elements `a` and `b`, with stricter evaluation rules,
     * and returns an optional result.
     * The evaluation succeeds only if the operation satisfies specific conditions

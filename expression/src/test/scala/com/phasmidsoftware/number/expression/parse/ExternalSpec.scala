@@ -241,6 +241,30 @@ class ExternalSpec extends AnyFlatSpec with should.Matchers {
     new PlainParser(resolver("A1" -> sqrt3))("A1 * A1").map(_.materialize) shouldBe Success(WholeNumber(3))
   }
 
+  behavior of "A sum of a rational and a reference to a square root (#1053)"
+
+  it should "materialize to the exact value the written-out formula has" in {
+    val parser = new PlainParser(resolver("A4" -> sqrt3))
+    for (w <- Seq("1 + A4", "A4 + 1", "A4 - 1", "1 - A4", "1/2 + A4", "(1 + A4) + 1", "(1 + A4) * 2")) {
+      // NOTE the same value, though not always the same case class: the written-out base is RationalNumber(1), this one WholeNumber(1).
+      def describe(x: Valuable) = (x.getClass, x.render, x.isExact)
+      val expected = PlainParser(w.replace("A4", "sqrt(3)")).map(e => describe(e.materialize))
+      expected.map(_._3) shouldBe Success(true)
+      parser(w).map(e => describe(e.materialize)) shouldBe expected
+    }
+  }
+  it should "multiply such sums exactly" in {
+    val parser = new PlainParser(resolver("A4" -> sqrt3))
+    parser("(1 + A4) * (1 - A4)").map(_.materialize) shouldBe Success(WholeNumber(-2))
+    parser("(1 + A4) * (A4 - 1)").map(_.materialize) shouldBe Success(WholeNumber(2))
+  }
+  it should "still keep the reference in the simplified formula" in {
+    new PlainParser(resolver("A4" -> sqrt3))("1 + A4").map(_.simplify.references) shouldBe Success(Set(CellReference("A4")))
+  }
+  it should "not make a sum of a rational and an approximate value exact" in {
+    new PlainParser(resolver("A4" -> Real(1.5, 0.1)))("1 + A4").map(_.materialize.isExact) shouldBe Success(false)
+  }
+
   behavior of "References in LaTeX"
 
   it should "parse \\mathrm{A1} as a reference" in {
