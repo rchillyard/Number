@@ -1,6 +1,26 @@
 # Migration and Version History
 
 ## Versions
+* Version 1.15.5 (exact roots and angles, references that combine): a patch release, binary-compatible with 1.15.4. MiMa checks it against 1.15.4 with no filters. **In brief:**
+  - **Two wrong answers fixed:** `sqrt(9)*2` was 8, and `-1/2*sqrt(3)` was the positive `√¾` (#1063).
+  - **More products and quotients are exact:** a whole number times a square root (`2*sqrt(3)` is `√12`, #1060) or an angle (`2*pi` is the angle 2𝛑, #1061), and a quotient of two angles (`pi/(2*pi)` is ½, #1064). `pi/pi` is 1, not the zero angle (#1062).
+  - **An angle renders the turns it holds:** `2*pi` and `pi+pi` render as `2𝛑`, not `0𝛑` (#1061).
+  - **References with the same value combine:** with A5 = A6 = e, `A5 - A6` is 0 and `A5 / A6` is 1 (#1059).
+  - **Results that change:**
+    - Because the old ones were wrong: `sqrt(9)*2`, and a reference to an unnormalized √9 times 2, are 6, not 8. `-1/2*sqrt(3)` and `sqrt(3)*(-1/2)` are about -0.866, approximated, not the exact positive √¾. `pi/pi`, `(pi/2)/(pi/2)` and `(2*pi)/(2*pi)` are 1, not `0𝛑` (#1062, #1063).
+    - Exact where they were approximations: `2*sqrt(3)`, `sqrt(3)*2` and `sqrt(3)+sqrt(3)` are `√12`; `2*pi` and `3*pi` are the angles 2𝛑 and 3𝛑, as `pi*2` and `pi*3` were; `pi/(2*pi)` is ½, `pi/(pi/2)` is 2 and `(pi/3)/(pi/2)` is ⅔; `2*sqrt(9)` is the whole number 6, where it was a `Real` (#1060, #1061, #1064).
+    - Rendering: an `Angle` renders, and `show`s, the representative it holds, not the point it reduces to in (-𝛑, 𝛑]. `Angle(2)` renders as `2𝛑` where it was `0𝛑`; `pi*7/2` as `3.5𝛑` where it was `-½𝛑`; `pi*(-1)` as `-𝛑` where it was `𝛑`. `pi - pi` is still `0𝛑`. Equality on the circle (`eqv`, `Eq`) is unchanged, so two angles it calls equal can now render differently (#1061).
+    - Simplification: `1·𝛑·2·(-1)` simplifies to the angle -2𝛑, where it was the product of -2 and 𝛑 (#1061).
+    - With cell references: where every reference resolves, a formula materializes as its written-out form would. With A5 = A6 = e, `A5 - A6` is 0, `A5 / A6` is 1 and `A5 - A6 + 1` is 1, where they were approximations. The formula and its simplified form keep their references (#1059).
+
+    Every issue closed in 1.15.5, with a line on its fix, is listed in [the 1.15.5 release notes](releaseNotes/1_15_5.md).
+
+  - **A root times a rational** (#1060, #1063). `Product.matchExact` matched a root times a number with `InversePower.doScale`, which raises its argument to the root of its own radicand rather than multiplying, and a root times a `RationalNumber` with `InversePower * r`, which puts r^n under the root and so loses the sign of a negative r. A root times a whole number or a rational is now exact as the scaled root, normalized, when both are non-negative. A negative multiplier is left to approximation, since `QuadraticSolution(0, √12, -1)` has no `toField`, and a negative radicand, such as i, still goes to the complex path.
+  - **A whole number times an angle** (#1061). A `WholeNumber` is matched against a `Scalable` in either order, keeping only an exact result.
+  - **Rendering an `Angle`** (#1061). `render` and `show` begin from the stored number, not `normalize.number`, and write a coefficient of -1 as -. The class scaladoc now lists what sees the representative (`==`, `hashCode`, arithmetic, `render`, `show`, `compare(Functional)`) and what sees the point (`eqv`, `Eq`, `===`, `compareExact`, `signum`, trigonometry, `ComplexPolar`). The same account for every type is #1067.
+  - **`pi / pi`** (#1062). The angle case of `complementaryTermsEliminatorBiFunction` applies only to a sum; a complementary product gets `Product`'s identity, 1.
+  - **A quotient of two angles** (#1064). `ExpressionMatchers.angleQuotient` recognizes an angle and the reciprocal of an angle by their values, so `2·𝛑`, a literal 2𝛑 and `𝛑 + 𝛑` all qualify, and gives their quotient as a rational. It applies to a product of two terms and to any such pair in a product aggregate. A number over an angle, and an angle over a number, are unchanged.
+  - **References with the same value** (#1059). Where every reference in a formula resolves, `materialize` substitutes the values into a copy (`External.substitute`), simplifies the copy and evaluates it, then falls back to the formula as it was evaluated before. Nothing is substituted when a reference does not resolve: in a copy, `A1 * B2` with A1 = 0 would simplify to 0, dropping the unresolved B2. #1053's fallback in `Sum.evaluate` is still what makes `1 + A4` exact, since a substituted root is a literal, which does not simplify as a parsed `sqrt(3)` does.
 * Version 1.15.4 (cell references, continued): a patch release, binary-compatible with 1.15.3. MiMa checks it against 1.15.3 with no filters. **In brief:**
   - **Formulas with references simplify as written-out formulas do:** `(A4+1)·(A4-1)` is `A4² - 1`, and is exactly 2 for A4 = √3 (#1047). `1 + A4` is the exact `1 + √3`, as `1 + sqrt(3)` is (#1053).
   - **A reference's value stays out of simplification:** no identity rule, literal folding or cancellation uses it, so `A1 + B2` with A1 = 0 stays `A1 + B2` rather than becoming B2 (#1049, #1051).
