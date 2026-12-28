@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.algebra.core.CellReference.Resolver
 import com.phasmidsoftware.number.algebra.core.{CellReference, Valuable}
-import com.phasmidsoftware.number.algebra.eager.{RationalNumber, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{RationalNumber, Real, WholeNumber}
 import com.phasmidsoftware.number.algebra.grammar.{LaTeXRendering, PlainRendering}
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.core.inner.Rational
@@ -184,6 +184,61 @@ class ExternalSpec extends AnyFlatSpec with should.Matchers {
       result.isFailure shouldBe true
       result.failed.get.getMessage shouldBe "materialize: unresolved references: A1"
     }
+  }
+
+  behavior of "External's properties (#1051)"
+
+  private val sqrt3: Valuable = PlainParser("sqrt(3)").get.materialize
+
+  /**
+    * The reference A1, resolving to `value`, or to nothing.
+    */
+  private def a1Is(value: Option[Valuable]): External = External(a1)(r => if r == a1 then value else None)
+
+  it should "describe the value it has now" in {
+    val exact = a1Is(Some(sqrt3))
+    (exact.isExact, exact.isZero, exact.isUnity, exact.signum) shouldBe(true, false, false, 1)
+    a1Is(Some(WholeNumber(0))).isZero shouldBe true
+    a1Is(Some(WholeNumber(1))).isUnity shouldBe true
+    a1Is(Some(WholeNumber(-2))).signum shouldBe -1
+    a1Is(Some(Real(1.5, 0.1))).isExact shouldBe false
+  }
+  it should "describe a value with no value as unknown" in {
+    val none = a1Is(None)
+    (none.isExact, none.isZero, none.isUnity, none.signum) shouldBe(false, false, false, 0)
+    none.maybeDouble shouldBe None
+    none.maybeRep(com.phasmidsoftware.number.algebra.core.AnyContext) shouldBe None
+  }
+  it should "give a Double for an exact pure number only" in {
+    a1Is(Some(WholeNumber(2))).maybeDouble shouldBe Some(2.0)
+    a1Is(Some(sqrt3)).maybeDouble shouldBe None
+    a1Is(Some(Real(1.5, 0.1))).maybeDouble shouldBe None
+  }
+  it should "not apply an identity rule by the value a reference has now" in {
+    for (v <- Seq(WholeNumber(0), WholeNumber(1))) {
+      val parser = new PlainParser(resolver("A1" -> v))
+      parser("A1 * B2").map(_.simplify.references) shouldBe Success(Set(a1, b2))
+      parser("A1 + B2").map(_.simplify.references) shouldBe Success(Set(a1, b2))
+      parser("A1 ^ B2").map(_.simplify.references) shouldBe Success(Set(a1, b2))
+      parser("B2 ^ A1").map(_.simplify.references) shouldBe Success(Set(a1, b2))
+      // NOTE B2 has no value, so neither has the formula: it is not 0 (or B2) because A1 is 0 (or 1).
+      parser("A1 * B2").map(_.materialize).isFailure shouldBe true
+    }
+  }
+  it should "not apply an identity rule by the value of a formula with references" in {
+    val parser = new PlainParser(resolver("A1" -> WholeNumber(2), "B2" -> WholeNumber(2)))
+    parser("(A1 - B2) * C3").map(_.simplify.references) shouldBe Success(Set(a1, b2, CellReference("C3")))
+    parser("(A1 - B2) * C3").map(_.materialize).isFailure shouldBe true
+  }
+  it should "still cancel a reference less itself where its value is exact" in {
+    new PlainParser(resolver("A1" -> sqrt3))("A1 - A1").map(_.simplify) shouldBe Success(Zero)
+    new PlainParser(resolver("A1" -> WholeNumber(5)))("A1 - A1").map(_.simplify) shouldBe Success(Zero)
+  }
+  it should "materialize a product with an exact repeated reference" in {
+    val parser = new PlainParser(resolver("A1" -> WholeNumber(3)))
+    parser("2 * A1 * A1").map(_.materialize) shouldBe Success(WholeNumber(18))
+    parser("2 * A1 * A1").map(_.simplify.references) shouldBe Success(Set(a1))
+    new PlainParser(resolver("A1" -> sqrt3))("A1 * A1").map(_.materialize) shouldBe Success(WholeNumber(3))
   }
 
   behavior of "References in LaTeX"

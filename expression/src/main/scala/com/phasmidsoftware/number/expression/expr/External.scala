@@ -5,9 +5,9 @@
 package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra.core.CellReference.Resolver
-import com.phasmidsoftware.number.algebra.core.{Approximate, CellReference, Context, Valuable}
+import com.phasmidsoftware.number.algebra.core.{Approximate, CellReference, Context, RestrictedContext, Valuable}
 import com.phasmidsoftware.number.algebra.eager.{Eager, Real}
-import com.phasmidsoftware.number.core.inner.Representation
+import com.phasmidsoftware.number.core.inner.{PureNumber, Representation}
 import com.phasmidsoftware.number.expression.expr.Expression.em
 
 import scala.util.Try
@@ -73,20 +73,25 @@ case class External(reference: CellReference)(resolve: Resolver) extends AtomicE
     case _ => None
   }
 
-  /**
-    * @return false: a reference is a formula's name for a value, not a value the formula knows.
-    */
-  def isExact: Boolean = false
+  // NOTE these properties describe the value the reference has now, as a composite's do, and are
+  // false (or `None`) where it has none. Until #1051 they were always false, which stood for "do not
+  // simplify with this value"; that is asked of `references` now, in the rules that rewrite a formula
+  // on the strength of a value: the `IsZero` and `IsUnity` extractors among them.
 
   /**
-    * @return false, so that no identity rule replaces the reference with what it refers to now.
+    * @return true if the reference has a value now and it is exact.
     */
-  def isZero: Boolean = false
+  def isExact: Boolean = evaluateAsIs.exists(_.isExact)
 
   /**
-    * @return false, so that no identity rule replaces the reference with what it refers to now.
+    * @return true if the reference has a value now and it is zero.
     */
-  def isUnity: Boolean = false
+  def isZero: Boolean = evaluateAsIs.exists(_.isZero)
+
+  /**
+    * @return true if the reference has a value now and it is one.
+    */
+  def isUnity: Boolean = evaluateAsIs.exists(_.isUnity)
 
   /**
     * The sign of the value, or 0 where it is not known, as a composite answers.
@@ -94,14 +99,19 @@ case class External(reference: CellReference)(resolve: Resolver) extends AtomicE
   lazy val signum: Int = evaluateAsIs.map(_.signum).getOrElse(0)
 
   /**
-    * @return `None`: the representation is the value's, which is not known until evaluation.
+    * The representation of the value, as a composite answers.
+    *
+    * @param context the context.
+    * @return `Some` representation, or `None` if the reference has no value that qualifies for `context`.
     */
-  def maybeRep(context: Context): Option[Representation] = None
+  def maybeRep(context: Context): Option[Representation] =
+    evaluate(context).flatMap(_.maybeRep(context))
 
   /**
-    * @return `None`, as for any value that is not exact.
+    * The value as a `Double`, where it is exact and a pure number, as a composite answers.
     */
-  def maybeDouble: Option[Double] = None
+  def maybeDouble: Option[Double] =
+    Option.when(isExact)(evaluate(RestrictedContext(PureNumber)).flatMap(_.maybeDouble)).flatten
 
   /**
     * @return the reference as it is written, such as "Sheet2!A2".

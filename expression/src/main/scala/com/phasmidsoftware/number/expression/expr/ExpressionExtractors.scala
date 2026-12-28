@@ -45,8 +45,10 @@ object IsZero {
     * @param expr the `Expression` to check for a zero value
     * @return an `Option[Expression]` containing the input `expr` if it evaluates to zero, or `None` otherwise
     */
+  // NOTE a formula with a cell reference is not zero for an identity rule, whatever its value now:
+  // A1 * B2 is not 0 because A1 is 0, since B2 may have no value (#1051, as #1042).
   def unapply(expr: Expression): Option[Expression] =
-    Option.when(expr.isZero)(expr)
+    Option.when(expr.references.isEmpty && expr.isZero)(expr)
   //    expr match {
   //      case Zero => Some(Zero)
   //      case ValueExpression(z: Zeroable, _) if z.isZero => Some(expr)
@@ -69,8 +71,9 @@ object IsUnity {
     * @param expr the `Expression` to be checked and potentially extracted
     * @return an `Option` of the `Expression` if it represents unity, or `None` otherwise
     */
+  // NOTE nor is it one: A1 ∧ B2 is not 1 because A1 is 1, since B2 may have no value (#1051, as #1042).
   def unapply(expr: Expression): Option[Expression] =
-    Option.when(expr.isUnity)(expr)
+    Option.when(expr.references.isEmpty && expr.isUnity)(expr)
 }
 
 /**
