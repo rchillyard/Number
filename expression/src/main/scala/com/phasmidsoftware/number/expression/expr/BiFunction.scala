@@ -226,13 +226,10 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
   /**
     * Determines whether to leave operands unchanged based on specific conditions.
     *
-    * @return true if any of the operands match the conditions `IsCoshSquared` or `IsSinhSquared`, false otherwise.
+    * @return true if this is a product with a repeated fuzzy factor (#971), or if it is to stay as it
+    *         is (see `CompositeExpression.staysIntact`), false otherwise.
     */
   override def leaveOperandsAsIs: Boolean = this match {
-    case IsCoshSquared(_) | IsSinhSquared(_) =>
-      true
-    case BiFunction(IsHyperbolic(_), IsHyperbolic(_), _) =>
-      true
     case RepeatedFactors(_) =>
       true
     case _ =>
