@@ -510,7 +510,13 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
   }
   it should "aggregate 2" in {
     val target = (One * Pi * Two * MinusOne).simplify
-    target shouldBe ∅ * -2 * Pi
+    // NOTE this was the product ∅ * -2 * 𝛑 until #1061, when a whole number times an angle became exact, as 𝛑 * 2 already was.
+    // DERIVED: 1·𝛑·2·(−1) = −2𝛑, the angle −2.
+    target.materialize match {
+      case Angle(n, _) => n shouldBe WholeNumber(-2)
+      case x => fail(s"expected an angle, but got $x")
+    }
+    target.render shouldBe "-2𝛑"
   }
   it should "evaluate e * e" in {
     val expression: Expression = E * E

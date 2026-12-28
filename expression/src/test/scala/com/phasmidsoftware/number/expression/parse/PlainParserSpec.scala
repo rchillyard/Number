@@ -59,4 +59,71 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
   it should "fail with a PlainParserException" in {
     p.apply("1+").failed.get shouldBe a[PlainParserException]
   }
+
+  behavior of "a rational times a square root or an angle (#1060, #1061, #1062, #1063)"
+
+  /**
+    * The class, rendering and exactness of what a formula materializes to.
+    */
+  private def materialized(w: String): scala.util.Try[(String, String, Boolean)] =
+    p.apply(w).map(_.materialize).map(x => (x.getClass.getSimpleName, x.render, x.isExact))
+
+  it should "give an exact value for a whole number times a square root, in either order (#1060)" in {
+    // DERIVED: (2√3)² = 4·3 = 12, so 2√3 = √12, just as ½√3 = √¾.
+    for (w <- Seq("2*sqrt(3)", "sqrt(3)*2", "sqrt(3)+sqrt(3)"))
+      materialized(w) shouldBe Success(("InversePower", "√12", true))
+    materialized("1/2*sqrt(3)") shouldBe Success(("InversePower", "√¾", true))
+  }
+  it should "multiply by a root, not raise to its power: √9·2 is 6, not 8 (#1063)" in {
+    for (w <- Seq("sqrt(9)*2", "2*sqrt(9)"))
+      materialized(w) shouldBe Success(("WholeNumber", "6", true))
+  }
+  it should "keep the sign of a negative multiplier of a square root (#1063)" in {
+    // NOTE -½·√3 was the exact, and wrong, √¾. It is approximate now, with the right sign (see the CONSIDER in Product.matchExact).
+    for (w <- Seq("-1/2*sqrt(3)", "sqrt(3)*(-1/2)", "-2*sqrt(3)"))
+      p.apply(w).get.materialize.signum shouldBe -1
+    // DERIVED: -2√3 + 2√3 = 0, and 2√3·√3 = 2·3 = 6.
+    materialized("-2*sqrt(3)+2*sqrt(3)") shouldBe Success(("WholeNumber", "0", true))
+    materialized("2*sqrt(3)*sqrt(3)") shouldBe Success(("WholeNumber", "6", true))
+  }
+  it should "multiply a whole number and an angle exactly, in either order (#1061)" in {
+    p.apply("2*pi").map(_.materialize) shouldBe p.apply("pi*2").map(_.materialize)
+    p.apply("3*pi").map(_.materialize) shouldBe p.apply("pi*3").map(_.materialize)
+    materialized("2*pi").map(_._3) shouldBe Success(true)
+    materialized("pi/2") shouldBe Success(("Angle", "½𝛑", true))
+  }
+  it should "render the angle it holds, not the point it reduces to (#1061)" in {
+    // NOTE these rendered as 0𝛑, 𝛑, -½𝛑 and 𝛑 until #1061, when the angle was normalized to (-𝛑, 𝛑] first.
+    for (w <- Seq("2*pi", "pi*2", "pi+pi"))
+      materialized(w) shouldBe Success(("Angle", "2𝛑", true))
+    materialized("3*pi").map(_._2) shouldBe Success("3𝛑")
+    materialized("pi*7/2").map(_._2) shouldBe Success("3.5𝛑")
+    materialized("pi*(-1)").map(_._2) shouldBe Success("-𝛑")
+    materialized("-pi/2").map(_._2) shouldBe Success("-½𝛑")
+    materialized("pi").map(_._2) shouldBe Success("𝛑")
+    materialized("pi-pi").map(_._2) shouldBe Success("0𝛑")
+  }
+  it should "divide an angle by itself to give 1, not the zero angle (#1062)" in {
+    for (w <- Seq("pi/pi", "(pi/2)/(pi/2)", "(2*pi)/(2*pi)"))
+      materialized(w) shouldBe Success(("WholeNumber", "1", true))
+    materialized("pi-pi") shouldBe Success(("Angle", "0𝛑", true))
+  }
+
+  behavior of "a quotient of two angles (#1064)"
+
+  it should "be the exact rational, whatever the divisor" in {
+    // DERIVED: n𝛑 / m𝛑 = n/m. These were exact only when the divisor was the constant 𝛑.
+    for ((w, expected) <- Seq("pi/(2*pi)" -> "½", "pi/(pi*2)" -> "½", "pi/(pi/2)" -> "2", "(pi/3)/(pi/2)" -> "⅔",
+                              "(pi/2)/(2*pi)" -> "¼", "(2*pi)/(pi/2)" -> "4", "pi/(pi+pi)" -> "½", "3*pi/(2*pi)" -> "1.5"))
+      materialized(w).map(x => (x._2, x._3)) shouldBe Success((expected, true))
+  }
+  it should "still cancel with the constant 𝛑 as divisor" in {
+    materialized("(pi/2)/pi").map(_._2) shouldBe Success("½")
+    materialized("(2*pi)/pi").map(_._2) shouldBe Success("2")
+  }
+  it should "leave a number over an angle, and an angle over a number, as they were" in {
+    materialized("1/(2*pi)").map(_._3) shouldBe Success(false)
+    materialized("e/(2*pi)").map(_._3) shouldBe Success(false)
+    materialized("(pi/3)/(2/3)") shouldBe Success(("Angle", "½𝛑", true))
+  }
 }

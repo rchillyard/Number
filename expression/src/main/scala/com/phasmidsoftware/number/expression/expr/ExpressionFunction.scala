@@ -936,6 +936,13 @@ case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multipl
   private val ValueExpressionAndNumber = new CommutativeTypes[ValueExpression, eager.Number]
 
   private def matchExact(a: Eager, b: Eager): Try[Option[Eager]] = Try {
+    // NOTE a root times a rational r, exact only for a non-negative r and radicand (#1060, #1063).
+    // `InversePower * r` puts r^n under the root: for an even root a negative r loses its sign, and
+    // -½·√3 came out as √¾. A negative radicand, such as i = √-1, is left to the complex path.
+    // CONSIDER an exact negative product: QuadraticSolution(0, √12, -1) has no toField, and ∛-16 fails too.
+    def scaledRoot(x: eager.InversePower, r: Rational): Option[Eager] =
+      Option.when(x.isExact && r.signum >= 0 && x.number.signum >= 0)((x * r).normalize)
+
     (a, b) match {
       case (Eager.one, _) =>
         Some(b)
@@ -943,15 +950,27 @@ case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multipl
         Some(a)
       case (Eager.zero, _) | (_, Eager.zero) =>
         Some(Eager.zero)
+      // NOTE this replaces (InversePower, Number) with doScale, which raises its argument to the root
+      // of its own radicand: it made √9·2 equal 8, and gave no exact value for 2·√3 (#1060).
+      case (x: eager.InversePower, y: (RationalNumber | eager.WholeNumber)) =>
+        scaledRoot(x, y.toRational)
+      case (x: (RationalNumber | eager.WholeNumber), y: eager.InversePower) =>
+        scaledRoot(y, x.toRational)
       // NOTE do not try to replace RationalNumber with Q. It matches too freely.
-      // NOTE this pair stays as two cases: Scalable is F-bounded, so Scalable[Eager] cannot be a
+      // NOTE these pairs stay as two cases: Scalable is F-bounded, so Scalable[Eager] cannot be a
       // type argument of CommutativeTypes; the pattern passes only because patterns skip the bound (#804).
       case (x: Scalable[Eager] @unchecked, y: RationalNumber) =>
         Some(x * y.toRational)
       case (x: RationalNumber, y: Scalable[Eager] @unchecked) =>
         Some(y * x.toRational)
-      case (x: eager.InversePower, y: eager.Number) =>
-        FP.whenever(x.isExact && y.isExact)(x.doScale(y)).filter(_.isExact)
+      // NOTE a WholeNumber is a rational too, and it must be matched here, in either order: otherwise
+      // CanMultiplyAndNumber takes (2, 𝛑), and 2·𝛑 is approximated though 𝛑·2 is exact (#1061).
+      // Unlike the RationalNumber pair, these keep only an exact result, as CanMultiplyAndNumber did:
+      // a fuzzy Real is Scalable too.
+      case (x: Scalable[Eager] @unchecked, y: eager.WholeNumber) =>
+        Some(x * y.toRational).filter(_.isExact)
+      case (x: eager.WholeNumber, y: Scalable[Eager] @unchecked) =>
+        Some(y * x.toRational).filter(_.isExact)
       case CanMultiplyAndNumber(x, y) =>
         Option.when(x.isExact && y.isExact)((x * y).materialize).filter(_.isExact)
       case ValueExpressionAndNumber(ValueExpression(x, _), y) =>

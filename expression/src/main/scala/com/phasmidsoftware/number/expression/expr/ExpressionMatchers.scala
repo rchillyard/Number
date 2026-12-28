@@ -8,7 +8,7 @@ import com.phasmidsoftware.matchers.{LogInfo, MatchLogger, Matchers, ~}
 import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.{AnyContext, RestrictedContext, Valuable}
 import com.phasmidsoftware.number.algebra.eager.Angle
-import com.phasmidsoftware.number.core.inner.{PureNumber, Radian}
+import com.phasmidsoftware.number.core.inner.{PureNumber, Radian, Rational}
 import com.phasmidsoftware.number.expression.expr.BiFunction.asAggregate
 import com.phasmidsoftware.number.expression.expr.Expression.{em, matchSimpler}
 import com.phasmidsoftware.number.expression.expr.{Aggregate, BiFunction, UniFunction}
@@ -229,8 +229,26 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
     case RepeatedFactors(factors) =>
       Match(Aggregate(Product, factors))
     case a@Aggregate(_, _) =>
+      val angleQuotientAggregate: Matcher[Aggregate, Expression] = Matcher[Aggregate, Expression]("ExpressionMatchers:angleQuotientAggregate") {
+        // NOTE an angle and the reciprocal of an angle, anywhere in a product, become their quotient (#1064).
+        case p@Aggregate(Product, xs) =>
+          val quotients = for {
+            i <- xs.indices.iterator
+            j <- xs.indices.iterator
+            if i != j
+            q <- ExpressionMatchers.angleQuotient(xs(i), xs(j))
+          } yield (i, j, q)
+          quotients.nextOption() match {
+            case Some((i, j, q)) =>
+              Match(Aggregate(Product, xs.zipWithIndex.collect { case (x, k) if k != i && k != j => x } :+ q))
+            case None =>
+              Miss("angleQuotientAggregate: no quotient of angles", p)
+          }
+        case p =>
+          Miss("angleQuotientAggregate: not a Product Aggregate", p)
+      }
       // TODO asInstanceOf (#394)
-      ((angleEliminatorAggregate | complementaryTermsEliminatorAggregate | rootsCombinerAggregate) & alt(matchSimpler.asInstanceOf[Matcher[Expression, Expression]]))(a)
+      ((angleQuotientAggregate | angleEliminatorAggregate | complementaryTermsEliminatorAggregate | rootsCombinerAggregate) & alt(matchSimpler.asInstanceOf[Matcher[Expression, Expression]]))(a)
   }
 
   /**
@@ -334,7 +352,8 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
     *         indicating this and the input term.
     */
   def complementaryTermsEliminatorBiFunction(complementaryPredicate: (ExpressionBiFunction, Expression, Expression) => Boolean): Matcher[BiFunction, Expression] = Matcher[BiFunction, Expression]("ExpressionMatchers:complementaryTermsEliminatorBiFunction") {
-    case BiFunction(a, b, f) if complementaryPredicate(f, a, b) && a.maybeRep(AnyContext).contains(Radian) =>
+    // NOTE only a sum: 𝛑 · rec(𝛑) is complementary too, under Product, and its identity is 1, not the zero angle (#1062).
+    case BiFunction(a, b, Sum) if complementaryPredicate(Sum, a, b) && a.maybeRep(AnyContext).contains(Radian) =>
       Match(Literal(Angle.zero))
     case BiFunction(BiFunction(a1, a2, f), b, g) if f == g && complementaryPredicate(f, a2, b) =>
       Match(a1)
@@ -459,6 +478,32 @@ object ExpressionMatchers {
     case BiFunction(y, MinusOne, Product) => Some(y)
     case BiFunction(MinusOne, y, Product) => Some(y)
     case _ => None
+  }
+
+  /**
+    * The quotient of two angles, `x · rec(y)`, as the rational number it is: 𝛑 / 2𝛑 is ½ (#1064).
+    *
+    * NOTE a special case, because a reciprocal of an angle has no exact value of its own (1/2𝛑 is not an
+    * angle), so the general rules could cancel one only when the divisor was the constant 𝛑 itself.
+    * Each side is recognized by its value, not its form, so 2·𝛑, a literal 2𝛑 and 𝛑 + 𝛑 all qualify.
+    * Only exact rational coefficients, and no cell references (#1051), whose values the formula must not use.
+    *
+    * @param x the dividend.
+    * @param y the reciprocal of the divisor.
+    * @return `Some` rational expression if `x` is an angle and `y` the reciprocal of one, otherwise `None`.
+    */
+  private[expr] def angleQuotient(x: Expression, y: Expression): Option[Expression] = y match {
+    case UniFunction(z, Reciprocal) if x.references.isEmpty && z.references.isEmpty =>
+      def coefficient(e: Expression): Option[Rational] = e.evaluateAsIs.collect {
+        case Angle(n: (eager.WholeNumber | eager.RationalNumber), _) => n.toRational
+      }
+      for {
+        p <- coefficient(x)
+        q <- coefficient(z)
+        if !q.isZero
+      } yield Expression(eager.RationalNumber(p / q))
+    case _ =>
+      None
   }
 
   /**
