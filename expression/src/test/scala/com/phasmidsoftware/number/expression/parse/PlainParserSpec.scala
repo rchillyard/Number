@@ -108,4 +108,22 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
       materialized(w) shouldBe Success(("WholeNumber", "1", true))
     materialized("pi-pi") shouldBe Success(("Angle", "0𝛑", true))
   }
+
+  behavior of "a quotient of two angles (#1064)"
+
+  it should "be the exact rational, whatever the divisor" in {
+    // DERIVED: n𝛑 / m𝛑 = n/m. These were exact only when the divisor was the constant 𝛑.
+    for ((w, expected) <- Seq("pi/(2*pi)" -> "½", "pi/(pi*2)" -> "½", "pi/(pi/2)" -> "2", "(pi/3)/(pi/2)" -> "⅔",
+                              "(pi/2)/(2*pi)" -> "¼", "(2*pi)/(pi/2)" -> "4", "pi/(pi+pi)" -> "½", "3*pi/(2*pi)" -> "1.5"))
+      materialized(w).map(x => (x._2, x._3)) shouldBe Success((expected, true))
+  }
+  it should "still cancel with the constant 𝛑 as divisor" in {
+    materialized("(pi/2)/pi").map(_._2) shouldBe Success("½")
+    materialized("(2*pi)/pi").map(_._2) shouldBe Success("2")
+  }
+  it should "leave a number over an angle, and an angle over a number, as they were" in {
+    materialized("1/(2*pi)").map(_._3) shouldBe Success(false)
+    materialized("e/(2*pi)").map(_._3) shouldBe Success(false)
+    materialized("(pi/3)/(2/3)") shouldBe Success(("Angle", "½𝛑", true))
+  }
 }
