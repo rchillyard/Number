@@ -132,6 +132,9 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     // leaveOperandsAsIs keeps the operands from being combined first.
     case RepeatedFactors(factors) =>
       em.Match(factors.reduceLeft((x, y) => BiFunction(x, y, Product)))
+    // NOTE an angle divided by an angle is a pure number: 𝛑 / 2𝛑 is ½ (#1064).
+    case BiFunction(x, y, Product) if ExpressionMatchers.angleQuotient(x, y).orElse(ExpressionMatchers.angleQuotient(y, x)).nonEmpty =>
+      em.Match(ExpressionMatchers.angleQuotient(x, y).orElse(ExpressionMatchers.angleQuotient(y, x)).get)
     case IsCommutative(x, y, f) if summon[Ordering[Expression]].gt(x, y) =>
       em.Match(BiFunction(y, x, f)).flatMap(structuralMatcher)
     case BiFunction(Zero, Infinity, Product) | BiFunction(Infinity, Zero, Product) =>

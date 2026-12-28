@@ -92,9 +92,38 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     materialized("2*pi").map(_._3) shouldBe Success(true)
     materialized("pi/2") shouldBe Success(("Angle", "½𝛑", true))
   }
+  it should "render the angle it holds, not the point it reduces to (#1061)" in {
+    // NOTE these rendered as 0𝛑, 𝛑, -½𝛑 and 𝛑 until #1061, when the angle was normalized to (-𝛑, 𝛑] first.
+    for (w <- Seq("2*pi", "pi*2", "pi+pi"))
+      materialized(w) shouldBe Success(("Angle", "2𝛑", true))
+    materialized("3*pi").map(_._2) shouldBe Success("3𝛑")
+    materialized("pi*7/2").map(_._2) shouldBe Success("3.5𝛑")
+    materialized("pi*(-1)").map(_._2) shouldBe Success("-𝛑")
+    materialized("-pi/2").map(_._2) shouldBe Success("-½𝛑")
+    materialized("pi").map(_._2) shouldBe Success("𝛑")
+    materialized("pi-pi").map(_._2) shouldBe Success("0𝛑")
+  }
   it should "divide an angle by itself to give 1, not the zero angle (#1062)" in {
     for (w <- Seq("pi/pi", "(pi/2)/(pi/2)", "(2*pi)/(2*pi)"))
       materialized(w) shouldBe Success(("WholeNumber", "1", true))
     materialized("pi-pi") shouldBe Success(("Angle", "0𝛑", true))
+  }
+
+  behavior of "a quotient of two angles (#1064)"
+
+  it should "be the exact rational, whatever the divisor" in {
+    // DERIVED: n𝛑 / m𝛑 = n/m. These were exact only when the divisor was the constant 𝛑.
+    for ((w, expected) <- Seq("pi/(2*pi)" -> "½", "pi/(pi*2)" -> "½", "pi/(pi/2)" -> "2", "(pi/3)/(pi/2)" -> "⅔",
+                              "(pi/2)/(2*pi)" -> "¼", "(2*pi)/(pi/2)" -> "4", "pi/(pi+pi)" -> "½", "3*pi/(2*pi)" -> "1.5"))
+      materialized(w).map(x => (x._2, x._3)) shouldBe Success((expected, true))
+  }
+  it should "still cancel with the constant 𝛑 as divisor" in {
+    materialized("(pi/2)/pi").map(_._2) shouldBe Success("½")
+    materialized("(2*pi)/pi").map(_._2) shouldBe Success("2")
+  }
+  it should "leave a number over an angle, and an angle over a number, as they were" in {
+    materialized("1/(2*pi)").map(_._3) shouldBe Success(false)
+    materialized("e/(2*pi)").map(_._3) shouldBe Success(false)
+    materialized("(pi/3)/(2/3)") shouldBe Success(("Angle", "½𝛑", true))
   }
 }
