@@ -145,4 +145,42 @@ object External {
     * @return an unresolved `External`.
     */
   def unresolved(reference: CellReference): External = External(reference)(CellReference.unresolved)
+
+  /**
+    * A copy of `x` with each reference that resolves replaced by its value, for evaluation only (#1059).
+    *
+    * The formula itself keeps its references, so it stays symbolic and its `references` come from
+    * the parsed tree. The copy is simplified as the written-out formula would be: with A5 = A6 = e,
+    * `A5 - A6` becomes `e - e`, which cancels, where the two references could not.
+    *
+    * NOTE an eager value goes in through `Expression.apply`, so e becomes the constant `E` and 𝛑 `Pi`,
+    * as the parser writes them. A lazy value, such as another cell's formula, goes in as it is, with
+    * its own references substituted. A reference that does not resolve stays, so evaluation fails and
+    * names it, as before. A value that a rule might read is never seen by simplification of the
+    * formula itself, so #1051's concern (A1 * B2 with A1 = 0 dropping B2) does not arise.
+    *
+    * @param x the expression.
+    * @return `x` itself where it has no references, otherwise the copy.
+    */
+  private[expr] def substitute(x: Expression): Expression = x match {
+    case e: External =>
+      e.resolved match {
+        case Some(v: Eager) => Expression(v)
+        case Some(v: Expression) => substitute(v)
+        case Some(v) => Try(v.materialize).toOption.map(Expression(_)).getOrElse(e)
+        case None => e
+      }
+    case _ if x.references.isEmpty =>
+      x
+    case UniFunction(y, f) =>
+      UniFunction(substitute(y), f)
+    case BiFunction(a, b, f) =>
+      BiFunction(substitute(a), substitute(b), f)
+    case Aggregate(f, xs) =>
+      Aggregate(f, xs.map(substitute))
+    case Euler(r, θ) =>
+      Euler(substitute(r), substitute(θ))
+    case _ =>
+      x
+  }
 }

@@ -179,9 +179,15 @@ trait Expression extends Lazy with Approximate {
     * @return an `Eager` representation of this `Expression` achieved through evaluation and/or approximation.
     */
   // NOTE where a cell reference has no value, the failure names it rather than reporting a logic error (#1037).
+  // NOTE where every reference resolves, the values are substituted into a copy, which is simplified and evaluated
+  // as the written-out formula would be; failing that, the formula is evaluated as it is (#1059). The formula
+  // itself, and its simplify, keep the references. Where one does not resolve, nothing is substituted: in a copy,
+  // A1 * B2 with A1 = 0 would simplify to 0, dropping the unresolved B2 (#1051).
   lazy val materialize: Eager = {
-    val asIs = simplify.evaluateAsIs
+    val maybeCopy = Option.when(externals.nonEmpty && externals.forall(_.resolved.nonEmpty))(External.substitute(this))
+    val asIs = maybeCopy.flatMap(_.simplify.evaluateAsIs) orElse simplify.evaluateAsIs
     val maybeValuable = asIs.map(normalizeIfAppropriate)
+      .orElse(maybeCopy.flatMap(_.approximation))
       .orElse(approximation)
       .orElse(approximationComplex)
     lazy val unresolved = externals.filter(_.resolved.isEmpty).map(_.reference).distinct.sorted

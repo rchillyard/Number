@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.algebra.core.CellReference.Resolver
 import com.phasmidsoftware.number.algebra.core.{CellReference, Valuable}
-import com.phasmidsoftware.number.algebra.eager.{RationalNumber, Real, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber, Real, WholeNumber}
 import com.phasmidsoftware.number.algebra.grammar.{LaTeXRendering, PlainRendering}
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.core.inner.Rational
@@ -302,5 +302,43 @@ class ExternalSpec extends AnyFlatSpec with should.Matchers {
     // DERIVED: 2√3 = √12.
     for (w <- Seq("A2*2", "2*A2", "A2*A3", "A3*A2"))
       describe(w) shouldBe Success(("InversePower", "√12", true))
+  }
+
+  behavior of "Two references with the same value (#1059)"
+
+  /**
+    * The class, rendering and exactness of what a formula materializes to, with each of `cells` given its value
+    * as the written-out formula `w` materializes.
+    */
+  private def withValues(formula: String, cells: (String, String)*): scala.util.Try[(String, String, Boolean)] = {
+    val values = cells.map { case (k, w) => k -> (PlainParser(w).get.materialize: Valuable) }
+    new PlainParser(resolver(values *))(formula).map(_.materialize).map(x => (x.getClass.getSimpleName, x.render, x.isExact))
+  }
+
+  it should "combine e and e exactly, as the written-out formula does" in {
+    withValues("A5 - A6", "A5" -> "e", "A6" -> "e^1") shouldBe Success(("WholeNumber", "0", true))
+    withValues("A5 - A6", "A5" -> "e", "A6" -> "e") shouldBe Success(("WholeNumber", "0", true))
+    withValues("A5 / A6", "A5" -> "e", "A6" -> "e") shouldBe Success(("WholeNumber", "1", true))
+    withValues("A5 - A6 + 1", "A5" -> "e", "A6" -> "e") shouldBe Success(("WholeNumber", "1", true))
+  }
+  it should "divide a root by the same root exactly" in {
+    withValues("A5 / A6", "A5" -> "sqrt(2)", "A6" -> "sqrt(2)") shouldBe Success(("WholeNumber", "1", true))
+  }
+  it should "still add rationals exactly" in {
+    withValues("A5 + A6", "A5" -> "1/3", "A6" -> "1/3").map(_._2) shouldBe Success("⅔")
+  }
+  it should "still give #1053's exact sums and products" in {
+    withValues("1 + A4", "A4" -> "sqrt(3)").map(_._3) shouldBe Success(true)
+    // DERIVED: (1 + √3)(√3 - 1) = 3 - 1 = 2.
+    withValues("(1 + A4) * (A4 - 1)", "A4" -> "sqrt(3)").map(_._2) shouldBe Success("2")
+  }
+  it should "still fail on a reference that does not resolve, though another is zero" in {
+    new PlainParser(resolver("A1" -> WholeNumber(0)))("A1 * B2").map(_.materialize).isFailure shouldBe true
+  }
+  it should "keep the formula symbolic" in {
+    val x = new PlainParser(resolver("A5" -> Eager.e, "A6" -> Eager.e))("A5 - A6").get
+    x.materialize shouldBe WholeNumber(0)
+    x.simplify.references.map(_.render) shouldBe Set("A5", "A6")
+    x.references.map(_.render) shouldBe Set("A5", "A6")
   }
 }
