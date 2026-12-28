@@ -290,4 +290,17 @@ class ExternalSpec extends AnyFlatSpec with should.Matchers {
     PlainParser(PlainRendering.reference(r).text) shouldBe Success(External.unresolved(r))
     LaTeXParser.parse(LaTeXRendering.reference(r).text).get shouldBe External.unresolved(r)
   }
+
+  behavior of "A reference to a square root times a whole number (#1060, #1063)"
+
+  it should "multiply exactly, in either order" in {
+    // NOTE an unnormalized √9, as a resolver may give it: it used to come out as 2³ = 8 (#1063).
+    val parser = new PlainParser(resolver("A1" -> WholeNumber(9).squareRoot, "A2" -> WholeNumber(3).squareRoot, "A3" -> WholeNumber(2)))
+    def describe(w: String) = parser(w).map(_.materialize).map(x => (x.getClass.getSimpleName, x.render, x.isExact))
+    for (w <- Seq("A1*2", "2*A1", "A1*A3", "A3*A1"))
+      describe(w) shouldBe Success(("WholeNumber", "6", true))
+    // DERIVED: 2√3 = √12.
+    for (w <- Seq("A2*2", "2*A2", "A2*A3", "A3*A2"))
+      describe(w) shouldBe Success(("InversePower", "√12", true))
+  }
 }
