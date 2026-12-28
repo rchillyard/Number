@@ -143,7 +143,7 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
       em.Match(a * Two)
     case BiFunction(BiFunction(w, x, Power), BiFunction(y, z, Power), Product) if w == y =>
       em.Match(w ∧ (x + z))
-    case BiFunction(a, IsEager(b), Sum) if a.materialize.add(b).toOption.exists(_.isZero) && a.maybeRep(AnyContext).contains(Radian) =>
+    case BiFunction(a, IsEager(b), Sum) if a.references.isEmpty && a.materialize.add(b).toOption.exists(_.isZero) && a.maybeRep(AnyContext).contains(Radian) =>
       em.Match(Literal(Angle.zero))
     case BiFunction(BiFunction(x, k1, Product), BiFunction(y, k2, Product), Sum) if k1 == k2 =>
       em.Match(BiFunction(k1, BiFunction(x, y, Sum), Product))
@@ -575,7 +575,9 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     */
   private def matchingIdentity(exp: Expression, f: ExpressionBiFunction, left: Boolean): Option[Boolean] =
     exp match {
-      case expression: AtomicExpression =>
+      // NOTE a cell reference is not an identity, whatever its value now: A1 + B2 is not B2 because
+      // A1 is 0, since B2 may have no value (#1051, as #1042). This leaked even while External.isZero was false.
+      case expression: AtomicExpression if expression.references.isEmpty =>
         for
           identity <- if left then f.maybeIdentityL else f.maybeIdentityR orElse f.maybeIdentityL
           field <- expression.evaluateAsIs

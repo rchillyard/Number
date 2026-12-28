@@ -853,9 +853,10 @@ object Expression {
         case _ => None
       }
       // NOTE an exact operand already cancels by evaluation, through the later phases and their
-      // normalization; order matters only where y carries fuzz.
+      // normalization; order matters only where y carries fuzz. A reference is not evaluated in
+      // simplification, so A1 - A1 cancels here, exact or not (#1051).
       def holds(f: ExpressionBiFunction, y: Expression): Boolean =
-        !y.isExact && finite(y) && (f != Product || nonzero(y))
+        (!y.isExact || y.references.nonEmpty) && finite(y) && (f != Product || nonzero(y))
       // NOTE an angle less itself is the zero angle, as in complementaryTermsEliminatorBiFunction.
       def identity(f: ExpressionBiFunction, y: Expression, e: Expression): Expression =
         if (f == Sum && y.evaluateAsIs.exists(_.isInstanceOf[Angle])) Literal(Angle.zero) else e
@@ -939,9 +940,9 @@ object Expression {
     */
   def simplifyParity: em.AutoMatcher[Expression] =
     em.Matcher[Expression, Expression]("Expression:simplifyParity") {
-      case BiFunction(UniFunction(x, f@Odd()), UniFunction(y, g@Odd()), Sum) if f == g && (x + y).isZero =>
+      case BiFunction(UniFunction(x, f@Odd()), UniFunction(y, g@Odd()), Sum) if f == g && (x + y).references.isEmpty && (x + y).isZero =>
         em.Match(Zero)
-      case BiFunction(UniFunction(x, f@Even()), UniFunction(y, g@Even()), Sum) if f == g && (x + y).isZero =>
+      case BiFunction(UniFunction(x, f@Even()), UniFunction(y, g@Even()), Sum) if f == g && (x + y).references.isEmpty && (x + y).isZero =>
         em.Match(Two * UniFunction(x, f))
 
       case x =>
