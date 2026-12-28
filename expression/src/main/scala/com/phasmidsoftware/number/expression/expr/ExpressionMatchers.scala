@@ -334,7 +334,8 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
     *         indicating this and the input term.
     */
   def complementaryTermsEliminatorBiFunction(complementaryPredicate: (ExpressionBiFunction, Expression, Expression) => Boolean): Matcher[BiFunction, Expression] = Matcher[BiFunction, Expression]("ExpressionMatchers:complementaryTermsEliminatorBiFunction") {
-    case BiFunction(a, b, f) if complementaryPredicate(f, a, b) && a.maybeRep(AnyContext).contains(Radian) =>
+    // NOTE only a sum: 𝛑 · rec(𝛑) is complementary too, under Product, and its identity is 1, not the zero angle (#1062).
+    case BiFunction(a, b, Sum) if complementaryPredicate(Sum, a, b) && a.maybeRep(AnyContext).contains(Radian) =>
       Match(Literal(Angle.zero))
     case BiFunction(BiFunction(a1, a2, f), b, g) if f == g && complementaryPredicate(f, a2, b) =>
       Match(a1)
