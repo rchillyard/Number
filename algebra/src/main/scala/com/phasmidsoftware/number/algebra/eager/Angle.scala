@@ -263,28 +263,32 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
   /**
     * Renders this `Angle` instance as a string representation of radians in terms of π.
     *
-    * The method formats the radius equivalent to π, omitting the numeric coefficient if it is 1.
+    * The method formats the radius equivalent to π, omitting the numeric coefficient if it is 1, and writing -1 as -.
+    *
+    * NOTE the representative is rendered, not the point: `𝛑 + 𝛑` and `2 * pi` render as 2𝛑, not 0𝛑, and
+    * `pi * 7/2` as 3.5𝛑, not -½𝛑 (#1061). Its coefficient renders as a pure number would. Until #1061 the
+    * angle was normalized first, so two angles that `==` tells apart could render alike; now two that
+    * `eqv` calls equal can render differently. Where the angle is used as a point (trig, `eqv`,
+    * `ComplexPolar`), it is still normalized there.
     *
     * @return a string representation of the `Angle` in terms of π
     */
   lazy val render: String = maybeName getOrElse {
-    val value = normalize.number
+    val value = number
     if (degrees)
       s"${(value * r180).render}$sDegree"
-    else {
-      val coefficient = value.render
-      s"${if coefficient == "1" then "" else coefficient}$sPi"
-    }
+    else
+      Angle.withPi(value.render)
   }
 
+  // NOTE the representative, as for render (#1061).
   override lazy val show: String = maybeName getOrElse {
-    val value = normalize.number
+    val value = number
     if degrees
     then
       (value * r180).show + sDegree
     else if value.isExact then
-      val prefix = value.show
-      (if prefix == "1" then "" else prefix) + sPi
+      Angle.withPi(value.show)
     else {
       val maybeReal = convert(Real.zero)
       maybeReal.map(_.show) getOrElse "Angle.show: logic error"
@@ -427,6 +431,15 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
   * rational numbers and comply with the algebraic structure of a commutative group.
   */
 object Angle {
+
+  /**
+    * A rendered coefficient followed by 𝛑: 1 is left out, and -1 is written as - (#1061).
+    */
+  private def withPi(coefficient: String): String = coefficient match {
+    case "1" => sPi
+    case "-1" => s"-$sPi"
+    case c => s"$c$sPi"
+  }
 
   /**
     * Converts a `Value` into an `Angle` instance based on its structure.

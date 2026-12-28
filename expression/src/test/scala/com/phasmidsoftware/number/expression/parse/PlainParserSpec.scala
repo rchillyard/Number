@@ -92,6 +92,17 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     materialized("2*pi").map(_._3) shouldBe Success(true)
     materialized("pi/2") shouldBe Success(("Angle", "½𝛑", true))
   }
+  it should "render the angle it holds, not the point it reduces to (#1061)" in {
+    // NOTE these rendered as 0𝛑, 𝛑, -½𝛑 and 𝛑 until #1061, when the angle was normalized to (-𝛑, 𝛑] first.
+    for (w <- Seq("2*pi", "pi*2", "pi+pi"))
+      materialized(w) shouldBe Success(("Angle", "2𝛑", true))
+    materialized("3*pi").map(_._2) shouldBe Success("3𝛑")
+    materialized("pi*7/2").map(_._2) shouldBe Success("3.5𝛑")
+    materialized("pi*(-1)").map(_._2) shouldBe Success("-𝛑")
+    materialized("-pi/2").map(_._2) shouldBe Success("-½𝛑")
+    materialized("pi").map(_._2) shouldBe Success("𝛑")
+    materialized("pi-pi").map(_._2) shouldBe Success("0𝛑")
+  }
   it should "divide an angle by itself to give 1, not the zero angle (#1062)" in {
     for (w <- Seq("pi/pi", "(pi/2)/(pi/2)", "(2*pi)/(2*pi)"))
       materialized(w) shouldBe Success(("WholeNumber", "1", true))
