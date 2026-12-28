@@ -30,19 +30,33 @@ import scala.util.{Failure, Success, Try}
   *
   * NOTE since 1.12.0 an `Angle` holds a REPRESENTATIVE of a point on the circle, not the point
   * itself (#670). Arithmetic keeps whole turns -- `𝛑 + 𝛑` is `Angle(2)`, not `Angle(0)` -- and
-  * the circle appears only where something asks for it. That is what lets one rule serve both
-  * cases: an angle-valued result is modulated when it is rendered, while an angle on its way to
-  * a number of some other sort keeps its turns, so that `r × (𝛑 + 𝛑)` is 2𝛑r and not zero.
-  * Modulating at the point of addition cannot distinguish the two, because the difference lies
-  * in what happens next.
+  * the circle appears only where something asks for it, by calling `normalize`, which reduces
+  * to (-𝛑, 𝛑]. An angle on its way to a number of some other sort keeps its turns, so that
+  * `r × (𝛑 + 𝛑)` is 2𝛑r and not zero. Modulating at the point of addition could not get that
+  * right, because the difference lies in what happens next.
   *
-  * The consequence to know about is that `==` compares REPRESENTATIVES, structurally, while
-  * `eqv` and `Eq[Angle]` compare POINTS, by normalizing first. So `Angle(2) != Angle(0)` but
-  * `Angle(2) === Angle(0)`. This is deliberate, and `==` must not be widened to match: the
-  * expression layer relies on telling `𝛑` from `-𝛑` in order to cancel a sum, and if `==` called
-  * them equal then `𝛑 + (-𝛑)` would be gathered into `𝛑 × 2` -- turning a genuine zero into a
-  * whole turn, which is a wrong answer rather than a different representative. Measured, not
-  * supposed. Ask for `normalize` when the circle is what you mean.
+  * What each operation sees:
+  *   - the REPRESENTATIVE: `==` and `hashCode` (structural: this class overrides neither),
+  *     arithmetic (`+`, `*`, `scale`), `render` and `show` (since #1061), and `compare(Functional)`.
+  *   - the POINT, normalizing first: `eqv`, `Eq[Angle]` and `===`, `compareExact` and the `signum`
+  *     it defines, trigonometry (`SineCos.applyExact` normalizes its argument), and `ComplexPolar`
+  *     (in core), which modulates its angle when it is constructed.
+  *
+  * So these disagree, deliberately:
+  *   - `Angle(2) != Angle(0)`, and they render differently, as `2𝛑` and `0𝛑`, but `Angle(2) === Angle(0)`.
+  *     Likewise `𝛑` and `-𝛑`, and `½𝛑` and `2.5𝛑`. Until #1061 `render` normalized too, so it agreed
+  *     with `eqv` and not with `==`: `pi * 2` rendered as `0𝛑`. Now it agrees with `==`, which is
+  *     what someone who wrote `2 * pi` expects to see. Text compared from `render` is not a test of
+  *     equality on the circle; use `eqv`.
+  *   - `compareExact` and `compare(Functional)` disagree for 2𝛑 against 0 (see `compareExact`).
+  *
+  * `==` must not be widened to match `eqv`: the expression layer relies on telling `𝛑` from `-𝛑`
+  * in order to cancel a sum, and if `==` called them equal then `𝛑 + (-𝛑)` would be gathered into
+  * `𝛑 × 2` -- turning a genuine zero into a whole turn, which is a wrong answer rather than a
+  * different representative. Measured, not supposed. Ask for `normalize` when the circle is what
+  * you mean. A name is the exception to rendering the representative: an angle with a name (the
+  * constants, and what `normalize` returns for 𝛑 and ±½𝛑) renders as its name, and the name always
+  * matches its own number.
   * The `degrees` attribute of an `Angle` is only of interest in the following situations:
   *   - when the `Angle` is parsed from a `String`, the `degrees` attribute is set according to whether the degree symbol is present.
   *   - when the `Angle` is converted to a `String`, the `degrees` attribute is used to determine whether to use degrees or radians.
@@ -87,10 +101,10 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
   // which is presentation rather than arithmetic. A special case that bypasses the rule it is
   // meant to be a fast path for can only ever disagree with it.
   //
-  // NOTE this is about `Angle.normalize` only. WHEN to call it inside an expression is a harder
-  // and still-open question (#670): an expression whose result is an angle should be modulated,
-  // while an angle on the way to a number of some other sort should not, or `r * (𝛑 + 𝛑)` would
-  // come out as zero instead of 2𝛑r.
+  // NOTE this is about `Angle.normalize` only. WHEN to call it is decided at the point of use
+  // (#670): an angle on the way to a number of some other sort must keep its turns, or
+  // `r * (𝛑 + 𝛑)` would come out as zero instead of 2𝛑r. Since #1061 rendering does not call it
+  // either, so an angle-valued result shows the turns it holds: see the class NOTE.
   lazy val normalize: Angle = number.normalize match {
     case WholeNumber(x) =>
       Angle.named(Angle(Radian.modulate(Value.fromRational(Rational(x)))))
@@ -266,10 +280,12 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     * The method formats the radius equivalent to π, omitting the numeric coefficient if it is 1, and writing -1 as -.
     *
     * NOTE the representative is rendered, not the point: `𝛑 + 𝛑` and `2 * pi` render as 2𝛑, not 0𝛑, and
-    * `pi * 7/2` as 3.5𝛑, not -½𝛑 (#1061). Its coefficient renders as a pure number would. Until #1061 the
-    * angle was normalized first, so two angles that `==` tells apart could render alike; now two that
-    * `eqv` calls equal can render differently. Where the angle is used as a point (trig, `eqv`,
-    * `ComplexPolar`), it is still normalized there.
+    * `pi * 7/2` as 3.5𝛑, not -½𝛑 (#1061). Its coefficient renders as a pure number would, and in degrees
+    * the representative is rendered too: `Angle(2)` in degrees is 360°. Until #1061 the angle was normalized
+    * first, so two angles that `==` tells apart could render alike; now rendering agrees with `==`, and two
+    * angles that `eqv` calls equal can render differently. Where the angle is used as a point (trig,
+    * `eqv`, `ComplexPolar`), it is still normalized there. An angle with a name renders as its name. See
+    * the class NOTE for what each operation sees.
     *
     * @return a string representation of the `Angle` in terms of π
     */
@@ -732,7 +748,9 @@ object Angle {
       * needed: `Number.+` dispatches on both operands and widens rather than narrowing.
       *
       * NOTE the sum is NOT modulated (#670). Arithmetic on angles is exact; the circle appears
-      * only at `render`/`show` and in `equals`/`hashCode`/`Eq`. Modulating here would turn
+      * only where the angle is used as a point: `eqv`/`Eq`, `compareExact`, trig and `ComplexPolar`.
+      * Not in `equals`/`hashCode`, which are structural, nor, since #1061, in `render`/`show`
+      * (see the class NOTE). Modulating here would turn
       * `𝛑 + 𝛑` into zero, which is right when the result is an angle and wrong when the angle
       * is on its way to a number: `r × (𝛑 + 𝛑)` must be 2𝛑r. Deferring to the point of use is
       * what lets both be true, because the point of use is where the difference actually lies.
