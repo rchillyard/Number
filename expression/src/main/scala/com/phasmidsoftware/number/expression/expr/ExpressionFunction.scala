@@ -780,8 +780,9 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), Some(e
     */
   override def evaluate(a: Expression, b: Expression)(context: Context): Option[Eager] =
     // NOTE only for a sum with a cell reference. A written-out sum such as 1 + √3 is made exact in
-    // simplification, through the Root machinery, whose forms multiply out exactly; evaluated here
-    // first, it pre-empted them, and (√3 + 1)·(√3 - 1) was no longer 2.
+    // simplification, through the Root machinery, whose forms multiply out exactly: that is how
+    // (√3 + 1)·(√3 - 1) simplifies to 2. Applied to written-out sums too, this fallback would
+    // evaluate 1 + √3 first and pre-empt those forms, and (√3 + 1)·(√3 - 1) would not be 2.
     super.evaluate(a, b)(context) orElse Option.when(a.references.nonEmpty || b.references.nonEmpty) {
       // A rational, or an exact quadratic value, with a square root of a rational as one.
       def quadratic(x: Eager): Option[Eager] = x match {
