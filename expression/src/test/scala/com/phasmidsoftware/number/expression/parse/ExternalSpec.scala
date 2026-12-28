@@ -112,6 +112,38 @@ class ExternalSpec extends AnyFlatSpec with should.Matchers {
     parser("A1 * B2").map(_.simplify.references) shouldBe Success(Set(a1, b2))
     parser("A1 * B2").map(_.materialize) shouldBe Success(RationalNumber(Rational(-15, 2)))
   }
+  it should "simplify (x + 1)·(x - 1) to x ∧ 2 - 1 where x is a reference, whatever its value (#1047)" in {
+    val a4 = CellReference("A4")
+    val expected = BiFunction(MinusOne, BiFunction(External.unresolved(a4), Two, Power), Sum)
+    val sqrt3 = PlainParser("sqrt(3)").get.materialize
+    for (parser <- Seq(PlainParser, new PlainParser(resolver("A4" -> sqrt3)), new PlainParser(resolver("A4" -> WholeNumber(5))))) {
+      parser("(A4+1)*(A4-1)").map(_.simplify) shouldBe Success(expected)
+      parser("(1+A4)*(A4-1)").map(_.simplify) shouldBe Success(expected)
+    }
+  }
+  it should "materialize (1 + A4)·(A4 - 1) exactly where A4 is a square root (#1047)" in {
+    val parser = new PlainParser(resolver("A4" -> PlainParser("sqrt(3)").get.materialize))
+    parser("(1+A4)*(A4-1)").map(_.materialize) shouldBe Success(WholeNumber(2))
+    parser("(A4+1)*(A4-1)").map(_.materialize) shouldBe Success(WholeNumber(2))
+  }
+  it should "evaluate a power of a reference to a square root where the sum asks a pure number (#1047)" in {
+    val parser = new PlainParser(resolver("A4" -> PlainParser("sqrt(3)").get.materialize))
+    parser("-1 + A4^2").map(_.materialize) shouldBe Success(WholeNumber(2))
+    parser("A4^2 - 1").map(_.materialize) shouldBe Success(WholeNumber(2))
+  }
+  it should "not cancel two references by the values they have now (#1047)" in {
+    val sqrt3 = PlainParser("sqrt(3)").get.materialize
+    val parser = new PlainParser(resolver("A4" -> sqrt3, "B2" -> PlainParser("-sqrt(3)").get.materialize))
+    parser("A4 + B2").map(_.simplify.references) shouldBe Success(Set(CellReference("A4"), b2))
+  }
+  it should "not fold a reference into the literals of a sum or product (#1049)" in {
+    val parser = new PlainParser(resolver("A1" -> WholeNumber(2)))
+    for (w <- Seq("A1 + 1 + 2", "1 + A1 + 2", "2 * A1 * 3")) {
+      parser(w).map(_.simplify.references) shouldBe Success(Set(a1))
+    }
+    parser("A1 + 1 + 2").map(_.materialize) shouldBe Success(WholeNumber(5))
+    parser("2 * A1 * 3").map(_.materialize) shouldBe Success(WholeNumber(12))
+  }
   it should "keep the reference when simplifying, not its value" in {
     val parsed = new PlainParser(resolver("A1" -> WholeNumber(2)))("A1 + 1")
     parsed.map(_.simplify.references) shouldBe Success(Set(a1))

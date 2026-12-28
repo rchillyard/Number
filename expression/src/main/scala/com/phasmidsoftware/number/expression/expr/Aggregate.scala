@@ -182,10 +182,17 @@ case class Aggregate(function: ExpressionBiFunction, xs: Seq[Expression]) extend
 
     // NOTE this ordering is really only appropriate when f is Sum.
     // TODO find a better way to find complementary elements. (#407)
-    val sortFunction: Expression => Double =
+    val magnitude: Expression => Double =
       x => invertFunction(FP.recover(x.approximation.map(_.toDouble))(ExpressionException(s"Cannot approximate $x for complementary term elimination")))
 
-    val expressions = xs.sortBy(sortFunction)
+    // NOTE a term with a cell reference is not sorted by its value, which simplification does not use
+    // (#1042), and which an unresolved reference does not have: it goes after the others, next to its
+    // negation, so that A4 and -A4 are compared whatever A4 is (#1047).
+    def withReferencesLast(x: Expression): (Int, Double, String) =
+      if (x.references.isEmpty) (0, magnitude(x), "")
+      else (1, 0, ExpressionMatchers.negationOf(x).getOrElse(x).render)
+
+    val expressions = xs.sortBy(withReferencesLast)
     Try(expressions) map (sorted => Bumperator[Expression](sorted) { (x, y) => complementaryPredicate(function, x, y) }.toList)
   }
 

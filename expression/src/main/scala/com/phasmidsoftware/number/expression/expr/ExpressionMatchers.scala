@@ -89,40 +89,47 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
     * @return A `Matcher` that attempts to match the provided `DyadicTriple` to a simplified `Expression`,
     *         or returns information about a failure to match.
     */
-  def matchComplementaryExpressions: Matcher[DyadicTriple, Expression] = Matcher("ExpressionMatchers:matchComplementaryExpressions") {
-    case Sum ~ x ~ UniFunction(y, Negate) if x == y =>
-      matchAdditiveIdentity(x)
-    case Sum ~ UniFunction(y, Negate) ~ x if x == y =>
-      matchAdditiveIdentity(x)
-    case Sum ~ BiFunction(w, x, Sum) ~ UniFunction(y, Negate) if x == y =>
-      Match(w)
-    case Sum ~ UniFunction(x, Negate) ~ BiFunction(y, z, Sum) if x == z =>
-      Match(y)
-    case Sum ~ BiFunction(w, x, Sum) ~ UniFunction(y, Negate) if w == y =>
-      Match(x)
-    case Sum ~ UniFunction(x, Negate) ~ BiFunction(y, z, Sum) if x == y =>
-      Match(z)
-    case Product ~ x ~ UniFunction(y, Reciprocal) if x == y =>
-      Match(One)
-    case Product ~ UniFunction(x, Reciprocal) ~ y if x == y =>
-      Match(One)
-    case Product ~ BiFunction(w, x, Product) ~ UniFunction(y, Reciprocal) if x == y =>
-      Match(w)
-    case Product ~ UniFunction(x, Reciprocal) ~ BiFunction(w, z, Product) if x == w =>
-      Match(z)
-    case Product ~ BiFunction(w, x, Product) ~ UniFunction(y, Reciprocal) if w == y =>
-      Match(x)
-    case Product ~ UniFunction(x, Reciprocal) ~ BiFunction(w, z, Product) if x == z =>
-      Match(w)
-    case Power ~ BiFunction(w, x, Power) ~ z if x :* z == One =>
-      Match(w)
-    case f ~ x ~ y =>
-      f.complementaryResult(x, y) match {
-        case Some(z) =>
-          Match(z)
-        case None =>
-          Miss("matchComplementaryExpressions: no match", f ~ x ~ y)
-      }
+  def matchComplementaryExpressions: Matcher[DyadicTriple, Expression] = {
+    import ExpressionMatchers.negationOf
+    Matcher("ExpressionMatchers:matchComplementaryExpressions") {
+      case Sum ~ x ~ y if negationOf(y).contains(x) =>
+        matchAdditiveIdentity(x)
+      case Sum ~ y ~ x if negationOf(y).contains(x) =>
+        matchAdditiveIdentity(x)
+      case Sum ~ BiFunction(w, x, Sum) ~ UniFunction(y, Negate) if x == y =>
+        Match(w)
+      case Sum ~ UniFunction(x, Negate) ~ BiFunction(y, z, Sum) if x == z =>
+        Match(y)
+      case Sum ~ BiFunction(w, x, Sum) ~ UniFunction(y, Negate) if w == y =>
+        Match(x)
+      case Sum ~ UniFunction(x, Negate) ~ BiFunction(y, z, Sum) if x == y =>
+        Match(z)
+      case Product ~ x ~ UniFunction(y, Reciprocal) if x == y =>
+        Match(One)
+      case Product ~ UniFunction(x, Reciprocal) ~ y if x == y =>
+        Match(One)
+      case Product ~ BiFunction(w, x, Product) ~ UniFunction(y, Reciprocal) if x == y =>
+        Match(w)
+      case Product ~ UniFunction(x, Reciprocal) ~ BiFunction(w, z, Product) if x == w =>
+        Match(z)
+      case Product ~ BiFunction(w, x, Product) ~ UniFunction(y, Reciprocal) if w == y =>
+        Match(x)
+      case Product ~ UniFunction(x, Reciprocal) ~ BiFunction(w, z, Product) if x == z =>
+        Match(w)
+      case Power ~ BiFunction(w, x, Power) ~ z if x :* z == One =>
+        Match(w)
+      // NOTE a pair is not found complementary by the values its cell references have now: A1 + B2 is
+      // not zero because B2 is -A1 at the moment (#1047, as #1042).
+      case f ~ x ~ y if x.references.nonEmpty || y.references.nonEmpty =>
+        Miss("matchComplementaryExpressions: a cell reference is not evaluated here", f ~ x ~ y)
+      case f ~ x ~ y =>
+        f.complementaryResult(x, y) match {
+          case Some(z) =>
+            Match(z)
+          case None =>
+            Miss("matchComplementaryExpressions: no match", f ~ x ~ y)
+        }
+    }
   }
 
   /**
@@ -292,7 +299,8 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
       // The other terms may also be literal constants but not evaluatable in the `PureNumber` context.
       // NOTE that we might be being a little over-restrictive here.
       // CONSIDER relaxing `isAtomic` (#457)
-      xs.partition(exp => exp.isAtomic && exp.evaluate(RestrictedContext(PureNumber)).isDefined) match {
+      // NOTE a cell reference is not a literal, whatever its value: A1 + 1 + 2 is A1 + 3, not 5 (#1049, as #1042).
+      xs.partition(exp => exp.isAtomic && exp.references.isEmpty && exp.evaluate(RestrictedContext(PureNumber)).isDefined) match {
         case (Nil, _) =>
           Miss("literalsCombiner: no pure numbers", g)
         case (literals, others) =>
@@ -437,6 +445,23 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
 object ExpressionMatchers {
 
   /**
+    * What `e` is the negation of, if it is written as one: -x, x · -1 or -1 · x.
+    *
+    * NOTE x · -1 is the negation of x as much as -x is. Expanding (x + 1)·(x - 1) gives x · -1, and,
+    * unrecognized, the pair x and x · -1 was cancelled only by evaluating it, so only when x had a
+    * value (#1047).
+    *
+    * @param e the expression.
+    * @return `Some(x)` if `e` is the negation of x, otherwise `None`.
+    */
+  private[expr] def negationOf(e: Expression): Option[Expression] = e match {
+    case UniFunction(y, Negate) => Some(y)
+    case BiFunction(y, MinusOne, Product) => Some(y)
+    case BiFunction(MinusOne, y, Product) => Some(y)
+    case _ => None
+  }
+
+  /**
     * Simplifies a sequence of `Expression` instances by applying a grouping function
     * and a matching strategy to produce a simplified result.
     *
@@ -447,7 +472,7 @@ object ExpressionMatchers {
     */
   def componentsSimplifier(xs: Seq[Expression], grouper: Seq[Expression] => Expression): em.MatchResult[Expression] = {
     val simplifiedExpressions = xs.map {
-      case c: CompositeExpression if c.leaveOperandsAsIs => c
+      case c: CompositeExpression if CompositeExpression.staysIntact(c) => c
       case x => x.simplify
     }
     if (simplifiedExpressions == xs)
