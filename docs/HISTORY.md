@@ -1,6 +1,27 @@
 # Migration and Version History
 
 ## Versions
+* Version 1.15.4 (cell references, continued): a patch release, binary-compatible with 1.15.3. MiMa checks it against 1.15.3 with no filters. **In brief:**
+  - **Formulas with references simplify as written-out formulas do:** `(A4+1)·(A4-1)` is `A4² - 1`, and is exactly 2 for A4 = √3 (#1047). `1 + A4` is the exact `1 + √3`, as `1 + sqrt(3)` is (#1053).
+  - **A reference's value stays out of simplification:** no identity rule, literal folding or cancellation uses it, so `A1 + B2` with A1 = 0 stays `A1 + B2` rather than becoming B2 (#1049, #1051).
+  - **`External` reports its value:** `isExact`, `isZero`, `isUnity`, `maybeRep` and `maybeDouble` describe the value the reference has now, as a composite's do (#1051).
+  - **Results that change**, all for formulas with cell references unless noted:
+    - Identity rules are no longer applied by a reference's value. With A1 = 0, `A1 + B2` stays `A1 + B2`; in 1.15.3 it became `B2`, and A1 dropped out of the simplified formula's references. Likewise `A1 * B2` and `B2 ^ A1` with A1 = 1. The values are unchanged (#1051).
+    - `A1 + 1 + 2` with A1 = 2 simplifies to a formula that still refers to A1, not to 5; it materializes to 5 as before (#1049).
+    - `External.isExact`, `isZero` and `isUnity` were always false. They now describe the resolved value, and are false for an unresolved reference (#1051).
+    - `(1+A4)*(A4-1)`, `-1 + A4^2`, `1 + A4` and similar sums with A4 = √3 are now exact, where they were approximations (#1047, #1053).
+    - Without references, no materialized value changes. One simplified form does: a sum containing a product with a repeated fuzzy factor now simplifies its terms. `t·t + 1`, with t fuzzy, simplifies to `3.*`, the value it already materialized to, where 1.15.3 left `1 + 2.25±13.3%` (#1047).
+
+    Every issue closed in 1.15.4, with a line on its fix, is listed in [the 1.15.4 release notes](releaseNotes/1_15_4.md).
+
+  - **(x + 1)·(x - 1) with a reference** (#1047). Four causes, each fixed:
+    - The flag that keeps a product with a repeated fuzzy factor (#971) from simplifying its operands propagated to every ancestor. Only the hyperbolic cases now propagate (`CompositeExpression.staysIntact`).
+    - x · -1 is recognized as the negation of x (`ExpressionMatchers.negationOf`).
+    - Complementary terms with references are paired by structure, not sorted by value.
+    - `Power` evaluates its base in `AnyContext`, since the context is for the power: `-1 + A4^2` is exact.
+  - **Literal folding** (#1049). `literalsCombiner` no longer counts a resolved reference as a literal.
+  - **`External`'s properties and the rules that read them** (#1051). The rules that rewrite a formula on the strength of a value now check `references`: the `IsZero` and `IsUnity` extractors (x + 0, x·0, x·1, x^0, x^1, 1^x), `BiFunction.matchingIdentity`, the parity and angle rules, and `simplifyComplementary`, so `A1 - A1` is still 0 for an exact A1. An identity applied by a reference's value would mask a possible error in the other operand.
+  - **A rational plus a reference to a square root** (#1053). `Sum.evaluate` falls back, for a sum with a reference, to adding a rational and a quadratic value exactly: a square root of a rational is taken as a `QuadraticSolution`, and a negation is handled by negating its operand's quadratic value. Written-out sums keep their path through simplification. `2·A4`, like `2 * sqrt(3)`, is still approximate, since an `InversePower` has no coefficient.
 * Version 1.15.3 (cell references): a patch release, binary-compatible with 1.15.2. MiMa checks it against 1.15.2 with no filters. **In brief:**
   - **Cell references:** a formula may refer to a value defined outside it, such as the spreadsheet cell `A2` or `Sheet2!A2` (`\mathrm{A2}` in LaTeX), looked up through a resolver supplied by whoever parses the formula (#1037).
   - **Simplification respects them:** a reference survives simplification, its value is used only on evaluation, and rules that would change its sign or meaning are not applied to it (#1040, #1041, #1042).
