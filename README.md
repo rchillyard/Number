@@ -789,6 +789,11 @@ For example (see also _Complex.sc_).
     C"1i0" : ComplexCartesian(1,0)
     C"1-i1" : ComplexCartesian(1,-1)
     C"1ipi" : ComplexPolar(1,pi)
+    C"1-i" : ComplexCartesian(1,-1)
+    C"-i3" : ComplexCartesian(0,-3)
+
+A coefficient of one may be left out after a sign or on its own (_i_, _-i_, _1+i_), and this is how
+_render_ writes it: ComplexCartesian(1,-1) renders as "(1-i)", and ComplexCartesian(0,-3) as "-i3".
 
 Additionally (see below), it is possible to define imaginary values on their own using the following syntax:
 
