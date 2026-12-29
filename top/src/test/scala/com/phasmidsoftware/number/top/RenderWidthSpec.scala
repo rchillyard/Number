@@ -1,7 +1,7 @@
 package com.phasmidsoftware.number.top
 
 import com.phasmidsoftware.number.algebra.eager.{Eager, Real}
-import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.core.inner.{Gaussian, Rational, RelativeFuzz}
 import com.phasmidsoftware.number.expression.expr.*
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
@@ -53,6 +53,26 @@ class RenderWidthSpec extends AnyFlatSpec with should.Matchers {
     // at the exponent -11. 6.67430(15)E-11 is 15 characters.
     Eager("6.67430(15)E-11").render(10) shouldBe "6.674*E-11"
     Eager("6.67430(15)E-11").render(15) shouldBe "6.67430(15)E-11"
+  }
+
+  it should "state a Gaussian fuzz to one or two digits before marking it (#1073)" in {
+    // DERIVED: σ = 0.005; to two digits 9.8100(50), 10 characters; to one, 9.810(5), 8. The star, 9.8*, claims a
+    // half-width of 0.05, and σ√3 = 0.0087 allows only one place.
+    Eager("9.810(5)").render(10) shouldBe "9.8100(50)"
+    Eager("9.810(5)").render(8) shouldBe "9.810(5)"
+    Eager("9.810(5)").render(7) shouldBe "9.8*"
+    // DERIVED: σ = 1.2E-6; to two digits 3.1415927(12), 13 characters; to one, 3.141593(1), 11.
+    Eager("3.1415927(12)").render(12) shouldBe "3.141593(1)"
+    // DERIVED: the Foucault pendulum's length, σ = 0.61% of 67.6514577348514 = 0.41267; to two digits 67.65(41),
+    // to one 67.7(4). Its own rendering, 67.6514577348514±0.61%, is 22 characters.
+    val pendulum = Real(Rational(BigInt("676514577348514"), BigInt("10000000000000")), Some(RelativeFuzz(0.0061, Gaussian)))()
+    pendulum.render(20) shouldBe "67.65(41)"
+    pendulum.render(8) shouldBe "67.7(4)"
+    // DERIVED: σ = 0.096 to one digit is 0.1, which carries into the next place: 0.1(1), not 0.10(10).
+    Eager("0.096(96)").render(6) shouldBe "0.1(1)"
+    // DERIVED: an exact value and a Box are not stated: ⅓ is unchanged, as is 9.81*.
+    third.render(8) shouldBe "0.33333*"
+    Eager("9.81*").render(8) shouldBe "9.81*"
   }
 
   it should "fill the width with hash signs when nothing fits" in {
