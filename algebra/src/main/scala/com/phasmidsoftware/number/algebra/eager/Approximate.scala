@@ -204,12 +204,12 @@ trait Approximate extends Renderable:
         f <- r.fuzz.toSeq
         if r.value.d != 0
         absolute <- f.normalize(r.value.toDouble, relative = false).toSeq
-        sigma <- (absolute match
-          case AbsoluteFuzz(m: Double, Gaussian) if m > 0 && !m.isInfinite => Some(m)
+        s <- (absolute match
+          // NOTE a stated uncertainty is used exactly (#1088).
+          case a @ AbsoluteFuzz(m: Double, Gaussian) if m > 0 && !m.isInfinite => Some(a.statedDecimal.getOrElse(new java.math.BigDecimal(m)))
           case _ => None
         ).toSeq
         // NOTE as render states it, and then to one digit where that is shorter (#1082).
-        s = new java.math.BigDecimal(sigma)
         form <- Seq(Fuzziness.statedUncertainty(s), Fuzziness.statedUncertainty(s, 1)).distinct.flatMap(statedForm(r, _))
       yield form
 

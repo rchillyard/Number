@@ -23,6 +23,16 @@ import scala.util.Try
   */
 sealed trait Fuzziness[T] {
   /**
+    * The fuzz exactly as it was stated, where it was written rather than computed (#1088): the magnitude of
+    * an `AbsoluteFuzz` (0.005 is 1/200), the tolerance of a `RelativeFuzz` (0.61% is 61/10000). Rendering uses
+    * it in place of the `Double`, which is not exact. Every operation that computes a new fuzz drops it, since
+    * propagation is not closed over the rationals; it takes no part in equality or hashing.
+    *
+    * NOTE this stands beside the `Double` until `Fuzziness` can hold a `Rational` itself (#1102).
+    */
+  def stated: Option[Rational]
+
+  /**
     * One of two shapes for the probability density function:
     * Gaussian (normal distribution);
     * Box (uniform distribution).
@@ -186,11 +196,24 @@ sealed trait Fuzziness[T] {
 /**
   * Relative fuzziness.
   *
+  * NOTE `stated` takes no part in equality, hashing, `toString` or the extractor, which match on
+  * the tolerance and shape as before (#1088).
+  *
   * @param tolerance the error bound.
   * @param shape     the shape (Uniform, Gaussian, etc.)
+  * @param stated    the tolerance exactly as it was written, if it was (#1088).
   * @tparam T the underlying type of the fuzziness. Usually Double for fuzzy numerics [must have HasValue].
   */
-case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fuzziness[T] {
+case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape, stated: Option[Rational] = None) extends Fuzziness[T] {
+
+  override def equals(other: Any): Boolean = other match {
+    case that: RelativeFuzz[?] => tolerance == that.tolerance && shape == that.shape
+    case _ => false
+  }
+
+  override def hashCode: Int = (tolerance, shape).##
+
+  override def toString: String = s"RelativeFuzz($tolerance,$shape)"
 
   private val tv: HasValue[T] = summon[HasValue[T]]
 
@@ -337,6 +360,10 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
   def asPercentage: String = {
     val percentage = tolerance * 100
 
+    // NOTE a stated tolerance is written as it was stated: 0.61% is 0.61%, which needs no rounding (#1088).
+    val exact = stated.flatMap(_.toBigDecimal).map(_.underlying.movePointRight(2).stripTrailingZeros)
+    if (exact.isDefined) return exact.get.toPlainString + Percent
+
     if (percentage == 0.0) return s"0$Percent"
 
     val absPercentage = math.abs(percentage)
@@ -389,6 +416,13 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
   val style: Boolean = true
 }
 
+object RelativeFuzz {
+  /**
+    * The extractor matches the tolerance and shape, as it did before `stated` was added (#1088).
+    */
+  def unapply[T](f: RelativeFuzz[T]): (Double, Shape) = (f.tolerance, f.shape)
+}
+
 /**
   * Absolute Fuzziness.
   *
@@ -396,8 +430,24 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
   * @param shape     the shape of the fuzz.
   * @tparam T the underlying type of the fuzziness. Usually Double for fuzzy numerics.
   */
-case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzziness[T] {
+case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape, stated: Option[Rational] = None) extends Fuzziness[T] {
   private val tv = summon[HasValue[T]]
+
+  override def equals(other: Any): Boolean = other match {
+    case that: AbsoluteFuzz[?] => magnitude == that.magnitude && shape == that.shape
+    case _ => false
+  }
+
+  override def hashCode: Int = (magnitude, shape).##
+
+  override def toString: String = s"AbsoluteFuzz($magnitude,$shape)"
+
+  /**
+    * The magnitude as an exact decimal, where it was stated as one (#1088). `None` for a computed fuzz,
+    * whose magnitude is only a `Double`.
+    */
+  lazy val statedDecimal: Option[java.math.BigDecimal] =
+    stated.flatMap(_.toBigDecimal).map(_.underlying)
 
   /**
     * This method takes a value of T on which to base a relative fuzz value.
@@ -565,7 +615,9 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
     // Only scale when using scientific notation (and never by E+00); otherwise work in natural decimal
     val effectiveExponent = if (useScientific && eString != noExponent) exponent else 0
 
-    true -> AbsoluteFuzz.embed(tDouble, effectiveMagnitudeDouble, effectiveExponent, shape)
+    // NOTE the stated magnitude is the effective one except for a Trapezoid, which is never stated (#1088).
+    val exact = statedDecimal.filter(_ => !shape.isInstanceOf[Trapezoid])
+    true -> AbsoluteFuzz.embed(tDouble, effectiveMagnitudeDouble, effectiveExponent, shape, exact)
   }
 
   lazy val asPercentage: String = "absolute fuzz cannot be shown as percentage"
@@ -615,6 +667,11 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
   */
 object AbsoluteFuzz {
   /**
+    * The extractor matches the magnitude and shape, as it did before `stated` was added (#1088).
+    */
+  def unapply[T](f: AbsoluteFuzz[T]): (T, Shape) = (f.magnitude, f.shape)
+
+  /**
     * A private regular expression pattern used to match numbers in scientific notation.
     *
     * The pattern captures floating-point numbers in the form of "-1.23E+3" or "4.56E-2",
@@ -635,20 +692,21 @@ object AbsoluteFuzz {
     * rendered 9.8100(50) from #203 until then. The nominal value is then rounded (never truncated), half up, to
     * the place of the fuzz's last digit.
     *
-    * NOTE the fuzz is first rounded to 12 significant digits, so that floating-point noise
-    * (0.01 is really 0.01000000000000000020816...) cannot push a ceiling up a whole digit.
+    * NOTE a stated fuzz is used exactly (#1088). Otherwise the fuzz is first rounded to 12 significant digits,
+    * so that floating-point noise (0.01 is really 0.01000000000000000020816...) cannot push a ceiling up a whole digit.
     *
     * @param x        the nominal value.
     * @param m        the magnitude of the fuzz: a half-width for a Box, otherwise a standard uncertainty.
     * @param exponent the power of ten by which both are scaled down (zero unless scientific notation is in use).
     * @param shape    the shape of the fuzz.
+    * @param exact    the magnitude as an exact decimal, where it was stated as one (#1088).
     * @return the rendering, such as "3.1416(12)", "2.718[82]" or "6.77[14]E+01".
     */
-  private[inner] def embed(x: Double, m: Double, exponent: Int, shape: Shape): String = {
+  private[inner] def embed(x: Double, m: Double, exponent: Int, shape: Shape, exact: Option[java.math.BigDecimal] = None): String = {
     import java.math.{MathContext, RoundingMode, BigDecimal as JBigDecimal}
     val bound = shape == Box
     val (open, close) = if bound then ('[', ']') else ('(', ')')
-    val clean = new JBigDecimal(m).round(new MathContext(12, RoundingMode.HALF_EVEN)).movePointLeft(exponent)
+    val clean = exact.getOrElse(new JBigDecimal(m).round(new MathContext(12, RoundingMode.HALF_EVEN))).movePointLeft(exponent)
     // NOTE a bound is rounded up, so that it never shrinks, to `Notation.statedDigits`; a standard uncertainty
     // is stated to the digits of `Fuzziness.statedUncertainty`, as Real.renderToStatedPrecision is (#1082).
     val fuzz =
@@ -665,7 +723,7 @@ object AbsoluteFuzz {
     // 3.0E-13 with an uncertainty of 6.5E-11 rendered as "3(650)E-13". A negative scale means the fuzz's last
     // stated digit is left of the units place, so raise the exponent until it is there: "0(65)E-12".
     if fuzz.signum != 0 && fuzz.scale < 0 then
-      embed(x, m, exponent - fuzz.scale, shape)
+      embed(x, m, exponent - fuzz.scale, shape, exact)
     else {
       // NOTE the value is the shortest decimal that reads back as x (Double.toString), not its binary expansion:
       // 3.141592653589793 is what was meant, and its binary tail (...7931159...) is not a digit anyone stated.
@@ -673,7 +731,7 @@ object AbsoluteFuzz {
       val places = math.max(fuzz.scale, 0)
       val value = if fuzz.signum == 0 then decimal else decimal.setScale(places, RoundingMode.HALF_UP)
       if exponent != 0 && value.abs.compareTo(JBigDecimal.TEN) >= 0 then
-        embed(x, m, exponent + 1, shape) // the rounding carried the mantissa into a new decade, as 9.996 does to 10.00
+        embed(x, m, exponent + 1, shape, exact) // the rounding carried the mantissa into a new decade, as 9.996 does to 10.00
       else {
         val suffix = Notation.exponentSuffix(exponent)
         s"${value.toPlainString}$open${fuzz.movePointRight(places).toBigInteger}$close$suffix"
@@ -695,7 +753,8 @@ object Fuzziness {
     * one used to gain a digit, 9.8100(50); and a computed one, the pendulum's 0.4127, is stated as 67.65(41).
     *
     * NOTE the uncertainty is first rounded to 12 significant digits, as `embed` does, so that floating-point
-    * noise does not make 0.005 (really 0.005000000000000000104...) need more than one digit.
+    * noise does not make 0.005 (really 0.005000000000000000104...) need more than one digit. A stated uncertainty
+    * is passed exactly (#1088), and the rounding leaves it as it is.
     * NOTE `Notation.statedDigits`, the setting `number.render.stated-digits`, is the most digits stated.
     *
     * @param m    the uncertainty, not negative.
@@ -965,8 +1024,10 @@ object Fuzziness {
     *                      notation; zero otherwise.
     * @return the Box fuzziness of half the last place.
     */
-  def halfLastPlace(decimalPlaces: Int, exponent: Int = 0): Fuzziness[Double] =
-    AbsoluteFuzz(Rational(5).applyExponent(exponent - decimalPlaces - 1).toDouble, Box)
+  def halfLastPlace(decimalPlaces: Int, exponent: Int = 0): Fuzziness[Double] = {
+    val r = Rational(5).applyExponent(exponent - decimalPlaces - 1)
+    AbsoluteFuzz(r.toDouble, Box, Some(r))
+  }
 
   /**
     * The inverse of `halfLastPlace`: how many decimal places a half-last-place fuzz of the given
@@ -1040,8 +1101,10 @@ object Fuzziness {
     *                      notation; zero otherwise.
     * @return the Gaussian fuzziness of that uncertainty.
     */
-  def lastPlaceDigits(digits: Int, decimalPlaces: Int, exponent: Int = 0): Fuzziness[Double] =
-    AbsoluteFuzz(Rational(digits).applyExponent(exponent - decimalPlaces).toDouble, Gaussian)
+  def lastPlaceDigits(digits: Int, decimalPlaces: Int, exponent: Int = 0): Fuzziness[Double] = {
+    val r = Rational(digits).applyExponent(exponent - decimalPlaces)
+    AbsoluteFuzz(r.toDouble, Gaussian, Some(r))
+  }
 
   /**
     * The fuzziness implied by a bare `Double`, i.e. by one that did not come from a String and so

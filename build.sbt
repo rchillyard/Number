@@ -284,7 +284,18 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Scalar.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
     ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.Angle.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
     ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
-    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.negate()com.phasmidsoftware.number.algebra.eager.Structure")
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
+    // #1088: AbsoluteFuzz and RelativeFuzz hold the fuzz as stated, a third field with a default; the extractors
+    // still match two fields, and equality and hashing ignore it.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AbsoluteFuzz.apply(java.lang.Object,com.phasmidsoftware.number.core.inner.Shape,com.phasmidsoftware.number.core.inner.HasValue)com.phasmidsoftware.number.core.inner.AbsoluteFuzz"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AbsoluteFuzz.copy(java.lang.Object,com.phasmidsoftware.number.core.inner.Shape,com.phasmidsoftware.number.core.inner.HasValue)com.phasmidsoftware.number.core.inner.AbsoluteFuzz"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AbsoluteFuzz.this(java.lang.Object,com.phasmidsoftware.number.core.inner.Shape,com.phasmidsoftware.number.core.inner.HasValue)Unit"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.apply(Double,com.phasmidsoftware.number.core.inner.Shape,com.phasmidsoftware.number.core.inner.HasValue)com.phasmidsoftware.number.core.inner.RelativeFuzz"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.copy(Double,com.phasmidsoftware.number.core.inner.Shape,com.phasmidsoftware.number.core.inner.HasValue)com.phasmidsoftware.number.core.inner.RelativeFuzz"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.this(Double,com.phasmidsoftware.number.core.inner.Shape,com.phasmidsoftware.number.core.inner.HasValue)Unit"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.inner.AbsoluteFuzz.unapply(com.phasmidsoftware.number.core.inner.AbsoluteFuzz)com.phasmidsoftware.number.core.inner.AbsoluteFuzz"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.unapply(com.phasmidsoftware.number.core.inner.RelativeFuzz)com.phasmidsoftware.number.core.inner.RelativeFuzz"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Fuzziness.stated()scala.Option")
   )
 )
 

@@ -307,4 +307,29 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     // NOTE each part is in one field, so this is exact; until 1.16.0 it failed with a logic error.
     materialized("i√2+√3") shouldBe Success(("ExactComplex", "(√3+i√2)", true))
   }
+
+  behavior of "a stated fuzz, held exactly (#1088)"
+
+  it should "hold the fuzz as it was written" in {
+    // DERIVED: 0.005 = 1/200; 0.61% = 61/10000; 1.234% = 617/50000; (5) in the last of three places is 5/1000 = 1/200.
+    for ((w, x) <- Seq("9.81±0.005" -> Rational(1, 200), "67.65±0.61%" -> Rational(61, 10000), "67.65±1.234%" -> Rational(617, 50000),
+      "9.810(5)" -> Rational(1, 200), "9.81*" -> Rational(1, 200)))
+      withClue(s"$w: ") {
+        p.apply(w).map(_.materialize).collect { case r: Real => r.fuzz.flatMap(_.stated) } shouldBe Success(Some(x))
+      }
+  }
+
+  it should "render a stated percentage as it was written, and read it back" in {
+    // NOTE until 1.16.0 these were 67.65±1.2% and 2.0±0.012%, which read back as narrower intervals.
+    for ((w, x) <- Seq("67.65±1.234%" -> "67.65±1.234%", "2±0.0123%" -> "2.0±0.0123%"))
+      withClue(s"$w: ") {
+        materialized(w).map(_._2) shouldBe Success(x)
+        fuzzy(x) shouldBe fuzzy(w)
+      }
+  }
+
+  it should "not understate a stated percentage to fit a width" in {
+    // NOTE until 1.16.0 this was 67.65±1.2%, which fitted by understating the tolerance; 7.*E+01 claims ±5.
+    p.apply("67.65±1.234%").map(_.materialize.render(10)) shouldBe Success("7.*E+01")
+  }
 }

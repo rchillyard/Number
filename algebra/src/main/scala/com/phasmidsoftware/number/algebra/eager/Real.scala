@@ -552,13 +552,18 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
       if !stated then Notation.renderMarked(exact.bigDecimal, math.min(places, exact.scale))
       else
         // NOTE as many digits as Fuzziness.embed states (#927): for a Gaussian, the fewest that are exact (#1082).
+        // A stated fuzz is used exactly (#1088).
+        val statedFuzz = absolute match {
+          case a: AbsoluteFuzz[?] => a.statedDecimal
+          case _ => None
+        }
         val (statedPlace, digits) =
           if absolute.shape == Gaussian then
-            val u = Fuzziness.statedUncertainty(new java.math.BigDecimal(magnitude))
+            val u = Fuzziness.statedUncertainty(statedFuzz.getOrElse(new java.math.BigDecimal(magnitude)))
             (u.scale, BigInt(u.unscaledValue))
           else
             val place = places + Notation.statedDigits - 1
-            (place, BigInt(math.round(magnitude * math.pow(10, place))))
+            (place, statedFuzz.fold(BigInt(math.round(magnitude * math.pow(10, place))))(e => BigInt(e.movePointRight(place).setScale(0, java.math.RoundingMode.HALF_UP).toBigInteger)))
         val (open, close) = if absolute.shape == Gaussian then ("(", ")") else ("[", "]")
         Notation.withStatedFuzz(Notation.renderToPlaces(exact.bigDecimal, statedPlace), s"$open$digits$close")
 

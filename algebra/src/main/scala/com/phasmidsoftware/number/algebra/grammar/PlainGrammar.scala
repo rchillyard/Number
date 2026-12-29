@@ -170,8 +170,14 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
       case Numeral.Success(w, next) =>
         Numeral.tolerance(next) match {
           case Numeral.Success((t, percent), after) =>
+            // NOTE the tolerance is held exactly as written, beside its Double (#1088).
             val fuzz: Fuzziness[Double] =
-              if percent then RelativeFuzz((BigDecimal(t) / 100).toDouble, Box) else AbsoluteFuzz(t.toDouble, Box)
+              if percent then
+                val r = Rational(BigDecimal(t) / 100)
+                RelativeFuzz(r.toDouble, Box, Some(r))
+              else
+                val r = Rational(BigDecimal(t))
+                AbsoluteFuzz(r.toDouble, Box, Some(r))
             Rational.parse(w).filter(_ => !w.exists("*(".contains(_))).fold(
               _ => Failure(s"not a value that can carry a tolerance: $w", start),
               r => Success(algebra.number(Real(r, Some(fuzz))()), after)
