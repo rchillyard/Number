@@ -211,6 +211,12 @@ trait Expression extends Lazy with Approximate {
     * A spreadsheet can use these to find which cells a formula depends on, and so what to
     * recalculate, without evaluating anything.
     *
+    * NOTE a reference is mutable: its cell may be given another value at any time. So simplification
+    * never uses the value a reference has now, and the conditions that test `references.isEmpty` are
+    * what ensure it; a reference stands as a variable. An identity that holds for any value applies to
+    * a reference too: A1 - A1 is 0, A1 + A1 is 2·A1 and A1/A1 is 1, the last by convention, since it
+    * does not hold where A1 is 0 (#1083). Materializing uses the values, for rendering only (#1059).
+    *
     * @return the set of references, empty for an expression that has none.
     */
   lazy val references: Set[CellReference] =

@@ -358,4 +358,37 @@ class ExternalSpec extends AnyFlatSpec with should.Matchers {
     withValues("1/A1", "A1" -> "sqrt(2)-1") shouldBe Success(("QuadraticSolution", "(1 + √2)", true))
     withValues("1/A1", "A1" -> "2+sqrt(3)") shouldBe Success(("QuadraticSolution", "(2 - √3)", true))
   }
+
+  behavior of "A reference stands as a variable (#1083)"
+
+  /**
+    * Parsers in which A1 has no value, a fuzzy value, and the values 0, 1 and √3.
+    */
+  private def parsersForA1: Seq[PlainParser] =
+    Seq(PlainParser, new PlainParser(resolver("A1" -> Real(1.5, 0.1))), new PlainParser(resolver("A1" -> WholeNumber(0))),
+      new PlainParser(resolver("A1" -> WholeNumber(1))), new PlainParser(resolver("A1" -> sqrt3)))
+
+  it should "simplify the same whatever value the reference has now" in {
+    // NOTE Robin on #1083: a reference is mutable, so it is never simplified by its value.
+    for ((w, x) <- Seq("A1 * B2" -> "A1·B2", "A1 + B2" -> "A1 + B2", "A1 ^ B2" -> "(A1 ∧ B2)", "B2 ^ A1" -> "(B2 ∧ A1)",
+      "sqrt(A1 * A1)" -> "((A1 ∧ 2) ∧ ½)", "(A1 ^ 2) ^ (1/2)" -> "((A1 ∧ 2) ∧ ½)"); parser <- parsersForA1)
+      withClue(s"$w: ") {
+        parser(w).map(_.simplify.render) shouldBe Success(x)
+      }
+  }
+  it should "apply an identity that holds for any value" in {
+    // DERIVED: each holds for every finite value of A1 and B2.
+    for ((w, x) <- Seq("A1 - A1" -> "0", "A1 + 0" -> "A1", "A1 * 1" -> "A1", "A1 ^ 1" -> "A1", "-(-A1)" -> "A1", "A1 + A1" -> "2·A1",
+      "A1 * A1" -> "(A1 ∧ 2)", "2 * A1 * 3" -> "6·A1", "(A1 + B2) - (A1 + B2)" -> "0", "A1 * B2 - B2 * A1" -> "0"); parser <- parsersForA1)
+      withClue(s"$w: ") {
+        parser(w).map(_.simplify.render) shouldBe Success(x)
+      }
+  }
+  it should "cancel a reference by division, by convention, though not where it is 0" in {
+    // NOTE Robin on #1083: x/x is 1, as it is in other algebra systems; with A1 = 0 the written-out 0/0 fails.
+    for (parser <- parsersForA1)
+      parser("A1 / A1").map(_.simplify) shouldBe Success(One)
+    new PlainParser(resolver("A1" -> WholeNumber(0)))("A1 / A1").map(_.materialize) shouldBe Success(WholeNumber(1))
+    PlainParser("0 / 0").map(_.materialize).isFailure shouldBe true
+  }
 }
