@@ -12,12 +12,8 @@ import com.phasmidsoftware.number.algebra.eager.RationalNumber.rationalLatexRend
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.{LatexRendererOps, latexCdot, latexPhi, latexPsi}
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core
-import com.phasmidsoftware.number.core.inner.Operations.doComposeValueDyadic
-import com.phasmidsoftware.number.core.inner.Value.fromRational
 import com.phasmidsoftware.number.core.inner.Notation.{sMiddleDot, sPhi, sPsi}
-import com.phasmidsoftware.number.core.inner.{Composite, DyadicOperationPlus, PureNumber, Rational, Representation}
-import com.phasmidsoftware.number.core.numerical
+import com.phasmidsoftware.number.core.inner.{Composite, PureNumber, Rational, Representation}
 import org.slf4j.{Logger, LoggerFactory}
 
 import scala.math.Fractional.Implicits.infixFractionalOps
@@ -32,7 +28,8 @@ import scala.language.implicitConversions
   * Solutions are subject to various operations such as addition, scaling, and number conversions.
   * Extends the `NumberLike` trait, inheriting behavior common to number-like entities.
   *
-  * CONSIDER why is there so much dependence on the core module here? We shouldn't need that at all! (#521)
+  * NOTE until 1.16.0 `QuadraticSolution.add(Rational)` added to the base through core's `Field`, `Value` and
+  * `Operations`; it uses algebra's own arithmetic now (#521).
   */
 sealed trait Algebraic extends Solution with Unitary with Scalable[Algebraic] {
   /**
@@ -402,15 +399,20 @@ case class QuadraticSolution(base: Scalar, offset: Structure, coefficient: Int, 
     *
     * @param addend the `Rational` value to be added to the current solution
     * @return a new `Algebraic` instance representing the sum of the current solution and the given `addend`
+    * NOTE the sum is done in algebra (#521). Until 1.16.0 it went through core's `Field` and `Value`, which also
+    * dropped the fuzz of a `Real` base; it is kept now.
+    *
     * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the addition with the specified solution is unsupported or leads to an error
     */
   def add(addend: Rational): Algebraic = {
-    val zo: Option[Scalar] = for
-      case numerical.RealField(n) <- Eager.valuableToMaybeField(base) if n.rep == PureNumber
-      value <- doComposeValueDyadic(n.nominalValue, fromRational(addend))(DyadicOperationPlus.functions)
-      field = numerical.RealField(numerical.FuzzyNumber(value, PureNumber, None))
-      case m: Scalar <- Some(Eager(field))
-    yield m
+    val zo: Option[Scalar] = base match {
+      case q: Q if q.isExact =>
+        Some(RationalNumber(q.toRational + addend).normalize)
+      case r: Real =>
+        Some(r + Real(addend, None)())
+      case _ =>
+        None
+    }
     FP.recover(zo.map(z => copy(base = z)(None)))(AlgebraException(s"QuadraticSolution: add($addend) not supported"))
   }
 

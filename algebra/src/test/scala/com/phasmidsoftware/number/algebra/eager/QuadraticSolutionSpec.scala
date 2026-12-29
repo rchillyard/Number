@@ -903,4 +903,25 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
   it should "give a Failure from Eager.multiply when LinearSolution * Rational is unsupported, not throw" in {
     (LinearSolution(WholeNumber(2).squareRoot): Eager).multiply(RationalNumber(3)).isFailure shouldBe true
   }
+
+  behavior of "QuadraticSolution.add(Rational), done in algebra (#521)"
+
+  it should "add a rational to an exact base exactly" in {
+    // DERIVED: (½ + √5) + ½ = 1 + √5; (1 - √2) + ⅓ = ⅓·4 - √2.
+    val root5 = InversePower(2, WholeNumber(5))
+    QuadraticSolution(RationalNumber(Rational(1, 2)), root5, 1, false).add(Rational(1, 2)) shouldBe QuadraticSolution(WholeNumber(1), root5, 1, false)
+    val root2 = InversePower(2, WholeNumber(2))
+    QuadraticSolution(WholeNumber(1), root2, -1, false).add(Rational(1, 3)) shouldBe QuadraticSolution(RationalNumber(Rational(4, 3)), root2, -1, false)
+  }
+  it should "keep the fuzz of a Real base" in {
+    // NOTE until 1.16.0 the sum went through core's Value and dropped the fuzz, so the result was exact.
+    val root5 = InversePower(2, WholeNumber(5))
+    val sum = QuadraticSolution(Real(1.5, 0.1), root5, 1, false).add(Rational(1, 2))
+    sum match {
+      case QuadraticSolution(r: Real, _, _, _) =>
+        r.value shouldBe Rational(2)
+        r.fuzz.isDefined shouldBe true
+      case x => fail(s"not a QuadraticSolution with a Real base: $x")
+    }
+  }
 }

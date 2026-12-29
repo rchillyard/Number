@@ -11,7 +11,7 @@ import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.eager.Angle.{angleIsCommutativeGroup, r180}
 import com.phasmidsoftware.number.algebra.util.AlgebraException
-import com.phasmidsoftware.number.core.inner.{Radian, Rational, Representation, Value}
+import com.phasmidsoftware.number.core.inner.{BoundaryBehavior, Modulo, Radian, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness}
 import com.phasmidsoftware.number.core.inner.Notation.{sDegree, sHalf, sPi}
 
@@ -106,32 +106,26 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
   // `r * (𝛑 + 𝛑)` would come out as zero instead of 2𝛑r. Since #1061 rendering does not call it
   // either, so an angle-valued result shows the turns it holds: see the class NOTE.
   lazy val normalize: Angle = number.normalize match {
+    // NOTE the modulation is done on the Rational in algebra (#521). Until 1.16.0 it went through core's
+    // Radian.modulate, wrapping the Rational in a Value, which reached the same Modulo.normalize.
     case WholeNumber(x) =>
-      Angle.named(Angle(Radian.modulate(Value.fromRational(Rational(x)))))
+      Angle.named(new Angle(RationalNumber(Angle.modulate(Rational(x))).normalize)())
     case RationalNumber(r, _) =>
-      Angle.named(Angle(Radian.modulate(Value.fromRational(r))))
+      Angle.named(new Angle(RationalNumber(Angle.modulate(r)).normalize)())
     case Real(value, fuzz) =>
       // NOTE the fuzz must be carried across explicitly. Going through Angle(Value) would reach
       // Angle's Double case, which builds Real(x) and so replaces the stated fuzz with whatever
       // Fuzziness.fuzzForDouble makes of the modulated value (#530).
       // NOTE modulate the Rational, not its Double. A Real's value is a Rational since #689, and
-      // subtracting a whole number of half-turns from one is exact, so there is no reason to go
-      // through a Double and lose the digits. The Double arm below is kept for whatever still
-      // comes back in that shape.
-      Radian.modulate(Value.fromRational(value)) match {
-        // NOTE modulation subtracts a whole number of half-turns, which leaves the absolute
-        // uncertainty alone. So an unchanged value keeps its fuzz as it stands, while a changed
-        // one needs a relative fuzz re-expressed as absolute against the value it was relative
-        // to, or it would come to mean a different quantity.
-        case Left(Right(r)) =>
-          val carried = if (r == value) fuzz else fuzz.flatMap(_.normalize(value.toDouble, relative = false))
-          new Angle(new Real(r, carried)())()
-        case Left(Left(Some(x))) =>
-          val carried = if (x == value.toDouble) fuzz else fuzz.flatMap(_.normalize(value.toDouble, relative = false))
-          new Angle(Real(x, carried))()
-        case v =>
-          Angle(v)
-      }
+      // subtracting a whole number of turns from one is exact, so there is no reason to go
+      // through a Double and lose the digits.
+      // NOTE modulation subtracts a whole number of turns, which leaves the absolute
+      // uncertainty alone. So an unchanged value keeps its fuzz as it stands, while a changed
+      // one needs a relative fuzz re-expressed as absolute against the value it was relative
+      // to, or it would come to mean a different quantity.
+      val r = Angle.modulate(value)
+      val carried = if (r == value) fuzz else fuzz.flatMap(_.normalize(value.toDouble, relative = false))
+      new Angle(new Real(r, carried)())()
     case _ =>
       throw AlgebraException(s"normalize: unexpected type $number")
   }
@@ -447,6 +441,19 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
   * rational numbers and comply with the algebraic structure of a commutative group.
   */
 object Angle {
+
+  /**
+    * A multiple of 𝛑 reduced to (-1, 1], by whole turns: 3 is 1 and -1 is 1 (#521).
+    *
+    * NOTE an undefined or infinite multiple has no point on the circle, and is given back as it is, as core's
+    * `Radian.modulate` did with the undefined `Value` it became (#539).
+    *
+    * @param r the multiple of 𝛑.
+    * @return the multiple in (-1, 1] at the same point of the circle.
+    */
+  private[eager] def modulate(r: Rational): Rational =
+    if r.isNaN || r.isInfinite then r
+    else Modulo.normalize(r, Rational.negOne, Rational.one, inclusive = false, BoundaryBehavior.angle[Rational])
 
   /**
     * A rendered coefficient followed by 𝛑: 1 is left out, and -1 is written as - (#1061).

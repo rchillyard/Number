@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.algebra.eager
 
 import algebra.ring.AdditiveCommutativeGroup
-import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real}
+import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real, WholeNumber}
 import com.phasmidsoftware.number.core.inner.Value
 import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Rational, RelativeFuzz}
 import org.scalatest.flatspec.AnyFlatSpec
@@ -176,5 +176,21 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
 
   it should "answer signum rather than throw" in {
     noException should be thrownBy Angle(Value.fromDouble(None)).signum
+  }
+
+  behavior of "Angle.normalize, done in algebra (#521)"
+
+  it should "reduce a multiple of pi to (-1, 1] by whole turns" in {
+    // DERIVED: 3𝛑 is 𝛑; -𝛑 is 𝛑, the boundary taking the maximum; 7𝛑/2 is -½𝛑; 5𝛑/2 is ½𝛑; 2𝛑 is 0.
+    Angle(3).normalize shouldBe Angle(1).normalize
+    Angle(-1).normalize.number shouldBe WholeNumber(1)
+    Angle(Rational(7, 2)).normalize.number shouldBe RationalNumber(Rational(-1, 2))
+    Angle(Rational(5, 2)).normalize.number shouldBe RationalNumber(Rational(1, 2))
+    Angle(2).normalize.number shouldBe WholeNumber(0)
+  }
+  it should "keep the fuzz of a Real it reduces" in {
+    // DERIVED: 2.5 ± 0.1 less one turn is 0.5 ± 0.1; the absolute uncertainty is unchanged.
+    val normalized = new Angle(new Real(Rational(5, 2), Some(AbsoluteFuzz(0.1, Box)))())().normalize
+    normalized.number shouldBe new Real(Rational(1, 2), Some(AbsoluteFuzz(0.1, Box)))()
   }
 }
