@@ -4,7 +4,7 @@ ThisBuild / organization := "com.phasmidsoftware"
 
 // NOTE a patch version after a release: under pvp a patch must be binary compatible, which MiMa
 // checks against previousRelease, so a break has to be a deliberate move to 1.16.0.
-ThisBuild / version := "1.15.6"
+ThisBuild / version := "1.15.6-SNAPSHOT"
 
 val scalaVersionNumber = "3.9.0" // the current LTS
 val catsVersion = "2.13.0"
