@@ -100,10 +100,18 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     // the quantity. Both halves are asserted, since the pair is a good example of the division.
     (Expression(∞) == Infinity) shouldBe false
     Eq[Expression].eqv(Expression(∞), Infinity) shouldBe true
-    simplifiesTo(-Infinity + Infinity, Noop.apply)
-    simplifiesTo(Infinity + -Infinity, Noop.apply)
-    simplifiesTo(Zero * Infinity, Noop.apply)
-    simplifiesTo(Infinity * Zero, Noop.apply)
+    // NOTE an indeterminate form says why it has no value (#1071); these were Noop("NaN").
+    simplifiesTo(-Infinity + Infinity, Noop("∞ − ∞ is undefined"))
+    simplifiesTo(Infinity + -Infinity, Noop("∞ − ∞ is undefined"))
+    simplifiesTo(Zero * Infinity, Noop("0 × ∞ is undefined"))
+    simplifiesTo(Infinity * Zero, Noop("0 × ∞ is undefined"))
+  }
+  it should "give ∞ times a number the product of the signs (#1071)" in {
+    simplifiesTo(MinusOne * Infinity, -Infinity)
+    simplifiesTo(Infinity * MinusOne, -Infinity)
+    simplifiesTo(Two * Infinity, Infinity)
+    simplifiesTo(MinusOne * -Infinity, Infinity)
+    simplifiesTo(-Infinity * -Infinity, Infinity)
   }
 
   it should "obey the Noop rules" in {

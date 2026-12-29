@@ -37,8 +37,8 @@ class WorksheetValuesSpec extends AnyFlatSpec with should.Matchers {
   it should "give φ² = φ + 1 and φ + ψ = 1" in {
     // Wolfram: N[GoldenRatio^2] = 2.6180339887498948482.
     (phi * phi).materialize.toDouble shouldBe 2.618033988749895 +- 1E-15
-    // DERIVED: 1.5 + √1.25 = (3 + √5)/2 = φ + 1.
-    (phi * phi).simplify.toLatex shouldBe "1.5 + \\sqrt{1.25}"
+    // NOTE this was the value, "1.5 + \\sqrt{1.25}" = (3 + √5)/2 = φ + 1: a quadratic value is written as its formula (#1069).
+    (phi * phi).simplify.toLatex shouldBe "1 + \\varphi"
     // Wolfram: FullSimplify[GoldenRatio + (1 - Sqrt[5])/2] = 1.
     (phi + psi).toLatex shouldBe "1"
   }

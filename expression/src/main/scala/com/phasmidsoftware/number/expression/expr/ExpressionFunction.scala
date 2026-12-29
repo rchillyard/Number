@@ -686,6 +686,9 @@ case object Negate extends ExpressionMonoFunction("-", lift1(x => -x), Parity.Od
       Some(Eager(RealField(FuzzyNumber(Value.negate(v), f, None))))
     case Valuable(RealField(FuzzyNumber(v, f@Radian, None))) =>
       Some(Eager(RealField(FuzzyNumber(Value.negate(v), f, None))))
+    // NOTE an exact real quadratic value negates exactly: -(2 - √5) is -2 + √5 (#1069).
+    case s: eager.QuadraticSolution if s.isExact && !s.imaginary =>
+      Try(s.negate).toOption
     case _ =>
       None
   }
@@ -722,6 +725,9 @@ case object Reciprocal extends ExpressionMonoFunction(Notation.sReciprocal, lift
     case Valuable(RealField(FuzzyNumber(v, f@inner.NthRoot(_), None))) =>
       Value.inverse(v).map(x =>
         Eager(RealField(FuzzyNumber(x, f, None))))
+    // NOTE the reciprocal of a root of a positive rational is the root of its reciprocal: 1/√5 is √⅕ (#1069).
+    case ip: eager.InversePower if ip.isExact && ip.number.signum > 0 =>
+      Try(eager.InversePower(ip.n, eager.Number.one / ip.number)).toOption
     case _ =>
       None
   }
@@ -734,7 +740,7 @@ case object Reciprocal extends ExpressionMonoFunction(Notation.sReciprocal, lift
     *         and the `AnyLog` condition using the logical "or" operation.
     */
   def paramContext(context: Context): Context =
-    RestrictedContext(PureNumber) `or` AnyLog
+    RestrictedContext(PureNumber) `or` AnyLog `or` AnyRoot
 }
 
 /**
@@ -769,21 +775,20 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), Some(e
     * NOTE the right operand is evaluated in the left operand's representation, which keeps a sum of
     * values that cannot be added exactly from being added. A rational and a square root can be: they
     * make a `QuadraticSolution`, which `applyExact` already builds. But √3 is not a pure number, nor
-    * 1 a square root, so the pair was refused before `applyExact` was reached. A formula has this
-    * pair to add when a cell reference stands for the root: 1 + A4 with A4 = √3 cannot be simplified,
-    * since a reference's value is not used in simplification (#1051), and was approximated (#1053).
+    * 1 a square root, so the pair was refused before `applyExact` was reached. So were two quadratic
+    * values, which have no single representation: 𝛗^3 - 𝛙^3 under a product was approximated (#1069).
     *
     * @param a       the first expression.
     * @param b       the second expression.
     * @param context the context of the sum.
     * @return the sum, if it can be evaluated exactly in `context`.
     */
+  // NOTE this fallback was for a sum with a cell reference only (#1053), because evaluating a written-out
+  // 1 + √3 first pre-empted the Root forms that made (√3 + 1)·(√3 - 1) simplify to 2. Since #1069 a product of
+  // two quadratic values is exact too, so it applies to every sum: whether an operand is a reference is not
+  // something evaluation should ask.
   override def evaluate(a: Expression, b: Expression)(context: Context): Option[Eager] =
-    // NOTE only for a sum with a cell reference. A written-out sum such as 1 + √3 is made exact in
-    // simplification, through the Root machinery, whose forms multiply out exactly: that is how
-    // (√3 + 1)·(√3 - 1) simplifies to 2. Applied to written-out sums too, this fallback would
-    // evaluate 1 + √3 first and pre-empt those forms, and (√3 + 1)·(√3 - 1) would not be 2.
-    super.evaluate(a, b)(context) orElse Option.when(a.references.nonEmpty || b.references.nonEmpty) {
+    super.evaluate(a, b)(context) orElse {
       // A rational, or an exact quadratic value, with a square root of a rational as one.
       def quadratic(x: Eager): Option[Eager] = x match {
         case q: (eager.WholeNumber | RationalNumber) => Some(q)
@@ -810,9 +815,9 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), Some(e
         y <- quadraticOf(b)
         if x.isInstanceOf[eager.QuadraticSolution] || y.isInstanceOf[eager.QuadraticSolution]
         z <- applyExact(x, y)
-      } yield z
+      } yield z.normalize // NOTE so that (1 + √3) + (0 - √3) is 1, not 1 + 0·√3
       context.qualifyingEagerValue(eo)
-    }.flatten
+    }
 
   /**
     * Applies a binary operation to the provided `Valuable` elements `a` and `b`, with stricter evaluation rules,
@@ -918,6 +923,47 @@ case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multipl
     FP.toOptionWithLog(e => logger.warn(s"Failure: Product.applyExact: $e"))(matchExact(a, b)).flatten
 
   /**
+    * Evaluates a product, as any function is evaluated, or, where that fails, as a product of exact quadratic values.
+    *
+    * NOTE a `QuadraticSolution` such as 1 + 𝛗 has no single representation, a rational base with a surd, so the right
+    * operand's context cannot be derived from it and the product was never tried: 𝛗^10, which simplifies to a
+    * product of powers of 1 + 𝛗, was approximated (#1069). The fallback takes only exact real quadratic values and
+    * rationals, at least one of them quadratic, whose product `applyExact` computes in ℚ(√p).
+    *
+    * @param a       the first expression.
+    * @param b       the second expression.
+    * @param context the context of the product.
+    * @return the product, if it can be evaluated exactly in `context`.
+    */
+  override def evaluate(a: Expression, b: Expression)(context: Context): Option[Eager] =
+    super.evaluate(a, b)(context) orElse {
+      def quadratic(x: Eager): Boolean = x match {
+        case s: eager.QuadraticSolution => s.isExact && !s.imaginary
+        case ip: eager.InversePower => ip.isExact && ip.number.signum > 0
+        case _: (eager.WholeNumber | RationalNumber) => true
+        case _ => false
+      }
+      // NOTE Reciprocal evaluates only a pure number or a log, so 1/√5 is read here as the root of 1/5:
+      // (𝛗^3 - 𝛙^3)/√5 is √20 times it, which is 2.
+      def operand(e: Expression): Option[Eager] = e match {
+        case UniFunction(y, Reciprocal) =>
+          y.evaluate(AnyContext).collect {
+            case ip: eager.InversePower if ip.isExact && ip.number.signum > 0 => eager.InversePower(ip.n, eager.Number.one / ip.number)
+          }
+        case _ =>
+          e.evaluate(AnyContext)
+      }
+      def irrational(x: Eager): Boolean = x.isInstanceOf[eager.QuadraticSolution] || x.isInstanceOf[eager.InversePower]
+      val eo = for {
+        x <- operand(a) if quadratic(x)
+        y <- operand(b) if quadratic(y)
+        if irrational(x) || irrational(y)
+        z <- applyExact(x, y)
+      } yield z
+      context.qualifyingEagerValue(eo)
+    }
+
+  /**
     * Recursive method matchExact (co-recursive with applyExact).
     *
     * Attempts to match two `Eager` elements exactly under specific conditions and returns the result encapsulated
@@ -971,6 +1017,19 @@ case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multipl
         Some(x * y.toRational).filter(_.isExact)
       case (x: eager.WholeNumber, y: Scalable[Eager] @unchecked) =>
         Some(y * x.toRational).filter(_.isExact)
+      // NOTE two roots of the same degree and non-negative radicands multiply into one, as in simplification (#1068):
+      // a numerator that evaluates to √20, over √5, is 2 (#1069).
+      case (x: eager.InversePower, y: eager.InversePower) if x.n == y.n && x.isExact && y.isExact && x.number.signum >= 0 && y.number.signum >= 0 =>
+        Some(eager.InversePower(x.n, x.number * y.number).normalize)
+      // NOTE two exact quadratic values with the same surd multiply exactly, in ℚ(√p): 𝛗·𝛗 is 1 + 𝛗, and
+      // (1 + 𝛗)·𝛗 is 2 + √5 (#1069). QuadraticSolution.* throws for the pairs it does not support.
+      case (x: eager.QuadraticSolution, y: eager.QuadraticSolution) if x.isExact && y.isExact =>
+        x.multiply(y).filter(_.isExact)
+      // NOTE a square root is the quadratic value 0 + √r, so it multiplies a quadratic value too: (0 + √20)·√⅕ is 2.
+      case (x: eager.QuadraticSolution, y@eager.InversePower(2, _)) if x.isExact && y.isExact && y.number.signum >= 0 =>
+        x.multiply(eager.QuadraticSolution(eager.WholeNumber(0), y, 1)()).filter(_.isExact)
+      case (x@eager.InversePower(2, _), y: eager.QuadraticSolution) if x.isExact && y.isExact && x.number.signum >= 0 =>
+        y.multiply(eager.QuadraticSolution(eager.WholeNumber(0), x, 1)()).filter(_.isExact)
       case CanMultiplyAndNumber(x, y) =>
         Option.when(x.isExact && y.isExact)((x * y).materialize).filter(_.isExact)
       case ValueExpressionAndNumber(ValueExpression(x, _), y) =>
@@ -1041,6 +1100,15 @@ case object Power extends ExpressionBiFunction(Notation.sPower, lift2((x, y) => 
     //      Some(b)
     case (x: eager.InversePower, y: eager.ExactNumber) =>
       x.pow(y).asInstanceOf[Option[Eager]]
+    // NOTE an exact real quadratic value to a small whole power is exact, by repeated multiplication in ℚ(√p):
+    // (1 + 𝛗)² is (7 + 3√5)/2 (#1069). The bound keeps the radicand's digits from growing without limit.
+    case (x: eager.QuadraticSolution, eager.WholeNumber(n)) if x.isExact && !x.imaginary && n >= 1 && n <= 64 =>
+      (2 to n.toInt).foldLeft(Option[Eager](x)) {
+        case (Some(p: eager.QuadraticSolution), _) => p.multiply(x)
+        // NOTE a product that has become rational, such as 𝛗·𝛙 = -1, multiplies x as a rational.
+        case (Some(r: (eager.WholeNumber | RationalNumber)), _) => Try(x * r.toRational).toOption
+        case _ => None
+      }.filter(_.isExact)
     // NOTE e to an exact rational power is exact, as core keeps it (#906): (e^r)^y is e^(ry).
     case (x: eager.NaturalExponential, y: (eager.WholeNumber | RationalNumber)) if x.isExact && y.isExact =>
       x.exponent match {
@@ -1110,8 +1178,9 @@ abstract class SineCos(sine: Boolean, parity: Parity) extends ExpressionMonoFunc
       Some(if sine then Eager.zero else Eager.one)
     case Angle.piBy2 =>
       Some(if sine then Eager.one else Eager.zero)
-    case Angle.piBy4 =>
-      Some(Eager.rootHalf)
+    // NOTE the other multiples of 𝛑/4 and 𝛑/6 (#1070). Only 𝛑/4 itself used to be exact.
+    case a@Angle(eager.WholeNumber(_) | RationalNumber(_, _), _) if SineCos.exactMultiple(a).nonEmpty =>
+      SineCos.exactMultiple(a).flatMap(r => SineCos.exactSine(if sine then r else SineCos.complement(r)))
     case Angle.pi =>
       Some(if sine then Eager.zero else Eager.minusOne)
     case Angle.negPi =>
@@ -1127,6 +1196,45 @@ abstract class SineCos(sine: Boolean, parity: Parity) extends ExpressionMonoFunc
 
 object SineCos {
   def evaluate(sine: Boolean)(x: Field): Field = if sine then x.sin else x.cos
+
+  /**
+    * The multiple of 𝛑, in (-1, 1], of a normalized exact angle that is a multiple of 𝛑/4 or 𝛑/6 (#1070).
+    */
+  private[expr] def exactMultiple(a: Angle): Option[Rational] = {
+    val maybeR: Option[Rational] = a.number match {
+      case eager.WholeNumber(x) => Some(Rational(x))
+      case RationalNumber(r, _) => Some(r)
+      case _ => None
+    }
+    maybeR.filter(r => (r * 4).isWhole || (r * 6).isWhole)
+  }
+
+  /**
+    * cos(r𝛑) is sin((½ - r)𝛑): the multiple of 𝛑 whose sine is the cosine of r𝛑, in (-1, 1].
+    */
+  private[expr] def complement(r: Rational): Rational = {
+    val c = Rational.half - r
+    if c.compare(Rational.one) > 0 then c - Rational.two else c
+  }
+
+  /**
+    * The exact sine of r𝛑, for r in (-1, 1] a multiple of ¼ or ⅙ (#1070).
+    * A negative root has no exact form that materializes (see #1063), so it is left to approximation.
+    */
+  private[expr] def exactSine(r: Rational): Option[Eager] =
+    if r.signum < 0 then exactSine(-r).collect {
+      case x: eager.Number => x.negate
+      case ip: eager.InversePower => eager.QuadraticSolution(eager.WholeNumber(0), ip, -1)()
+    }
+    else {
+      val reference = if r.compare(Rational.half) > 0 then Rational.one - r else r
+      if reference == Rational.zero then Some(Eager.zero)
+      else if reference == Rational(1, 6) then Some(Eager.half)
+      else if reference == Rational(1, 4) then Some(Eager.rootHalf)
+      else if reference == Rational(1, 3) then Some(RationalNumber(Rational(3, 4)).squareRoot)
+      else if reference == Rational.half then Some(Eager.one)
+      else None
+    }
 }
 
 /**

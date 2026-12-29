@@ -262,9 +262,9 @@ class ExpressionMatchers(using val matchLogger: MatchLogger) extends Matchers {
     */
   private def rootsCombinerAggregate: Matcher[Aggregate, Expression] = Matcher[Aggregate, Expression]("ExpressionMatchers:rootsCombinerAggregate") {
     case a@Aggregate(Product, xs) =>
-      val roots: Seq[(eager.InversePower, Int)] = xs.zipWithIndex.collect {
-        case (ValueExpression(ip: eager.InversePower, _), i) if ip.n > 1 && (ip.n % 2 == 1 || ip.number.signum >= 0) => ip -> i
-      }
+      // NOTE a parsed square root, sqrt(2), simplifies to a QuadraticRoot, not to the literal √2, so PrincipalRoot
+      // reads both: until #1068 only cube roots combined here, as ∛2 stays literal.
+      val roots: Seq[(eager.InversePower, Int)] = xs.zipWithIndex.collect { case (PrincipalRoot(ip), i) => ip -> i }
       roots.groupBy(_._1.n).values.collectFirst { case (p1, i1) +: (p2, i2) +: _ => (p1, i1, p2, i2) } match {
         case Some((p1, i1, p2, i2)) =>
           // NOTE normalized, so that √3 · √3 is 3 rather than √9.

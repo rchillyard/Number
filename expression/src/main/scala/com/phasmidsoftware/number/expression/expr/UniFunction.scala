@@ -153,8 +153,8 @@ case class UniFunction(x: Expression, f: ExpressionMonoFunction) extends Composi
   lazy val identitiesMatcher: em.AutoMatcher[Expression] =
     em.Matcher("UniFunction:identitiesMatcher") {
       // Noop special case
-      case UniFunction(Noop(_), _) =>
-        em.Match(Noop.apply)
+      case UniFunction(n@Noop(_), _) =>
+        em.Match(n)
 
       // Zero special cases
       case UniFunction(Zero, Exp) =>

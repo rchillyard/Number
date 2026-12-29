@@ -10,5 +10,5 @@ val maybeEager: Option[com.phasmidsoftware.number.algebra.eager.Eager] = Some(
 )
 val res2: Int = 3
 val res3: Expression = (1 + 𝛗)
-val res4: String = "1.5 + \\sqrt{1.25}"
+val res4: String = "1 + \\varphi"
 val res5: String = "1"

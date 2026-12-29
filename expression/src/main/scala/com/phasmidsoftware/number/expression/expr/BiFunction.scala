@@ -122,10 +122,17 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     */
   lazy val structuralMatcher: em.AutoMatcher[Expression] = em.Matcher[Expression, Expression]("BiFunction:structuralMatcher") {
     // NOTE: Canonical ordering — swap commutative operands if out of order.
-    case BiFunction(Noop(_), _, _) | BiFunction(_, Noop(_), _) =>
-      em.Match(Noop.apply)
+    // NOTE a Noop keeps its own message, so that "∞ − ∞ is undefined" reaches the caller (#1071).
+    case BiFunction(n@Noop(_), _, _) =>
+      em.Match(n)
+    case BiFunction(_, n@Noop(_), _) =>
+      em.Match(n)
     case BiFunction(Infinity, UniFunction(Infinity, Negate), Sum) | BiFunction(UniFunction(Infinity, Negate), Infinity, Sum) =>
-      em.Match(Noop.apply)
+      em.Match(Noop(BiFunction.infinityMinusInfinity))
+    // NOTE ∞ times a number of known sign is ∞ with the product of the signs: -1/0 is -∞ (#1071).
+    // A factor whose sign is unknown, whose signum is 0 though it is not zero, is left alone.
+    case BiFunction(x, y, Product) if BiFunction.signedInfinity(x, y).orElse(BiFunction.signedInfinity(y, x)).nonEmpty =>
+      em.Match(BiFunction.signedInfinity(x, y).orElse(BiFunction.signedInfinity(y, x)).get)
     // NOTE a fuzzy factor that appears more than once is one quantity, raised to a power (#971).
     // Collecting it here, before its neighbours are combined with it, keeps its uses correlated: g·t·t
     // is g·t², whose fuzz is 2 × t's, not g·t combined with t as if they were independent.
@@ -138,7 +145,7 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     case IsCommutative(x, y, f) if summon[Ordering[Expression]].gt(x, y) =>
       em.Match(BiFunction(y, x, f)).flatMap(structuralMatcher)
     case BiFunction(Zero, Infinity, Product) | BiFunction(Infinity, Zero, Product) =>
-      em.Match(Noop.apply)
+      em.Match(Noop(BiFunction.zeroTimesInfinity))
     // NOTE: any other BiFunction involving Infinity results in Infinity
     case BiFunction(Infinity, _, _) | BiFunction(_, Infinity, _) =>
       em.Match(Infinity)
@@ -398,6 +405,15 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
       //        simplifyComplexProduct(m, x)
       case InversePowerTimesNumberCommutative(ip, b) if foldsIntoRoot(ip.n, b) =>
         em.matchIfDefined(simplifyInversePowerTimesNumber(ip, b))(this)
+      // NOTE two roots of the same degree, either of which may be the QuadraticRoot that sqrt(c) simplifies to,
+      // combine into one: √2·√3 is √6 and √2·√8 is 4 (#1068). The case above sees only literal roots.
+      case (PrincipalRoot(p1), PrincipalRoot(p2)) if p1.n == p2.n =>
+        em.Match(Literal(InversePower(p1.n, p1.number * p2.number).normalize))
+      // NOTE likewise a root over a root of the same degree, which (𝛗 - 𝛙)/√5 needs to be 1 (#1068, #1069).
+      case (PrincipalRoot(p1), UniFunction(PrincipalRoot(p2), Reciprocal)) if p1.n == p2.n && !p2.number.isZero =>
+        em.matchIfSuccess(p1.number.divide(p2.number).map(q => Literal(InversePower(p1.n, q).normalize)))((a, b))
+      case (UniFunction(PrincipalRoot(p2), Reciprocal), PrincipalRoot(p1)) if p1.n == p2.n && !p2.number.isZero =>
+        em.matchIfSuccess(p1.number.divide(p2.number).map(q => Literal(InversePower(p1.n, q).normalize)))((a, b))
       case (QuadraticRoot(quadratic: QuadraticEquation, b1, _), QuadraticRoot(e2, b2, _)) if quadratic == e2 && b1 != b2 =>
         em.Match(quadratic.conjugateProduct)
       // CONSIDER the following case should be copied for Sum (not just Product) (#400)
@@ -725,6 +741,31 @@ object BiFunction {
   def apply(dt: DyadicTriple): BiFunction = {
     val tuple = (dt.l.asTuple, dt.r)
     new BiFunction(tuple._1._2, tuple._2, tuple._1._1)
+  }
+
+  // NOTE the message a Noop carries for an indeterminate form; a spreadsheet shows it as the cell's error (#1071).
+  private[expr] val infinityMinusInfinity: String = "∞ − ∞ is undefined"
+  private[expr] val zeroTimesInfinity: String = "0 × ∞ is undefined"
+
+  /**
+    * The product of `x`, which is ∞ or -∞, and `y`, where `y` has a known sign (#1071).
+    * A zero `y` is left to the 0 × ∞ case; a `y` whose sign is unknown gives `None`.
+    */
+  private[expr] def signedInfinity(x: Expression, y: Expression): Option[Expression] = {
+    val maybeSign: Option[Int] = x match {
+      case Infinity => Some(1)
+      case UniFunction(Infinity, Negate) => Some(-1)
+      case _ => None
+    }
+    for {
+      s <- maybeSign
+      t = y match {
+        case Infinity => 1
+        case UniFunction(Infinity, Negate) => -1
+        case _ => y.signum
+      }
+      if t != 0
+    } yield if s * t > 0 then Infinity else UniFunction(Infinity, Negate)
   }
 
   /**

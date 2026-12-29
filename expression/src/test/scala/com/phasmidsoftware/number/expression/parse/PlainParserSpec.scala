@@ -126,4 +126,88 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     materialized("e/(2*pi)").map(_._3) shouldBe Success(false)
     materialized("(pi/3)/(2/3)") shouldBe Success(("Angle", "½𝛑", true))
   }
+
+  behavior of "sine and cosine of a multiple of 𝛑/6 or 𝛑/4 (#1070)"
+
+  it should "give the exact values in the table" in {
+    // DERIVED: sin(𝛑/6) = cos(𝛑/3) = ½; sin(𝛑/3) = cos(𝛑/6) = ½√3 = √¾; sin(𝛑/4) = cos(𝛑/4) = √½.
+    for ((w, expected) <- Seq("sin(pi/6)" -> "½", "cos(pi/3)" -> "½", "sin(pi/3)" -> "√¾", "cos(pi/6)" -> "√¾",
+                              "sin(5*pi/6)" -> "½", "sin(7*pi/6)" -> "-½", "cos(2*pi/3)" -> "-½", "sin(3*pi/4)" -> "√½",
+                              "cos(-pi/3)" -> "½", "sin(-pi/6)" -> "-½"))
+      materialized(w).map(x => (x._2, x._3)) shouldBe Success((expected, true))
+  }
+  it should "be exact, with the right value, for every multiple of 𝛑/6 and 𝛑/4 in a turn" in {
+    // NOTE a negative root, such as cos(5𝛑/6) = -√¾, is QuadraticSolution(0, √¾, -1), which renders as -√¾.
+    for {
+      k <- 0 until 24 if k % 2 == 0 || k % 3 == 0
+      (f, g) <- Seq("sin" -> ((x: Double) => math.sin(x)), "cos" -> ((x: Double) => math.cos(x)))
+    } {
+      val x = p.apply(s"$f($k*pi/12)").get.materialize
+      withClue(s"$f(${k}𝛑/12) = ${x.render}: ") {
+        x.isExact shouldBe true
+        x.toDouble shouldBe g(k * math.Pi / 12) +- 1E-15
+      }
+    }
+  }
+  it should "square a negative root exactly" in {
+    materialized("cos(5*pi/6)") shouldBe Success(("QuadraticSolution", "-√¾", true))
+    materialized("cos(5*pi/6)^2") shouldBe Success(("RationalNumber", "¾", true))
+  }
+  it should "leave the other multiples of 𝛑/12 approximate" in {
+    for (w <- Seq("sin(pi/12)", "cos(5*pi/12)"))
+      materialized(w).map(_._3) shouldBe Success(false)
+  }
+
+  behavior of "a product or quotient of two roots of the same degree (#1068)"
+
+  it should "combine two different square roots" in {
+    // DERIVED: √a·√b = √(ab) for a, b ≥ 0: √6; √16 = 4; √36 = 6.
+    materialized("sqrt(2) * sqrt(3)") shouldBe Success(("InversePower", "√6", true))
+    materialized("sqrt(2) * sqrt(8)") shouldBe Success(("WholeNumber", "4", true))
+    materialized("sqrt(2) * sqrt(18)") shouldBe Success(("WholeNumber", "6", true))
+    materialized("sqrt(2) * sqrt(3) * sqrt(6)") shouldBe Success(("WholeNumber", "6", true))
+    p.apply("sqrt(2) * sqrt(3)").map(_.simplify.materialize.render) shouldBe Success("√6")
+  }
+  it should "still combine equal square roots and cube roots" in {
+    materialized("sqrt(3) * sqrt(3)") shouldBe Success(("WholeNumber", "3", true))
+    materialized("∛2 * ∛4") shouldBe Success(("WholeNumber", "2", true))
+  }
+  it should "divide a root by a root" in {
+    materialized("sqrt(5) / sqrt(5)") shouldBe Success(("WholeNumber", "1", true))
+    // DERIVED: 𝛗 - 𝛙 = √5, a literal root, over the parsed √5.
+    materialized("(𝛗 - 𝛙)/sqrt(5)") shouldBe Success(("WholeNumber", "1", true))
+    // DERIVED: √8/√2 = √4 = 2.
+    materialized("sqrt(8) / sqrt(2)") shouldBe Success(("WholeNumber", "2", true))
+  }
+  it should "not combine roots of negative radicands" in {
+    // DERIVED: i·i = -1, which √1 would get wrong.
+    materialized("sqrt(-1) * sqrt(-1)").map(_._2) shouldBe Success("-1")
+  }
+
+  behavior of "powers of 𝛗 and Binet's formula (#1069)"
+
+  /**
+    * The value a formula materializes to, as a Double, with whether it is exact.
+    */
+  private def exactValue(w: String): scala.util.Try[(Double, Boolean)] =
+    p.apply(w).map(_.materialize).map(x => (x.toDouble, x.isExact))
+
+  it should "give exact powers of 𝛗" in {
+    // DERIVED: 𝛗ⁿ = F(n-1) + F(n)·𝛗, so 𝛗³ = 1 + 2𝛗 = 2 + √5, and 𝛗¹⁰ = 34 + 55𝛗 = (123 + 55√5)/2.
+    materialized("𝛗^3") shouldBe Success(("QuadraticSolution", "(2 + √5)", true))
+    materialized("𝛗^10") shouldBe Success(("QuadraticSolution", "(61.5 + √3781.25)", true))
+    exactValue("𝛗^10").map(_._1) shouldBe Success((123 + 55 * math.sqrt(5)) / 2)
+  }
+  it should "give 𝛗² - 𝛙² as √5" in {
+    // DERIVED: 𝛗² - 𝛙² = (𝛗 - 𝛙)(𝛗 + 𝛙) = √5 · 1.
+    materialized("𝛗^2 - 𝛙^2") shouldBe Success(("InversePower", "√5", true))
+  }
+  it should "give the Fibonacci numbers exactly by Binet's formula" in {
+    // OEIS: A000045, F(1) … F(20).
+    val fibonacci = Seq(1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765)
+    for ((f, n) <- fibonacci.zipWithIndex.map((f, i) => (f, i + 1)))
+      withClue(s"F($n): ") {
+        materialized(s"(𝛗^$n - 𝛙^$n)/sqrt(5)") shouldBe Success(("WholeNumber", f.toString, true))
+      }
+  }
 }
