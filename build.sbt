@@ -279,7 +279,12 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.copy(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int,Boolean,scala.Option)com.phasmidsoftware.number.algebra.eager.QuadraticSolution"),
     ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.this(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int,Boolean,scala.Option)Unit"),
     ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution._1()com.phasmidsoftware.number.algebra.eager.Structure"),
-    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.copy$default$1()com.phasmidsoftware.number.algebra.eager.Structure")
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.copy$default$1()com.phasmidsoftware.number.algebra.eager.Structure"),
+    // #1018: Scalar is Negatable[Scalar], so negate gives a Scalar, where it gave a Structure.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Scalar.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.Angle.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.negate()com.phasmidsoftware.number.algebra.eager.Structure")
   )
 )
 

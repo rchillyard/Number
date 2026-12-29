@@ -884,6 +884,9 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
     q.negate shouldBe QuadraticSolution(WholeNumber(-1), InversePower(2, WholeNumber(2)), -1, false)
     q.negate.isExact shouldBe true
     q.negate.negate shouldBe q
+    // DERIVED: a Scalar negates to a Scalar, so the base needs no conversion.
+    val minusTwo: Scalar = (WholeNumber(2): Scalar).negate
+    minusTwo shouldBe WholeNumber(-2)
   }
 
   it should "still cancel the surd when the two branches are added" in {

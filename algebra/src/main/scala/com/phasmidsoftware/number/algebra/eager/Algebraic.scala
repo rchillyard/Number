@@ -330,7 +330,7 @@ case class QuadraticSolution(base: Scalar, offset: Structure, coefficient: Int, 
     *         of the current quadratic solution
     */
   lazy val negate: QuadraticSolution =
-    copy(base = base * Rational.negOne)(None).conjugate
+    copy(base = base.negate)(None).conjugate
 
   /**
     * Checks if the solution represented by this instance is equivalent to zero.
