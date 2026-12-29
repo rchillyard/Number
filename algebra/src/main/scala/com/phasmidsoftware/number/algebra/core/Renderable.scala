@@ -37,6 +37,8 @@ trait Renderable:
     * and the fuzz, whether marked (`*`) or stated (`(15)`, `±0.66%`). The result is never padded:
     * alignment is the table's business.
     *
+    * - With `decimal`, an exact rational is written as its exact decimal where that fits, its repeating
+    *   digits in angle brackets: 22/7 in 20 characters is `3.<142857>` (#1079). The plain grammar reads it back.
     * - The value's own rendering is used where it fits: `render` if `decimal` is false, else the
     *   rendering of `approximate`.
     * - Otherwise a Gaussian fuzz is stated in brackets, with the digits `Fuzziness.statedUncertainty` gives
@@ -49,12 +51,14 @@ trait Renderable:
     *   a unit in the last place shown. So a fuzzy value is never shown to more places than its fuzz
     *   allows, `Fuzziness.markedPlaces` of its half-width; a Gaussian's half-width is taken to be
     *   that of the `Box` with the same σ, σ√3 (#203).
+    * - A value with no decimal form, such as `i` or `(1+2i)`, is shown as it renders, where that fits (#1080).
     * - Where nothing fits, the result is `width` hash signs, as a spreadsheet shows a cell too narrow
     *   for its number.
     * - A width counts characters, not UTF-16 units: `⅓𝛑` is two characters.
     *
     * {{{
-    *   ⅓ in 8:          0.33333*
+    *   ⅓ in 8:          0.<3>
+    *   1/97 in 8:       0.01031*     (its period of 96 digits does not fit)
     *   ⅓𝛑 in 4, symbolic (decimal = false): ⅓𝛑
     *   12345.678* in 10: 12345.678*   (positional keeps more digits here than 1.2345678*E+04)
     *   -1.2E+30 in 3:    ###

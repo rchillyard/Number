@@ -437,8 +437,10 @@ So "2.50[5]" means just what "2.5\*" means.
 
 **On output,** a value with no mark at all is exact: exact `Real(2.5)` renders "2.5", while `Real("2.5*")`
 renders "2.5\*". For a fuzzy value, the shape of its fuzz decides how it is written (#874):
-* a **Gaussian** fuzz is always stated, as the GUM states it, with its standard deviation in the last two
-  places: "8.8541878128(13)E-12", and even "1.00000000000000000(44)" for a σ of 4.4E-16;
+* a **Gaussian** fuzz is always stated, as the GUM states it, with its standard deviation in the last
+  places, in the fewest digits that state it exactly, else two (#1082): "9.810(5)" renders as it was written,
+  "8.8541878128(13)E-12", and even "1.00000000000000000(44)" for a σ of 4.4E-16. A Gaussian is never written
+  as a percentage: the pendulum's 67.65 with a σ of 0.61% renders "67.65(41)" (#1081);
 * a **Box** (or Trapezoid) fuzz is marked with an asterisk, at the last place whose half unit is at least
   the fuzz, so an asterisk never claims less fuzz than there is. 9.80665 ± 0.00035 renders "9.807\*",
   which reads back as ±0.0005; "9.81[1]" and "9.81[2]" both render "9.8\*"; "2.50[5]" renders "2.5\*".
@@ -455,7 +457,8 @@ renders "2.5\*". For a fuzzy value, the shape of its fuzz decides how it is writ
 * a Box too coarse to mark is stated. An asterisk needs at least a units digit, in the mantissa where the
   value is written in scientific notation, so 3 ± 1 and 50 ± 2 are stated, where marking them would write
   "0.\*E+01" and "5.\*E+01". 100 ± 0.5 is "100.\*", and 12345.678 ± 3 is "1.235\*E+04";
-* a relative fuzz of more than 0.01% is written as a percentage, as "4.0±3.5%", whatever its shape.
+* a relative Box or Trapezoid fuzz of more than 0.01% is written as a percentage, as "4.0±3.5%". A ± states
+  an interval, so the plain grammar reads "4.0±3.5%" and "9.81±0.005" back as a Box (#1072).
 
 | Value | Fuzz | Renders |
 |---|---|---|

@@ -536,7 +536,8 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
     * Method to render this Fuzziness according to the nominal value t.
     * NOTE that we are actually embedding the fuzziness into the nominal value and returning that.
     * The digits and the rounding are decided by `AbsoluteFuzz.embed`: a Box shows one digit of its half-width
-    * in `[]`, rounded up; any other shape shows two digits of its standard uncertainty in `()`. The nominal value
+    * in `[]`, rounded up; any other shape shows its standard uncertainty in `()`, in the fewest digits that state
+    * it exactly, else two (`Fuzziness.statedUncertainty`, #1082). The nominal value
     * is rounded to match. This used to truncate the value and to choose the number of fuzz digits by a mask (#203).
     *
     * @param t               a T value.
@@ -628,9 +629,11 @@ object AbsoluteFuzz {
     *
     * A `Box` fuzz is a bound: its half-width is shown in `[]` as up to two digits, rounded up, since a bound must
     * never shrink; a trailing zero is dropped, so 0.5 is `[5]` and 0.299 is `[3]`, while 0.35 stays `[35]` and a value
-    * written as "9.80665[35]" renders as it was written. Every other shape shows its standard uncertainty (its `effectiveMagnitude`) in `()` as two digits,
-    * rounded to nearest, as in the GUM's own example `100,021 47(35) g`. The nominal value is then rounded (never
-    * truncated), half up, to the place of the fuzz's last digit.
+    * written as "9.80665[35]" renders as it was written. Every other shape shows its standard uncertainty (its `effectiveMagnitude`) in `()`,
+    * in the fewest digits that state it exactly, else two, rounded to nearest, as in the GUM's own example
+    * `100,021 47(35) g` (`Fuzziness.statedUncertainty`, #1082): so 9.810(5) renders as it was written, where it
+    * rendered 9.8100(50) from #203 until then. The nominal value is then rounded (never truncated), half up, to
+    * the place of the fuzz's last digit.
     *
     * NOTE the fuzz is first rounded to 12 significant digits, so that floating-point noise
     * (0.01 is really 0.01000000000000000020816...) cannot push a ceiling up a whole digit.
@@ -1031,7 +1034,7 @@ object Fuzziness {
     * NOTE computed in exact `Rational` arithmetic, as `halfLastPlace` is, rather than through
     * `math.pow` (#258).
     *
-    * @param digits        the stated uncertainty, as two digits in the last two places.
+    * @param digits        the stated uncertainty, as written: one or two digits in the last places.
     * @param decimalPlaces the number of places to which the value is written.
     * @param exponent      an exponent applied to the value, where it was written in scientific
     *                      notation; zero otherwise.
