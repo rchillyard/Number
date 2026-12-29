@@ -341,4 +341,21 @@ class ExternalSpec extends AnyFlatSpec with should.Matchers {
     x.simplify.references.map(_.render) shouldBe Set("A5", "A6")
     x.references.map(_.render) shouldBe Set("A5", "A6")
   }
+
+  behavior of "The reciprocal of a reference to a quadratic value (#1091)"
+
+  it should "be exact, as the written-out formula is" in {
+    // DERIVED: 1/𝛗 = 𝛗 - 1 = -½ + √1.25; 2/𝛗 = 2𝛗 - 2 = -1 + √5; 1/(1 + 𝛗) = 1/𝛗² = 2 - 𝛗 = 1.5 - √1.25.
+    for ((formula, expected) <- Seq("1/B22" -> "(-½ + √1.25)", "B22^-1" -> "(-½ + √1.25)", "2/B22" -> "(-1 + √5)", "1/(1+B22)" -> "(1.5 - √1.25)"))
+      withClue(s"$formula: ") {
+        withValues(formula, "B22" -> "𝛗") shouldBe Success(("QuadraticSolution", expected, true))
+        withValues(formula.replace("B22", "𝛗")).map(_._2) shouldBe Success(expected)
+      }
+  }
+  it should "be exact for any real quadratic value" in {
+    // DERIVED: the conjugate over the norm: 1/(1 + √2) = √2 - 1; 1/(2 + √3) = 2 - √3, the norm being 1 for each.
+    withValues("1/A1", "A1" -> "1+sqrt(2)") shouldBe Success(("QuadraticSolution", "(-1 + √2)", true))
+    withValues("1/A1", "A1" -> "sqrt(2)-1") shouldBe Success(("QuadraticSolution", "(1 + √2)", true))
+    withValues("1/A1", "A1" -> "2+sqrt(3)") shouldBe Success(("QuadraticSolution", "(2 - √3)", true))
+  }
 }

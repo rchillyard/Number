@@ -93,7 +93,23 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
     *
     * @return a String
     */
-  lazy val render: String = maybeName getOrElse complex.render
+  // NOTE in the form the plain grammar reads, as 2i, -3i, (1+2i) and (1-i), where core's own notation writes
+  // the i before its coefficient, i2 (#1080). A polar value at exactly ±½𝛑 is a multiple of i, so 2·i, which
+  // is held as 2e∧i½𝛑, renders as 2i. Any other polar value renders in core's form.
+  lazy val render: String = maybeName getOrElse {
+    def imaginary(y: FuzzyNumber): String =
+      (if y.signum < 0 then "-" else "") + (if y.abs.isUnity then "" else y.abs.render) + sI
+    def cartesian(x: FuzzyNumber, y: FuzzyNumber): String =
+      if y.isZero then x.render
+      else if x.isZero then imaginary(y)
+      else s"(${x.render}${if y.signum < 0 then "" else "+"}${imaginary(y)})"
+    complex match {
+      case ComplexCartesian(x, y) => cartesian(x, y)
+      case ComplexPolar(r, theta, 1) if theta == FuzzyNumber.piBy2 => cartesian(FuzzyNumber.zero, r)
+      case ComplexPolar(r, theta, 1) if theta == FuzzyNumber.negate(FuzzyNumber.piBy2) => cartesian(FuzzyNumber.zero, FuzzyNumber.negate(r))
+      case _ => complex.render
+    }
+  }
 
   /**
     * Determines whether this `Valuable` is exact, i.e., has no approximation.

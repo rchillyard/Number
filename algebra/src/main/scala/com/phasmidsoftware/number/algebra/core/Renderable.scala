@@ -5,8 +5,8 @@
 package com.phasmidsoftware.number.algebra.core
 
 import cats.Show
-import com.phasmidsoftware.number.algebra.eager.Real
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness, Gaussian, Notation}
+import com.phasmidsoftware.number.algebra.eager.{Eager, Real}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness, Gaussian, Notation, RationalStyle}
 import scala.util.Try
 
 /**
@@ -37,10 +37,12 @@ trait Renderable:
     * and the fuzz, whether marked (`*`) or stated (`(15)`, `±0.66%`). The result is never padded:
     * alignment is the table's business.
     *
+    * - With `decimal`, an exact rational is written as its exact decimal where that fits, its repeating
+    *   digits in angle brackets: 22/7 in 20 characters is `3.<142857>` (#1079). The plain grammar reads it back.
     * - The value's own rendering is used where it fits: `render` if `decimal` is false, else the
     *   rendering of `approximate`.
-    * - Otherwise a Gaussian fuzz is stated, as the GUM asks, with two digits in brackets or else one,
-    *   the value rounded to match: 9.8100(50) in eight characters is `9.810(5)` (#1073). Only where the
+    * - Otherwise a Gaussian fuzz is stated in brackets, with the digits `Fuzziness.statedUncertainty` gives
+    *   or else one, the value rounded to match: 3.1415927(12) in 12 characters is `3.141593(1)` (#1073). Only where the
     *   bracket follows a decimal place, since `68(1)` would read back as a product.
     * - Otherwise it is written as a decimal with as many significant digits as fit, positionally or
     *   in scientific notation, whichever keeps more: 123456789 in eight characters is `1.2*E+08`. Where
@@ -49,12 +51,15 @@ trait Renderable:
     *   a unit in the last place shown. So a fuzzy value is never shown to more places than its fuzz
     *   allows, `Fuzziness.markedPlaces` of its half-width; a Gaussian's half-width is taken to be
     *   that of the `Box` with the same σ, σ√3 (#203).
+    * - A value with no decimal form, such as `i` or `(1+2i)`, is shown as it renders, where that fits (#1080),
+    *   and otherwise without its outer parentheses: `(1+2i)` in 5 characters is `1+2i`.
     * - Where nothing fits, the result is `width` hash signs, as a spreadsheet shows a cell too narrow
     *   for its number.
     * - A width counts characters, not UTF-16 units: `⅓𝛑` is two characters.
     *
     * {{{
-    *   ⅓ in 8:          0.33333*
+    *   ⅓ in 8:          0.<3>
+    *   1/97 in 8:       0.01031*     (its period of 96 digits does not fit)
     *   ⅓𝛑 in 4, symbolic (decimal = false): ⅓𝛑
     *   12345.678* in 10: 12345.678*   (positional keeps more digits here than 1.2345678*E+04)
     *   -1.2E+30 in 3:    ###
@@ -109,17 +114,12 @@ trait Renderable:
         if r.fuzz.nonEmpty && limit.isEmpty then None
         else (width to 1 by -1).iterator.flatMap(decimalForms(r, limit)).flatMap(fitting).nextOption()
 
-    // The stated forms of r, a Gaussian's σ in brackets with `digits` digits, the value rounded to match (#1073).
-    def statedForm(r: Real, sigma: Double)(digits: Int): Option[String] =
-      val s = new java.math.BigDecimal(sigma)
-      def uncertainty(place: Int): java.math.BigInteger = s.movePointLeft(place).setScale(0, java.math.RoundingMode.HALF_UP).toBigInteger
-      val first = s.precision - s.scale - 1 - (digits - 1)
-      // NOTE rounding may carry into another digit, as 0.096 to two digits is 10 in the third place: then it is 0.10.
-      val place = if uncertainty(first).toString.length > digits then first + 1 else first
+    // The stated form of r with the uncertainty u, rounded as it is to be stated, the value rounded to match (#1073).
+    def statedForm(r: Real, u: java.math.BigDecimal): Option[String] =
       // NOTE only where the bracket follows a decimal place: 68(1) would read back as a product.
-      Option.when(place < 0) {
-        val v = new java.math.BigDecimal(r.value.n.bigInteger).divide(new java.math.BigDecimal(r.value.d.bigInteger), -place, java.math.RoundingMode.HALF_EVEN)
-        s"${v.toPlainString}(${uncertainty(place)})"
+      Option.when(u.scale > 0) {
+        val v = new java.math.BigDecimal(r.value.n.bigInteger).divide(new java.math.BigDecimal(r.value.d.bigInteger), u.scale, java.math.RoundingMode.HALF_EVEN)
+        s"${v.toPlainString}(${u.unscaledValue})"
       }
 
     def statedForms(r: Real): Seq[String] =
@@ -131,9 +131,18 @@ trait Renderable:
           case AbsoluteFuzz(m: Double, Gaussian) if m > 0 && !m.isInfinite => Some(m)
           case _ => None
         ).toSeq
-        form <- Seq(2, 1).flatMap(statedForm(r, sigma))
+        // NOTE as render states it, and then to one digit where that is shorter (#1082).
+        s = new java.math.BigDecimal(sigma)
+        form <- Seq(Fuzziness.statedUncertainty(s), Fuzziness.statedUncertainty(s, 1)).distinct.flatMap(statedForm(r, _))
       yield form
 
+    // NOTE an exact rational is written as its exact decimal where that fits, repeating digits in angle
+    // brackets: 22/7 in 20 is 3.<142857>, not 3.142857142857143≈ (#1079). Where the period is too long
+    // to fit, the Decimal style writes n/d, and the rendering falls through to the approximate one.
+    val exactDecimal: Option[String] = this match
+      case e: Eager if decimal =>
+        Eager.styledRational(e).map(_.renderLossless(RationalStyle.Decimal, false, width, 0)).filterNot(_.contains('/')).flatMap(fitting)
+      case _ => None
     val own: Option[String] = this match
       case a: Approximate if decimal => Try(a.approximate.render).toOption.flatMap(fitting)
       case _ => fitting(render)
@@ -142,7 +151,17 @@ trait Renderable:
       case _ => None
     val statedRendering: Option[String] = approximation.toSeq.flatMap(statedForms).flatMap(fitting).headOption
     val decimalRendering: Option[String] = approximation.flatMap(asDecimal)
-    own orElse statedRendering orElse decimalRendering getOrElse "#" * width
+    // NOTE a value with no decimal form, such as i or 1+2i, is shown as it renders where that fits (#1080):
+    // there is nothing else to show, and hash signs claimed it was too wide.
+    val noDecimal: Option[String] = Option.when(decimal && approximation.isEmpty)(render).flatMap(fitting)
+    // NOTE the outer parentheses of (1+2i) are there for the value inside an expression; standing alone,
+    // 1+2i reads back as the same value. So where the whole rendering does not fit, it is tried without them.
+    def unwrapped(s: String): Option[String] =
+      val inner = s.drop(1).dropRight(1)
+      val depths = inner.scanLeft(0)((d, c) => if c == '(' then d + 1 else if c == ')' then d - 1 else d)
+      Option.when(s.length > 2 && s.head == '(' && s.last == ')' && depths.forall(_ >= 0) && depths.last == 0)(inner)
+    val bare: Option[String] = Option.when(!decimal || approximation.isEmpty)(render).flatMap(unwrapped).flatMap(fitting)
+    exactDecimal orElse own orElse statedRendering orElse decimalRendering orElse noDecimal orElse bare getOrElse "#" * width
 
 /**
   * Companion object of `Renderable`, which exists to declare the `Show` rule for this module in

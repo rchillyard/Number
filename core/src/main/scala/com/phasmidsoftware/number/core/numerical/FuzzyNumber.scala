@@ -1256,7 +1256,8 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
     * Render this FuzzyNumber, with the strict-GUM setting given rather than read (#856).
     *
     * Not strict, a Gaussian fuzz is stated and a Box or Trapezoid is marked with an asterisk, at the
-    * places that never understate it (#874); a relative fuzz above 0.01% is a percentage. Strict,
+    * places that never understate it (#874); a relative fuzz above 0.01% is a percentage, unless it is a
+    * Gaussian, which is stated in brackets since a ± reads back as a Box (#1081). Strict,
     * every fuzz is stated, as the GUM does, and there is no asterisk.
     *
     * @param strict whether to state every fuzz rather than mark a Box (see `Notation.strictGum`).
@@ -1329,8 +1330,8 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
 
     val z = fuzz match {
       // NOTE the shape decides, not the size (#874): a Gaussian is always stated, as the GUM states
-      // it, and a Box or Trapezoid is always marked. A relative fuzz above 0.01% keeps its
-      // percentage, as getQualifiedString writes it. Until #874 every shape was marked at or below
+      // it, and a Box or Trapezoid is always marked. A relative Box or Trapezoid above 0.01% keeps its
+      // percentage, as getQualifiedString writes it; a Gaussian is stated in brackets (#1081). Until #874 every shape was marked at or below
       // Fuzziness.minimumStatableFuzzAt and stated above it; that threshold was a magnitude in the
       // value's own units, which was the answer to the CONSIDER of #334.
       //

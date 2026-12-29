@@ -728,6 +728,10 @@ case object Reciprocal extends ExpressionMonoFunction(Notation.sReciprocal, lift
     // NOTE the reciprocal of a root of a positive rational is the root of its reciprocal: 1/√5 is √⅕ (#1069).
     case ip: eager.InversePower if ip.isExact && ip.number.signum > 0 =>
       Try(eager.InversePower(ip.n, eager.Number.one / ip.number)).toOption
+    // NOTE a quadratic value's reciprocal is its conjugate over its norm: 1/𝛗 is 𝛗 - 1. Written out, a rule on
+    // the constant gives that; through a cell reference only this case does (#1091).
+    case q: eager.QuadraticSolution =>
+      q.reciprocal
     case _ =>
       None
   }

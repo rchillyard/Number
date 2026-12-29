@@ -47,20 +47,20 @@ class AbsoluteFuzzRenderSpec extends AnyFlatSpec with Matchers with TableDrivenP
     (9.80665, 0.00035, "9.80665[35]") // as written, in Foucault1.sc
   )
 
-  // Gaussian: standard uncertainty, two digits, rounded to nearest, in ().
+  // Gaussian: standard uncertainty, the fewest digits that state it exactly, else two, rounded to nearest, in () (#1082).
   private val gaussianTable = Table(
     ("value", "magnitude", "expected"),
-    (100.0, 0.5, "100.00(50)"),
+    (100.0, 0.5, "100.0(5)"),
     (100.0, 0.19, "100.00(19)"),
     (100.0, 0.25, "100.00(25)"),
     (100.0, 0.299, "100.00(30)"),
-    (100.0, 0.30, "100.00(30)"),
+    (100.0, 0.30, "100.0(3)"),
     (2.71828, 0.0815, "2.718(82)"),
     (67.65, 1.353, "6.77(14)E+01"), // 6.765 rounds half up
-    (1.0, 0.01, "1.000(10)"),
+    (1.0, 0.01, "1.00(1)"),
     (2.71828, 0.0271828, "2.718(27)"),
     (3.14159, 0.0012, "3.1416(12)"),
-    (9.81, 0.05, "9.810(50)"),
+    (9.81, 0.05, "9.81(5)"),
     (1836.15267343, 1.1E-7, "1836.15267343(11)")
   )
 
@@ -70,7 +70,7 @@ class AbsoluteFuzzRenderSpec extends AnyFlatSpec with Matchers with TableDrivenP
     }
   }
 
-  it should "render a Gaussian as two digits of its standard deviation, rounded to nearest, in ()" in {
+  it should "render a Gaussian as the fewest digits of its standard deviation that state it, else two, in ()" in {
     forAll(gaussianTable) { (value, magnitude, expected) =>
       render(value, magnitude, Gaussian) shouldBe expected
     }
@@ -82,8 +82,8 @@ class AbsoluteFuzzRenderSpec extends AnyFlatSpec with Matchers with TableDrivenP
   }
 
   it should "carry the mantissa into the next decade when rounding demands it" in {
-    // DERIVED: 9.9996E-5 ± 0.030E-5 rounds to 10.000E-5, which is 1.0000E-4 ± 0.0030E-4.
-    render(9.9996E-5, 3.0E-7, Gaussian) shouldBe "1.0000(30)E-04"
+    // DERIVED: 9.9996E-5 ± 0.03E-5 rounds to 10.00E-5, which is 1.000E-4 ± 0.003E-4; 3E-7 is one digit (#1082).
+    render(9.9996E-5, 3.0E-7, Gaussian) shouldBe "1.000(3)E-04"
   }
 
   it should "render a negative value" in {

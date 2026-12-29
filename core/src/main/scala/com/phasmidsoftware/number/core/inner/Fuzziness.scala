@@ -321,8 +321,12 @@ case class RelativeFuzz[T: HasValue](tolerance: Double, shape: Shape) extends Fu
     * Whether this relative fuzz is rendered as a percentage, "4.0±3.5%", rather than in absolute
     * terms: above `Notation.percentageAbove`, 0.01% by default (#927). `FuzzyNumber.render` asks this too, so that a Box this coarse keeps its
     * percentage rather than an asterisk (#874).
+    *
+    * NOTE not a Gaussian: a ± states an interval, and is read back as a Box (#1072), which bounds a Box or a
+    * Trapezoid of the same half-width. A Gaussian is a standard uncertainty, which is stated in brackets,
+    * 67.65(41), as the GUM asks (JCGM 100:2008 §7.2.2) (#1081).
     */
-  lazy val rendersAsPercentage: Boolean = tolerance > Notation.percentageAbove
+  lazy val rendersAsPercentage: Boolean = tolerance > Notation.percentageAbove && shape != Gaussian
 
   /**
     * A variation on toString where we render this relative Fuzziness as a percentage.
@@ -532,7 +536,8 @@ case class AbsoluteFuzz[T: HasValue](magnitude: T, shape: Shape) extends Fuzzine
     * Method to render this Fuzziness according to the nominal value t.
     * NOTE that we are actually embedding the fuzziness into the nominal value and returning that.
     * The digits and the rounding are decided by `AbsoluteFuzz.embed`: a Box shows one digit of its half-width
-    * in `[]`, rounded up; any other shape shows two digits of its standard uncertainty in `()`. The nominal value
+    * in `[]`, rounded up; any other shape shows its standard uncertainty in `()`, in the fewest digits that state
+    * it exactly, else two (`Fuzziness.statedUncertainty`, #1082). The nominal value
     * is rounded to match. This used to truncate the value and to choose the number of fuzz digits by a mask (#203).
     *
     * @param t               a T value.
@@ -624,9 +629,11 @@ object AbsoluteFuzz {
     *
     * A `Box` fuzz is a bound: its half-width is shown in `[]` as up to two digits, rounded up, since a bound must
     * never shrink; a trailing zero is dropped, so 0.5 is `[5]` and 0.299 is `[3]`, while 0.35 stays `[35]` and a value
-    * written as "9.80665[35]" renders as it was written. Every other shape shows its standard uncertainty (its `effectiveMagnitude`) in `()` as two digits,
-    * rounded to nearest, as in the GUM's own example `100,021 47(35) g`. The nominal value is then rounded (never
-    * truncated), half up, to the place of the fuzz's last digit.
+    * written as "9.80665[35]" renders as it was written. Every other shape shows its standard uncertainty (its `effectiveMagnitude`) in `()`,
+    * in the fewest digits that state it exactly, else two, rounded to nearest, as in the GUM's own example
+    * `100,021 47(35) g` (`Fuzziness.statedUncertainty`, #1082): so 9.810(5) renders as it was written, where it
+    * rendered 9.8100(50) from #203 until then. The nominal value is then rounded (never truncated), half up, to
+    * the place of the fuzz's last digit.
     *
     * NOTE the fuzz is first rounded to 12 significant digits, so that floating-point noise
     * (0.01 is really 0.01000000000000000020816...) cannot push a ceiling up a whole digit.
@@ -640,15 +647,20 @@ object AbsoluteFuzz {
   private[inner] def embed(x: Double, m: Double, exponent: Int, shape: Shape): String = {
     import java.math.{MathContext, RoundingMode, BigDecimal as JBigDecimal}
     val bound = shape == Box
-    val digits = Notation.statedDigits // NOTE Real.renderToStatedPrecision states the same number (#927)
-    val (mode, open, close) = if bound then (RoundingMode.CEILING, '[', ']') else (RoundingMode.HALF_EVEN, '(', ')')
+    val (open, close) = if bound then ('[', ']') else ('(', ')')
     val clean = new JBigDecimal(m).round(new MathContext(12, RoundingMode.HALF_EVEN)).movePointLeft(exponent)
-    // NOTE setScale, not round: round never adds digits, so 0.5 would stay one digit where two are wanted.
-    val rounded = clean.setScale(digits - clean.precision + clean.scale, mode)
-    // A carry (0.0996 → 0.100) gives one digit too many; drop it, which is exact because it is a zero.
-    val carried = if rounded.signum != 0 && rounded.precision > digits then rounded.setScale(rounded.scale - 1) else rounded
-    // A bound states no more than it must: [30] says no more than [3].
-    val fuzz = if bound && carried.signum != 0 && carried.unscaledValue.mod(java.math.BigInteger.TEN).signum == 0 then carried.setScale(carried.scale - 1) else carried
+    // NOTE a bound is rounded up, so that it never shrinks, to `Notation.statedDigits`; a standard uncertainty
+    // is stated to the digits of `Fuzziness.statedUncertainty`, as Real.renderToStatedPrecision is (#1082).
+    val fuzz =
+      if bound then
+        val digits = Notation.statedDigits
+        // NOTE setScale, not round: round never adds digits, so 0.5 would stay one digit where two are wanted.
+        val rounded = clean.setScale(digits - clean.precision + clean.scale, RoundingMode.CEILING)
+        // A carry (0.0996 → 0.100) gives one digit too many; drop it, which is exact because it is a zero.
+        val carried = if rounded.signum != 0 && rounded.precision > digits then rounded.setScale(rounded.scale - 1) else rounded
+        // A bound states no more than it must: [30] says no more than [3].
+        if carried.signum != 0 && carried.unscaledValue.mod(java.math.BigInteger.TEN).signum == 0 then carried.setScale(carried.scale - 1) else carried
+      else Fuzziness.statedUncertainty(clean)
     // NOTE until #970 the exponent was the value's alone, so a fuzz much larger than the value overflowed its digits:
     // 3.0E-13 with an uncertainty of 6.5E-11 rendered as "3(650)E-13". A negative scale means the fuzz's last
     // stated digit is left of the units place, so raise the exponent until it is there: "0(65)E-12".
@@ -675,6 +687,34 @@ object AbsoluteFuzz {
   * Fuzziness represents a level of uncertainty or imprecision associated with a value.
   */
 object Fuzziness {
+
+  /**
+    * A standard uncertainty rounded to the digits it is stated with: the fewest, one or two, that state it
+    * exactly, or else two, as the GUM asks (JCGM 100:2008 §7.2.6) (#1081, #1082). So an uncertainty given with
+    * one or two digits renders as it was written, 9.810(5), 1.2345(67) and 1836.15267343(11), where a one-digit
+    * one used to gain a digit, 9.8100(50); and a computed one, the pendulum's 0.4127, is stated as 67.65(41).
+    *
+    * NOTE the uncertainty is first rounded to 12 significant digits, as `embed` does, so that floating-point
+    * noise does not make 0.005 (really 0.005000000000000000104...) need more than one digit.
+    * NOTE `Notation.statedDigits`, the setting `number.render.stated-digits`, is the most digits stated.
+    *
+    * @param m    the uncertainty, not negative.
+    * @param most the most digits to state.
+    * @return the uncertainty rounded, its scale the place of its last stated digit.
+    */
+  def statedUncertainty(m: java.math.BigDecimal, most: Int = Notation.statedDigits): java.math.BigDecimal = {
+    import java.math.{MathContext, RoundingMode}
+    val clean = m.round(new MathContext(12, RoundingMode.HALF_EVEN)).stripTrailingZeros
+    if clean.signum == 0 then m
+    else {
+      val digits = math.max(1, math.min(if clean.precision <= 1 then 1 else 2, most))
+      val e = clean.precision - clean.scale - 1 // the exponent of its leading digit
+      val rounded = clean.setScale(digits - 1 - e, RoundingMode.HALF_EVEN)
+      // A carry (0.0996 → 0.100) gives one digit too many; drop it, which is exact because it is a zero.
+      if rounded.precision > digits then rounded.setScale(rounded.scale - 1) else rounded
+    }
+  }
+
 
   /**
     * Method to yield a transformation (i.e. a Fuzziness[T] => Fuzziness[T]) based on a scale constant k.
@@ -994,7 +1034,7 @@ object Fuzziness {
     * NOTE computed in exact `Rational` arithmetic, as `halfLastPlace` is, rather than through
     * `math.pow` (#258).
     *
-    * @param digits        the stated uncertainty, as two digits in the last two places.
+    * @param digits        the stated uncertainty, as written: one or two digits in the last places.
     * @param decimalPlaces the number of places to which the value is written.
     * @param exponent      an exponent applied to the value, where it was written in scientific
     *                      notation; zero otherwise.

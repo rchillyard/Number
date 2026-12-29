@@ -952,21 +952,22 @@ class NumberSpec extends AnyFlatSpec with should.Matchers with FuzzyEquality {
     val x = FuzzyNumber("1.643(1)")
     val pi = (x `multiply` RealField(6)) `power` FuzzyNumber.half
     pi should matchPattern { case ComplexPolar(_, `zeroR`, 2) => }
-    pi.render shouldBe "±3.1397452125928944±0.03%"
+    // DERIVED: σ = 0.0304% of 3.13975 = 0.00096; a Gaussian is stated in brackets, not as a percentage (#1081).
+    pi.render shouldBe "±3.13975(96)"
   }
   it should "sqrt" in {
     val x = FuzzyNumber("1.643(1)")
     val pi = FuzzyNumber.sqrt(x `doMultiple` 6)
     pi should matchPattern { case FuzzyNumber(_, _, _) => }
     // DERIVED: 6 x (1.643 ± 0.001) = 9.858 ± 0.006, so the root is ± 0.006/9.858/2 = 0.03%; "3.13975(16)" kept the 0.001 unscaled (#885).
-    pi.render shouldBe "3.1397452125928944±0.03%"
+    pi.render shouldBe "3.13975(96)" // #1081: in brackets, σ = 0.00096
   }
   it should "power 1/2" in {
     val x = FuzzyNumber("1.643(1)")
     val pi = (x `doMultiple` 6) `power` FuzzyNumber.half
     pi should matchPattern { case FuzzyNumber(_, _, _) => }
     // DERIVED: 6 x (1.643 ± 0.001) = 9.858 ± 0.006, so the root is ± 0.006/9.858/2 = 0.03%; "3.13975(16)" kept the 0.001 unscaled (#885).
-    pi.render shouldBe "3.1397452125928944±0.03%"
+    pi.render shouldBe "3.13975(96)" // #1081: in brackets, σ = 0.00096
   }
   // NOTE #681. Since #682 a fuzzy Number always holds a Double, so toNominalRational answers None for
   // every inexact exponent and all of these arrive at the None branch of GeneralNumber.power. That

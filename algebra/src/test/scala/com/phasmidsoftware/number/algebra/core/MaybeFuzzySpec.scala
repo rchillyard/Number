@@ -32,10 +32,10 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
     r.asAbsolute shouldBe "3.14159"
   }
 
-  // DERIVED: u = 0.50, two digits, so the value is shown to two decimal places.
+  // DERIVED: u = 0.5, one digit states it exactly, so the value is shown to one decimal place (#1082).
   it should "show a Real with absolute fuzz" in {
     val r = Real(100, Some(AbsoluteFuzz(0.5, Gaussian)))
-    r.show shouldBe "100.00(50)" // #203: was "100.0(5)"
+    r.show shouldBe "100.0(5)" // #1082; #203 made it "100.00(50)"
   }
 
   // DERIVED: u = 1.0, so in scientific form 1.000(10)E+02. `show` gives whichever of that and the
@@ -43,16 +43,16 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   // above, at 0.5%, goes the other way: 100.0±0.50% is longer than 100.00(50).
   it should "render, show and asAbsolute a Real with absolute fuzz" in {
     val r = Real(100.0, Some(AbsoluteFuzz(1.0, Gaussian)))
-    r.render shouldBe "1.000(10)E+02" // #203: was "1.00(1)E+02"
+    r.render shouldBe "1.00(1)E+02" // #1082; #203 made it "1.000(10)E+02"
     r.show shouldBe "100±1%"
-    r.asAbsolute shouldBe "1.000(10)E+02"
+    r.asAbsolute shouldBe "1.00(1)E+02" // #1082
   }
 
   // DERIVED: 1% of 100 is u = 1.0, so asAbsolute is the same as for the absolute fuzz above.
   it should "show a Real with relative fuzz as a percentage, and asAbsolute as absolute" in {
     val r = Real(100.0, Some(RelativeFuzz(0.01, Gaussian)))
     r.show shouldBe "100±1%"
-    r.asAbsolute shouldBe "1.000(10)E+02"
+    r.asAbsolute shouldBe "1.00(1)E+02" // #1082
   }
 
   behavior of "MaybeFuzzy rendering of Angle"
@@ -71,7 +71,7 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   // keeps the value in units of 𝛑, while `show` converts it to radians.
   it should "render, show and asAbsolute a fuzzy Angle with absolute fuzz" in {
     val a = Angle(Real(0.25, Some(AbsoluteFuzz(0.01, Gaussian))))
-    a.render shouldBe "0.250(10)𝛑" // #203: was "0.25(1)𝛑"
+    a.render shouldBe "0.25(1)𝛑" // #1082; #203 made it "0.250(10)𝛑"
     a.show shouldBe "0.785±4%"
     a.asAbsolute shouldBe "7.85(31)E-01"
   }
@@ -111,7 +111,7 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   // DERIVED: d√x = dx / 2√x, so u = 0.001 / 2.828427 = 0.000354 on 1.414214: 1.41421(35).
   it should "render and asAbsolute a fuzzy InversePower with absolute fuzz" in {
     val ip = (Real(2, Some(AbsoluteFuzz(0.001, Gaussian)))).squareRoot
-    ip.render shouldBe "√2.0000(10)" // #203: was "√2.000(1)"
+    ip.render shouldBe "√2.000(1)" // #1082; #203 made it "√2.0000(10)"
     ip.asAbsolute shouldBe "1.41421(35)"
   }
 
@@ -120,8 +120,8 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   it should "render, show and asAbsolute a fuzzy InversePower with relative fuzz" in {
     // Test for Issue #204
     val ip = (Real(2, Some(RelativeFuzz(0.05, Gaussian)))).squareRoot
-    ip.render shouldBe "√2.0±5%"
-    ip.show shouldBe "√2.0±5%"
+    ip.render shouldBe "√2.0(1)" // #1081: a Gaussian is stated in brackets, 5% of 2 = 0.1
+    ip.show shouldBe "√2.0(1)" // show takes the shorter of render and the percentage form
     ip.asAbsolute shouldBe "1.414(35)"
   }
 
@@ -139,14 +139,14 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   // DERIVED: d(e^x) = e^x dx, so u = 0.01 × 2.718282 = 0.027183: 2.718(27).
   it should "show and asAbsolute a fuzzy NaturalExponential with absolute fuzz" in {
     val nl = NaturalExponential(Real(1.0, Some(AbsoluteFuzz(0.01, Gaussian))))
-    nl.show shouldBe "e^1.000(10)" // #203: was "e^1.00(1)"
+    nl.show shouldBe "e^1.00(1)" // #1082; #203 made it "e^1.000(10)"
     nl.asAbsolute shouldBe "2.718(27)"
   }
 
   // DERIVED: 3% of an exponent of 1 is dx = 0.03, so u = 0.03 × 2.718282 = 0.081548: 2.718(82).
   it should "show and asAbsolute a fuzzy NaturalExponential with relative fuzz" in {
     val nl = NaturalExponential(Real(1, Some(RelativeFuzz(0.03, Gaussian))))
-    nl.show shouldBe "e^1.0±3%"
+    nl.show shouldBe "e^1.00(3)" // #1081: a Gaussian is stated in brackets, 3% of 1 = 0.03
     nl.asAbsolute shouldBe "2.718(82)"
   }
 
@@ -165,10 +165,10 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   // no `r` to call it on. Relative fuzz this small renders in parenthetical form rather than as a
   // percentage, which is the point worth checking (#677).
   //
-  // DERIVED: u = 1000 × 1.0E-7 = 0.00010, two digits: 1000.00000(10).
+  // DERIVED: u = 1000 × 1.0E-7 = 0.0001, one digit: 1000.0000(1) (#1082).
   it should "show a very small relative fuzz in parenthetical form" in {
     val r = Real(1000.0, Some(RelativeFuzz(1.0E-7, Gaussian)))
-    r.show shouldBe "1000.00000(10)" // #203: was "1000.0000(1)"
+    r.show shouldBe "1000.0000(1)" // #1082; #203 made it "1000.00000(10)"
   }
 
   it should "show a very large relative fuzz as a percentage" in {

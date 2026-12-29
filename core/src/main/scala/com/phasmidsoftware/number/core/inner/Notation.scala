@@ -193,7 +193,8 @@ object Notation {
 
   /**
     * The significant digits of a stated uncertainty, "(13)" or "[82]": the setting
-    * `number.render.stated-digits`, 2 in core's reference.conf, as the GUM asks (#927).
+    * `number.render.stated-digits`, 2 in core's reference.conf, as the GUM asks (#927). For a standard
+    * uncertainty it is the most digits: `Fuzziness.statedUncertainty` states the fewest that are exact (#1082).
     */
   lazy val statedDigits: Int = ConfigFactory.load().getInt("number.render.stated-digits")
 

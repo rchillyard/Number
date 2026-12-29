@@ -252,5 +252,25 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
         p.apply(w).map(_.materialize).map(x => x.render(w.length)) shouldBe Success(w)
       }
   }
+
+  behavior of "imaginary and complex values (#1080)"
+
+  it should "render i and its multiples as the plain grammar reads them, and read them back" in {
+    // DERIVED: √-1 = i; √-4 = 2i; 2·i is held in polar form, 2e∧i½𝛑, which is 2i.
+    for ((w, x) <- Seq("i" -> "i", "sqrt(-4)" -> "2i", "2i" -> "2i", "-2i" -> "-2i", "1+2i" -> "(1+2i)", "2i+1" -> "(1+2i)", "i/2" -> "½i"))
+      withClue(s"$w: ") {
+        materialized(w).map(_._2) shouldBe Success(x)
+        p.apply(x).map(_.materialize.render) shouldBe Success(x)
+      }
+  }
+  it should "show a value with no decimal form as it renders, where it fits" in {
+    p.apply("i").map(_.materialize.render(20)) shouldBe Success("i")
+    p.apply("1+2i").map(_.materialize.render(20)) shouldBe Success("(1+2i)")
+    p.apply("1+2i").map(_.materialize.render(6)) shouldBe Success("(1+2i)")
+    // NOTE without its outer parentheses, where the whole rendering does not fit; it reads back as the same value.
+    p.apply("1+2i").map(_.materialize.render(5)) shouldBe Success("1+2i")
+    p.apply("1+2i").map(_.materialize.render(4)) shouldBe Success("1+2i")
+    p.apply("1+2i").map(_.materialize.render(3)) shouldBe Success("###")
+  }
 }
 
