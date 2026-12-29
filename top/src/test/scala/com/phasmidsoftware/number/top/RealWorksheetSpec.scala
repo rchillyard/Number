@@ -63,8 +63,8 @@ class RealWorksheetSpec extends AnyFlatSpec with should.Matchers {
     RealField("1.100...").render shouldBe "1.100*" // ends in Ellipsis
     RealField("1.1000[1]").render shouldBe "1.100*" // #874: a Box is marked, and ±0.0001 needs three places; was "1.1000[1]"
     RealField("1.1000[5]").render shouldBe "1.100*" // has explicit (box) error bounds
-    // NOTE two digits of uncertainty, with the value rounded to match (JCGM 100:2008 7.2.2).
-    RealField("1.1000(5)").render shouldBe "1.10000(50)" // has explicit (Gaussian) error bounds
+    // NOTE the fewest digits of uncertainty that state it exactly, else two, with the value rounded to match (#1082).
+    RealField("1.1000(5)").render shouldBe "1.1000(5)" // has explicit (Gaussian) error bounds, rendered as written
     val fuzzyGamma = RealField("0.577215664901533") // 15 or more decimal places
     fuzzyGamma.isExact shouldBe false
     fuzzyGamma.render shouldBe "0.577215664901533*"

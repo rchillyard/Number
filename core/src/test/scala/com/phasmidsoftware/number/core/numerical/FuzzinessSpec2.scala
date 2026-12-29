@@ -203,7 +203,7 @@ class FuzzinessSpec2 extends AnyFlatSpec with Matchers {
     val (embedded, str) = absoluteFuzz.getQualifiedString(100.0)
 
     embedded shouldBe true
-    str shouldBe "100.00(50)" // #203: was "100.0(5)"
+    str shouldBe "100.0(5)" // #1082: one digit states 0.5 exactly; #203 made it "100.00(50)"
   }
 
   behavior of "Fuzziness.normalize"

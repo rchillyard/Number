@@ -126,19 +126,20 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "work for 1/0.5/Gaussian" in {
     val target = AbsoluteFuzz(0.5, Gaussian)
-    target.getQualifiedString(1) shouldBe(true, "1.00(50)") // #203: was "1.0(5)"
+    target.getQualifiedString(1) shouldBe(true, "1.0(5)") // #1082: one digit states 0.5 exactly; #203 made it "1.00(50)"
   }
   it should "work for 1/0.005/Gaussian" in {
     val target = AbsoluteFuzz(0.005, Gaussian)
-    target.getQualifiedString(1) shouldBe(true, "1.0000(50)") // #203: was "1.000(5)"
+    target.getQualifiedString(1) shouldBe(true, "1.000(5)") // #1082: one digit states 0.005 exactly; #203 made it "1.0000(50)"
   }
   it should "work for Planck" in {
     val target = AbsoluteFuzz(5E-41, Gaussian)
-    target.getQualifiedString(6.62607015E-34) shouldBe(true, "6.62607015(50)E-34") // #203: was "6.6260701(5)E-34"
+    // DERIVED (#1082): 5E-41 is one digit, at the seventh place of the mantissa, so the value is rounded there, half up.
+    target.getQualifiedString(6.62607015E-34) shouldBe(true, "6.6260702(5)E-34") // #203: was "6.6260701(5)E-34", truncated
   }
   it should "work for Avagadro" in {
     val target = AbsoluteFuzz(5E16, Gaussian)
-    target.getQualifiedString(6.02214076E23) shouldBe(true, "6.02214076(50)E+23") // #203: was "6.0221407(5)E+23"
+    target.getQualifiedString(6.02214076E23) shouldBe(true, "6.0221408(5)E+23") // #1082, as Planck; #203: was "6.0221407(5)E+23", truncated
   }
   it should "work for 3.1415927*" in {
     val xy: Try[FuzzyNumber] = FuzzyNumber.parse("3.1415927*")

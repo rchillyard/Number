@@ -57,11 +57,11 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "work for 1/0.5/Gaussian" in {
     val target = AbsoluteFuzz(0.5, Gaussian)
-    target.getQualifiedString(1) shouldBe(true, "1.00(50)") // #203: was "1.0(5)"
+    target.getQualifiedString(1) shouldBe(true, "1.0(5)") // #1082: one digit states 0.5 exactly; #203 made it "1.00(50)"
   }
   it should "work for 1/0.005/Gaussian" in {
     val target = AbsoluteFuzz(0.005, Gaussian)
-    target.getQualifiedString(1) shouldBe(true, "1.0000(50)") // #203: was "1.000(5)"
+    target.getQualifiedString(1) shouldBe(true, "1.000(5)") // #1082: one digit states 0.005 exactly; #203 made it "1.0000(50)"
   }
 
   behavior of "parse"

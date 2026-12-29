@@ -39,8 +39,8 @@ trait Renderable:
     *
     * - The value's own rendering is used where it fits: `render` if `decimal` is false, else the
     *   rendering of `approximate`.
-    * - Otherwise a Gaussian fuzz is stated, as the GUM asks, with two digits in brackets or else one,
-    *   the value rounded to match: 9.8100(50) in eight characters is `9.810(5)` (#1073). Only where the
+    * - Otherwise a Gaussian fuzz is stated in brackets, with the digits `Fuzziness.statedUncertainty` gives
+    *   or else one, the value rounded to match: 3.1415927(12) in 12 characters is `3.141593(1)` (#1073). Only where the
     *   bracket follows a decimal place, since `68(1)` would read back as a product.
     * - Otherwise it is written as a decimal with as many significant digits as fit, positionally or
     *   in scientific notation, whichever keeps more: 123456789 in eight characters is `1.2*E+08`. Where
@@ -109,17 +109,12 @@ trait Renderable:
         if r.fuzz.nonEmpty && limit.isEmpty then None
         else (width to 1 by -1).iterator.flatMap(decimalForms(r, limit)).flatMap(fitting).nextOption()
 
-    // The stated forms of r, a Gaussian's σ in brackets with `digits` digits, the value rounded to match (#1073).
-    def statedForm(r: Real, sigma: Double)(digits: Int): Option[String] =
-      val s = new java.math.BigDecimal(sigma)
-      def uncertainty(place: Int): java.math.BigInteger = s.movePointLeft(place).setScale(0, java.math.RoundingMode.HALF_UP).toBigInteger
-      val first = s.precision - s.scale - 1 - (digits - 1)
-      // NOTE rounding may carry into another digit, as 0.096 to two digits is 10 in the third place: then it is 0.10.
-      val place = if uncertainty(first).toString.length > digits then first + 1 else first
+    // The stated form of r with the uncertainty u, rounded as it is to be stated, the value rounded to match (#1073).
+    def statedForm(r: Real, u: java.math.BigDecimal): Option[String] =
       // NOTE only where the bracket follows a decimal place: 68(1) would read back as a product.
-      Option.when(place < 0) {
-        val v = new java.math.BigDecimal(r.value.n.bigInteger).divide(new java.math.BigDecimal(r.value.d.bigInteger), -place, java.math.RoundingMode.HALF_EVEN)
-        s"${v.toPlainString}(${uncertainty(place)})"
+      Option.when(u.scale > 0) {
+        val v = new java.math.BigDecimal(r.value.n.bigInteger).divide(new java.math.BigDecimal(r.value.d.bigInteger), u.scale, java.math.RoundingMode.HALF_EVEN)
+        s"${v.toPlainString}(${u.unscaledValue})"
       }
 
     def statedForms(r: Real): Seq[String] =
@@ -131,7 +126,9 @@ trait Renderable:
           case AbsoluteFuzz(m: Double, Gaussian) if m > 0 && !m.isInfinite => Some(m)
           case _ => None
         ).toSeq
-        form <- Seq(2, 1).flatMap(statedForm(r, sigma))
+        // NOTE as render states it, and then to one digit where that is shorter (#1082).
+        s = new java.math.BigDecimal(sigma)
+        form <- Seq(Fuzziness.statedUncertainty(s), Fuzziness.statedUncertainty(s, 1)).distinct.flatMap(statedForm(r, _))
       yield form
 
     // NOTE an exact rational is written as its exact decimal where that fits, repeating digits in angle

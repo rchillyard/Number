@@ -57,9 +57,9 @@ class RenderWidthSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "state a Gaussian fuzz to one or two digits before marking it (#1073)" in {
-    // DERIVED: σ = 0.005; to two digits 9.8100(50), 10 characters; to one, 9.810(5), 8. The star, 9.8*, claims a
-    // half-width of 0.05, and σ√3 = 0.0087 allows only one place.
-    Eager("9.810(5)").render(10) shouldBe "9.8100(50)"
+    // DERIVED: σ = 0.005, one digit, so its own rendering is 9.810(5), 8 characters (#1082). The star, 9.8*, claims
+    // a half-width of 0.05, and σ√3 = 0.0087 allows only one place.
+    Eager("9.810(5)").render(10) shouldBe "9.810(5)"
     Eager("9.810(5)").render(8) shouldBe "9.810(5)"
     Eager("9.810(5)").render(7) shouldBe "9.8*"
     // DERIVED: σ = 1.2E-6; to two digits 3.1415927(12), 13 characters; to one, 3.141593(1), 11.

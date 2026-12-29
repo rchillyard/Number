@@ -312,7 +312,7 @@ class RealSpec extends AnyFlatSpec with Matchers {
     val coarse = Real("1.00(5)")
     coarse.isExact shouldBe false
     coarse.render should not endWith "*"
-    coarse.render shouldBe "1.000(50)" // #203: was "1.00(5)"
+    coarse.render shouldBe "1.00(5)" // #1082: as written, one digit states it exactly; #203 made it "1.000(50)"
   }
 
   // DERIVED: a fuzzy Real with more digits than a Double is written to the places its fuzz states,
@@ -367,7 +367,7 @@ class RealSpec extends AnyFlatSpec with Matchers {
 
   it should "leave an exact Real and a coarse fuzz as they are" in {
     Real(2.5).renderWith(true) shouldBe "2.5"
-    Real("1.00(5)").renderWith(true) shouldBe "1.000(50)"
+    Real("1.00(5)").renderWith(true) shouldBe "1.00(5)" // #1082
   }
 
   it should "agree with show, and with a named constant" in {

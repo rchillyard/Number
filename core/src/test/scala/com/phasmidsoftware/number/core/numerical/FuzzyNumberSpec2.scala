@@ -307,10 +307,13 @@ class FuzzyNumberSpec2 extends AnyFlatSpec with Matchers {
   }
 
   it should "render fuzzy number with relative fuzz as percentage" in {
-    val fn = FuzzyNumber(Value.fromDouble(Some(100.0)), PureNumber, Some(RelativeFuzz[Double](0.01, Gaussian)))
+    // NOTE a Box: a Gaussian is stated in brackets, since a ± reads back as a Box (#1081).
+    val fn = FuzzyNumber(Value.fromDouble(Some(100.0)), PureNumber, Some(RelativeFuzz[Double](0.01, Box)))
     val str = fn.render
 
     str should include("%")
+    // DERIVED: 1% of 100 is 1, one digit, at the units place: 1.00(1)E+02.
+    FuzzyNumber(Value.fromDouble(Some(100.0)), PureNumber, Some(RelativeFuzz[Double](0.01, Gaussian))).render shouldBe "1.00(1)E+02"
   }
 
   // NOTE since #874 a Gaussian is always stated, however small, so this states what it used to mark.
