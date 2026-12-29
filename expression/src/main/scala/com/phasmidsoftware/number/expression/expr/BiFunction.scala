@@ -130,7 +130,7 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
     case BiFunction(Infinity, UniFunction(Infinity, Negate), Sum) | BiFunction(UniFunction(Infinity, Negate), Infinity, Sum) =>
       em.Match(Noop(BiFunction.infinityMinusInfinity))
     // NOTE ∞ times a number of known sign is ∞ with the product of the signs: -1/0 is -∞ (#1071).
-    // A factor whose sign is unknown (signum 0 but not zero, such as an unresolved reference) is left alone.
+    // A factor whose sign is unknown, whose signum is 0 though it is not zero, is left alone.
     case BiFunction(x, y, Product) if BiFunction.signedInfinity(x, y).orElse(BiFunction.signedInfinity(y, x)).nonEmpty =>
       em.Match(BiFunction.signedInfinity(x, y).orElse(BiFunction.signedInfinity(y, x)).get)
     // NOTE a fuzzy factor that appears more than once is one quantity, raised to a power (#971).
@@ -762,8 +762,7 @@ object BiFunction {
       t = y match {
         case Infinity => 1
         case UniFunction(Infinity, Negate) => -1
-        case _ if y.references.isEmpty => y.signum
-        case _ => 0
+        case _ => y.signum
       }
       if t != 0
     } yield if s * t > 0 then Infinity else UniFunction(Infinity, Negate)
