@@ -44,8 +44,9 @@ class PlainGrammarSpec extends AnyFlatSpec with should.Matchers {
   }
 
   it should "read a stated tolerance after a numeral (#1072)" in {
-    parse("9.81±0.005") shouldBe Some("9.8100(50)")
-    parse("2 * 9.81±0.005") shouldBe Some("(* 2 9.8100(50))")
+    // DERIVED: ± states an interval, a Box; ±0.005 is half a unit in the second place, which is what 9.81* claims.
+    parse("9.81±0.005") shouldBe Some("9.81*")
+    parse("2 * 9.81±0.005") shouldBe Some("(* 2 9.81*)")
     parse("9.81*±0.005") shouldBe None
   }
 

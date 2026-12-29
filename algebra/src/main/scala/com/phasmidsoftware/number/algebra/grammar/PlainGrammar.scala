@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.algebra.grammar
 
 import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber, Real}
 import com.phasmidsoftware.number.core.inner.Notation.{sCosh, sCosine, sCubeRootSign, sCubed, sExp, sFourthRootSign, sGamma, sHalf, sI, sInfinity, sLn, sPhi, sPsi, sReciprocal, sSine, sSinh, sSquareRoot, vulgarFractions}
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness, Gaussian, Lexicon, Rational, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Lexicon, Rational, RelativeFuzz}
 import com.phasmidsoftware.number.core.parse.Spellings
 
 import scala.util.Try
@@ -161,8 +161,9 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
   //
   // NOTE a numeral may be followed by a stated tolerance, as `render` writes a relative fuzz:
   // "67.65±0.61%", or "9.81±0.005" (#1072). Core does not read that form, so the value is built here.
-  // The ± form does not say what shape the error has; it is read as Gaussian, as the parenthesized
-  // form "9.810(5)" is, since a tolerance stated as a number is a standard uncertainty.
+  // A ± states an interval, so it is read as a Box whose half-width is the tolerance. The GUM (JCGM 100:2008
+  // §7.2.2) advises against ± for a standard uncertainty for that reason; a standard uncertainty is stated
+  // in brackets, "9.810(5)", which is read as Gaussian.
   def number: Parser[E] = Parser { in =>
     val start = in.drop(handleWhiteSpace(in.source, in.offset) - in.offset)
     Numeral.numeral(start) match {
@@ -170,7 +171,7 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
         Numeral.tolerance(next) match {
           case Numeral.Success((t, percent), after) =>
             val fuzz: Fuzziness[Double] =
-              if percent then RelativeFuzz((BigDecimal(t) / 100).toDouble, Gaussian) else AbsoluteFuzz(t.toDouble, Gaussian)
+              if percent then RelativeFuzz((BigDecimal(t) / 100).toDouble, Box) else AbsoluteFuzz(t.toDouble, Box)
             Rational.parse(w).filter(_ => !w.exists("*(".contains(_))).fold(
               _ => Failure(s"not a value that can carry a tolerance: $w", start),
               r => Success(algebra.number(Real(r, Some(fuzz))()), after)

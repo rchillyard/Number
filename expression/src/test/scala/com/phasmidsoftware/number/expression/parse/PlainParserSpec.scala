@@ -226,9 +226,9 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     fuzzy("68.*") shouldBe Success((Rational(68), Some(AbsoluteFuzz(0.5, Box))))
     fuzzy("7.*E+01") shouldBe Success((Rational(70), Some(AbsoluteFuzz(5.0, Box))))
   }
-  it should "read a stated tolerance, absolute or relative, as Gaussian" in {
-    fuzzy("9.81±0.005") shouldBe Success((Rational(981, 100), Some(AbsoluteFuzz(0.005, Gaussian))))
-    fuzzy("67.65±0.61%") shouldBe Success((Rational(6765, 100), Some(RelativeFuzz(0.0061, Gaussian))))
+  it should "read a stated tolerance, absolute or relative, as a Box: ± states an interval" in {
+    fuzzy("9.81±0.005") shouldBe Success((Rational(981, 100), Some(AbsoluteFuzz(0.005, Box))))
+    fuzzy("67.65±0.61%") shouldBe Success((Rational(6765, 100), Some(RelativeFuzz(0.0061, Box))))
   }
   it should "read a fuzzy numeral within a formula" in {
     materialized("9.81* + 1").map(_._1) shouldBe Success("Real")
@@ -241,6 +241,9 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
         materialized(w).map(_._2) shouldBe Success(x)
       }
   }
+  // NOTE the pendulum is Gaussian, but its own rendering, 67.6514577348514±0.61%, reads back as a Box, since ±
+  // states an interval: the string round-trips and the value does not, until render stops writing ± for a
+  // Gaussian (#1081). Its render(width) forms, 67.65(41) and 67.7(4), read back as Gaussian.
   it should "read back what render and render(width) write" in {
     val values: Seq[Eager] = Seq(Eager("9.810(5)"), Eager("3.1415927(12)"), Eager("9.81*"),
       Real(Rational(BigInt("676514577348514"), BigInt("10000000000000")), Some(RelativeFuzz(0.0061, Gaussian)))())
