@@ -34,8 +34,42 @@ private[grammar] object Numeral extends RegexParsers {
       case ds ~ u => "." + ds + u.fold("")("(" + _ + ")")
     }
 
+  // NOTE the mark that `render(width)` writes, as in "9.81*", "0.33333*", "68.*" and "7.*E+01" (#1072).
+  // It always follows a decimal point, and is a mark only where it ends the operand: what follows it,
+  // after any whitespace, is the end, a closing parenthesis, a comma, +, / or =, or it is followed at
+  // once by an exponent with a capital E, as render writes it. Anywhere else the asterisk is a product,
+  // so "1.5*2", "1.5 * x", "1.5*-2" and "9.81* - 1" mean what they meant before.
+  private def endOfOperand: Parser[Unit] = Parser { in =>
+    val rest = in.source.subSequence(in.offset, in.source.length).toString.dropWhile(_.isWhitespace)
+    if rest.isEmpty || ")+/,=".contains(rest.head) then Success((), in)
+    else Failure("an asterisk followed by an operand is a product", in)
+  }
+
+  private def capitalExponent: Parser[String] =
+    ("E" ~> ("+" | "-").? ~ digits) ^^ {
+      case sign ~ ds => "E" + sign.getOrElse("") + ds
+    }
+
+  private def marked: Parser[String] =
+    (("." ~> digits.? <~ "*") ~ (capitalExponent ^^ (Some(_)) | (endOfOperand ^^^ None))) ^^ {
+      case ds ~ e => "." + ds.getOrElse("") + "*" + e.getOrElse("")
+    }
+
   def numeral: Parser[String] =
-    (digits ~ fraction.? ~ exponent.?) ^^ {
-      case whole ~ f ~ e => whole + f.getOrElse("") + e.getOrElse("")
+    (digits ~ (marked | (fraction.? ~ exponent.?) ^^ {
+      case f ~ e => f.getOrElse("") + e.getOrElse("")
+    })) ^^ {
+      case whole ~ rest => whole + rest
+    }
+
+  /**
+    * A stated tolerance after a numeral, as `render` writes a relative fuzz: "±0.61%", or an absolute
+    * one, "±0.005" (#1072). Only `PlainGrammar` reads it.
+    *
+    * @return the tolerance as written, without its sign or percent sign, and whether it is a percentage.
+    */
+  def tolerance: Parser[(String, Boolean)] =
+    ("±" ~> digits ~ ("." ~> digits).? ~ exponent.? ~ "%".?) ^^ {
+      case whole ~ f ~ e ~ percent => (whole + f.fold("")("." + _) + e.getOrElse(""), percent.isDefined)
     }
 }

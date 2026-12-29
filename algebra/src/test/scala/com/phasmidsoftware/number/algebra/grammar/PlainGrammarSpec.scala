@@ -30,6 +30,25 @@ class PlainGrammarSpec extends AnyFlatSpec with should.Matchers {
     parse("42") shouldBe Some("42")
   }
 
+  it should "read an asterisk as a mark only where it ends a numeral (#1072)" in {
+    parse("9.81*") shouldBe Some("9.81*")
+    parse("68.*") shouldBe Some("68.*")
+    parse("7.*E+01") shouldBe Some("7.*E+01")
+    parse("9.81* + 1") shouldBe Some("(+ 9.81* 1)")
+    parse("(9.81*)") shouldBe Some("9.81*")
+    parse("2*3") shouldBe Some("(* 2 3)")
+    parse("1.5*2") shouldBe Some("(* 1.5 2)")
+    parse("1.5 * 2") shouldBe Some("(* 1.5 2)")
+    parse("1.5* 2") shouldBe Some("(* 1.5 2)")
+    parse("1.5*-2") shouldBe Some("(* 1.5 (- 2))")
+  }
+
+  it should "read a stated tolerance after a numeral (#1072)" in {
+    parse("9.81±0.005") shouldBe Some("9.8100(50)")
+    parse("2 * 9.81±0.005") shouldBe Some("(* 2 9.8100(50))")
+    parse("9.81*±0.005") shouldBe None
+  }
+
   it should "parse sums and differences, left to right" in {
     parse("1 + 2") shouldBe Some("(+ 1 2)")
     parse("1 - 2") shouldBe Some("(+ 1 (- 2))")
