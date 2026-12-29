@@ -120,17 +120,18 @@ classDiagram
     <<trait>>
   }
   class Complex {
-    -def *(factor:Rational) Solution
-    -def +(other:Solution) Solution
-    -def approximation(force:Boolean) Option~Real~
+    <<trait>>
+    +def complex Complex
+    +def isComplex Boolean
+    +def maybeName Option~String~
+    +def maybeRep Option~Representation~
+    +def rotate Complex
     -def argument FuzzyNumber
     -def branches Int
     -def category String
-    -def conjugate Solution
     -def doAdd(other:Complex) Complex
     -def doMultiply(other:Complex) Complex
-    -def eqv(that:Eager) Try~Boolean~
-    ...(17 more)
+    ...(1 more)
   }
   class Context {
     <<trait>>
@@ -177,6 +178,19 @@ classDiagram
     <<trait>>
     -val fuzz Option~Fuzziness~Double~~
   }
+  class ExactComplex {
+    -def *(factor:Rational) Solution
+    -def +(other:Solution) Solution
+    -def approximation(force:Boolean) Option~Real~
+    -def asSolution Solution
+    -def conjugate ExactComplex
+    -def doAdd(other:Complex) Complex
+    -def doMultiply(other:Complex) Complex
+    -def eqv(that:Eager) Try~Boolean~
+    -def fuzzyEqv(confidence:Double) _
+    -def isComplex Boolean
+    ...(22 more)
+  }
   class ExactNumber {
     <<trait>>
     -def isExact Boolean
@@ -218,6 +232,19 @@ classDiagram
     -val maybeDouble Option~Double~
     -val maybeFuzz Option~Fuzziness~Double~~
     -val nominalValue Double
+  }
+  class FuzzyComplex {
+    -def *(factor:Rational) Solution
+    -def +(other:Solution) Solution
+    -def approximation(force:Boolean) Option~Real~
+    -def conjugate Solution
+    -def eqv(that:Eager) Try~Boolean~
+    -def fuzzyEqv(confidence:Double) _
+    -def isComplex Boolean
+    -def isExact Boolean
+    -def isUnity Boolean
+    -def isZero Boolean
+    ...(11 more)
   }
   class FuzzyEq {
     <<trait>>
@@ -551,6 +578,19 @@ classDiagram
     -val pred Nat
     -val toBigInt BigInt
   }
+  class Surd {
+    -def *(that:Surd) Option~Surd~
+    -def +(that:Surd) Option~Surd~
+    -def field(that:Surd) Option~BigInt~
+    -def invert Option~Surd~
+    -def isNegative Boolean
+    -def isUnity Boolean
+    -def isZero Boolean
+    -def negate Surd
+    -val p BigInt
+    -val r Rational
+    ...(4 more)
+  }
   class Transformed {
     <<trait>>
     +def transformation~..~ _
@@ -665,6 +705,7 @@ classDiagram
   Approximate <|-- Eager
   DyadicOps <|-- Eager
   WithFuzziness <|-- Exact
+  Complex <|-- ExactComplex
   Number <|-- ExactNumber
   Exact <|-- ExactNumber
   Q <|-- ExactNumber
@@ -674,6 +715,7 @@ classDiagram
   CanAdd <|-- Exponential
   Structure <|-- Functional
   MaybeFuzzy <|-- Functional
+  Complex <|-- FuzzyComplex
   Transformed <|-- InversePower
   Scalable <|-- InversePower
   CanPower <|-- InversePower

@@ -521,10 +521,12 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
     iRootTwo.maybeRep(AnyContext) shouldBe Some(Composite)
   }
 
+  // NOTE until 1.16.0 an imaginary solution normalized to itself; it is an ExactComplex now, and still not real (#1089).
   it should "not normalize an imaginary solution to a real number" in {
-    i.normalize shouldBe i
-    iRootTwo.normalize shouldBe iRootTwo
-    i.copy(base = WholeNumber(3))(None).normalize shouldBe i.copy(base = WholeNumber(3))(None)
+    i.normalize shouldBe ExactComplex.i
+    iRootTwo.normalize.render shouldBe "i√2"
+    i.copy(base = WholeNumber(3))(None).normalize.render shouldBe "(3+i)"
+    for (x <- Seq(i, iRootTwo, i.copy(base = WholeNumber(3))(None))) x.normalize should matchPattern { case c: ExactComplex if c.isComplex => }
   }
 
   it should "normalize an imaginary solution whose offset term vanishes to its base" in {

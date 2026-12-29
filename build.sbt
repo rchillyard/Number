@@ -263,7 +263,14 @@ lazy val mimaSettings = Seq(
     // #1027: the expression.algebraic <-> expression.expr cycle. An Equation is a Branched[Solution]: its
     // branch is the solution itself, not a Literal of it.
     ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.expression.algebraic.LinearEquation.branched(Int)com.phasmidsoftware.number.expression.expr.Expression"),
-    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.expression.algebraic.QuadraticEquation.branched(Int)com.phasmidsoftware.number.expression.expr.Expression")
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.expression.algebraic.QuadraticEquation.branched(Int)com.phasmidsoftware.number.expression.expr.Expression"),
+    // #1089: algebra's Complex is a trait. The case class that wrapped core's Complex is FuzzyComplex, and an exact
+    // complex value made from algebra's types is an ExactComplex. MiMa reports the class-to-trait change once, and
+    // no longer checks the members of the class it replaces.
+    ProblemFilters.exclude[IncompatibleTemplateDefProblem]("com.phasmidsoftware.number.algebra.eager.Complex"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Complex.apply(com.phasmidsoftware.number.core.numerical.Complex,scala.Option)com.phasmidsoftware.number.algebra.eager.Complex"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.Complex.unapply(com.phasmidsoftware.number.algebra.eager.Complex)com.phasmidsoftware.number.algebra.eager.Complex"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Complex.<init>$default$2(com.phasmidsoftware.number.core.numerical.Complex)scala.Option")
   )
 )
 

@@ -155,6 +155,8 @@ For polynomials of degree ≥ 5, the Abel-Ruffini theorem tells us there's no ge
 
 ### Current Design: Wrapper Pattern (Recommended)
 
+> **NOTE (1.16.0, #1089):** `algebra.eager.Complex` is now a trait. The wrapper described here is `FuzzyComplex`; an exact complex value made from algebra's own types (rationals, square roots, real quadratic values) is an `ExactComplex`, whose arithmetic stays exact in ℚ(√p). Imaginary `InversePower` and `QuadraticSolution` values normalize to it.
+
 The algebra module wraps `core.numerical.Complex` to integrate it with the `Solution` interface:
 
 ```scala

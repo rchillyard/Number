@@ -10,7 +10,7 @@ import com.phasmidsoftware.number.algebra.core.{AnyContext, ImpossibleContext, R
 import com.phasmidsoftware.number.algebra.eager.{CanPower, CanAdd, CanMultiply, Scalable}
 import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.Functional.logger
-import com.phasmidsoftware.number.algebra.eager.{Algebraic, Angle, Eager, RationalNumber, Solution}
+import com.phasmidsoftware.number.algebra.eager.{Algebraic, Angle, Eager, ExactComplex, RationalNumber, Solution}
 import com.phasmidsoftware.number.core.misc.FP
 import com.phasmidsoftware.number.core.inner.*
 import com.phasmidsoftware.number.core.numerical.{RealField, *}
@@ -683,6 +683,9 @@ case object Negate extends ExpressionMonoFunction("-", lift1(x => -x), Parity.Od
     *         otherwise `None`.
     */
   def applyExact(x: Eager): Option[Eager] = x match {
+    // NOTE an exact value that is not real negates exactly: -(1 + i√3) is -1 - i√3, where core made it fuzzy (#1089).
+    case ExactComplex.NotReal(c) =>
+      Some(c.negate.normalize)
     case Eager(RealField(FuzzyNumber(v, f@PureNumber, None))) =>
       Some(Eager(RealField(FuzzyNumber(Value.negate(v), f, None))))
     case Eager(RealField(FuzzyNumber(v, f@Radian, None))) =>
@@ -714,6 +717,9 @@ case object Reciprocal extends ExpressionMonoFunction(Notation.sReciprocal, lift
     * @return an `Option[Valuable]` containing the exact reciprocal if it can be computed, otherwise `None`.
     */
   def applyExact(x: Eager): Option[Eager] = x match {
+    // NOTE an exact value that is not real has an exact reciprocal, its conjugate over its norm: 1/(1 + i) is ½ - ½i (#1089).
+    case ExactComplex.NotReal(c) =>
+      c.reciprocal.map(_.normalize)
     case Eager(RealField(FuzzyNumber(v, f@PureNumber, None))) =>
       Value.inverse(v).map(x =>
         // NOTE: experimental code. If it works well, we could use it elsewhere. {
@@ -822,6 +828,15 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), Some(e
         z <- applyExact(x, y)
       } yield z.normalize // NOTE so that (1 + √3) + (0 - √3) is 1, not 1 + 0·√3
       context.qualifyingEagerValue(eo)
+    } orElse {
+      // NOTE an exact operand that is not real, evaluated as it is, as in 1 + i√3 (#1089).
+      val eo = for {
+        x <- a.evaluate(AnyContext)
+        y <- b.evaluate(AnyContext)
+        case ExactComplex.Operands(p, q) <- Some((x, y))
+        z <- p.plus(q)
+      } yield z.normalize
+      context.qualifyingEagerValue(eo)
     }
 
   /**
@@ -856,6 +871,9 @@ case object Sum extends ExpressionBiFunction("+", lift2((x, y) => x + y), Some(e
         z <- y.convert(eager.Real.zero)
       } yield r + z
       q.asInstanceOf[Option[Eager]]
+    // NOTE an exact complex operand makes an exact complex sum: 1 + i√3 (#1089).
+    case ExactComplex.Operands(x, y) =>
+      x.plus(y).map(_.normalize)
     case (x: Algebraic, y: Algebraic) =>
       x.add(y).toOption
     case (x: CanAdd[eager.Number] @unchecked, y: eager.Number) =>
@@ -966,6 +984,15 @@ case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multipl
         z <- applyExact(x, y)
       } yield z
       context.qualifyingEagerValue(eo)
+    } orElse {
+      // NOTE an exact operand that is not real, evaluated as it is, as in i·√3 (#1089).
+      val eo = for {
+        x <- a.evaluate(AnyContext)
+        y <- b.evaluate(AnyContext)
+        case ExactComplex.Operands(p, q) <- Some((x, y))
+        z <- p.times(q)
+      } yield z.normalize
+      context.qualifyingEagerValue(eo)
     }
 
   /**
@@ -1001,6 +1028,9 @@ case object Product extends ExpressionBiFunction("*", lift2((x, y) => x `multipl
         Some(a)
       case (Eager.zero, _) | (_, Eager.zero) =>
         Some(Eager.zero)
+      // NOTE an exact complex operand makes an exact complex product: i·√3 is i√3, not 1.732…i (#1089).
+      case ExactComplex.Operands(x, y) =>
+        x.times(y).map(_.normalize)
       // NOTE this replaces (InversePower, Number) with doScale, which raises its argument to the root
       // of its own radicand: it made √9·2 equal 8, and gave no exact value for 2·√3 (#1060).
       case (x: eager.InversePower, y: (RationalNumber | eager.WholeNumber)) =>
@@ -1105,6 +1135,13 @@ case object Power extends ExpressionBiFunction(Notation.sPower, lift2((x, y) => 
     //      Some(b)
     case (x: eager.InversePower, y: eager.ExactNumber) =>
       x.pow(y).asInstanceOf[Option[Eager]]
+    // NOTE an exact value that is not real, to a whole power, by repeated multiplication: (1 + i)² is 2i, and
+    // (1 + i)^-1 is ½ - ½i. Until 1.16.0 core computed these (#1089). The bound is the one below.
+    case (ExactComplex.NotReal(x), eager.WholeNumber(n)) if n.abs <= 64 =>
+      if n == 0 then Some(Eager.one)
+      else (if n < 0 then x.reciprocal else Some(x)).flatMap { b =>
+        (2 to n.abs.toInt).foldLeft(Option(b))((acc, _) => acc.flatMap(_.times(b)))
+      }.map(_.normalize)
     // NOTE an exact real quadratic value to a small whole power is exact, by repeated multiplication in ℚ(√p):
     // (1 + 𝛗)² is (7 + 3√5)/2 (#1069). The bound keeps the radicand's digits from growing without limit.
     case (x: eager.QuadraticSolution, eager.WholeNumber(n)) if x.isExact && !x.imaginary && n >= 1 && n <= 64 =>

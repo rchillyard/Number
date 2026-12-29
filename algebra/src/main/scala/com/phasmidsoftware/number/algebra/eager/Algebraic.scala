@@ -214,8 +214,12 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     // NOTE every case below this one reads the offset term as real. Until 1.14.0 an imaginary
     // solution fell into them too, so `0 + i·1` normalized to the real 1 (#915). It reduces only
     // when its offset term vanishes; otherwise it has no simpler form here.
+    // NOTE an imaginary value that is exact is an ExactComplex, whether it is held with the imaginary flag or with a
+    // negative radicand in its offset: 1 + √-3 is 1 + i√3 (#1089). Until 1.16.0 it stayed a QuadraticSolution.
     case (x, y) if imaginary =>
-      if (y.isZero || coefficient == 0) x else this
+      if (y.isZero || coefficient == 0) x else ExactComplex.lift(this).map(_.normalize).getOrElse(this)
+    case _ if ExactComplex.NotReal.unapply(this).isDefined =>
+      ExactComplex.lift(this).map(_.normalize).getOrElse(this)
     case (x: eager.Number, y: eager.Number) =>
       x.add(y * coefficient).getOrElse(this)
     // NOTE the sign is applied by negating, not by scaling (#655). `Scalable.*` on an

@@ -308,7 +308,10 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     * @return A Try[Eager] containing the result of the addition if successful, 
     *         or a Failure if the addition cannot be performed.
     */
+  // NOTE an exact complex operand is added, multiplied, subtracted or divided as an ExactComplex, so that i·√3 stays
+  // exact; until 1.16.0 these failed, and the expression was approximated through core's Complex (#1089).
   private def addEagers(x: Eager, y: Eager): Try[Eager] = (x, y) match
+    case ExactComplex.Operands(a, b)  => FP.toTry(a.plus(b).map(_.normalize))(Failure(AlgebraException(s"Cannot add $x and $y exactly")))
     case (a: Structure, b: Structure) => a.add(b)
     case (a: Solution, b: Solution)   => Success(a + b)
     case _                            => Failure(AlgebraException(s"Cannot add $x and $y"))
@@ -322,6 +325,7 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     *         or a Failure with an AlgebraException if the multiplication cannot be performed
     */
   private def multiplyEagers(x: Eager, y: Eager): Try[Eager] = (x, y) match
+    case ExactComplex.Operands(a, b)      => FP.toTry(a.times(b).map(_.normalize))(Failure(AlgebraException(s"Cannot multiply $x and $y exactly")))
     case (a: Structure, b: Structure)     => a.multiply(b)
     case (a: Nat, b: Nat)                 => Success(Nat.natIsSemiring.times(a, b))
     case (a: Algebraic, b: Algebraic)     => Success(a * b)
@@ -340,6 +344,7 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     *         or a failure with an `AlgebraException` if the operation is not supported for the provided inputs
     */
   private def subtractEagers(x: Eager, y: Eager): Try[Eager] = (x, y) match
+    case ExactComplex.Operands(a, b)  => FP.toTry(a.plus(b.negate).map(_.normalize))(Failure(AlgebraException(s"Cannot subtract $y from $x exactly")))
     case (a: Structure, b: Structure) => a.subtract(b)
     case _                            => Failure(AlgebraException(s"Cannot subtract $y from $x"))
 
@@ -355,6 +360,7 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     *         if the operation is not supported for the provided inputs
     */
   private def divideEagers(x: Eager, y: Eager): Try[Eager] = (x, y) match
+    case ExactComplex.Operands(a, b)  => FP.toTry(b.reciprocal.flatMap(a.times).map(_.normalize))(Failure(AlgebraException(s"Cannot divide $x by $y exactly")))
     case (a: Structure, b: Structure) => a.divide(b)
     case _                            => Failure(AlgebraException(s"Cannot divide $x by $y"))
 
@@ -585,7 +591,7 @@ object Eager:
   /**
     * Exact value of iPi.
     */
-  lazy val iPi: Eager = Complex(ComplexCartesian(0, numerical.FuzzyNumber.pi))
+  lazy val iPi: Eager = FuzzyComplex(ComplexCartesian(0, numerical.FuzzyNumber.pi))
 
   /**
     * A lazily initialized constant for infinity: an `Eager` instance that encapsulates
@@ -715,7 +721,7 @@ object Eager:
   def apply(field: numerical.Field): Eager =
     field match {
       case numerical.RealField(n) => Structure(n)
-      case c: numerical.Complex   => Complex(c)()
+      case c: numerical.Complex   => FuzzyComplex(c)
       case _                      => throw AlgebraException(s"Valuable.apply: Algebraic not yet implemented: $field")
     }
 
@@ -873,10 +879,19 @@ object Eager:
         summon[DyadicOperator[Nat]].op(f)(a, b)
 
       // Cross-type operations:
+      // NOTE a real Complex is converted, and one that is not is passed on as it is, for f to handle (#1089).
+      // Until 1.16.0 the operands of (Complex, Structure) were swapped, wrong for subtract and divide, and a Complex
+      // that was not real failed here, before f could see it.
       case (a: Structure, b: Complex) =>
-        tryConvertAndOp(f)(a, b)
+        complexToEager(b) match {
+          case Some(e) => op(f)(a, e.asInstanceOf[B])
+          case None => f(a, b)
+        }
       case (a: Complex, b: Structure) =>
-        op(f)(b, a.asInstanceOf[B])
+        complexToEager(a) match {
+          case Some(e) => op(f)(e, b)
+          case None => f(a, b)
+        }
       case (a: Structure, b: Nat) =>
         tryConvertAndOp(f)(a, b)
       case (a: Nat, b: Structure) =>
@@ -916,15 +931,6 @@ object Eager:
   }
 
   private def tryConvertAndOp[T <: Eager, Z](f: (Eager, T) => Try[Z])(s: Structure, e: T): Try[Z] = e match {
-    case c: Complex =>
-      complexToEager(c) match {
-        case Some(struct: Structure) =>
-          f(struct, s.asInstanceOf[T])
-        case Some(other) =>
-          summon[DyadicOperator[Eager]].op(f)(s, other.asInstanceOf[T])
-        case _ =>
-          Failure(AlgebraException(s"Unexpected tryConvertAndOp: ${s.getClass.getSimpleName} === ${e.getClass.getSimpleName}"))
-      }
     case n: Nat =>
       f(WholeNumber(n.toBigInt), s.asInstanceOf[T])
     case _ =>
@@ -939,6 +945,7 @@ object Eager:
     else
       Failure(AlgebraException(s"Eager.tryImaginary: $x is not negative"))
 
-  private def complexToEager(c: Complex): Option[Eager] =
-    FP.whenever(c.complex.isReal && c.complex.isExact)(c.complex.asReal.map(Eager(_)))
+  private def complexToEager(c: Complex): Option[Eager] = c match
+    case e: ExactComplex => Option.when(!e.isComplex)(e.normalize)
+    case _ => FP.whenever(c.complex.isReal && c.complex.isExact)(c.complex.asReal.map(Eager(_)))
 

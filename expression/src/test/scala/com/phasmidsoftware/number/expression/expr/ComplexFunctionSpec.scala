@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra
-import com.phasmidsoftware.number.algebra.eager.{Complex, Eager, InversePower, RationalNumber, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{Complex, Eager, ExactComplex, InversePower, RationalNumber, WholeNumber}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Rational}
 import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, FuzzyNumber}
 import org.scalatest.flatspec.AnyFlatSpec
@@ -40,7 +40,8 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
   it should "evaluate exp(iπ/2) = i" in {
     val expression = (E ∧ iPiBy2).simplify
     val materialized = expression.materialize
-    materialized should matchPattern { case InversePower(2, WholeNumber(-1)) => }
+    // NOTE until 1.16.0 this was the InversePower √-1; an exact imaginary value materializes as an ExactComplex (#1089).
+    materialized shouldBe ExactComplex.i
   }
 
   it should "evaluate exp(i) approximately" in {
@@ -163,9 +164,11 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
   private lazy val root3 = Literal(InversePower(2, WholeNumber(3)))
 
   // NOTE √3 · i used to fold i into the radicand as √-3, while i · √3 stayed a product (#830).
+  // NOTE until 1.16.0 both rendered as √3i, a product that materialized to 1.732…i; the exact value is i√3 (#1089).
   it should "not fold i into a square root, in either order" in {
-    BiFunction(root3, I, Product).render shouldBe "√3i"
-    BiFunction(I, root3, Product).render shouldBe "√3i"
+    BiFunction(root3, I, Product).render shouldBe "i√3"
+    BiFunction(I, root3, Product).render shouldBe "i√3"
+    BiFunction(root3, I, Product).materialize.isExact shouldBe true
     // DERIVED: √3 = 1.7320508075688772.
     for (x <- Seq(BiFunction(root3, I, Product), BiFunction(I, root3, Product))) {
       val (re, im) = cartesian(x)

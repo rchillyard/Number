@@ -4,8 +4,6 @@
 
 package com.phasmidsoftware.number.algebra.eager
 
-import cats.implicits.catsSyntaxEq
-import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.*
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
@@ -15,20 +13,23 @@ import com.phasmidsoftware.number.core.inner.{PureNumber, Rational, Representati
 import com.phasmidsoftware.number.core.inner.Notation.sI
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.*
+// NOTE Complex is declared in Complex.scala since 1.16.0 (#1089), so without this the wildcard above would give core's.
+import com.phasmidsoftware.number.algebra.eager.Complex
 import com.phasmidsoftware.number.{algebra, core}
-import org.slf4j.{Logger, LoggerFactory}
 
 import scala.annotation.unused
 import scala.util.{Failure, Success, Try}
 
 /**
-  * This is a wrapper for a Complex number to demonstrate where it should appear in the type hierarchy (it should extend Solution).
+  * A `Complex` that wraps core's `Complex`, whose parts are `FuzzyNumber`s.
+  *
+  * NOTE until 1.16.0 this was the case class `Complex` itself (#1089). An exact complex value made from
+  * algebra's own types is an `ExactComplex`; this is for a value whose parts are fuzzy, or that core
+  * computed, such as a polar value or a complex function's result.
   *
   * @see com.phasmidsoftware.number.core.numerical.Complex
   */
-case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = None) extends Solution {
-
-  override def category: String = "Complex"
+case class FuzzyComplex(complex: numerical.Complex)(val maybeName: Option[String] = None) extends Complex {
 
   /**
     * Determines if the current number is equal to zero.
@@ -66,7 +67,7 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
     * @return an `Eager` instance that encapsulates the normalized value, either as a `Complex` or another `Eager` representation.
     */
   lazy val normalize: Eager = complex.normalize match {
-    case c: numerical.Complex => Complex(c)()
+    case c: numerical.Complex => FuzzyComplex(c)
     case x: Field             => Eager(x)
   }
 
@@ -80,7 +81,7 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
     * @param factor the Rational by which to multiply the Complex number
     * @return a Complex instance representing the product
     */
-  infix def *(factor: Rational): Solution = Complex(complex.numberProduct(FuzzyNumber(Value.fromRational(factor), PureNumber, None)))
+  infix def *(factor: Rational): Solution = FuzzyComplex(complex.numberProduct(FuzzyNumber(Value.fromRational(factor), PureNumber, None)))
 
   /**
     * Computes and returns the complex conjugate of this `Complex`: the other root of its
@@ -160,22 +161,22 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
     * @return a new `Solution` representing the negated value of this `Complex` instance
     */
   lazy val negate: Solution =
-    Complex(complex.rotate.rotate)()
+    FuzzyComplex(complex.rotate.rotate)()
 
   def +(other: Solution): Solution = other match {
-    case Complex(c) => Complex((complex + c).asInstanceOf[numerical.Complex])()
+    case c: Complex => FuzzyComplex((complex + c.complex).asInstanceOf[numerical.Complex])()
     case _          => throw new UnsupportedOperationException(s"Complex.+(Solution): unexpected input: $this and $other")
   }
 
-  override def eqv(that: Eager): Try[Boolean] = (this, that) match {
-    case (Complex(a), Complex(b)) => Success(a.normalize == b.normalize)
-    case _                        => Failure(AlgebraException(s"Complex.eqv: unexpected input: $this and $that"))
+  override def eqv(that: Eager): Try[Boolean] = that match {
+    case c: Complex => Success(complex.normalize == c.complex.normalize)
+    case _          => Failure(AlgebraException(s"Complex.eqv: unexpected input: $this and $that"))
   }
 
-  override def fuzzyEqv(confidence: Double)(that: Eager): Try[Boolean] = (this, that) match {
+  override def fuzzyEqv(confidence: Double)(that: Eager): Try[Boolean] = that match {
     // NOTE confidence used to be dropped here, so isSame always used its default, oneSigma (#574).
-    case (Complex(a), Complex(b)) => Success(a.isSame(b, confidence))
-    case _                        => Failure(AlgebraException(s"Complex.fuzzyEqv: unexpected input: $this, $that"))
+    case c: Complex => Success(complex.isSame(c.complex, confidence))
+    case _          => Failure(AlgebraException(s"Complex.fuzzyEqv: unexpected input: $this, $that"))
   }
 
   /**
@@ -204,45 +205,18 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
       val modulus: FuzzyNumber = complex.modulus
       Structure.createStructure(modulus.nominalValue, modulus.rep, modulus.fuzz).approximation(force)
     }
-    
-  /**
-    * Returns the number of branches in `this`.
-    *
-    * CONSIDER implement this more generally. (#572)
-    * For the roots of quadratic equations, the number of branches is 2, since there are two possible solutions.
-    * But for nth roots, we would need to support more branches.
-    *
-    * `branches` corresponds to the number of possible solutions to some equation.
-    *
-    * @return the number of branches as an integer.
-    */
-  def branches: Int = 2
 
   /**
-    * @return true.
+    * @return true if core's value is complex.
     */
   def isComplex: Boolean = complex.isComplex
-
-  /**
-    * Method to determine the modulus of this Complex number.
-    *
-    * @return the modulus of this Complex.
-    */
-  def modulus: FuzzyNumber = complex.modulus
-
-  /**
-    * Method to determine the argument (angle) of this Complex number.
-    *
-    * @return a Number (in radians).
-    */
-  def argument: FuzzyNumber = complex.argument
 
   /**
     * Rotate this Complex number by pi/2 counter-clockwise (i.e. multiply by i).
     *
     * @return the value of this * i.
     */
-  def rotate: Complex = Complex(complex.rotate)
+  def rotate: Complex = FuzzyComplex(complex.rotate)()
 
   /**
     * Method to determine what `Representation`, if there is such, this `NumberLike` object is based on.
@@ -253,22 +227,6 @@ case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = N
     * @return an optional `Representation`.
     */
   def maybeRep: Option[Representation] = complex.maybeRep
-
-  /**
-    * Method to add this Complex to another Complex.
-    *
-    * @param other the other Complex.
-    * @return the sum of the Complexes.
-    */
-  def doAdd(other: Complex): Complex = Complex(complex.doAdd(other.complex))
-
-  /**
-    * Method to multiply this Complex by another Complex.
-    *
-    * @param other the other Complex.
-    * @return the product of the Complexes.
-    */
-  def doMultiply(other: Complex): Complex = Complex(complex.doMultiply(other.complex))
 }
 
 /**
@@ -368,66 +326,14 @@ object Solution {
 }
 
 /**
-  * Companion object for the `Complex` class.
-  *
-  * Provides utility methods and typeclass instances related to `Complex`,
-  * including factory methods, equality checks, and operator support.
+  * Companion object for `FuzzyComplex`.
   */
-object Complex {
+object FuzzyComplex {
   /**
-    * Constructs a new instance of `Complex` from a given `numerical.Complex`.
+    * Constructs a new `FuzzyComplex` from a given `numerical.Complex`.
     *
-    * @param x the input of type `numerical.Complex` to be converted into a `Complex` instance.
-    * @return a new `Complex` instance created using the given `numerical.Complex`.
+    * @param x the core value.
+    * @return a new `FuzzyComplex`.
     */
-  def apply(x: numerical.Complex): Complex = new Complex(x)()
-
-  private val logger: Logger = LoggerFactory.getLogger(getClass)
-
-  // NOTE Eager's DyadicOperator summons this for a pair of Complex values (#502).
-  given DyadicOperator[Complex] = new DyadicOperator[Complex] {
-    def op[B <: Complex, Z](f: (Complex, B) => Try[Z])(x: Complex, y: B): Try[Z] = f(x, y)
-  }
-
-  given Eq[Complex] = Eq.instance {
-    (x, y) =>
-      FP.toOptionWithLog(logger.warn("Eq[Complex]", _))(x.eqv(y)).getOrElse(false)
-  }
-
-  given FuzzyEq[Complex] = FuzzyEq.instance {
-    (x, y, p) =>
-      x === y || FP.toOptionWithLog(logger.warn("FuzzyEq[Complex]", _))(x.fuzzyEqv(p)(y)).getOrElse(false)
-  }
-
-  /**
-    * LatexRenderer for Complex numbers.
-    *
-    * Renders the Cartesian form as `a + bi`, each part in LaTeX, as its `Structure` writes it:
-    * `\tfrac{1}{2} - \tfrac{22}{7}i`, `1 + i`, `-3i`, `0`. A coefficient of one is not written, and
-    * a negative imaginary part follows " - " rather than " + ".
-    *
-    * NOTE until #577 the parts were written with `render` and `toString`, so a rational part came out
-    * as a Unicode glyph (½ + i⅓), a negative imaginary part as `1 + i-2`, and a unit one beside a
-    * real part as `1 + i1`. The coefficient also came after the i, where the scaladoc said `a + bi`.
-    */
-  implicit val complexLatexRenderer: LatexRenderer[Complex] = LatexRenderer.instance { c =>
-    val complex = c.complex.asCartesian
-    val real = complex.real
-    val imag = complex.imag
-
-    // NOTE a part that Structure cannot represent falls back to its plain rendering rather than throw.
-    def latex(n: numerical.FuzzyNumber): String =
-      Try(Structure(n).toLatex).getOrElse(n.render)
-
-    lazy val negative = imag.signum() < 0
-    lazy val magnitude = if negative then FuzzyNumber.negate(imag) else imag
-    lazy val imaginary = (if magnitude.isUnity then "" else latex(magnitude)) + sI
-
-    (real.isZero, imag.isZero) match {
-      case (true, true) => "0"
-      case (true, false) => (if negative then "-" else "") + imaginary
-      case (false, true) => latex(real)
-      case (false, false) => latex(real) + (if negative then " - " else " + ") + imaginary
-    }
-  }
+  def apply(x: numerical.Complex): FuzzyComplex = new FuzzyComplex(x)()
 }

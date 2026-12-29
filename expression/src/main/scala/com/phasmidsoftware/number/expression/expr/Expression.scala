@@ -344,6 +344,9 @@ trait Expression extends Lazy with Approximate {
     */
   private def normalizeIfAppropriate(e: Eager) = e match {
     case x: Angle => x
+    // NOTE an exact imaginary root materializes as an ExactComplex: √-3 is i√3 (#1089).
+    case x@eager.InversePower(2, _) if eager.ExactComplex.NotReal.unapply(x).isDefined =>
+      eager.ExactComplex.lift(x).fold(x.normalize)(_.normalize)
     case x =>
       x.normalize
   }
