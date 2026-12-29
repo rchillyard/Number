@@ -169,6 +169,22 @@ object QuadraticValue {
 }
 
 /**
+  * Matches a principal root of an exact radicand, as an `InversePower`, whether it is a literal (∛2) or the
+  * positive root of x² - c, which is what a parsed square root, sqrt(2), simplifies to (#1068).
+  * An even root qualifies only with a non-negative radicand, since √−1 · √−1 is not √1.
+  */
+object PrincipalRoot {
+  def unapply(expr: Expression): Option[InversePower] = expr match {
+    case ValueExpression(ip: InversePower, _) if ip.n > 1 && (ip.n % 2 == 1 || ip.number.signum >= 0) =>
+      Some(ip)
+    case NthRoot(r: eager.Number, 2, 0) if r.isExact && r.signum >= 0 =>
+      Some(InversePower(2, r))
+    case _ =>
+      None
+  }
+}
+
+/**
   * An object that provides utilities for working with nth root expressions.
   * Specifically, it allows for the deconstruction and extraction of components
   * from expressions that match specific root-related patterns.

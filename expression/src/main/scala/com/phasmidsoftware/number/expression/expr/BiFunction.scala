@@ -405,6 +405,15 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
       //        simplifyComplexProduct(m, x)
       case InversePowerTimesNumberCommutative(ip, b) if foldsIntoRoot(ip.n, b) =>
         em.matchIfDefined(simplifyInversePowerTimesNumber(ip, b))(this)
+      // NOTE two roots of the same degree, either of which may be the QuadraticRoot that sqrt(c) simplifies to,
+      // combine into one: √2·√3 is √6 and √2·√8 is 4 (#1068). The case above sees only literal roots.
+      case (PrincipalRoot(p1), PrincipalRoot(p2)) if p1.n == p2.n =>
+        em.Match(Literal(InversePower(p1.n, p1.number * p2.number).normalize))
+      // NOTE likewise a root over a root of the same degree, which (𝛗 - 𝛙)/√5 needs to be 1 (#1068, #1069).
+      case (PrincipalRoot(p1), UniFunction(PrincipalRoot(p2), Reciprocal)) if p1.n == p2.n && !p2.number.isZero =>
+        em.matchIfSuccess(p1.number.divide(p2.number).map(q => Literal(InversePower(p1.n, q).normalize)))((a, b))
+      case (UniFunction(PrincipalRoot(p2), Reciprocal), PrincipalRoot(p1)) if p1.n == p2.n && !p2.number.isZero =>
+        em.matchIfSuccess(p1.number.divide(p2.number).map(q => Literal(InversePower(p1.n, q).normalize)))((a, b))
       case (QuadraticRoot(quadratic: QuadraticEquation, b1, _), QuadraticRoot(e2, b2, _)) if quadratic == e2 && b1 != b2 =>
         em.Match(quadratic.conjugateProduct)
       // CONSIDER the following case should be copied for Sum (not just Product) (#400)

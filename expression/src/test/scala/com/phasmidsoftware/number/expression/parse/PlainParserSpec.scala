@@ -156,4 +156,30 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     for (w <- Seq("sin(pi/12)", "cos(5*pi/12)"))
       materialized(w).map(_._3) shouldBe Success(false)
   }
+
+  behavior of "a product or quotient of two roots of the same degree (#1068)"
+
+  it should "combine two different square roots" in {
+    // DERIVED: √a·√b = √(ab) for a, b ≥ 0: √6; √16 = 4; √36 = 6.
+    materialized("sqrt(2) * sqrt(3)") shouldBe Success(("InversePower", "√6", true))
+    materialized("sqrt(2) * sqrt(8)") shouldBe Success(("WholeNumber", "4", true))
+    materialized("sqrt(2) * sqrt(18)") shouldBe Success(("WholeNumber", "6", true))
+    materialized("sqrt(2) * sqrt(3) * sqrt(6)") shouldBe Success(("WholeNumber", "6", true))
+    p.apply("sqrt(2) * sqrt(3)").map(_.simplify.materialize.render) shouldBe Success("√6")
+  }
+  it should "still combine equal square roots and cube roots" in {
+    materialized("sqrt(3) * sqrt(3)") shouldBe Success(("WholeNumber", "3", true))
+    materialized("∛2 * ∛4") shouldBe Success(("WholeNumber", "2", true))
+  }
+  it should "divide a root by a root" in {
+    materialized("sqrt(5) / sqrt(5)") shouldBe Success(("WholeNumber", "1", true))
+    // DERIVED: 𝛗 - 𝛙 = √5, a literal root, over the parsed √5.
+    materialized("(𝛗 - 𝛙)/sqrt(5)") shouldBe Success(("WholeNumber", "1", true))
+    // DERIVED: √8/√2 = √4 = 2.
+    materialized("sqrt(8) / sqrt(2)") shouldBe Success(("WholeNumber", "2", true))
+  }
+  it should "not combine roots of negative radicands" in {
+    // DERIVED: i·i = -1, which √1 would get wrong.
+    materialized("sqrt(-1) * sqrt(-1)").map(_._2) shouldBe Success("-1")
+  }
 }

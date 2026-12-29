@@ -119,7 +119,9 @@ class ComplexFunctionSpec extends AnyFlatSpec with should.Matchers {
     Aggregate(Product, Seq(Pi, I, sqrt3)).render shouldBe "√3i𝛑"
     Aggregate(Product, Seq(Pi, sqrt3, I, Half)).render shouldBe "½√3i𝛑"
     BiFunction(BiFunction(Pi, One, Sum), sqrt2, Product).render shouldBe "√2·(𝛑 + 1)"
-    BiFunction(sqrt2, sqrt3, Product).render shouldBe "√2·√3"
+    // NOTE render simplifies first, and √2·√3 is √6 since #1068; this was "√2·√3". Roots of different degree stay apart.
+    BiFunction(sqrt2, sqrt3, Product).render shouldBe "√6"
+    BiFunction(sqrt2, BiFunction(Literal(algebra.eager.WholeNumber(3)), Literal(algebra.eager.RationalNumber(com.phasmidsoftware.number.core.inner.Rational(1, 3))), Power), Product).render shouldBe "√2·∛3"
   }
 
   it should "treat a cube root as a surd" in {
