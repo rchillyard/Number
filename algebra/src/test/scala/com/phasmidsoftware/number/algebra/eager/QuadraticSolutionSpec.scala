@@ -872,17 +872,18 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
     LinearSolution(surd)().negate shouldBe QuadraticSolution(WholeNumber.zero, surd, -1, false)
   }
 
-  it should "negate a quadratic solution whose base is a surd through its approximation (#1011)" in {
-    val surd = InversePower(2, WholeNumber(2))
-    val q = new QuadraticSolution(surd, WholeNumber.one, 1)(None)
-    val negated = q.negate
-    negated.base shouldBe a[Real]
-    negated.offset shouldBe WholeNumber.one
-    negated.coefficient shouldBe -1
-    // Wolfram: -(Sqrt[2] + 1) = -2.4142135623730950488...
-    negated.approximate.toDouble shouldBe -2.414213562373095 +- 1E-15
-    // DERIVED: negating twice gives the value back, now with a Real base.
-    negated.negate.approximate.toDouble shouldBe q.approximate.toDouble +- 1E-15
+  it should "not build a quadratic solution whose base is not a Scalar (#1018)" in {
+    // Until 1.16.0 the base was any Structure, and negate made a surd base fuzzy (#1011).
+    "new QuadraticSolution(InversePower(2, WholeNumber(2)), WholeNumber.one, 1)(None)" shouldNot typeCheck
+    "QuadraticSolution(InversePower(2, WholeNumber(2)), WholeNumber.one, 1, false)" shouldNot typeCheck
+  }
+
+  it should "negate a quadratic solution exactly (#1018)" in {
+    // DERIVED: -(1 + √2) = -1 - √2, the base negated and the coefficient flipped.
+    val q = QuadraticSolution(WholeNumber.one, InversePower(2, WholeNumber(2)), 1, false)
+    q.negate shouldBe QuadraticSolution(WholeNumber(-1), InversePower(2, WholeNumber(2)), -1, false)
+    q.negate.isExact shouldBe true
+    q.negate.negate shouldBe q
   }
 
   it should "still cancel the surd when the two branches are added" in {

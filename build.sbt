@@ -270,7 +270,16 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[IncompatibleTemplateDefProblem]("com.phasmidsoftware.number.algebra.eager.Complex"),
     ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Complex.apply(com.phasmidsoftware.number.core.numerical.Complex,scala.Option)com.phasmidsoftware.number.algebra.eager.Complex"),
     ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.Complex.unapply(com.phasmidsoftware.number.algebra.eager.Complex)com.phasmidsoftware.number.algebra.eager.Complex"),
-    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Complex.<init>$default$2(com.phasmidsoftware.number.core.numerical.Complex)scala.Option")
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Complex.<init>$default$2(com.phasmidsoftware.number.core.numerical.Complex)scala.Option"),
+    // #1018: QuadraticSolution.base is a Scalar, in the constructor, copy, apply and Algebraic.apply.
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Algebraic.apply(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int)com.phasmidsoftware.number.algebra.eager.Algebraic"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.<init>$default$5(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int,Boolean)scala.Option"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.apply(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int,Boolean)com.phasmidsoftware.number.algebra.eager.QuadraticSolution"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.apply(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int,Boolean,scala.Option)com.phasmidsoftware.number.algebra.eager.QuadraticSolution"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.copy(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int,Boolean,scala.Option)com.phasmidsoftware.number.algebra.eager.QuadraticSolution"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.this(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int,Boolean,scala.Option)Unit"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution._1()com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.copy$default$1()com.phasmidsoftware.number.algebra.eager.Structure")
   )
 )
 

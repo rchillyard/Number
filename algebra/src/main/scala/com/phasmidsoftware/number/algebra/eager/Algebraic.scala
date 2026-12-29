@@ -128,7 +128,7 @@ object Algebraic {
     * @param coefficient an integer used in cases where a quadratic solution is required
     * @return an `Algebraic` instance, which is either a `LinearSolution` or a `QuadraticSolution`
     */
-  def apply(base: Structure, offset: Structure, coefficient: Int): Algebraic =
+  def apply(base: Scalar, offset: Structure, coefficient: Int): Algebraic =
     if offset.isZero
     then LinearSolution(base)
     else QuadraticSolution(base, offset, coefficient, false)
@@ -199,7 +199,7 @@ object Algebraic {
   * @param imaginary   true if the offset term is imaginary.
   * @param maybeName   an optional name used for rendering, such as φ.
   */
-case class QuadraticSolution(base: Structure, offset: Structure, coefficient: Int, imaginary: Boolean = false)(val maybeName: Option[String] = None) extends Algebraic {
+case class QuadraticSolution(base: Scalar, offset: Structure, coefficient: Int, imaginary: Boolean = false)(val maybeName: Option[String] = None) extends Algebraic {
 
   /**
     * Normalizes this `Valuable` to its simplest equivalent form.
@@ -323,26 +323,14 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     * the solution's `offset`, and the resulting solution's conjugate
     * is returned as a new instance of `QuadraticSolution`.
     *
-    * NOTE a base that is not a `Scalar` (an `InversePower` or an `Exponential`) has no negation of its
-    * own kind, so its `Real` approximation is negated instead: -(√2 + 1) is -1.4142135623730951≈ - 1, the
-    * right value, fuzzy in the base. Until 1.15.0 the base's own `negate` threw for it, and in 1.15.0 this
-    * method did (#1011). The base is -p/2 by the quadratic formula, so it is a `Scalar` wherever the
-    * library builds one; only `Algebraic.apply` and the constructor can give it another kind of base.
+    * NOTE the base is a `Scalar` (#1018), so it negates exactly. Until 1.16.0 it was any `Structure`, and
+    * a base such as an `InversePower` was negated through its `Real` approximation, which made it fuzzy (#1011).
     *
     * @return a new QuadraticSolution instance that represents the negation and conjugation
     *         of the current quadratic solution
     */
-  lazy val negate: QuadraticSolution = base match {
-    case b: Scalar =>
-      copy(base = b.negate)(None).conjugate
-    case b =>
-      b.approximation(force = true) match {
-        case Some(r) =>
-          copy(base = r.negate)(None).conjugate
-        case None =>
-          throw AlgebraException(s"QuadraticSolution.negate: the base $b has no Real approximation to negate (#1011)")
-      }
-  }
+  lazy val negate: QuadraticSolution =
+    copy(base = base * Rational.negOne)(None).conjugate
 
   /**
     * Checks if the solution represented by this instance is equivalent to zero.
@@ -417,11 +405,11 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the addition with the specified solution is unsupported or leads to an error
     */
   def add(addend: Rational): Algebraic = {
-    val zo: Option[Structure] = for
+    val zo: Option[Scalar] = for
       case numerical.RealField(n) <- Eager.valuableToMaybeField(base) if n.rep == PureNumber
       value <- doComposeValueDyadic(n.nominalValue, fromRational(addend))(DyadicOperationPlus.functions)
       field = numerical.RealField(numerical.FuzzyNumber(value, PureNumber, None))
-      case m: Structure <- Some(Eager(field))
+      case m: Scalar <- Some(Eager(field))
     yield m
     FP.recover(zo.map(z => copy(base = z)(None)))(AlgebraException(s"QuadraticSolution: add($addend) not supported"))
   }
@@ -731,12 +719,12 @@ object QuadraticSolution {
     * Creates a new instance of `QuadraticSolution` using the provided base monotone,
     * offset monotone, and coefficient index.
     *
-    * @param base   the base component of the quadratic solution, represented as a `Structure`
+    * @param base   the base component of the quadratic solution, a `Scalar` (#1018)
     * @param offset the offset component of the quadratic solution, represented as a `Structure`
     * @param coefficient an integer specifying the coefficient of the solution
     * @return a new `QuadraticSolution` instance constructed from the provided parameters
     */
-  def apply(base: Structure, offset: Structure, coefficient: Int, imaginary: Boolean): QuadraticSolution =
+  def apply(base: Scalar, offset: Structure, coefficient: Int, imaginary: Boolean): QuadraticSolution =
     (base.normalize, offset.normalize) match {
       case (b: Scalar, o: Scalar) =>
         new QuadraticSolution(b, o, coefficient, imaginary)(None)
