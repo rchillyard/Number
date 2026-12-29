@@ -26,8 +26,9 @@ class ComplexParser extends BaseNumberParser {
 
   /**
     * NOTE a bare i has the coefficient one, as `render` writes it: i, -i, 1+i, 1-i (#1032).
-    * It is read only where nothing stands between a real part and the i: in 2i the i would
-    * be a separator with no imaginary part after it, so 2i is still an error.
+    * A number directly before a bare i is its coefficient, as in mathematics and Mathematica:
+    * 2i is 0 + 2i, not 2 + i. Where a number follows the i, the i is the separator of this
+    * notation, so 1i1 is still 1 + i.
     */
   private def complexNumber: Parser[Complex] = {
     // NOTE number never fails: where there is no number it gives NaN, so i alone was read with a NaN
@@ -35,10 +36,12 @@ class ComplexParser extends BaseNumberParser {
     val definedNumber: Parser[FuzzyNumber] = number ^? ({ case x if x.isValid => x }, _ => "expected a number")
     (opt(definedNumber) ~ opt(sign) ~ opt(Notation.sI ~> opt(definedNumber))) :| "complexNumber" ^? (
       {
-        case maybeR ~ maybeSign ~ maybeI if !(maybeR.isDefined && maybeSign.isEmpty && maybeI.contains(None)) =>
+        case Some(coefficient) ~ None ~ Some(None) =>
+          Complex.create(None, None, Some(coefficient))
+        case maybeR ~ maybeSign ~ maybeI =>
           Complex.create(maybeR, maybeSign, maybeI.map(_ getOrElse FuzzyNumber.one))
       },
-      _ => "complexNumber: an i after a real part needs a sign (1+i) or a coefficient (1i1)"
+      _ => "complexNumber: not a complex number"
     )
   }
 

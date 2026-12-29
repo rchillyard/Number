@@ -393,8 +393,11 @@ class ComplexSpec extends AnyFlatSpec with should.Matchers {
     C"1+i" should matchPattern { case ComplexCartesian(FuzzyNumber.one, FuzzyNumber.one) => }
     C"1-i" should matchPattern { case ComplexCartesian(FuzzyNumber.one, FuzzyNumber.negOne) => }
   }
-  it should "not read an i after a real part with neither sign nor coefficient" in {
-    Complex.parse("2i").isFailure shouldBe true
+  it should "read a number directly before a bare i as its coefficient, as in mathematics" in {
+    // DERIVED: 2i is 2 times i, as Mathematica reads it (2I); 1i1 is still this notation's 1 + i.
+    C"2i" should matchPattern { case ComplexCartesian(FuzzyNumber.zero, FuzzyNumber.two) => }
+    C"-2i".isSame(ComplexCartesian(0, -2)) shouldBe true
+    C"1i1" should matchPattern { case ComplexCartesian(FuzzyNumber.one, FuzzyNumber.one) => }
   }
   it should "read back what it renders" in {
     val values = Seq(ComplexCartesian(1, 2), ComplexCartesian(1, -2), ComplexCartesian(0, -3), ComplexCartesian(0, 3),
