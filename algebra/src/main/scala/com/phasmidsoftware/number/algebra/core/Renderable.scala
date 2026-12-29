@@ -51,7 +51,8 @@ trait Renderable:
     *   a unit in the last place shown. So a fuzzy value is never shown to more places than its fuzz
     *   allows, `Fuzziness.markedPlaces` of its half-width; a Gaussian's half-width is taken to be
     *   that of the `Box` with the same σ, σ√3 (#203).
-    * - A value with no decimal form, such as `i` or `(1+2i)`, is shown as it renders, where that fits (#1080).
+    * - A value with no decimal form, such as `i` or `(1+2i)`, is shown as it renders, where that fits (#1080),
+    *   and otherwise without its outer parentheses: `(1+2i)` in 5 characters is `1+2i`.
     * - Where nothing fits, the result is `width` hash signs, as a spreadsheet shows a cell too narrow
     *   for its number.
     * - A width counts characters, not UTF-16 units: `⅓𝛑` is two characters.
@@ -153,7 +154,14 @@ trait Renderable:
     // NOTE a value with no decimal form, such as i or 1+2i, is shown as it renders where that fits (#1080):
     // there is nothing else to show, and hash signs claimed it was too wide.
     val noDecimal: Option[String] = Option.when(decimal && approximation.isEmpty)(render).flatMap(fitting)
-    exactDecimal orElse own orElse statedRendering orElse decimalRendering orElse noDecimal getOrElse "#" * width
+    // NOTE the outer parentheses of (1+2i) are there for the value inside an expression; standing alone,
+    // 1+2i reads back as the same value. So where the whole rendering does not fit, it is tried without them.
+    def unwrapped(s: String): Option[String] =
+      val inner = s.drop(1).dropRight(1)
+      val depths = inner.scanLeft(0)((d, c) => if c == '(' then d + 1 else if c == ')' then d - 1 else d)
+      Option.when(s.length > 2 && s.head == '(' && s.last == ')' && depths.forall(_ >= 0) && depths.last == 0)(inner)
+    val bare: Option[String] = Option.when(!decimal || approximation.isEmpty)(render).flatMap(unwrapped).flatMap(fitting)
+    exactDecimal orElse own orElse statedRendering orElse decimalRendering orElse noDecimal orElse bare getOrElse "#" * width
 
 /**
   * Companion object of `Renderable`, which exists to declare the `Show` rule for this module in

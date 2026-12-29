@@ -266,7 +266,11 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
   it should "show a value with no decimal form as it renders, where it fits" in {
     p.apply("i").map(_.materialize.render(20)) shouldBe Success("i")
     p.apply("1+2i").map(_.materialize.render(20)) shouldBe Success("(1+2i)")
-    p.apply("1+2i").map(_.materialize.render(5)) shouldBe Success("#####")
+    p.apply("1+2i").map(_.materialize.render(6)) shouldBe Success("(1+2i)")
+    // NOTE without its outer parentheses, where the whole rendering does not fit; it reads back as the same value.
+    p.apply("1+2i").map(_.materialize.render(5)) shouldBe Success("1+2i")
+    p.apply("1+2i").map(_.materialize.render(4)) shouldBe Success("1+2i")
+    p.apply("1+2i").map(_.materialize.render(3)) shouldBe Success("###")
   }
 }
 
