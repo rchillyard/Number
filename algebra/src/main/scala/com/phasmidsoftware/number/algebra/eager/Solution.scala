@@ -28,6 +28,8 @@ import scala.util.{Failure, Success, Try}
   */
 case class Complex(complex: numerical.Complex)(val maybeName: Option[String] = None) extends Solution {
 
+  override def category: String = "Complex"
+
   /**
     * Determines if the current number is equal to zero.
     *

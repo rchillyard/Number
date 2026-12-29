@@ -1,6 +1,13 @@
 # Migration and Version History
 
 ## Versions
+* Version 1.16.0 (in progress; a minor release, which may break binary compatibility with 1.15.6). MiMa checks it against 1.15.6, with each deliberate break filtered under a heading naming its issue. The breaks so far:
+  - **algebra.core no longer names an eager type** (#1026), which removes the package cycle {algebra.core, algebra.eager}. For code written against 1.15.6:
+    - `Approximate`, `Can`, `CanAdd`, `CanNegate`, `CanAddAndSubtract`, `CanMultiply`, `CanMultiplyAndDivide`, `Scalable`, `CanPower` and `DyadicOps` moved from `algebra.core` to `algebra.eager`: import them from there. Their members are unchanged.
+    - `Valuable.materialize` gives a `Valuable`. `Eager` and `Expression` narrow it to `Eager`, so code that holds either is unchanged; for a value known only as a `Valuable`, such as `Quantity.value`, use `Eager.materialize(v)`.
+    - `maybeStructure` and `asNumber` are members of `Eager`, not of `Valuable`. `Valuable.valuableToMaybeField` and the extractor `case Valuable(field)` are `Eager.valuableToMaybeField` and `case Eager(field)`.
+    - `Lazy.unit` takes a `Valuable`; `Context.qualifyingEagerValue` takes and gives an `Option[V]` for any `Valuable` `V`.
+    - Values do not change. `render(width)` is unchanged for every eager value and every `Expression`; `Renderable`'s own default, for any other `Renderable`, shows `render` where it fits.
 * Version 1.15.6 (exact products of roots, fuzzy numbers that read back): a patch release, binary-compatible with 1.15.5. MiMa checks it against 1.15.5 with no filters. **In brief:**
   - **More is exact:** a product of square roots (`sqrt(2)*sqrt(3)` is `√6`, #1068), powers of 𝛗 (`𝛗^3` is `(2 + √5)`, and Binet's formula for the tenth Fibonacci number is 55, #1069), sin and cos of multiples of 𝛑/6 (`sin(pi/6)` is ½, #1070), a rational plus a square root (`1 + sqrt(3)`), and the reciprocal of a quadratic value, through a cell reference too (`1/B22` with B22 = 𝛗 is `(-½ + √1.25)`, #1091).
   - **Infinity:** `-1/0` is -∞, and ∞ - ∞ fails saying it is undefined (#1071).

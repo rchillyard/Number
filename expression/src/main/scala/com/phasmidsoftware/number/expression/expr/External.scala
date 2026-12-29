@@ -5,7 +5,8 @@
 package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra.core.CellReference.Resolver
-import com.phasmidsoftware.number.algebra.core.{Approximate, CellReference, Context, RestrictedContext, Valuable}
+import com.phasmidsoftware.number.algebra.core.{CellReference, Context, RestrictedContext, Valuable}
+import com.phasmidsoftware.number.algebra.eager.Approximate
 import com.phasmidsoftware.number.algebra.eager.{Eager, Real}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Representation}
 import com.phasmidsoftware.number.expression.expr.Expression.em
@@ -59,7 +60,7 @@ case class External(reference: CellReference)(resolve: Resolver) extends AtomicE
     case x: Expression =>
       x.simplify.evaluate(context)
     case x =>
-      Try(x.materialize).toOption.filter(context.valuableQualifies)
+      Try(x.materialize).toOption.collect { case e: Eager if context.valuableQualifies(e) => e }
   }
 
   /**
@@ -167,7 +168,7 @@ object External {
       e.resolved match {
         case Some(v: Eager) => Expression(v)
         case Some(v: Expression) => substitute(v)
-        case Some(v) => Try(v.materialize).toOption.map(Expression(_)).getOrElse(e)
+        case Some(v) => Try(v.materialize).toOption.collect { case m: Eager => Expression(m) }.getOrElse(e)
         case None => e
       }
     case _ if x.references.isEmpty =>

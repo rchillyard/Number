@@ -70,7 +70,8 @@ case class Quantity[D <: Dimension](value: Valuable, unit: PhysicalUnit[D]) exte
           e <- n.multiply(a).toOption
         yield e.normalize
     }
-    value.asNumber.flatMap(convert).map(Quantity(_, targetUnit))
+    // NOTE asNumber is declared on Eager since 1.16.0 (#1026), and the value here is any Valuable.
+    Option(value).collect { case n: Number => n }.flatMap(convert).map(Quantity(_, targetUnit))
 
   /**
     * Multiplies this quantity with another quantity, resulting in a new quantity

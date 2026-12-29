@@ -7,6 +7,7 @@ package com.phasmidsoftware.number.expression.expr
 import cats.Show
 import com.phasmidsoftware.matchers.{LogLevel, MatchLogger}
 import com.phasmidsoftware.number.algebra.core.*
+import com.phasmidsoftware.number.algebra.eager.Approximate
 import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, InversePower, RationalNumber, WholeNumber}
 import com.phasmidsoftware.number.algebra.grammar.MathAlgebra
@@ -106,14 +107,17 @@ trait Expression extends Lazy with Approximate {
   }
 
   /**
-    * Transforms an instance of the `Eager` type into a `Lazy` instance, allowing for deferred
-    * computation or evaluation.
+    * Transforms a value into a `Lazy` instance, allowing for deferred computation or evaluation.
     * NOTE that this method ignores `this`.
     *
-    * @param x an instance of `Eager` that is to be converted into a `Lazy` representation
+    * @param x an `Eager` value, which becomes a `Literal`, or a `Lazy` one, which is returned as it is.
     * @return a `Lazy` instance representing the deferred computation or evaluation of the input
+    * @note throws ExpressionException for a value that is neither, which `Valuable` does not allow.
     */
-  def unit(x: Eager): Lazy = Literal(x)
+  def unit(x: Valuable): Lazy = x match
+    case e: Eager => Literal(e)
+    case l: Lazy => l
+    case _ => throw ExpressionException(s"Expression.unit: $x is neither Eager nor Lazy")
 
   /**
     * Evaluates this `Expression` in the context of `AnyContext` without simplification or representation-based conversion.

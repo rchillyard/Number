@@ -37,6 +37,7 @@ classDiagram
     -def approximate Real
     -def approximate(digits:Int) Real
     -def approximationComplex(force:Boolean) Option~Eager~
+    -def render(width:Int,decimal:Boolean) String
     -val toDouble Double
   }
   class BaseMillParser {
@@ -124,19 +125,19 @@ classDiagram
     -def approximation(force:Boolean) Option~Real~
     -def argument FuzzyNumber
     -def branches Int
+    -def category String
     -def conjugate Solution
     -def doAdd(other:Complex) Complex
     -def doMultiply(other:Complex) Complex
     -def eqv(that:Eager) Try~Boolean~
-    -def fuzzyEqv(confidence:Double) _
-    ...(16 more)
+    ...(17 more)
   }
   class Context {
     <<trait>>
     -def and(that:CoreContext) Context
     -def not Context
     -def or(that:CoreContext) Context
-    -def qualifyingEagerValue(so:Option~Eager~) Option~Eager~
+    -def qualifyingEagerValue~..~ _
     -def valuableQualifies(v:Valuable) Boolean
   }
   class Convertible {
@@ -164,13 +165,13 @@ classDiagram
     +def normalize Eager
     -def add(y:Eager) Try~Eager~
     -def addEagers(x:Eager,y:Eager) Try~Eager~
+    -def category String
     -def compare(x:Eager,y:Eager) Try~Int~
     -def divide(y:Eager) Try~Eager~
     -def divideEagers(x:Eager,y:Eager) Try~Eager~
     -def eqv(that:Eager) Try~Boolean~
     -def fuzzy Eager
-    -def fuzzyCompare(p:Double) _
-    ...(8 more)
+    ...(13 more)
   }
   class Exact {
     <<trait>>
@@ -260,7 +261,8 @@ classDiagram
     +def add(other:Lazy) Lazy
     +def multiply(other:Lazy) Lazy
     +def simplify Lazy
-    +def unit(x:Eager) Lazy
+    +def unit(x:Valuable) Lazy
+    -def category String
     -val normalize Valuable
   }
   class LinearSolution {
@@ -338,6 +340,7 @@ classDiagram
     <<trait>>
     +def +(that:Nat) Nat
     -def approximation(force:Boolean) Option~Real~
+    -def category String
     -def eqv(that:Eager) Try~Boolean~
     -def maybeName Option~String~
     -def maybeRep(context:Context) Option~Representation~
@@ -345,8 +348,7 @@ classDiagram
     -val inc Nat
     -val isExact Boolean
     -val maybeQ Option~Q~
-    -val maybeZ Option~Z~
-    ...(3 more)
+    ...(4 more)
   }
   class NaturalExponential {
     -def compareExact(that:Structure) Option~Int~
@@ -535,11 +537,11 @@ classDiagram
     -def addStructures(x:Structure,y:Structure) Try~Structure~
     -def approximation(force:Boolean) Option~Real~
     -def asJavaNumber Option~Number~
+    -def category String
     -def divide(y:Structure) Try~Structure~
     -def divideStructures(x:Structure,y:Structure) Try~Structure~
     -def fuzzyEqv(confidence:Double) _
-    -def multiply(y:Structure) Try~Structure~
-    ...(3 more)
+    ...(4 more)
   }
   class Succ {
     -def +(that:Nat) Nat
@@ -591,13 +593,11 @@ classDiagram
   }
   class Valuable {
     <<trait>>
-    +def materialize Eager
+    +def materialize Valuable
     +def maybeRep(context:Context) Option~Representation~
     -def product(other:Valuable) Valuable
     -def show String
     -def sum(other:Valuable) Valuable
-    -val asNumber Option~Number~
-    -val maybeStructure Option~Structure~
   }
   class WholeNumber {
     -def *(factor:Rational) ExactNumber
@@ -647,6 +647,7 @@ classDiagram
   Scalable <|-- Angle
   CanAdd <|-- Angle
   MaybeFuzzy <|-- Angle
+  Renderable <|-- Approximate
   BaseNumberParser <|-- BaseMillParser
   Exponential <|-- BinaryExponential
   Can <|-- CanAdd

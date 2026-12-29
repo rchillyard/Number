@@ -4,8 +4,6 @@
 
 package com.phasmidsoftware.number.algebra.core
 
-import com.phasmidsoftware.number.algebra.eager.{Complex, Eager, Nat, Structure}
-
 /**
   * The `TypeSafe` trait provides mechanisms for querying the runtime type and 
   * hierarchical category of an implementing class. It is designed to enhance debugging 
@@ -25,16 +23,12 @@ trait TypeSafe:
   /**
     * Returns the category of this value in the Valuable type hierarchy.
     *
-    * @return a string indicating the high-level category (e.g., "Expression", "Structure", "Nat", "Complex")
+    * NOTE each category overrides this (`Lazy`, `Eager`, `Structure`, `Nat`, `Complex`), since this package does not
+    * know the eager types (#1026).
+    *
+    * @return a string indicating the high-level category (e.g., "Lazy", "Structure", "Nat", "Complex")
     */
-  def category: String = this match {
-    case _: Lazy => "Lazy"
-    case _: Structure => "Structure"
-    case _: Nat => "Nat"
-    case _: Complex => "Complex"
-    case _: Eager => "Eager"
-    case _ => "Valuable"
-  }
+  def category: String = "Valuable"
 
   /**
     * Returns a descriptive string combining category and type name.

@@ -414,7 +414,7 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     */
   def add(addend: Rational): Algebraic = {
     val zo: Option[Structure] = for
-      case numerical.RealField(n) <- Valuable.valuableToMaybeField(base) if n.rep == PureNumber
+      case numerical.RealField(n) <- Eager.valuableToMaybeField(base) if n.rep == PureNumber
       value <- doComposeValueDyadic(n.nominalValue, fromRational(addend))(DyadicOperationPlus.functions)
       field = numerical.RealField(numerical.FuzzyNumber(value, PureNumber, None))
       case m: Structure <- Some(Eager(field))

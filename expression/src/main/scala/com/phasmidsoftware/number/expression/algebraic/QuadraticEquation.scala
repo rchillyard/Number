@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.expression.algebraic
 
-import com.phasmidsoftware.number.algebra.core.{Q, Valuable}
+import com.phasmidsoftware.number.algebra.core.Q
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.algebra.eager.RationalNumber.convRationalRationalNumber
 import com.phasmidsoftware.number.core.misc.FP
@@ -396,11 +396,11 @@ object QuadraticEquation {
     * @return a `ComplexCartesian` object representing the complex root in Cartesian form.
     */
   def solveAsComplex(branch: Int, branches: Int, realCoefficient: Rational, imagCoefficient: Structure, equation: QuadraticEquation): ComplexCartesian = {
-    val realPart = Valuable.valuableToMaybeField(RationalNumber(realCoefficient)).flatMap(x => x.asNumber)
+    val realPart = Eager.valuableToMaybeField(RationalNumber(realCoefficient)).flatMap(x => x.asNumber)
     val coefficient = Solution.quadraticOffsetCoefficient(branch, branches)
     imagCoefficient match {
       case scalar: Scalar =>
-        val imaginaryPart = Valuable.valuableToMaybeField(scalar * Rational(coefficient)).flatMap(x => x.asNumber)
+        val imaginaryPart = Eager.valuableToMaybeField(scalar * Rational(coefficient)).flatMap(x => x.asNumber)
         FP.recover(
           for (x <- realPart; y <- imaginaryPart) yield ComplexCartesian(x, y))(
           ExpressionException(s"Quadratic equation has bad complex roots: $equation")

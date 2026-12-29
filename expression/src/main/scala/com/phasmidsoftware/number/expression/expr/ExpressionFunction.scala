@@ -7,6 +7,7 @@ package com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.algebra
 import com.phasmidsoftware.number.algebra.core.Context.{AnyLog, AnyRoot, AnyScalar}
 import com.phasmidsoftware.number.algebra.core.{AnyContext, ImpossibleContext, RestrictedContext, *}
+import com.phasmidsoftware.number.algebra.eager.{CanPower, CanAdd, CanMultiply, Scalable}
 import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.Functional.logger
 import com.phasmidsoftware.number.algebra.eager.{Algebraic, Angle, Eager, RationalNumber, Solution}
@@ -682,9 +683,9 @@ case object Negate extends ExpressionMonoFunction("-", lift1(x => -x), Parity.Od
     *         otherwise `None`.
     */
   def applyExact(x: Eager): Option[Eager] = x match {
-    case Valuable(RealField(FuzzyNumber(v, f@PureNumber, None))) =>
+    case Eager(RealField(FuzzyNumber(v, f@PureNumber, None))) =>
       Some(Eager(RealField(FuzzyNumber(Value.negate(v), f, None))))
-    case Valuable(RealField(FuzzyNumber(v, f@Radian, None))) =>
+    case Eager(RealField(FuzzyNumber(v, f@Radian, None))) =>
       Some(Eager(RealField(FuzzyNumber(Value.negate(v), f, None))))
     // NOTE an exact real quadratic value negates exactly: -(2 - √5) is -2 + √5 (#1069).
     case s: eager.QuadraticSolution if s.isExact && !s.imaginary =>
@@ -713,16 +714,16 @@ case object Reciprocal extends ExpressionMonoFunction(Notation.sReciprocal, lift
     * @return an `Option[Valuable]` containing the exact reciprocal if it can be computed, otherwise `None`.
     */
   def applyExact(x: Eager): Option[Eager] = x match {
-    case Valuable(RealField(FuzzyNumber(v, f@PureNumber, None))) =>
+    case Eager(RealField(FuzzyNumber(v, f@PureNumber, None))) =>
       Value.inverse(v).map(x =>
         // NOTE: experimental code. If it works well, we could use it elsewhere. {
         val real: RealField = Constants.pureConstants.getOrElse(x,
           RealField(FuzzyNumber(x, f, None)))
         Eager(real)
       )
-    case Valuable(RealField(FuzzyNumber(v, f@inner.Logarithmic(_), None))) =>
+    case Eager(RealField(FuzzyNumber(v, f@inner.Logarithmic(_), None))) =>
       Some(Eager(RealField(FuzzyNumber(Value.negate(v), f, None))))
-    case Valuable(RealField(FuzzyNumber(v, f@inner.NthRoot(_), None))) =>
+    case Eager(RealField(FuzzyNumber(v, f@inner.NthRoot(_), None))) =>
       Value.inverse(v).map(x =>
         Eager(RealField(FuzzyNumber(x, f, None))))
     // NOTE the reciprocal of a root of a positive rational is the root of its reciprocal: 1/√5 is √⅕ (#1069).

@@ -4,7 +4,8 @@
 
 package com.phasmidsoftware.number.expression.algebraic
 
-import com.phasmidsoftware.number.algebra.core.{Branched, Renderable, Scalable}
+import com.phasmidsoftware.number.algebra.core.{Branched, Renderable}
+import com.phasmidsoftware.number.algebra.eager.Scalable
 import com.phasmidsoftware.number.algebra.eager.{Eager, Solution}
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.expression.expr.Expression

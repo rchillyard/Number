@@ -39,6 +39,8 @@ import scala.util.{Failure, Try}
   */
 trait Structure extends Eager with WithFuzziness {
 
+  override def category: String = "Structure"
+
   /**
     * Compares this `Structure` with another for exact equivalence.
     *

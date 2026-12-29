@@ -1,5 +1,12 @@
 # Package-level architecture
 
+**Measured again 2026-12-29**, for [#1026](https://github.com/rchillyard/Number/issues/1026):
+**19 packages, 68 edges, one non-trivial strong component**, `{expression.algebraic, expression.expr}`.
+Before #1026 the same build measured 19 packages, 71 edges and two components; the three edges that
+went are `algebra.core -> algebra.eager`, `algebra.core -> core.misc` and
+`algebra.core -> core.numerical`. The figures below are from the dates they give, and are left as
+they were written.
+
 **Measured 2026-12-08**, over the main sources of the six library modules, from the compiled
 classes: **21 packages, 64 edges, three non-trivial strong components**, each of them a pair.
 
@@ -171,14 +178,35 @@ happened to be right about where this ends.
 
 ## The cycles that remain
 
-Two, listed in `packageGraphKnownCycles` in `build.sbt` with a note on each. Both are
-inside a single module; neither involves `core`.
+One, listed in `packageGraphKnownCycles` in `build.sbt` with a note on it. It is inside a single
+module and does not involve `core`.
 
-### `{algebra.core, algebra.eager}`
+### `{algebra.core, algebra.eager}` — gone in 1.16.0
 
-`algebra.core` is meant to hold the abstractions, but `Approximate`, `Can`, `Context`, `TypeSafe`
-and `Valuable` all name concrete eager types directly — `Eager`, `Complex`, `Real`, `Nat`,
-`Structure`. Not yet investigated.
+`algebra.core` is meant to hold the abstractions and `algebra.eager` the concrete types, but six
+files in `algebra.core` named eager types directly. [#1026](https://github.com/rchillyard/Number/issues/1026)
+measured the edges from the bytecode and found two kinds:
+
+- **Traits stated in terms of eager types, used only by eager types.** `Approximate` (its
+  `approximation` is a `Real`), the `Can` traits (bounded by `Structure`, with `CanPower.pow`
+  taking an `ExactNumber`) and `DyadicOps` (its parameters are `Eager`). Nothing else in
+  `algebra.core` used them, so they moved down into `algebra.eager` whole, with their signatures
+  unchanged.
+- **Abstractions that named an eager type in one place.** `Valuable.materialize` now gives a
+  `Valuable`, which `Eager` and `Expression` narrow to `Eager`, so code that holds either sees the
+  same type as before; `Eager.materialize(v)` is for a value known only as a `Valuable`.
+  `Lazy.unit` takes a `Valuable`, `Context.qualifyingEagerValue` a type parameter, and
+  `Context.valuableQualifies` matches the core marker `N` rather than `Nat`. The method bodies that
+  matched on eager types moved to them: `TypeSafe.category` is overridden by each category,
+  `product` and `sum` by `Eager`, the conversion to a core `Field` (`valuableToMaybeField` and the
+  extractor) moved from object `Valuable` to object `Eager`, `maybeStructure` and `asNumber` moved
+  to `Eager`, and `render(width)` keeps a default in `Renderable` that `Approximate` overrides.
+
+`Eager` and `Structure` stayed where they were: their companion objects name concrete types and
+hold the implicit instances (`Eq`, `FuzzyEq`, `DyadicOperator`, `LatexRenderer`) that are found
+through them, so moving the traits would have separated them from their companions. As a side
+effect `algebra.core` no longer depends on `core.misc` or `core.numerical`, which is part of
+[#521](https://github.com/rchillyard/Number/issues/521).
 
 ### `{expression.algebraic, expression.expr}`
 
