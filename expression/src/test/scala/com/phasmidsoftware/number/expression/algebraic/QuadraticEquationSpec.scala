@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.expression.algebraic
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, FuzzyNumber}
-import com.phasmidsoftware.number.expression.expr.ExpressionException
+import com.phasmidsoftware.number.algebra.util.AlgebraException
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -165,16 +165,15 @@ class QuadraticEquationSpec extends AnyFlatSpec with Matchers {
   // Branched Method
   // =========================
 
-  it should "return Expression for valid branch 0" in {
+  // NOTE a branch is the solution itself since 1.16.0, not a Literal of it (#1027).
+  it should "return the solution for valid branch 0" in {
     val equation = QuadraticEquation(Rational(-3), Rational(2))
-    val expr = equation.branched(0)
-    expr shouldBe a[com.phasmidsoftware.number.expression.expr.Literal]
+    equation.branched(0) shouldBe equation.solve(0)
   }
 
-  it should "return Expression for valid branch 1" in {
+  it should "return the solution for valid branch 1" in {
     val equation = QuadraticEquation(Rational(-3), Rational(2))
-    val expr = equation.branched(1)
-    expr shouldBe a[com.phasmidsoftware.number.expression.expr.Literal]
+    equation.branched(1) shouldBe equation.solve(1)
   }
 
   // =========================
@@ -354,7 +353,7 @@ class QuadraticEquationSpec extends AnyFlatSpec with Matchers {
     val eq = QuadraticEquation(Rational.one, Rational.one)
     val invalidSol = LinearSolution(RationalNumber.one)
 
-    an[ExpressionException] should be thrownBy {
+    an[AlgebraException] should be thrownBy {
       eq.evaluate(invalidSol)
     }
   }
@@ -557,7 +556,7 @@ class QuadraticEquationSpec extends AnyFlatSpec with Matchers {
 
   it should "throw for an imaginary coefficient that is neither a Scalar nor a square root (#405)" in {
     val equation = QuadraticEquation(Rational(2), Rational(3))
-    an[ExpressionException] should be thrownBy
+    an[AlgebraException] should be thrownBy
       QuadraticEquation.solveAsComplex(0, 2, Rational(-1), InversePower(3, WholeNumber(2)), equation)
   }
 }
@@ -658,11 +657,9 @@ class LinearEquationSpec extends AnyFlatSpec with Matchers {
   // Branched Method
   // =========================
 
-  it should "return Literal expression for the single branch" in {
+  it should "return the solution for the single branch" in {
     val eq = LinearEquation(Rational.three)
-    val expr = eq.branched(0)
-
-    expr shouldBe a[com.phasmidsoftware.number.expression.expr.Literal]
+    eq.branched(0) shouldBe eq.solve(0)
   }
 
   // =========================

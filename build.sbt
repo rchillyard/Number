@@ -259,7 +259,11 @@ lazy val mimaSettings = Seq(
     ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Lazy.unit(com.phasmidsoftware.number.algebra.core.Valuable)com.phasmidsoftware.number.algebra.core.Lazy"),
     ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Valuable.materialize()com.phasmidsoftware.number.algebra.core.Valuable"),
     ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Eager.com$phasmidsoftware$number$algebra$eager$Eager$$super$product(com.phasmidsoftware.number.algebra.core.Valuable)com.phasmidsoftware.number.algebra.core.Valuable"),
-    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Eager.com$phasmidsoftware$number$algebra$eager$Eager$$super$sum(com.phasmidsoftware.number.algebra.core.Valuable)com.phasmidsoftware.number.algebra.core.Valuable")
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Eager.com$phasmidsoftware$number$algebra$eager$Eager$$super$sum(com.phasmidsoftware.number.algebra.core.Valuable)com.phasmidsoftware.number.algebra.core.Valuable"),
+    // #1027: the expression.algebraic <-> expression.expr cycle. An Equation is a Branched[Solution]: its
+    // branch is the solution itself, not a Literal of it.
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.expression.algebraic.LinearEquation.branched(Int)com.phasmidsoftware.number.expression.expr.Expression"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.expression.algebraic.QuadraticEquation.branched(Int)com.phasmidsoftware.number.expression.expr.Expression")
   )
 )
 
@@ -339,9 +343,11 @@ lazy val root = (project in file("."))
       // and DyadicOps, which are stated in terms of the eager types, moved down into algebra.eager;
       // Valuable.materialize gives a Valuable, which Eager and Expression narrow; and the method bodies
       // that matched on eager types (category, the Field conversion, render(width)) moved to those types.
-      // Equation and QuadraticEquation are stated in terms of Expression, and Root, BiFunction
-      // and ExpressionExtractors pattern-match on them.
-      Set("expression.algebraic", "expression.expr")
+      //
+      // NOTE expression.algebraic <-> expression.expr is UNTIED as of #1027 (1.16.0): an Equation's
+      // branch is its Solution, not a Literal of it, and the equations throw AlgebraException. So the
+      // list is empty: there is no package cycle in Number. A new one fails the build.
+      //
       // NOTE expression.mill <-> expression.parse, the parser-beside-its-type knot that #643
       // untied inside core, is UNTIED as of #768: the mill evaluates through MathAlgebra, so it
       // and its two parsers moved down into one package, algebra.grammar.mill, and both

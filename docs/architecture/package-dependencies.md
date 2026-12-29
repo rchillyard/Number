@@ -1,10 +1,11 @@
 # Package-level architecture
 
 **Measured again 2026-12-29**, for [#1026](https://github.com/rchillyard/Number/issues/1026):
-**19 packages, 68 edges, one non-trivial strong component**, `{expression.algebraic, expression.expr}`.
+**19 packages, 68 edges, no non-trivial strong component: there is no package cycle in Number.**
 Before #1026 the same build measured 19 packages, 71 edges and two components; the three edges that
 went are `algebra.core -> algebra.eager`, `algebra.core -> core.misc` and
-`algebra.core -> core.numerical`. The figures below are from the dates they give, and are left as
+`algebra.core -> core.numerical`. [#1027](https://github.com/rchillyard/Number/issues/1027) removed
+the last cycle by turning one edge round rather than by removing it, so the count stays at 68. The figures below are from the dates they give, and are left as
 they were written.
 
 **Measured 2026-12-08**, over the main sources of the six library modules, from the compiled
@@ -176,10 +177,10 @@ happened to be right about where this ends.
 
 ---
 
-## The cycles that remain
+## The cycles, and how they went
 
-One, listed in `packageGraphKnownCycles` in `build.sbt` with a note on it. It is inside a single
-module and does not involve `core`.
+None, as of 1.16.0: `packageGraphKnownCycles` in `build.sbt` is empty, with a note on each cycle
+that used to be there. The sections below say how each one went.
 
 ### `{algebra.core, algebra.eager}` — gone in 1.16.0
 
@@ -208,10 +209,17 @@ through them, so moving the traits would have separated them from their companio
 effect `algebra.core` no longer depends on `core.misc` or `core.numerical`, which is part of
 [#521](https://github.com/rchillyard/Number/issues/521).
 
-### `{expression.algebraic, expression.expr}`
+### `{expression.algebraic, expression.expr}` — gone in 1.16.0
 
-`Equation` and `QuadraticEquation` are stated in terms of `Expression`, and `Root`, `BiFunction`
-and `ExpressionExtractors` pattern-match on them. Mutual by construction rather than by accident.
+This was called "mutual by construction rather than by accident": `Root`, `BiFunction` and
+`ExpressionAlgebra` in `expr` are stated in terms of the equations, and the equations in
+`algebraic` named `Expression`. Measured from the bytecode
+([#1027](https://github.com/rchillyard/Number/issues/1027)), the second direction was thinner than
+that suggests. It was two things only: `Equation` was a `Branched[Expression]` whose branch was
+`Literal(solve(i))`, and the equations threw `ExpressionException`. Nothing but three tests called
+`Equation.branched`. So an `Equation` is now a `Branched[Solution]`, its branch the solution
+itself, and the equations throw algebra's own `AlgebraException`. `expression.algebraic` now
+depends on `algebra` and `core` only, and `expr` on it, which is the direction the names suggest.
 
 ### `{expression.mill, expression.parse}` — gone in 1.13.0
 
@@ -221,8 +229,10 @@ untied inside `core`: `Mill.parse(String)` went through `MillParser`, which buil
 step. The mill had built a small tree of its own, `mill.Expression`, which `Expression.parse`
 converted into a real `Expression`; it now evaluates through a `MathAlgebra[E]`, as the infix
 grammars do, so it needs nothing from `expression`. The mill, its items and both of its parsers
-moved down together into one package, `algebra.grammar.mill`, and neither `expression.mill` nor
-`expression.parse` exists any more.
+moved down together into one package, `algebra.grammar.mill`, and `expression.mill` does not exist
+any more. `expression.parse` came back in 1.15.0
+([#800](https://github.com/rchillyard/Number/issues/800)), as the home of the `Expression` front
+ends; it depends on `expression.expr`, and only `top` depends on it, so it joins no cycle.
 
 ---
 
