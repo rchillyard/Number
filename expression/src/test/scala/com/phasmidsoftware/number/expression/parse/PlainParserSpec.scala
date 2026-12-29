@@ -137,7 +137,7 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
       materialized(w).map(x => (x._2, x._3)) shouldBe Success((expected, true))
   }
   it should "be exact, with the right value, for every multiple of 𝛑/6 and 𝛑/4 in a turn" in {
-    // NOTE a negative root, such as cos(5𝛑/6) = -√¾, is QuadraticSolution(0, √¾, -1), which renders as (0 - √¾).
+    // NOTE a negative root, such as cos(5𝛑/6) = -√¾, is QuadraticSolution(0, √¾, -1), which renders as -√¾.
     for {
       k <- 0 until 24 if k % 2 == 0 || k % 3 == 0
       (f, g) <- Seq("sin" -> ((x: Double) => math.sin(x)), "cos" -> ((x: Double) => math.cos(x)))
@@ -150,6 +150,7 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     }
   }
   it should "square a negative root exactly" in {
+    materialized("cos(5*pi/6)") shouldBe Success(("QuadraticSolution", "-√¾", true))
     materialized("cos(5*pi/6)^2") shouldBe Success(("RationalNumber", "¾", true))
   }
   it should "leave the other multiples of 𝛑/12 approximate" in {

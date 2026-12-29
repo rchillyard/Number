@@ -859,7 +859,9 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
   }
 
   it should "render the negative difference without recursing" in {
-    psiMinusPhi.render shouldBe "(0 - √5)"
+    // NOTE this was "(0 - √5)": a zero base is not shown, as it is not in the LaTeX.
+    psiMinusPhi.render shouldBe "-√5"
+    QuadraticSolution(WholeNumber(0), InversePower(2, WholeNumber(5)), -2)().render shouldBe "-2·√5"
   }
 
   it should "negate a linear solution whose value is a surd as 0 + (-1)·√5 (#497)" in {

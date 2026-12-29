@@ -267,11 +267,17 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     // NOTE the second disjunct used to be simply `base.isZero`, but `normalize` no longer
     // reduces a zero-base solution whose coefficient is not 1 (it would have to drop the
     // coefficient to do so, which is #655), so it returns `this` and we would recurse forever.
-    // Such a solution falls through to the general case below, rendering as e.g. `(0 - √5)`.
+    // Such a solution has a case of its own below, rendering as e.g. `-√5`.
     case q@QuadraticSolution(base, offset, c, false) if offset.isZero || (base.isZero && c == 1) =>
       q.normalize.render
     case QuadraticSolution(base, _, 0, _) =>
       base.render
+    // NOTE a zero base is not shown, as in the LaTeX: -√¾ rendered as "(0 - √¾)", the value of cos(5𝛑/6) (#1070).
+    case QuadraticSolution(base, offset, coefficient, false) if base.isZero =>
+      val sign = if coefficient < 0 then "-" else ""
+      val magnitude = math.abs(coefficient)
+      val factor = if magnitude == 1 then "" else s"$magnitude$sMiddleDot"
+      s"$sign$factor${offset.render}"
     case QuadraticSolution(base, offset, coefficient, false) =>
       s"(${base.render} ${QuadraticSolution.renderTerm(offset, coefficient)})"
     case QuadraticSolution(base, offset, coefficient, true) =>
