@@ -1110,8 +1110,9 @@ abstract class SineCos(sine: Boolean, parity: Parity) extends ExpressionMonoFunc
       Some(if sine then Eager.zero else Eager.one)
     case Angle.piBy2 =>
       Some(if sine then Eager.one else Eager.zero)
-    case Angle.piBy4 =>
-      Some(Eager.rootHalf)
+    // NOTE the other multiples of 𝛑/4 and 𝛑/6 (#1070). Only 𝛑/4 itself used to be exact.
+    case a@Angle(eager.WholeNumber(_) | RationalNumber(_, _), _) if SineCos.exactMultiple(a).nonEmpty =>
+      SineCos.exactMultiple(a).flatMap(r => SineCos.exactSine(if sine then r else SineCos.complement(r)))
     case Angle.pi =>
       Some(if sine then Eager.zero else Eager.minusOne)
     case Angle.negPi =>
@@ -1127,6 +1128,45 @@ abstract class SineCos(sine: Boolean, parity: Parity) extends ExpressionMonoFunc
 
 object SineCos {
   def evaluate(sine: Boolean)(x: Field): Field = if sine then x.sin else x.cos
+
+  /**
+    * The multiple of 𝛑, in (-1, 1], of a normalized exact angle that is a multiple of 𝛑/4 or 𝛑/6 (#1070).
+    */
+  private[expr] def exactMultiple(a: Angle): Option[Rational] = {
+    val maybeR: Option[Rational] = a.number match {
+      case eager.WholeNumber(x) => Some(Rational(x))
+      case RationalNumber(r, _) => Some(r)
+      case _ => None
+    }
+    maybeR.filter(r => (r * 4).isWhole || (r * 6).isWhole)
+  }
+
+  /**
+    * cos(r𝛑) is sin((½ - r)𝛑): the multiple of 𝛑 whose sine is the cosine of r𝛑, in (-1, 1].
+    */
+  private[expr] def complement(r: Rational): Rational = {
+    val c = Rational.half - r
+    if c.compare(Rational.one) > 0 then c - Rational.two else c
+  }
+
+  /**
+    * The exact sine of r𝛑, for r in (-1, 1] a multiple of ¼ or ⅙ (#1070).
+    * A negative root has no exact form that materializes (see #1063), so it is left to approximation.
+    */
+  private[expr] def exactSine(r: Rational): Option[Eager] =
+    if r.signum < 0 then exactSine(-r).collect {
+      case x: eager.Number => x.negate
+      case ip: eager.InversePower => eager.QuadraticSolution(eager.WholeNumber(0), ip, -1)()
+    }
+    else {
+      val reference = if r.compare(Rational.half) > 0 then Rational.one - r else r
+      if reference == Rational.zero then Some(Eager.zero)
+      else if reference == Rational(1, 6) then Some(Eager.half)
+      else if reference == Rational(1, 4) then Some(Eager.rootHalf)
+      else if reference == Rational(1, 3) then Some(RationalNumber(Rational(3, 4)).squareRoot)
+      else if reference == Rational.half then Some(Eager.one)
+      else None
+    }
 }
 
 /**

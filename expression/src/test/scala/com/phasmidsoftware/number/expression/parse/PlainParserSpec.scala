@@ -126,4 +126,34 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     materialized("e/(2*pi)").map(_._3) shouldBe Success(false)
     materialized("(pi/3)/(2/3)") shouldBe Success(("Angle", "½𝛑", true))
   }
+
+  behavior of "sine and cosine of a multiple of 𝛑/6 or 𝛑/4 (#1070)"
+
+  it should "give the exact values in the table" in {
+    // DERIVED: sin(𝛑/6) = cos(𝛑/3) = ½; sin(𝛑/3) = cos(𝛑/6) = ½√3 = √¾; sin(𝛑/4) = cos(𝛑/4) = √½.
+    for ((w, expected) <- Seq("sin(pi/6)" -> "½", "cos(pi/3)" -> "½", "sin(pi/3)" -> "√¾", "cos(pi/6)" -> "√¾",
+                              "sin(5*pi/6)" -> "½", "sin(7*pi/6)" -> "-½", "cos(2*pi/3)" -> "-½", "sin(3*pi/4)" -> "√½",
+                              "cos(-pi/3)" -> "½", "sin(-pi/6)" -> "-½"))
+      materialized(w).map(x => (x._2, x._3)) shouldBe Success((expected, true))
+  }
+  it should "be exact, with the right value, for every multiple of 𝛑/6 and 𝛑/4 in a turn" in {
+    // NOTE a negative root, such as cos(5𝛑/6) = -√¾, is QuadraticSolution(0, √¾, -1), which renders as (0 - √¾).
+    for {
+      k <- 0 until 24 if k % 2 == 0 || k % 3 == 0
+      (f, g) <- Seq("sin" -> ((x: Double) => math.sin(x)), "cos" -> ((x: Double) => math.cos(x)))
+    } {
+      val x = p.apply(s"$f($k*pi/12)").get.materialize
+      withClue(s"$f(${k}𝛑/12) = ${x.render}: ") {
+        x.isExact shouldBe true
+        x.toDouble shouldBe g(k * math.Pi / 12) +- 1E-15
+      }
+    }
+  }
+  it should "square a negative root exactly" in {
+    materialized("cos(5*pi/6)^2") shouldBe Success(("RationalNumber", "¾", true))
+  }
+  it should "leave the other multiples of 𝛑/12 approximate" in {
+    for (w <- Seq("sin(pi/12)", "cos(5*pi/12)"))
+      materialized(w).map(_._3) shouldBe Success(false)
+  }
 }

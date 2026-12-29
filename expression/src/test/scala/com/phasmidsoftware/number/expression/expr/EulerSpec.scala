@@ -38,8 +38,9 @@ class EulerSpec extends AnyFlatSpec with Matchers {
 
   //  /** A non-special angle (2π/3) that won't trigger identitiesMatcher */
   //  private val genericTheta: Expression = BiFunction(Pi, Literal(RationalNumber(2, 3)), Product)
-  /** A non-special angle (π/3) that won't trigger identitiesMatcher and whose doubles stay non-special */
-  private val genericTheta: Expression = BiFunction(Pi, Literal(RationalNumber(1, 3)), Product)
+  /** A non-special angle (π/5) that won't trigger identitiesMatcher and whose doubles stay non-special */
+  // NOTE this was π/3 until sin and cos of the multiples of π/6 became exact (#1070), which folded cos(θ) + i·sin(θ) to ½ + √¾i.
+  private val genericTheta: Expression = BiFunction(Pi, Literal(RationalNumber(1, 5)), Product)
   // ---------------------------------------------------------------------------
   // 1. Basic Properties
   // ---------------------------------------------------------------------------
@@ -230,7 +231,7 @@ class EulerSpec extends AnyFlatSpec with Matchers {
     powered shouldBe a[Euler]
     val eu = powered.asInstanceOf[Euler]
     eu.r.simplify shouldBe One
-    eu.θ.simplify shouldBe Literal(Angle(Rational(2, 3)))
+    eu.θ.simplify shouldBe Literal(Angle(Rational(2, 5))) // DERIVED: 2 × π/5
   }
 
   it should "apply de Moivre: Euler(1, π/2)^2 = Euler(1, π) which simplifies to -1" in {
