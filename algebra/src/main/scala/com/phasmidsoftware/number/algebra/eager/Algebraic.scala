@@ -296,6 +296,22 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     copy(coefficient = -coefficient)(None)
 
   /**
+    * The reciprocal of a real quadratic value, exactly: 1/(b + n√p) is the conjugate over the norm,
+    * (b - n√p)/(b² - p). So 1/𝛗 is 𝛗 - 1, however 𝛗 arrived (#1091).
+    *
+    * @return the reciprocal, if this is a real quadratic value with an exact, rational base and a
+    *         surd as its offset, and a non-zero norm; otherwise `None`.
+    */
+  def reciprocal: Option[Algebraic] = this match
+    case QuadraticSolution(b: eager.Number, InversePower(2, p), _, false) if b.isExact && p.isExact =>
+      for
+        norm <- Try(b * b - p).toOption.collect { case e: ExactNumber if !e.isZero => e.toRational }
+        result <- Try(conjugate * norm.invert).toOption
+      yield result
+    case _ =>
+      None
+
+  /**
     * Negates the current quadratic solution by applying a negation
     * operation to its `offset` component and then computing the conjugate.
     *
