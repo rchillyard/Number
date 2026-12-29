@@ -39,6 +39,9 @@ trait Renderable:
     *
     * - The value's own rendering is used where it fits: `render` if `decimal` is false, else the
     *   rendering of `approximate`.
+    * - Otherwise a Gaussian fuzz is stated, as the GUM asks, with two digits in brackets or else one,
+    *   the value rounded to match: 9.8100(50) in eight characters is `9.810(5)` (#1073). Only where the
+    *   bracket follows a decimal place, since `68(1)` would read back as a product.
     * - Otherwise it is written as a decimal with as many significant digits as fit, positionally or
     *   in scientific notation, whichever keeps more: 123456789 in eight characters is `1.2*E+08`. Where
     *   both keep the same digits, the notation `Notation.useScientific` would choose is used.
@@ -106,13 +109,40 @@ trait Renderable:
         if r.fuzz.nonEmpty && limit.isEmpty then None
         else (width to 1 by -1).iterator.flatMap(decimalForms(r, limit)).flatMap(fitting).nextOption()
 
+    // The stated forms of r, a Gaussian's σ in brackets with `digits` digits, the value rounded to match (#1073).
+    def statedForm(r: Real, sigma: Double)(digits: Int): Option[String] =
+      val s = new java.math.BigDecimal(sigma)
+      def uncertainty(place: Int): java.math.BigInteger = s.movePointLeft(place).setScale(0, java.math.RoundingMode.HALF_UP).toBigInteger
+      val first = s.precision - s.scale - 1 - (digits - 1)
+      // NOTE rounding may carry into another digit, as 0.096 to two digits is 10 in the third place: then it is 0.10.
+      val place = if uncertainty(first).toString.length > digits then first + 1 else first
+      // NOTE only where the bracket follows a decimal place: 68(1) would read back as a product.
+      Option.when(place < 0) {
+        val v = new java.math.BigDecimal(r.value.n.bigInteger).divide(new java.math.BigDecimal(r.value.d.bigInteger), -place, java.math.RoundingMode.HALF_EVEN)
+        s"${v.toPlainString}(${uncertainty(place)})"
+      }
+
+    def statedForms(r: Real): Seq[String] =
+      for
+        f <- r.fuzz.toSeq
+        if r.value.d != 0
+        absolute <- f.normalize(r.value.toDouble, relative = false).toSeq
+        sigma <- (absolute match
+          case AbsoluteFuzz(m: Double, Gaussian) if m > 0 && !m.isInfinite => Some(m)
+          case _ => None
+        ).toSeq
+        form <- Seq(2, 1).flatMap(statedForm(r, sigma))
+      yield form
+
     val own: Option[String] = this match
       case a: Approximate if decimal => Try(a.approximate.render).toOption.flatMap(fitting)
       case _ => fitting(render)
-    val decimalRendering: Option[String] = this match
-      case a: Approximate => Try(a.approximation(true)).toOption.flatten.flatMap(asDecimal)
+    val approximation: Option[Real] = this match
+      case a: Approximate => Try(a.approximation(true)).toOption.flatten
       case _ => None
-    own orElse decimalRendering getOrElse "#" * width
+    val statedRendering: Option[String] = approximation.toSeq.flatMap(statedForms).flatMap(fitting).headOption
+    val decimalRendering: Option[String] = approximation.flatMap(asDecimal)
+    own orElse statedRendering orElse decimalRendering getOrElse "#" * width
 
 /**
   * Companion object of `Renderable`, which exists to declare the `Show` rule for this module in

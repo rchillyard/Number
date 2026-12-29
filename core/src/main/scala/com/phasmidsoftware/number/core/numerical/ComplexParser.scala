@@ -24,8 +24,25 @@ class ComplexParser extends BaseNumberParser {
     case Error(m, x) => scala.util.Failure(CoreException(s"ComplexParser.parse: unable to parse '$w' because $m:$x"))
   }
 
-  private def complexNumber: Parser[Complex] = (opt(number) ~ opt(sign) ~ opt(Notation.sI ~> number)) :| "complexNumber" ^^ {
-    case maybeR ~ maybeSign ~ maybeI => Complex.create(maybeR, maybeSign, maybeI)
+  /**
+    * NOTE a bare i has the coefficient one, as `render` writes it: i, -i, 1+i, 1-i (#1032).
+    * A number directly before a bare i is its coefficient, as in mathematics and Mathematica:
+    * 2i is 0 + 2i, not 2 + i. Where a number follows the i, the i is the separator of this
+    * notation, so 1i1 is still 1 + i.
+    */
+  private def complexNumber: Parser[Complex] = {
+    // NOTE number never fails: where there is no number it gives NaN, so i alone was read with a NaN
+    // real part and a NaN coefficient. A part that is absent must be None, so a NaN is not a number here.
+    val definedNumber: Parser[FuzzyNumber] = number ^? ({ case x if x.isValid => x }, _ => "expected a number")
+    (opt(definedNumber) ~ opt(sign) ~ opt(Notation.sI ~> opt(definedNumber))) :| "complexNumber" ^? (
+      {
+        case Some(coefficient) ~ None ~ Some(None) =>
+          Complex.create(None, None, Some(coefficient))
+        case maybeR ~ maybeSign ~ maybeI =>
+          Complex.create(maybeR, maybeSign, maybeI.map(_ getOrElse FuzzyNumber.one))
+      },
+      _ => "complexNumber: not a complex number"
+    )
   }
 
   val sign: Parser[String] = "+" | "-"

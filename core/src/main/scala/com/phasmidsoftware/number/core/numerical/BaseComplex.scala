@@ -424,7 +424,10 @@ abstract class BaseComplex(val real: FuzzyNumber, val imag: FuzzyNumber) extends
         case _ =>
           "-"
       }
-      s"${sign}i${x.abs.render}"
+      // NOTE a Cartesian coefficient of one is not shown: (1+i), not (1+i1) (#1032).
+      val magnitude = x.abs
+      val coefficient = if (!polar && magnitude.isUnity) "" else magnitude.render
+      s"${sign}i$coefficient"
     case (FuzzyNumber.zeroR, z, n) =>
       val x = FuzzyNumber.zeroR.doAdd(FuzzyNumber.twoPi.doMultiply(z).doDivide(n))
       val sign = (x, polar) match {
@@ -689,7 +692,11 @@ case class ComplexCartesian(x: FuzzyNumber, y: FuzzyNumber) extends BaseComplex(
     if (isReal)
       x.render
     else if (isImaginary)
-      s"i${y.render}"
+      // NOTE the sign goes before the i, which ComplexParser reads back: -i3, not i-3; and i, not i1 (#1032).
+      showImaginary(polar = false) match {
+        case w if w.startsWith("+") => w.substring(1)
+        case w => w
+      }
     else
       s"""(${x.render}${showImaginary(polar = false)})"""
 

@@ -376,6 +376,38 @@ class ComplexSpec extends AnyFlatSpec with should.Matchers {
 
   }
 
+  behavior of "render and parse (#1032)"
+  it should "render a coefficient of one as a bare i, and a negative imaginary with its sign first" in {
+    ComplexCartesian(1, 2).render shouldBe "(1+i2)"
+    ComplexCartesian(1, -2).render shouldBe "(1-i2)"
+    ComplexCartesian(0, -3).render shouldBe "-i3"
+    ComplexCartesian(0, 3).render shouldBe "i3"
+    ComplexCartesian(0, 1).render shouldBe "i"
+    ComplexCartesian(0, -1).render shouldBe "-i"
+    ComplexCartesian(1, 1).render shouldBe "(1+i)"
+    ComplexCartesian(1, -1).render shouldBe "(1-i)"
+  }
+  it should "parse a bare i as a coefficient of one" in {
+    C"i" should matchPattern { case ComplexCartesian(FuzzyNumber.zero, FuzzyNumber.one) => }
+    C"-i" should matchPattern { case ComplexCartesian(FuzzyNumber.zero, FuzzyNumber.negOne) => }
+    C"1+i" should matchPattern { case ComplexCartesian(FuzzyNumber.one, FuzzyNumber.one) => }
+    C"1-i" should matchPattern { case ComplexCartesian(FuzzyNumber.one, FuzzyNumber.negOne) => }
+  }
+  it should "read a number directly before a bare i as its coefficient, as in mathematics" in {
+    // DERIVED: 2i is 2 times i, as Mathematica reads it (2I); 1i1 is still this notation's 1 + i.
+    C"2i" should matchPattern { case ComplexCartesian(FuzzyNumber.zero, FuzzyNumber.two) => }
+    C"-2i".isSame(ComplexCartesian(0, -2)) shouldBe true
+    C"1i1" should matchPattern { case ComplexCartesian(FuzzyNumber.one, FuzzyNumber.one) => }
+  }
+  it should "read back what it renders" in {
+    val values = Seq(ComplexCartesian(1, 2), ComplexCartesian(1, -2), ComplexCartesian(0, -3), ComplexCartesian(0, 3),
+      ComplexCartesian(0, 1), ComplexCartesian(0, -1), ComplexCartesian(1, 1), ComplexCartesian(1, -1))
+    for (c <- values) {
+      val w = c.render.stripPrefix("(").stripSuffix(")")
+      Complex.parse(w).map(_.isSame(c)) shouldBe scala.util.Success(true)
+    }
+  }
+
   behavior of "worksheet"
   it should "work" in {
 
@@ -385,12 +417,12 @@ class ComplexSpec extends AnyFlatSpec with should.Matchers {
     C"1".render shouldBe "1"
     C"1i0".render shouldBe "1"
     C"1+i0".render shouldBe "1"
-    C"1-i1".render shouldBe "(1-i1)"
+    C"1-i1".render shouldBe "(1-i)"
     C"1i0pi".render shouldBe "1"
     C"1i0.5pi".render shouldBe "1e∧i½𝛑"
     C"1i0.5𝛑".render shouldBe "1e∧i½𝛑"
 
-    (C"1+i0" + C"1-i1").render shouldBe "(2-i1)"
+    (C"1+i0" + C"1-i1").render shouldBe "(2-i)"
 
     // The following will be represented as "±√5", that's to say +- square root(5).
     √(5).asComplex.render shouldBe "±√5"
