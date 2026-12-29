@@ -149,7 +149,10 @@ trait Renderable:
       case _ => None
     val statedRendering: Option[String] = approximation.toSeq.flatMap(statedForms).flatMap(fitting).headOption
     val decimalRendering: Option[String] = approximation.flatMap(asDecimal)
-    exactDecimal orElse own orElse statedRendering orElse decimalRendering getOrElse "#" * width
+    // NOTE a value with no decimal form, such as i or 1+2i, is shown as it renders where that fits (#1080):
+    // there is nothing else to show, and hash signs claimed it was too wide.
+    val noDecimal: Option[String] = Option.when(decimal && approximation.isEmpty)(render).flatMap(fitting)
+    exactDecimal orElse own orElse statedRendering orElse decimalRendering orElse noDecimal getOrElse "#" * width
 
 /**
   * Companion object of `Renderable`, which exists to declare the `Show` rule for this module in

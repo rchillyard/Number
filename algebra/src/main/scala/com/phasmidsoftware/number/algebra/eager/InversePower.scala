@@ -380,12 +380,19 @@ case class InversePower private(n: Int, number: Number)(val maybeName: Option[St
     */
   lazy val render: String = maybeName getOrElse {
     val suffix = number.render
-    n match {
+    (n, number) match {
+      // NOTE the square root of a negative square is a multiple of i, as Eager.imaginary makes it and
+      // as the plain grammar reads it: √-1 renders as i, and √-4 as 2i (#1080).
+      case (2, WholeNumber(x)) if x < 0 && { val k = (-x).bigInteger.sqrt(); k.multiply(k) == (-x).bigInteger } =>
+        val k = BigInt((-x).bigInteger.sqrt())
+        (if k == 1 then "" else k.toString) + "i"
+      case _ => n match {
       case 2 => s"$sSquareRoot$suffix"
       case 3 => s"$sCubeRoot$suffix"
       // NOTE a fourth root has its own sign, so it is a surd like √ and ∛ when a product renders (#825).
       case 4 => s"$sFourthRootSign$suffix"
       case _ => s"${n}th root of $suffix"
+    }
     }
   }
 
