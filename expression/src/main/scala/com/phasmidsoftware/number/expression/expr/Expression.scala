@@ -191,9 +191,14 @@ trait Expression extends Lazy with Approximate {
       .orElse(approximation)
       .orElse(approximationComplex)
     lazy val unresolved = externals.filter(_.resolved.isEmpty).map(_.reference).distinct.sorted
+    // NOTE an indeterminate form such as ∞ − ∞ simplifies to a Noop that says why (#1071).
+    lazy val maybeUndefined: Option[String] = simplify match {
+      case Noop(w) => Some(w)
+      case _ => None
+    }
     recover(maybeValuable)(ExpressionException(
       if unresolved.nonEmpty then s"materialize: unresolved references: ${unresolved.map(_.render).mkString(", ")}"
-      else s"materialize: logic error on $this"))
+      else maybeUndefined.fold(s"materialize: logic error on $this")(w => s"materialize: $w")))
   }
 
   /**
