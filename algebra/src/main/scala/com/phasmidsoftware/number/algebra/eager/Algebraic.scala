@@ -554,15 +554,17 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
 
   def *(other: QuadraticSolution): Eager = (this, other) match {
     // ASIDE Special case where both ox terms are SquareRoots
-    case (QuadraticSolution(bx: eager.Number, InversePower(2, px), nx, false), QuadraticSolution(by: eager.Number, InversePower(2, py), ny, false)) if px == py =>
-      val rx = RationalNumber(nx)
+    // NOTE the two surds need not be the same, only rational multiples of one another: √11.25 is 3√1.25, so
+    // (3.5 + √11.25)·(1.5 + √1.25) is exact (#1069). With √px = k·√py, this is the same-surd product with nx·k for nx.
+    case (QuadraticSolution(bx: eager.Number, InversePower(2, px), nx, false), QuadraticSolution(by: eager.Number, InversePower(2, py), ny, false)) if QuadraticSolution.surdRatio(px, py).nonEmpty =>
+      val rx = QuadraticSolution.surdRatio(px, py).get * RationalNumber(nx)
       val ry = RationalNumber(ny)
       val bb = bx * ry + by * rx
       val o: Structure = eager.Number.zero match {
         case s: Structure if bb.isZero => s
-        case _ => InversePower(2, bb * bb * px)
+        case _ => InversePower(2, bb * bb * py)
       }
-      val pr = px * rx * ry
+      val pr = py * rx * ry
       QuadraticSolution(bx * by + pr, o, bb.signum, false).normalize
     case (QuadraticSolution(bx: eager.Number, ox: eager.Number, nx, false), QuadraticSolution(by: eager.Number, oy: eager.Number, ny, false)) =>
       val rx = RationalNumber(nx)
@@ -662,6 +664,10 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
           baseEqv <- a.base.fuzzyEqv(confidence)(b.base)
           offsetEqv <- a.offset.fuzzyEqv(confidence)(b.offset)
         } yield baseEqv && offsetEqv && a.coefficient == b.coefficient
+      // NOTE a real quadratic value is compared with anything else through its Real approximation. Until #1069 this
+      // fell through to Eager's unimplemented case, so the exact 1 + √3 was never ~= 2.732….
+      case (a: QuadraticSolution, b) if !a.imaginary =>
+        a.approximation(true).fold(super.fuzzyEqv(confidence)(that))(_.fuzzyEqv(confidence)(b))
       case _ =>
         super.fuzzyEqv(confidence)(that)
     }
@@ -676,6 +682,24 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
   * coefficients and specified root indices.
   */
 object QuadraticSolution {
+
+  /**
+    * The rational k for which √px = k·√py, if there is one: px / py must be the square of a rational (#1069).
+    * The surds are both of non-negative radicands; a zero py has no such k.
+    */
+  private[eager] def surdRatio(px: eager.Number, py: eager.Number): Option[eager.Number] =
+    if px == py then Some(eager.Number.one)
+    else if !px.isExact || !py.isExact || py.isZero || px.signum < 0 || py.signum < 0 then None
+    else {
+      // NOTE the root is computed, not looked up: InversePower.normalize knows the squares only up to 100² (#270),
+      // and the surds of 𝛗^10 have a ratio of 275².
+      def exactRoot(b: BigInt): Option[BigInt] = Option(b.bigInteger.sqrt()).map(BigInt(_)).filter(r => r * r == b)
+      for {
+        q <- Try(px / py).toOption.collect { case e: ExactNumber => e.toRational }
+        n <- exactRoot(q.n)
+        d <- exactRoot(q.d)
+      } yield RationalNumber(Rational(n, d))
+    }
 
   /**
     * Creates a new instance of `QuadraticSolution` using the provided base monotone,

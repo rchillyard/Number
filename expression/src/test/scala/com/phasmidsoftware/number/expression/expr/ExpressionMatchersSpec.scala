@@ -180,7 +180,9 @@ class ExpressionMatchersSpec extends AnyFlatSpec with should.Matchers with Befor
     p(Sum ~ Zero ~ Two) shouldBe em.Match(Two)
     p(Sum ~ Two ~ Two) shouldBe em.Match(ValueExpression(4))
     p(Sum ~ One ~ Two) shouldBe em.Match(ValueExpression(3))
-    p(Sum ~ Literal(root2) ~ One) should matchPattern { case em.Miss(_, _) => }
+    // NOTE this was a Miss: a root and a rational were added only where a cell reference was present (#1053).
+    // Every sum is a candidate since #1069, and √2 + 1 is the exact quadratic value 1 + √2.
+    p(Sum ~ Literal(root2) ~ One) should matchPattern { case em.Match(e: Expression) if e.render == "(1 + √2)" && e.isExact => }
   }
   it should "handle Product" in {
     import BiFunction.*

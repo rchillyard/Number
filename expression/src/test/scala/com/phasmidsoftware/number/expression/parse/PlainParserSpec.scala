@@ -182,4 +182,31 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     // DERIVED: i·i = -1, which √1 would get wrong.
     materialized("sqrt(-1) * sqrt(-1)").map(_._2) shouldBe Success("-1")
   }
+
+  behavior of "powers of 𝛗 and Binet's formula (#1069)"
+
+  /**
+    * The value a formula materializes to, as a Double, with whether it is exact.
+    */
+  private def exactValue(w: String): scala.util.Try[(Double, Boolean)] =
+    p.apply(w).map(_.materialize).map(x => (x.toDouble, x.isExact))
+
+  it should "give exact powers of 𝛗" in {
+    // DERIVED: 𝛗ⁿ = F(n-1) + F(n)·𝛗, so 𝛗³ = 1 + 2𝛗 = 2 + √5, and 𝛗¹⁰ = 34 + 55𝛗 = (123 + 55√5)/2.
+    materialized("𝛗^3") shouldBe Success(("QuadraticSolution", "(2 + √5)", true))
+    materialized("𝛗^10") shouldBe Success(("QuadraticSolution", "(61.5 + √3781.25)", true))
+    exactValue("𝛗^10").map(_._1) shouldBe Success((123 + 55 * math.sqrt(5)) / 2)
+  }
+  it should "give 𝛗² - 𝛙² as √5" in {
+    // DERIVED: 𝛗² - 𝛙² = (𝛗 - 𝛙)(𝛗 + 𝛙) = √5 · 1.
+    materialized("𝛗^2 - 𝛙^2") shouldBe Success(("InversePower", "√5", true))
+  }
+  it should "give the Fibonacci numbers exactly by Binet's formula" in {
+    // OEIS: A000045, F(1) … F(20).
+    val fibonacci = Seq(1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765)
+    for ((f, n) <- fibonacci.zipWithIndex.map((f, i) => (f, i + 1)))
+      withClue(s"F($n): ") {
+        materialized(s"(𝛗^$n - 𝛙^$n)/sqrt(5)") shouldBe Success(("WholeNumber", f.toString, true))
+      }
+  }
 }
