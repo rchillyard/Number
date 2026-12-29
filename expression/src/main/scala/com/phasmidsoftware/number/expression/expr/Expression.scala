@@ -1062,15 +1062,20 @@ object Expression {
   given LatexRenderer[Expression] = LatexRenderer.instance {
     case lit: ValueExpression => summon[LatexRenderer[ValueExpression]].toLatex(lit)
     // NOTE a composite with a cell reference is written as its formula, not as the value it has now (#1037).
-    case comp: CompositeExpression if comp.isEager && comp.references.isEmpty => comp.evaluateAsIs match {
-      case Some(e) => summon[LatexRenderer[Eager]].toLatex(e)
-      case _ => comp.simplify match {
+    // NOTE a value that is still quadratic once normalized is written as its formula, as written: 𝛗² is \varphi^{2},
+    // not 1.5 + \sqrt{1.25}, which is what it became when 𝛗² was first evaluated exactly (#1069). φ + ψ is still 1.
+    case comp: CompositeExpression if comp.isEager && comp.references.isEmpty =>
+      def formula(x: Expression): String = x match {
         case uni: UniFunction => summon[LatexRenderer[UniFunction]].toLatex(uni)
         case bi: BiFunction => summon[LatexRenderer[BiFunction]].toLatex(bi)
         // TODO add Aggregate (#435)
         case a: Aggregate => throw ExpressionException(s"LatexRenderer[Expression] for not yet implemented for Aggregate: $a")
       }
-    }
+      comp.evaluateAsIs.map(_.normalize) match {
+        case Some(_: eager.QuadraticSolution) => formula(comp)
+        case Some(e) => summon[LatexRenderer[Eager]].toLatex(e)
+        case None => formula(comp.simplify)
+      }
     // NOTE a composite that is not eager -- pi plus e, say -- fell through to `render` below and
     // was written as plain text, "(𝛑 + e)" (#766).
     case uni: UniFunction => summon[LatexRenderer[UniFunction]].toLatex(uni)
