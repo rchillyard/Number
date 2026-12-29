@@ -55,8 +55,15 @@ private[grammar] object Numeral extends RegexParsers {
       case ds ~ e => "." + ds.getOrElse("") + "*" + e.getOrElse("")
     }
 
+  // NOTE an exact repeating decimal, as `render(width)` and the Decimal style write it: "3.<142857>",
+  // "0.41<6>", "0.<3>" (#1079). Core's RationalParser reads it.
+  private def repeating: Parser[String] =
+    ("." ~> digits.? ~ ("<" ~> digits <~ ">")) ^^ {
+      case ds ~ period => "." + ds.getOrElse("") + "<" + period + ">"
+    }
+
   def numeral: Parser[String] =
-    (digits ~ (marked | (fraction.? ~ exponent.?) ^^ {
+    (digits ~ (repeating | marked | (fraction.? ~ exponent.?) ^^ {
       case f ~ e => f.getOrElse("") + e.getOrElse("")
     })) ^^ {
       case whole ~ rest => whole + rest

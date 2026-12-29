@@ -176,6 +176,8 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
               _ => Failure(s"not a value that can carry a tolerance: $w", start),
               r => Success(algebra.number(Real(r, Some(fuzz))()), after)
             )
+          case _ if w.contains('<') =>
+            Rational.parse(w).fold(_ => Failure(s"not a repeating decimal core can read: $w", start), r => Success(algebra.number(RationalNumber(r)), next))
           case _ =>
             Try(Eager(w)).fold(_ => Failure(s"not a number core can read: $w", start), x => Success(algebra.number(x), next))
         }

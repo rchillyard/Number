@@ -43,6 +43,13 @@ class PlainGrammarSpec extends AnyFlatSpec with should.Matchers {
     parse("1.5*-2") shouldBe Some("(* 1.5 (- 2))")
   }
 
+  it should "read an exact repeating decimal (#1079)" in {
+    parse("3.<142857>") shouldBe Some("22/7")
+    parse("0.41<6>") shouldBe Some("5/12")
+    parse("0.<3>") shouldBe Some("⅓")
+    parse("1 + 0.<3>") shouldBe Some("(+ 1 ⅓)")
+  }
+
   it should "read a stated tolerance after a numeral (#1072)" in {
     // DERIVED: ± states an interval, a Box; ±0.005 is half a unit in the second place, which is what 9.81* claims.
     parse("9.81±0.005") shouldBe Some("9.81*")

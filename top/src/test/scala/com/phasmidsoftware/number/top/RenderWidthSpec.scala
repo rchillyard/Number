@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.top
 
-import com.phasmidsoftware.number.algebra.eager.{Eager, Real}
+import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber, Real}
 import com.phasmidsoftware.number.core.inner.{Gaussian, Rational, RelativeFuzz}
 import com.phasmidsoftware.number.expression.expr.*
 import org.scalatest.flatspec.AnyFlatSpec
@@ -17,14 +17,15 @@ class RenderWidthSpec extends AnyFlatSpec with should.Matchers {
   private val third = Real(Rational(1, 3))
 
   it should "use the value's own rendering where it fits" in {
-    // DERIVED: approximate is ⅓ to 17 digits, which renders as 0.3333333333333333≈, 18 characters.
-    third.render(20) shouldBe "0.3333333333333333≈"
+    // DERIVED: 1/97 has a period of 96, too long for 20, so its approximate rendering is used: 1/97 to 16
+    // significant digits, 0.01030927835051546≈, 20 characters.
+    Real(Rational(1, 97)).render(20) shouldBe "0.01030927835051546≈"
     Real(Rational(0)).render(1) shouldBe "0"
   }
 
   it should "keep as many digits as fit, and mark a decimal that is not the value" in {
-    // DERIVED: 0.33333* is 8 characters; 0.333333* would be 9.
-    third.render(8) shouldBe "0.33333*"
+    // DERIVED: 1/97 = 0.0103092…; 0.01031* is 8 characters, four significant digits; 0.010309* would be 9.
+    Real(Rational(1, 97)).render(8) shouldBe "0.01031*"
     Real(Rational(-2, 7)).render(6) shouldBe "-0.29*"
   }
 
@@ -70,9 +71,22 @@ class RenderWidthSpec extends AnyFlatSpec with should.Matchers {
     pendulum.render(8) shouldBe "67.7(4)"
     // DERIVED: σ = 0.096 to one digit is 0.1, which carries into the next place: 0.1(1), not 0.10(10).
     Eager("0.096(96)").render(6) shouldBe "0.1(1)"
-    // DERIVED: an exact value and a Box are not stated: ⅓ is unchanged, as is 9.81*.
-    third.render(8) shouldBe "0.33333*"
+    // DERIVED: an exact value and a Box are not stated: ⅓ is its exact decimal (#1079), and 9.81* is unchanged.
+    third.render(8) shouldBe "0.<3>"
     Eager("9.81*").render(8) shouldBe "9.81*"
+  }
+
+  it should "write an exact rational as its exact decimal where that fits (#1079)" in {
+    // DERIVED: 22/7 = 3.142857 142857…, period 6; 5/12 = 0.41666…, period 1 after two places.
+    Real(Rational(22, 7)).render(20) shouldBe "3.<142857>"
+    RationalNumber(Rational(22, 7)).render(20) shouldBe "3.<142857>"
+    RationalNumber(Rational(5, 12)).render(20) shouldBe "0.41<6>"
+    third.render(20) shouldBe "0.<3>"
+    RationalNumber(Rational(5, 4)).render(20) shouldBe "1.25"
+    // DERIVED: 3.<142857> is 10 characters; in 8 it is approximate, 3.142857142857143 to six digits.
+    RationalNumber(Rational(22, 7)).render(8) shouldBe "3.14286*"
+    // DERIVED: symbolic rendering is unchanged.
+    RationalNumber(Rational(22, 7)).render(20, decimal = false) shouldBe "22/7"
   }
 
   it should "fill the width with hash signs when nothing fits" in {

@@ -5,8 +5,8 @@
 package com.phasmidsoftware.number.algebra.core
 
 import cats.Show
-import com.phasmidsoftware.number.algebra.eager.Real
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness, Gaussian, Notation}
+import com.phasmidsoftware.number.algebra.eager.{Eager, Real}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Fuzziness, Gaussian, Notation, RationalStyle}
 import scala.util.Try
 
 /**
@@ -134,6 +134,13 @@ trait Renderable:
         form <- Seq(2, 1).flatMap(statedForm(r, sigma))
       yield form
 
+    // NOTE an exact rational is written as its exact decimal where that fits, repeating digits in angle
+    // brackets: 22/7 in 20 is 3.<142857>, not 3.142857142857143≈ (#1079). Where the period is too long
+    // to fit, the Decimal style writes n/d, and the rendering falls through to the approximate one.
+    val exactDecimal: Option[String] = this match
+      case e: Eager if decimal =>
+        Eager.styledRational(e).map(_.renderLossless(RationalStyle.Decimal, false, width, 0)).filterNot(_.contains('/')).flatMap(fitting)
+      case _ => None
     val own: Option[String] = this match
       case a: Approximate if decimal => Try(a.approximate.render).toOption.flatMap(fitting)
       case _ => fitting(render)
@@ -142,7 +149,7 @@ trait Renderable:
       case _ => None
     val statedRendering: Option[String] = approximation.toSeq.flatMap(statedForms).flatMap(fitting).headOption
     val decimalRendering: Option[String] = approximation.flatMap(asDecimal)
-    own orElse statedRendering orElse decimalRendering getOrElse "#" * width
+    exactDecimal orElse own orElse statedRendering orElse decimalRendering getOrElse "#" * width
 
 /**
   * Companion object of `Renderable`, which exists to declare the `Show` rule for this module in

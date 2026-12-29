@@ -605,7 +605,7 @@ object Eager:
     * The rational that a style applies to, if `e` is one: an unnamed, non-percentage `RationalNumber`,
     * or an unnamed `Real` with no fuzz.
     */
-  private def styledRational(e: Eager): Option[Rational] = e match {
+  private[algebra] def styledRational(e: Eager): Option[Rational] = e match {
     case q@RationalNumber(r, false) if q.maybeName.isEmpty => Some(r)
     case x@Real(r, None) if x.maybeName.isEmpty => Some(r)
     case _ => None
