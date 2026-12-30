@@ -145,6 +145,13 @@ classDiagram
     <<trait>>
     +def convert(t:T,u:U) T
   }
+  class Diagnosis {
+    -val column Int
+    -val display String
+    -val input String
+    -val offset Int
+    -val problem String
+  }
   class Dyadic {
     -val leftAssociativity Boolean
     -val precedence Int
@@ -268,6 +275,7 @@ classDiagram
   }
   class LaTeXGrammar {
     -def atom Parser~E~
+    -def diagnose(input:String) Option~Diagnosis~
     -def difference(a:E,b:E) E
     -def expr Parser~E~
     -def frac Parser~E~
@@ -276,8 +284,7 @@ classDiagram
     -def mathSymbol Parser~E~
     -def number Parser~E~
     -def numeral Parser~String~
-    -def parse(input:String) ParseResult~E~
-    ...(13 more)
+    ...(14 more)
   }
   class LatexRenderer {
     <<trait>>
@@ -418,6 +425,7 @@ classDiagram
   }
   class PlainGrammar {
     -def atom Parser~E~
+    -def diagnose(input:String) Option~Diagnosis~
     -def difference(a:E,b:E) E
     -def expr Parser~E~
     -def function Parser~E~
@@ -426,8 +434,7 @@ classDiagram
     -def parse(input:String) ParseResult~E~
     -def power Parser~E~
     -def quotient(a:E,b:E) E
-    -def reference Parser~E~
-    ...(5 more)
+    ...(6 more)
   }
   class Program {
     <<trait>>

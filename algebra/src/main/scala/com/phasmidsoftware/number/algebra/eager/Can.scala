@@ -146,8 +146,8 @@ trait CanMultiply[T <: Structure, U <: Structure] extends Can[T]:
 
   /**
     * Retrieves an implicit instance of `MultiplicativeMonoid[T]` from the given context.
-    * CONSIDER whether this is exactly the correct type to use. (#500)
-    * It needs to support all required properties and it must be a superclass of `CommutativeRing`.
+    * It needs to support all required properties and it must be a superclass of `CommutativeRing`, which
+    * `MultiplicativeMonoid` is: a `CommutativeRing` is a `Rig`, which is a `MultiplicativeMonoid` (#500).
     *
     * @param using an implicit parameter of type `MultiplicativeMonoid[T]`, representing the context
     *              within which multiplicative operations are defined for type `T`.
@@ -189,7 +189,8 @@ trait CanMultiplyAndDivide[T <: Structure] extends CanMultiply[T, T]:
 
   /**
     * Returns the implicit `MultiplicativeGroup[T]` for the type `T`.
-    * CONSIDER whether this is exactly the correct type to use. (#500)
+    * Division needs inverses, which a ring does not have and a `Field` does: a `Field` is a
+    * `MultiplicativeCommutativeGroup`, so this is the weakest type that provides `div` (#500).
     *
     * @param using an implicit parameter that provides evidence that `T` has a `MultiplicativeGroup` structure
     * @return the `MultiplicativeGroup[T]` instance for type `T`

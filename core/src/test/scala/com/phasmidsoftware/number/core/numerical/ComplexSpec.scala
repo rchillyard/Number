@@ -60,6 +60,16 @@ class ComplexSpec extends AnyFlatSpec with should.Matchers {
     c2_0.imag shouldBe FuzzyNumber.zero
     p1_pi.imag shouldBe FuzzyNumber.pi
   }
+  it should "realPart and imaginaryPart in either form (#311)" in {
+    // NOTE real and imag above are the coordinates, so for p1_pi they are the modulus 1 and the argument 𝛑.
+    // DERIVED: e^(i𝛑) = cos 𝛑 + i sin 𝛑 = -1 + 0i; e^(i𝛑/2) = 0 + i.
+    c1_2.realPart shouldBe FuzzyNumber.one
+    c1_2.imaginaryPart shouldBe FuzzyNumber.two
+    p1_pi.realPart.toNominalDouble.get shouldBe -1.0 +- 1E-15
+    p1_pi.imaginaryPart.toNominalDouble.get shouldBe 0.0 +- 1E-15
+    p1_pi_2.realPart.toNominalDouble.get shouldBe 0.0 +- 1E-15
+    p1_pi_2.imaginaryPart.toNominalDouble.get shouldBe 1.0 +- 1E-15
+  }
   it should "isInfinite" in {
     p1_pi_2.divide(Constants.zero).isInfinite shouldBe true
     p1_pi.isInfinite shouldBe false

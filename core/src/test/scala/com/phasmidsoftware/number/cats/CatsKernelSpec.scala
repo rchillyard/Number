@@ -200,8 +200,9 @@ class CatsKernelSpec extends AnyFlatSpec with Matchers {
     val asNumberLike: NumberLike = divergent
     FuzzyNumber(Show[FuzzyNumber].show(divergent)) shouldBe divergent
     FuzzyNumber(Show[NumberLike].show(asNumberLike)) shouldBe divergent
-    // The reason the rule is render: this is what Show used to emit for a NumberLike.
-    a[Exception] should be thrownBy FuzzyNumber(divergent.show)
+    // The reason the rule is render: this is what Show used to emit for a NumberLike. It did not parse at all
+    // until #201; now it reads as a Box of 2%, which is not the Gaussian (16) that render states.
+    FuzzyNumber(divergent.show) should not be divergent
   }
 
   // NOTE `n.show` on a NumberLike is the METHOD, not `cats.syntax.show`: a member always wins

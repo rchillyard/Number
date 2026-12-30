@@ -540,8 +540,6 @@ case class ComplexCartesian(x: FuzzyNumber, y: FuzzyNumber) extends BaseComplex(
   /**
     * Method to determine the modulus of this Complex number.
     *
-    * CONSIDER implementing real in the Complex trait (not just BaseComplex). (#311)
-    *
     * @return the modulus of this Complex.
     */
   // NOTE until #941 this was real or imag itself on an axis, so the modulus of -2 + 0i was -2: its ln

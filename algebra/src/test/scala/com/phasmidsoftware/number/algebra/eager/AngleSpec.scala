@@ -108,6 +108,16 @@ class AngleSpec extends AnyFlatSpec with Matchers with AssertionHelpers {
     degrees0.render shouldBe "0°"
     degrees180.render shouldBe "180°"
   }
+  it should "stay in degrees when normalized (#529)" in {
+    // DERIVED: 450° - 360° = 90°; -270° + 360° = 90°; 540° - 360° = 180°, which is 𝛑 but stays in degrees.
+    Angle.degrees(450).normalize.render shouldBe "90°"
+    Angle.degrees(-270).normalize.render shouldBe "90°"
+    Angle.degrees(540).normalize.render shouldBe "180°"
+    Angle.degrees(540).normalize.degrees shouldBe true
+    assertEq(Angle.degrees(540).normalize, pi)
+    // A radian angle is still re-attached to its named instance.
+    (pi + pi + pi).normalize shouldBe pi
+  }
   it should "maybeDouble" in {
     degrees180.maybeDouble shouldBe Some(3.141592653589793)
   }

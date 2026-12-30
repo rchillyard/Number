@@ -160,9 +160,8 @@ object Complex {
     case c: ExactComplex =>
       c.latex
     case c =>
-      val complex = c.complex.asCartesian
-      val real = complex.real
-      val imag = complex.imag
+      val real = c.complex.realPart
+      val imag = c.complex.imaginaryPart
 
       // NOTE a part that Structure cannot represent falls back to its plain rendering rather than throw.
       def latex(n: numerical.FuzzyNumber): String =

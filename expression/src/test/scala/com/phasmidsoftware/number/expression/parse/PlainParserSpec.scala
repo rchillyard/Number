@@ -196,7 +196,13 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
   it should "give exact powers of 𝛗" in {
     // DERIVED: 𝛗ⁿ = F(n-1) + F(n)·𝛗, so 𝛗³ = 1 + 2𝛗 = 2 + √5, and 𝛗¹⁰ = 34 + 55𝛗 = (123 + 55√5)/2.
     materialized("𝛗^3") shouldBe Success(("QuadraticSolution", "(2 + √5)", true))
-    materialized("𝛗^10") shouldBe Success(("QuadraticSolution", "(61.5 + √3781.25)", true))
+    // DERIVED: 𝛗¹⁰ = (L₁₀ + F₁₀√5)/2 = (123 + 55√5)/2 (OEIS: A000032, A000045); (61.5 + √3781.25) until #1085.
+    materialized("𝛗^10") shouldBe Success(("QuadraticSolution", "(123 + 55√5)/2", true))
+    // And the plain grammar reads that form back, as it reads every form render writes; √8 is 2√2 (#1085).
+    for ((w, x) <- Seq("(123 + 55√5)/2" -> "(123 + 55√5)/2", "(-1 + √5)/2" -> "(-1 + √5)/2", "2*sqrt(2)+1" -> "(1 + 2√2)", "(3 - √5)/2" -> "(3 - √5)/2"))
+      withClue(s"$w: ") {
+        materialized(w).map(_._2) shouldBe Success(x)
+      }
     exactValue("𝛗^10").map(_._1) shouldBe Success((123 + 55 * math.sqrt(5)) / 2)
   }
   it should "give 𝛗² - 𝛙² as √5" in {
@@ -230,6 +236,17 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     fuzzy("9.81±0.005") shouldBe Success((Rational(981, 100), Some(AbsoluteFuzz(0.005, Box))))
     fuzzy("67.65±0.61%") shouldBe Success((Rational(6765, 100), Some(RelativeFuzz(0.0061, Box))))
   }
+  it should "read a Box in bracket form, as core does, but only after a decimal point (#1092)" in {
+    // DERIVED: [5] after 9.810 is 5 in the last place, a half-width of 0.005; with E+02 the value and the half-width scale by 100.
+    fuzzy("9.810[5]") shouldBe Success((Rational(981, 100), Some(AbsoluteFuzz(0.005, Box))))
+    fuzzy("9.810[5]E+02") shouldBe Success((Rational(981), Some(AbsoluteFuzz(0.5, Box))))
+    materialized("2 * 9.810[5]").map(_._1) shouldBe Success("Real")
+    // NOTE 68(1) is a product (#1072); 68[1] has no reading at all, since [ means nothing else here.
+    // And Eager.parse, through core, reads a tolerance the same way as the plain grammar (#201).
+    Eager.parse("67.65±0.61%").map(_.render) shouldBe Success("67.65±0.61%")
+    Eager.parse("9.81±0.005").map(_.render) shouldBe p.apply("9.81±0.005").map(_.materialize.render)
+    p.apply("68[1]").isFailure shouldBe true
+  }
   it should "read a fuzzy numeral within a formula" in {
     materialized("9.81* + 1").map(_._1) shouldBe Success("Real")
     materialized("(9.81*)").map(_._1) shouldBe Success("Real")
@@ -245,12 +262,53 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
   // states an interval: the string round-trips and the value does not, until render stops writing ± for a
   // Gaussian (#1081). Its render(width) forms, 67.65(41) and 67.7(4), read back as Gaussian.
   it should "read back what render and render(width) write" in {
-    val values: Seq[Eager] = Seq(Eager("9.810(5)"), Eager("3.1415927(12)"), Eager("9.81*"),
+    val values: Seq[Eager] = Seq(Eager("9.810(5)"), Eager("3.1415927(12)"), Eager("9.81*"), Eager("9.810[5]"),
       Real(Rational(BigInt("676514577348514"), BigInt("10000000000000")), Some(RelativeFuzz(0.0061, Gaussian)))())
     for (v <- values; w <- v.render +: Seq(6, 8, 10, 12, 14, 20).map(v.render(_)) if !w.contains('#'))
       withClue(s"${v.render} as $w: ") {
         p.apply(w).map(_.materialize).map(x => x.render(w.length)) shouldBe Success(w)
       }
+  }
+
+  behavior of "a parse error (#1087)"
+
+  /**
+    * The message a formula fails with: the formula, then a caret under the fault and what is wrong there.
+    */
+  private def error(w: String): Option[String] = p.apply(w).failed.toOption.map(_.getMessage)
+
+  private def caret(w: String, column: Int, problem: String): Option[String] = Some(s"$w\n${" " * column}^ $problem")
+
+  it should "name the fault in each row of the issue's table, where it named the last alternative tried" in {
+    error("7. * E+01") shouldBe caret("7. * E+01", 2, "expected a digit after the decimal point")
+    error("7.") shouldBe caret("7.", 2, "expected a digit after the decimal point")
+    error("7.*e+01") shouldBe caret("7.*e+01", 3, "after the mark *, an exponent is written with a capital E")
+    error("E+01") shouldBe caret("E+01", 0, "unknown name E")
+  }
+  it should "give the same diagnosis whatever the spacing" in {
+    error("7 * E+01") shouldBe caret("7 * E+01", 4, "unknown name E")
+    error("7*E+01") shouldBe caret("7*E+01", 2, "unknown name E")
+  }
+  it should "put the caret at the fault after a long valid prefix, counting a 𝛑 as one column" in {
+    error("1 + 2 * (3 + 4.)") shouldBe caret("1 + 2 * (3 + 4.)", 15, "expected a digit after the decimal point")
+    // NOTE 𝛑 is two UTF-16 units and one character, so the caret is in column 6, not 7.
+    error("𝛑 + 7.") shouldBe caret("𝛑 + 7.", 6, "expected a digit after the decimal point")
+  }
+  it should "name a missing parenthesis, an unknown function and the end of the formula" in {
+    error("(1 + 2") shouldBe caret("(1 + 2", 6, "the formula ends too soon: expected )")
+    error("sin 3") shouldBe caret("sin 3", 4, "expected (")
+    error("foo(2)") shouldBe caret("foo(2)", 0, "unknown function foo")
+    error("1 +") shouldBe caret("1 +", 3, "the formula ends too soon: expected a number, a constant, a function or a parenthesized expression")
+    error("1 + )") shouldBe caret("1 + )", 4, "')' is not expected here")
+    error("68[1]") shouldBe caret("68[1]", 2, "an uncertainty in square brackets follows a decimal point, as in 9.810[5]")
+  }
+  it should "give the same diagnosis through diagnose, for a caller that shows it its own way" in {
+    p.diagnose("7.").map(d => (d.problem, d.column)) shouldBe Some(("expected a digit after the decimal point", 2))
+    p.diagnose("1 + 2") shouldBe None
+  }
+  it should "give the LaTeX parser the same front end" in {
+    LaTeXParser.diagnose("\\foo{2}").map(_.display) shouldBe Some("\\foo{2}\n^ unknown command \\foo")
+    LaTeXParser.diagnose("7.").map(_.problem) shouldBe Some("expected a digit after the decimal point")
   }
 
   behavior of "imaginary and complex values (#1080)"

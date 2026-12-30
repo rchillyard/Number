@@ -52,6 +52,24 @@ trait Complex extends AlgebraicField {
   def rotate: Complex
 
   /**
+    * The real part of this Complex number, whichever form it is held in.
+    *
+    * NOTE not `real`: `BaseComplex.real` is the first coordinate, which is the modulus of a `ComplexPolar` (#311).
+    *
+    * @return the real part, the x of its Cartesian form.
+    */
+  def realPart: FuzzyNumber = asCartesian.x
+
+  /**
+    * The imaginary part of this Complex number, whichever form it is held in.
+    *
+    * NOTE not `imag`: `BaseComplex.imag` is the second coordinate, which is the argument of a `ComplexPolar` (#311).
+    *
+    * @return the imaginary part, the y of its Cartesian form.
+    */
+  def imaginaryPart: FuzzyNumber = asCartesian.y
+
+  /**
     * Method to determine what `Representation`, if there is such, this `NumberLike` object is based on.
     *
     * TODO it's more complicated than this! (#313)

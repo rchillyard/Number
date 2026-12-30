@@ -6,6 +6,7 @@ package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.algebra.core.Renderable
 import com.phasmidsoftware.number.algebra.eager.Eager
+import com.phasmidsoftware.number.algebra.grammar.Diagnosis
 import com.phasmidsoftware.number.expression.expr.{Expression, Noop}
 
 import scala.util.Try
@@ -32,8 +33,8 @@ object ExpressionParser {
     */
   def parse(string: String): Expression =
     LaTeXParser.parse(string) match {
-      case LaTeXParser.Failure(msg, _) =>
-        Noop(msg)
+      case LaTeXParser.Failure(msg, next) =>
+        Noop(Diagnosis(string, next.offset, msg).display)
       case LaTeXParser.Error(msg, _) =>
         Noop(msg)
       case LaTeXParser.Success(value, _) =>

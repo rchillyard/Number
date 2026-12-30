@@ -50,6 +50,17 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
   def parse(input: String): ParseResult[E] =
     parseAll(expr, input)
 
+  /**
+    * Why `input` does not parse, in the user's terms and with its place (#1087), or `None` where it does.
+    *
+    * @param input the formula.
+    * @return an optional `Diagnosis`.
+    */
+  def diagnose(input: String): Option[Diagnosis] = parse(input) match {
+    case NoSuccess(m, next) => Some(Diagnosis(input, next.offset, m))
+    case _ => None
+  }
+
   def expr: Parser[E] = {
     val operator: Parser[(E, E) => E] =
       ("+" ^^^ algebra.sum) | (anyOf(Lexicon.minus) ^^^ difference)
@@ -160,7 +171,8 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
   // only the whitespace before it is skipped here.
   //
   // NOTE a numeral may be followed by a stated tolerance, as `render` writes a relative fuzz:
-  // "67.65±0.61%", or "9.81±0.005" (#1072). Core does not read that form, so the value is built here.
+  // "67.65±0.61%", or "9.81±0.005" (#1072). The value is built here, where the tolerance is read as a separate
+  // token; core's number parser reads the same form, with the same meaning, since #201.
   // A ± states an interval, so it is read as a Box whose half-width is the tolerance. The GUM (JCGM 100:2008
   // §7.2.2) advises against ± for a standard uncertainty for that reason; a standard uncertainty is stated
   // in brackets, "9.810(5)", which is read as Gaussian.
@@ -178,7 +190,7 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
               else
                 val r = Rational(BigDecimal(t))
                 AbsoluteFuzz(r.toDouble, Box, Some(r))
-            Rational.parse(w).filter(_ => !w.exists("*(".contains(_))).fold(
+            Rational.parse(w).filter(_ => !w.exists("*([".contains(_))).fold(
               _ => Failure(s"not a value that can carry a tolerance: $w", start),
               r => Success(algebra.number(Real(r, Some(fuzz))()), after)
             )

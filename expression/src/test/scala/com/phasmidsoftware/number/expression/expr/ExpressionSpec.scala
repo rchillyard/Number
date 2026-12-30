@@ -293,6 +293,16 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     Two.log(base).materialize shouldBe Eager.one
     //    Expression(4).log(base).materialize.asCoreNumber shouldBe Some(Number.two)
   }
+  it should "fail a logarithm to a base of 1, 0 or below, saying why (#443)" in {
+    // NOTE each of these materialized to NaN until 1.16.0.
+    simplifiesTo(Expression(8).log(One), Noop("a logarithm to base 1 is undefined"))
+    simplifiesTo(Expression(8).log(Zero), Noop("a logarithm to base 0 is undefined"))
+    simplifiesTo(Expression(8).log(Expression(-2)), Noop("a logarithm to base -2 is undefined"))
+    scala.util.Try(Expression(8).log(One).materialize).isSuccess shouldBe false
+    // DERIVED: 2³ = 8 and (½)⁻³ = 8; a base in (0, 1) is valid (#935).
+    Expression(8).log(Two).materialize shouldBe WholeNumber(3)
+    Expression(8).log(Expression(half)).materialize shouldBe WholeNumber(-3)
+  }
   it should "evaluate log e" in {
     val base = E
     One.log(base).materialize shouldBe Eager.zero
@@ -303,11 +313,12 @@ class ExpressionSpec extends AnyFlatSpec with should.Matchers with BeforeAndAfte
     One.log(base).materialize shouldBe Eager.zero
     Expression(10).log(base).materialize shouldBe Eager.one
   }
-  it should "give NaN for log 1 x or log 0 x (#935)" in {
+  it should "fail log 1 x or log 0 x, where core gives NaN (#935, #443)" in {
     // NOTE this threw a CoreException until #935, which made the guard on FuzzyNumber.log
     // return NaN, as its scaladoc promises, rather than throw for any base not above one.
-    Two.log(Expression(1)).materialize should matchPattern { case r: Real if r.value.isNaN => }
-    Two.log(Expression(0)).materialize should matchPattern { case r: Real if r.value.isNaN => }
+    // Core still does (its own #935 test); since #443 an expression fails before it gets there, saying why.
+    Two.log(Expression(1)).simplify shouldBe Noop("a logarithm to base 1 is undefined")
+    Two.log(Expression(0)).simplify shouldBe Noop("a logarithm to base 0 is undefined")
   }
   it should "evaluate log ½ 8 (#935)" in {
     // DERIVED: (1/2)^-3 = 8.

@@ -12,7 +12,7 @@ import com.phasmidsoftware.number.algebra.eager.RationalNumber.rationalLatexRend
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.{LatexRendererOps, latexCdot, latexPhi, latexPsi}
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core.inner.Notation.{sMiddleDot, sPhi, sPsi}
+import com.phasmidsoftware.number.core.inner.Notation.{sMiddleDot, sPhi, sPsi, sSquareRoot}
 import com.phasmidsoftware.number.core.inner.{Composite, PureNumber, Rational, Representation}
 import org.slf4j.{Logger, LoggerFactory}
 
@@ -279,6 +279,16 @@ case class QuadraticSolution(base: Scalar, offset: Structure, coefficient: Int, 
       val magnitude = math.abs(coefficient)
       val factor = if magnitude == 1 then "" else s"$magnitude$sMiddleDot"
       s"$sign$factor${offset.render}"
+    // NOTE an exact value in a quadratic field renders as whole numbers over one denominator: 𝛗¹⁰ is
+    // (123 + 55√5)/2, where it was (61.5 + √3781.25), and 1/𝛗 is (-1 + √5)/2 (#1085). The plain grammar reads it back.
+    case q@QuadraticSolution(_, _, _, false) if Surd.of(q).exists(_.s.signum != 0) =>
+      Surd.of(q).map { case Surd(r, t, n) =>
+        val d = r.d * t.d / r.d.gcd(t.d)
+        val (a, b) = ((r * Rational(d)).toBigInt, (t * Rational(d)).toBigInt)
+        val term = (if b.abs == 1 then "" else b.abs.toString) + sSquareRoot + n
+        val body = if a == 0 then (if b < 0 then "-" else "") + term else s"$a ${if b < 0 then "-" else "+"} $term"
+        if d == 1 then (if a == 0 then body else s"($body)") else s"($body)/$d"
+      }.get
     case QuadraticSolution(base, offset, coefficient, false) =>
       s"(${base.render} ${QuadraticSolution.renderTerm(offset, coefficient)})"
     case QuadraticSolution(base, offset, coefficient, true) =>

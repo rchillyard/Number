@@ -21,13 +21,14 @@ class AlgebraicSpec extends AnyFlatSpec with should.Matchers {
 
     phi.render shouldBe "\uD835\uDED7"
 
-    (phi + One).materialize.render shouldBe "(1.5 + √1.25)"
+    // DERIVED: 𝛗 + 1 = 𝛗² = (3 + √5)/2; it rendered as (1.5 + √1.25) until #1085.
+    (phi + One).materialize.render shouldBe "(3 + √5)/2"
 
     val phiSquared = (phi * phi).simplify
 
     phiSquared.render shouldBe "1 + \uD835\uDED7" // #906: a sum has no parentheses of its own
 
-    phiSquared.materialize.render shouldBe "(1.5 + √1.25)"
+    phiSquared.materialize.render shouldBe "(3 + √5)/2"
 
     phi.approximation.get.toDouble should ===(1.618033988749895)
 
@@ -45,7 +46,7 @@ class AlgebraicSpec extends AnyFlatSpec with should.Matchers {
 
     QuadraticEquation.goldenRatioEquation.solve(0) match {
       case q: QuadraticSolution =>
-        q.render shouldBe "(½ + √1.25)"
+        q.render shouldBe "(1 + √5)/2"
 //        q.render shouldBe "\uD835\uDED7" (this is not working)
       case _ =>
         fail("not a QuadraticSolution")

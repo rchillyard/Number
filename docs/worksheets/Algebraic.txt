@@ -17,5 +17,5 @@ val myPhi: Solution = QuadraticSolution(
   coefficient = 1,
   imaginary = false
 )
-val res1: String = "(½ + √1.25)"
-val res2: String = "(½ + √1.25)"
+val res1: String = "(1 + √5)/2"
+val res2: String = "(1 + √5)/2"
