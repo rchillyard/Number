@@ -442,10 +442,13 @@ renders "2.5\*". For a fuzzy value, the shape of its fuzz decides how it is writ
   "8.8541878128(13)E-12", and even "1.00000000000000000(44)" for a σ of 4.4E-16. A Gaussian is never written
   as a percentage: the pendulum's 67.65 with a σ of 0.61% renders "67.65(41)" (#1081);
 * a **Box** (or Trapezoid) fuzz is marked with an asterisk, at the last place whose half unit is at least
-  the fuzz, so an asterisk never claims less fuzz than there is. 9.80665 ± 0.00035 renders "9.807\*",
-  which reads back as ±0.0005; "9.81[1]" and "9.81[2]" both render "9.8\*"; "2.50[5]" renders "2.5\*".
+  the fuzz, so an asterisk never claims less fuzz than there is. A computed 9.80665 ± 0.00035 renders "9.807\*",
+  which reads back as ±0.0005; "2.50[5]" and "9.81±0.05" render "2.5\*" and "9.8\*", which state them exactly.
   The value is rounded to that place, but its rounding is not added to the fuzz, so the interval written
   can miss an edge of the true one by up to half a unit: 9.8063 lies outside "9.807\*".
+  A Box whose tolerance was **written**, and which an asterisk cannot state exactly, is stated as it was written
+  (#1109): "9.81[1]", "9.810[12]" and "9.80665[35]" render as they were typed, where they were "9.8\*", "9.8\*" and
+  "9.807\*", which read back as up to five times wider;
   γ, which the library holds to fifty places, renders all fifty;
 * a fuzz that is only **double-precision noise**, no more than four unit roundoffs of the value (4u|x|,
   about 4.4E-16 relative), is marked "≈" (#900), and the value is written as the shortest decimal within
@@ -470,6 +473,7 @@ renders "2.5\*". For a fuzzy value, the shape of its fuzz decides how it is writ
 | 9.81 | Box, half-width 0.005 | 9.81\* |
 | 9.81 | Box, half-width 0.01 | 9.8\* |
 | 9.80665 | Box, half-width 0.00035 | 9.807\* |
+| 9.80665 | Box, written as "9.80665[35]" | 9.80665[35] |
 | 1.0E-6 | Box, half-width 5.0E-7 | 1.\*E-06 |
 | 0.30000000000000004 | Box, half-width 2.78E-17 | 0.3≈ |
 | 1.0E16 | Box, half-width 1.0 | 1.≈E+16 |
@@ -478,13 +482,14 @@ renders "2.5\*". For a fuzzy value, the shape of its fuzz decides how it is writ
 gives back is the asterisk's half unit, which is never less than the original and less than ten times it:
 "9.807\*" carries 3.5E-4 but reads back as ±5E-4. "≈" reads back as four unit roundoffs of the value
 written, a Box, so "0.3≈" is 0.3 ± 1.33E-16, which contains the 0.30000000000000004 it came from. The exact fuzz is lost, and so, where the place moves, is
-a digit of the value: "9.81[1]" renders "9.8\*", which reads back as 9.8.
+a digit of the value: a computed 9.81 ± 0.01 renders "9.8\*", which reads back as 9.8. A written tolerance is not
+lost: "9.81[1]" renders "9.81[1]" (#1109).
 
 The asterisk is a convenience of this library, not part of the GUM (JCGM 100:2008), which always states
 the uncertainty. To render that way, set `number.render.strict-gum = true` in your `application.conf`, or
 pass `-Dnumber.render.strict-gum=true`. Every fuzz is then stated in brackets: "2.5\*" renders "2.50[5]"
 (±5 in the last place shown, which is ±0.05 again); 2.5 + 2.5 renders "5.0000000000000000[8]" rather than
-"5.≈"; 0.1 × 3.0 renders "0.300000000000000040[28]" rather than "0.3≈"; and 9.80665 ± 0.00035 renders "9.80665[35]" rather than "9.807\*".
+"5.≈"; 0.1 × 3.0 renders "0.300000000000000040[28]" rather than "0.3≈"; and a computed 9.80665 ± 0.00035 renders "9.80665[35]" rather than "9.807\*".
 The setting changes only rendering; an asterisk and "≈" are always accepted on input.
 
 See _RealWorksheet.sc_

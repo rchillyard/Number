@@ -638,7 +638,8 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   }
   it should "leave a stated Gaussian and a coarse fuzz alone" in {
     FuzzyNumber("1836.15267343(11)").render shouldBe "1836.15267343(11)"
-    FuzzyNumber("9.80665[35]").render shouldBe "9.807*"
+    // NOTE a written tolerance that an asterisk cannot state exactly is stated as written (#1109); it was "9.807*".
+    FuzzyNumber("9.80665[35]").render shouldBe "9.80665[35]"
   }
   it should "parse ≈ as four unit roundoffs, and round-trip it" in {
     val parsed = FuzzyNumber("0.3≈")
@@ -844,7 +845,7 @@ class FuzzyNumberSpec extends AnyFlatSpec with should.Matchers {
   it should "calculate length of Foucault's pendulum but with relative box fuzziness" in {
     // NOTE this is here to support Foucault1.sc
     val g = FuzzyNumber("9.80665[35]")
-    g.render shouldBe "9.807*" // #874: a Box is marked, 9.8063 to 9.8070 as ±0.0005; was "9.80665[35]"
+    g.render shouldBe "9.80665[35]" // #1109: a written Box is stated where an asterisk cannot state it; #874 marked it "9.807*"
     val t = FuzzyNumber("16.5*")
     t.render shouldBe "16.5*"
     val tScaled: Option[FuzzyNumber] = (t `doDivide` twoPi).asNumber
