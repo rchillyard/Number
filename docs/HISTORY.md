@@ -1,7 +1,23 @@
 # Migration and Version History
 
 ## Versions
-* Version 1.16.0 (in progress; a minor release, which may break binary compatibility with 1.15.6). MiMa checks it against 1.15.6, with each deliberate break filtered under a heading naming its issue. The breaks so far:
+* Version 1.16.0 (no package cycle, exact complex arithmetic, formulas with units, parse errors that say where): a minor release that breaks binary compatibility with 1.15.6 deliberately. MiMa checks it against 1.15.6, with each break filtered under a heading naming its issue (152 filters: #1026, #1027, #1089, #1018, #1088). **In brief:**
+  - **No package cycle:** algebra.core no longer names an eager type, and expression.algebraic no longer depends on expression.expr (#1026, #1027). Code that imports `Approximate` or the `Can` traits from `algebra.core` imports them from `algebra.eager`.
+  - **More is exact:** arithmetic into the complex plane (`ExactComplex`: i·√3 is i√3, 1/(1 + i) is ½ - ½i, #1089), every negation of a quadratic value (#1018), a stated fuzz (0.005 is 1/200, #1088), and a quadratic value plus a rational with a fuzzy base (#521).
+  - **Formulas with units:** `QuantityFormulaParser` evaluates `9.810(5) m/s² * (16.50(5) s / (2*pi))^2` to 67.65(41) m (#1074).
+  - **What render writes, the parsers read:** `Eager.parse` reads `67.65±0.61%` (#201); a formula reads `9.810[5]` (#1092) and `(123 + 55√5)/2` (#1085).
+  - **Parse errors say what is wrong, and where,** with a caret under the fault (#1087).
+  - **Results that change:**
+    - A quadratic value renders over one denominator: 𝛗¹⁰ is `(123 + 55√5)/2`, where it was `(61.5 + √3781.25)`; 1/𝛗 is `(-1 + √5)/2`, where it was `(-½ + √1.25)` (#1085).
+    - An exact imaginary value is an `ExactComplex`: √-3 materializes as i√3, where it stayed an `InversePower` (#1089).
+    - A stated percentage renders as written: `67.65±1.234%`, where it was `67.65±1.2%` (#1088).
+    - A logarithm to a base of 1, 0 or below fails with "a logarithm to base 1 is undefined", where it was NaN (#443).
+    - An angle in degrees stays in degrees when normalized: 450° is 90°, where it was ½𝛑 (#529).
+    - A parse error's message is the formula with a caret line, where it named the last alternative tried and gave an offset (#1087).
+
+    Every issue closed in 1.16.0, with a line on its fix, is listed in [the 1.16.0 release notes](releaseNotes/1_16_0.md).
+
+  What changes for code written against 1.15.6, by issue:
   - **algebra.core no longer names an eager type** (#1026), which removes the package cycle {algebra.core, algebra.eager}. For code written against 1.15.6:
     - `Approximate`, `Can`, `CanAdd`, `CanNegate`, `CanAddAndSubtract`, `CanMultiply`, `CanMultiplyAndDivide`, `Scalable`, `CanPower` and `DyadicOps` moved from `algebra.core` to `algebra.eager`: import them from there. Their members are unchanged.
     - `Valuable.materialize` gives a `Valuable`. `Eager` and `Expression` narrow it to `Eager`, so code that holds either is unchanged; for a value known only as a `Valuable`, such as `Quantity.value`, use `Eager.materialize(v)`.
