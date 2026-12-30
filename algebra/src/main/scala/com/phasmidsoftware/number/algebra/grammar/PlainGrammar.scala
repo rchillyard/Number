@@ -178,7 +178,7 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
               else
                 val r = Rational(BigDecimal(t))
                 AbsoluteFuzz(r.toDouble, Box, Some(r))
-            Rational.parse(w).filter(_ => !w.exists("*(".contains(_))).fold(
+            Rational.parse(w).filter(_ => !w.exists("*([".contains(_))).fold(
               _ => Failure(s"not a value that can carry a tolerance: $w", start),
               r => Success(algebra.number(Real(r, Some(fuzz))()), after)
             )

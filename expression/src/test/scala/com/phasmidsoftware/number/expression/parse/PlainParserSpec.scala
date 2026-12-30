@@ -230,6 +230,14 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     fuzzy("9.81±0.005") shouldBe Success((Rational(981, 100), Some(AbsoluteFuzz(0.005, Box))))
     fuzzy("67.65±0.61%") shouldBe Success((Rational(6765, 100), Some(RelativeFuzz(0.0061, Box))))
   }
+  it should "read a Box in bracket form, as core does, but only after a decimal point (#1092)" in {
+    // DERIVED: [5] after 9.810 is 5 in the last place, a half-width of 0.005; with E+02 the value and the half-width scale by 100.
+    fuzzy("9.810[5]") shouldBe Success((Rational(981, 100), Some(AbsoluteFuzz(0.005, Box))))
+    fuzzy("9.810[5]E+02") shouldBe Success((Rational(981), Some(AbsoluteFuzz(0.5, Box))))
+    materialized("2 * 9.810[5]").map(_._1) shouldBe Success("Real")
+    // NOTE 68(1) is a product (#1072); 68[1] has no reading at all, since [ means nothing else here.
+    p.apply("68[1]").isFailure shouldBe true
+  }
   it should "read a fuzzy numeral within a formula" in {
     materialized("9.81* + 1").map(_._1) shouldBe Success("Real")
     materialized("(9.81*)").map(_._1) shouldBe Success("Real")
@@ -245,7 +253,7 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
   // states an interval: the string round-trips and the value does not, until render stops writing ± for a
   // Gaussian (#1081). Its render(width) forms, 67.65(41) and 67.7(4), read back as Gaussian.
   it should "read back what render and render(width) write" in {
-    val values: Seq[Eager] = Seq(Eager("9.810(5)"), Eager("3.1415927(12)"), Eager("9.81*"),
+    val values: Seq[Eager] = Seq(Eager("9.810(5)"), Eager("3.1415927(12)"), Eager("9.81*"), Eager("9.810[5]"),
       Real(Rational(BigInt("676514577348514"), BigInt("10000000000000")), Some(RelativeFuzz(0.0061, Gaussian)))())
     for (v <- values; w <- v.render +: Seq(6, 8, 10, 12, 14, 20).map(v.render(_)) if !w.contains('#'))
       withClue(s"${v.render} as $w: ") {

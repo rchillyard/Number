@@ -29,9 +29,11 @@ private[grammar] object Numeral extends RegexParsers {
   // NOTE a stated uncertainty in the last places, as in "1836.15267343(11)", is part of the numeral,
   // as it is for core's parser and `Real("...")`. It needs a fraction and no space before it, so
   // "2(3)" and "1.5 (3)" are still products (#906).
+  // NOTE a Box in bracket form, as in "9.810[5]", is read the same way, with the same rule: only after a
+  // fraction, so "68[1]" is a parse error, as "68(1)" is not a numeral (#1092). Core reads both forms.
   private def fraction: Parser[String] =
-    ("." ~> digits ~ ("(" ~> digits <~ ")").?) ^^ {
-      case ds ~ u => "." + ds + u.fold("")("(" + _ + ")")
+    ("." ~> digits ~ (("(" ~> digits <~ ")") ^^ ("(" + _ + ")") | ("[" ~> digits <~ "]") ^^ ("[" + _ + "]")).?) ^^ {
+      case ds ~ u => "." + ds + u.getOrElse("")
     }
 
   // NOTE the mark that `render(width)` writes, as in "9.81*", "0.33333*", "68.*" and "7.*E+01" (#1072).
