@@ -114,4 +114,24 @@ class QuantityFormulaParserSpec extends AnyFlatSpec with Matchers {
     parser("A1 + 50 cm").map(q => (q.value.materialize.render, q.unit.symbol)) shouldBe Success(("2.5", "m"))
     parser("B2").map(_.unit) shouldBe Success(Dimensionless)
   }
+
+  it should "read the sequence formulas of #1101 as dimensionless quantities (#1111)" in {
+    // OEIS:A000040 the tenth prime is 29, and the first ten sum to 129; OEIS:A000045 F(10) = 55.
+    evaluated("term(primes, 10)") shouldBe Success(("29", ""))
+    evaluated("sum(primes, 10)") shouldBe Success(("129", ""))
+    evaluated("term(fibonacci, 10)") shouldBe Success(("55", ""))
+    // DERIVED: 29 × 2 m = 58 m.
+    evaluated("term(primes, 10) * 2 m") shouldBe Success(("58", "m"))
+    // OEIS:A002485/A002486 the fourth convergent of pi is 355/113.
+    p("convergent(pi, 4)").map(q => (q.value.materialize, q.unit)) shouldBe Success((com.phasmidsoftware.number.algebra.eager.RationalNumber(355, 113), Dimensionless))
+    p("primes").map(_.unit) shouldBe Success(Dimensionless)
+    p("convergents(pi)").map(_.unit) shouldBe Success(Dimensionless)
+  }
+
+  it should "refuse a sequence formula with units, or one the expression algebra refuses (#1111)" in {
+    failure("convergents(2 m)") shouldBe Some("the argument of convergents must be dimensionless, not in m")
+    failure("term(primes, 3 s)") shouldBe Some("the index of term must be dimensionless, not in s")
+    failure("term(primes, 1/2)").exists(_.contains("is not a whole number")) shouldBe true
+    failure("term(primes, 0)").exists(_.contains("is not a whole number")) shouldBe true
+  }
 }
