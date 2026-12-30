@@ -8,7 +8,7 @@ import com.phasmidsoftware.number.algebra.core.{CellReference, Q}
 import com.phasmidsoftware.number.algebra.eager.{Eager, InversePower, RationalNumber}
 import com.phasmidsoftware.number.algebra.grammar.{Diagnosis, QuantityAlgebra, QuantityGrammar}
 import com.phasmidsoftware.number.dimensions.core.*
-import com.phasmidsoftware.number.expression.expr.{Expression, ExpressionAlgebra}
+import com.phasmidsoftware.number.expression.expr.{Expression, ExpressionAlgebra, Noop}
 import com.phasmidsoftware.number.parse.UnitsParser
 
 import scala.util.Try
@@ -59,7 +59,9 @@ object QuantityFormulaAlgebra {
     *  - a product, a quotient and a power combine the units, and a unit whose conversion factor is one is written
     *    in base units, so (m/s²)·s² is m;
     *  - an exponent must be dimensionless, and where the base has units, an exact rational;
-    *  - a function such as sin or exp needs a dimensionless argument.
+    *  - a function such as sin or exp needs a dimensionless argument;
+    *  - a sequence (#1101) is dimensionless, and so must be the argument of convergents and the index of
+    *    term, sum, bound and take (#1111): term(primes, 10) * 2 m is 58 m.
     *
     * @param resolve the values of cell references.
     * @return the algebra.
@@ -180,6 +182,29 @@ object QuantityFormulaAlgebra {
     def sinh(x: QE): QE = function("sinh", values.sinh)(x)
 
     def cosh(x: QE): QE = function("cosh", values.cosh)(x)
+
+    // A sequence and its functions (#1101) are dimensionless; the expression algebra checks the rest, and says
+    // what is wrong with a Noop, which becomes the formula's failure (#1111).
+    private def checked(x: Expression): QE = x match {
+      case Noop(m) => Left(m)
+      case _ => pure(x)
+    }
+
+    private def dimensionless(what: String)(x: QE): Either[String, Expression] = x.flatMap { q =>
+      if isDimensionless(q.unit) then Right(pureValue(q))
+      else Left(s"$what must be dimensionless, not in ${q.unit.symbol}")
+    }
+
+    override def sequence(name: String): QE = checked(values.sequence(name))
+
+    override def convergents(x: QE): QE =
+      dimensionless("the argument of convergents")(x).flatMap(v => checked(values.convergents(v)))
+
+    override def sequenceFunction(f: String, s: QE, n: QE): QE = for {
+      a <- dimensionless(s"the sequence of $f")(s)
+      b <- dimensionless(s"the index of $f")(n)
+      r <- checked(values.sequenceFunction(f, a, b))
+    } yield r
   }
 }
 
