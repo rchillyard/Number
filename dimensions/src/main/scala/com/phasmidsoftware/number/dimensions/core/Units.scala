@@ -418,6 +418,18 @@ extension [D1 <: Dimension](u1: Unit[D1])
     PowerUnit[PowDim[D1, MinusOne]](u1, Rational(-1), powerSymbol(u1, -1))
 
   /**
+    * This unit to a rational power known only when the code runs, as in a parsed formula (#1074): m to the 2 is m²,
+    * and s to the -1 is s⁻¹. The power 1 gives the unit itself, and a dimensionless unit stays dimensionless.
+    * The dimension is not known to the type, so the result is a `Unit[?]`; its `dimensionWitness` has it.
+    *
+    * @param r the power.
+    * @return the unit to that power.
+    */
+  def power(r: Rational): Unit[?] =
+    if r == Rational.one || u1 == Dimensionless then u1
+    else PowerUnit[Dimension](u1, r, powerSymbol(u1, r))
+
+  /**
     * Scales the unit by the given rational factor and assigns an optional name to the resulting unit.
     *
     * @param scale The rational factor by which the unit is scaled.

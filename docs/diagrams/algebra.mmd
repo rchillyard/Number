@@ -450,6 +450,18 @@ classDiagram
     -def fuzzyEqv(confidence:Double) _
     ...(19 more)
   }
+  class QuantityAlgebra {
+    <<trait>>
+    +def withUnit(x:E,u:U) E
+  }
+  class QuantityGrammar {
+    -def atBoundary(in:Reader~Char~) Boolean
+    -def number Parser~E~
+    -def units Parser~U~
+    -def unitsGrammar unitsGrammar$
+    -val quantityAlgebra QuantityAlgebra~E,U~
+    -val unitAlgebra UnitAlgebra~U~
+  }
   class R {
     <<trait>>
     +def asDouble Double
@@ -738,6 +750,8 @@ classDiagram
   CellReferenceParsers <|-- PlainGrammar
   R <|-- Q
   Algebraic <|-- QuadraticSolution
+  MathAlgebra <|-- QuantityAlgebra
+  PlainGrammar <|-- QuantityGrammar
   Scalar <|-- Radians
   Functional <|-- Radians
   RationalValued <|-- RationalNumber
