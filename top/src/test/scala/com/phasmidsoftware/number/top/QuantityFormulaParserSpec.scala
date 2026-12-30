@@ -92,6 +92,12 @@ class QuantityFormulaParserSpec extends AnyFlatSpec with Matchers {
     p("16.50 s/(2*pi)").map(_.unit.symbol) shouldBe Success("s")
   }
 
+  it should "say where a formula fails to parse, and why (#1087)" in {
+    // NOTE A1 is a cell reference, which cannot follow a numeral as units can.
+    failure("3 A1") shouldBe Some("3 A1\n  ^ 'A1' is not expected here")
+    failure("2 m +") shouldBe Some("2 m +\n     ^ the formula ends too soon: expected a number, a constant, a function or a parenthesized expression")
+  }
+
   it should "refuse units that do not combine" in {
     failure("2 m + 3 s").exists(_.contains("cannot add")) shouldBe true
     failure("sin(2 m)").exists(_.contains("dimensionless")) shouldBe true

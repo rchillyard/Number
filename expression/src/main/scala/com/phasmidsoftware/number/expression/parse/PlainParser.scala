@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.expression.parse
 
 import com.phasmidsoftware.number.algebra.core.CellReference
-import com.phasmidsoftware.number.algebra.grammar.PlainGrammar
+import com.phasmidsoftware.number.algebra.grammar.{Diagnosis, PlainGrammar}
 import com.phasmidsoftware.number.expression.expr.{Expression, ExpressionAlgebra}
 
 import scala.util.Try
@@ -40,8 +40,10 @@ class PlainParser(resolve: CellReference.Resolver) extends PlainGrammar[Expressi
   def apply(s: String): Try[Expression] = parse(s) match {
     case Success(x, _) =>
       scala.util.Success(x)
+    // NOTE the message is the formula with a caret under the fault and what is wrong there (#1087); until 1.16.0
+    // it named the last alternative the grammar tried and gave an offset.
     case Failure(m, x) =>
-      scala.util.Failure(PlainParserException(s"""$m did not match "${x.source}" at offset ${x.offset}"""))
+      scala.util.Failure(PlainParserException(Diagnosis(s, x.offset, m).display))
     case Error(m, _) =>
       scala.util.Failure(PlainParserException(m))
   }

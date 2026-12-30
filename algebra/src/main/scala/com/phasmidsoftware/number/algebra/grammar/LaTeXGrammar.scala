@@ -41,6 +41,17 @@ class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
   def parse(input: String): ParseResult[E] =
     parseAll(expr, input)
 
+  /**
+    * Why `input` does not parse, in the user's terms and with its place (#1087), or `None` where it does.
+    *
+    * @param input the formula.
+    * @return an optional `Diagnosis`.
+    */
+  def diagnose(input: String): Option[Diagnosis] = parse(input) match {
+    case NoSuccess(m, next) => Some(Diagnosis(input, next.offset, m))
+    case _ => None
+  }
+
   // ── Whitespace ────────────────────────────────────────────────────────────
 
   private def ws: Parser[Unit] = "[ \t\n]*".r ^^^ ()

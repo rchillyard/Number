@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.top
 
 import com.phasmidsoftware.number.algebra.core.{CellReference, Q}
 import com.phasmidsoftware.number.algebra.eager.{Eager, InversePower, RationalNumber}
-import com.phasmidsoftware.number.algebra.grammar.{QuantityAlgebra, QuantityGrammar}
+import com.phasmidsoftware.number.algebra.grammar.{Diagnosis, QuantityAlgebra, QuantityGrammar}
 import com.phasmidsoftware.number.dimensions.core.*
 import com.phasmidsoftware.number.expression.expr.{Expression, ExpressionAlgebra}
 import com.phasmidsoftware.number.parse.UnitsParser
@@ -34,7 +34,7 @@ class QuantityFormulaParser(resolve: CellReference => Option[Quantity[?]])
     case Success(Left(m), _) =>
       scala.util.Failure(QuantityFormulaException(m))
     case Failure(m, x) =>
-      scala.util.Failure(QuantityFormulaException(s"""$m did not match "${x.source}" at offset ${x.offset}"""))
+      scala.util.Failure(QuantityFormulaException(Diagnosis(s, x.offset, m).display))
     case Error(m, _) =>
       scala.util.Failure(QuantityFormulaException(m))
   }

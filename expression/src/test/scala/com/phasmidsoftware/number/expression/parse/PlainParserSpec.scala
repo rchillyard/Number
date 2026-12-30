@@ -270,6 +270,47 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
       }
   }
 
+  behavior of "a parse error (#1087)"
+
+  /**
+    * The message a formula fails with: the formula, then a caret under the fault and what is wrong there.
+    */
+  private def error(w: String): Option[String] = p.apply(w).failed.toOption.map(_.getMessage)
+
+  private def caret(w: String, column: Int, problem: String): Option[String] = Some(s"$w\n${" " * column}^ $problem")
+
+  it should "name the fault in each row of the issue's table, where it named the last alternative tried" in {
+    error("7. * E+01") shouldBe caret("7. * E+01", 2, "expected a digit after the decimal point")
+    error("7.") shouldBe caret("7.", 2, "expected a digit after the decimal point")
+    error("7.*e+01") shouldBe caret("7.*e+01", 3, "after the mark *, an exponent is written with a capital E")
+    error("E+01") shouldBe caret("E+01", 0, "unknown name E")
+  }
+  it should "give the same diagnosis whatever the spacing" in {
+    error("7 * E+01") shouldBe caret("7 * E+01", 4, "unknown name E")
+    error("7*E+01") shouldBe caret("7*E+01", 2, "unknown name E")
+  }
+  it should "put the caret at the fault after a long valid prefix, counting a 𝛑 as one column" in {
+    error("1 + 2 * (3 + 4.)") shouldBe caret("1 + 2 * (3 + 4.)", 15, "expected a digit after the decimal point")
+    // NOTE 𝛑 is two UTF-16 units and one character, so the caret is in column 6, not 7.
+    error("𝛑 + 7.") shouldBe caret("𝛑 + 7.", 6, "expected a digit after the decimal point")
+  }
+  it should "name a missing parenthesis, an unknown function and the end of the formula" in {
+    error("(1 + 2") shouldBe caret("(1 + 2", 6, "the formula ends too soon: expected )")
+    error("sin 3") shouldBe caret("sin 3", 4, "expected (")
+    error("foo(2)") shouldBe caret("foo(2)", 0, "unknown function foo")
+    error("1 +") shouldBe caret("1 +", 3, "the formula ends too soon: expected a number, a constant, a function or a parenthesized expression")
+    error("1 + )") shouldBe caret("1 + )", 4, "')' is not expected here")
+    error("68[1]") shouldBe caret("68[1]", 2, "an uncertainty in square brackets follows a decimal point, as in 9.810[5]")
+  }
+  it should "give the same diagnosis through diagnose, for a caller that shows it its own way" in {
+    p.diagnose("7.").map(d => (d.problem, d.column)) shouldBe Some(("expected a digit after the decimal point", 2))
+    p.diagnose("1 + 2") shouldBe None
+  }
+  it should "give the LaTeX parser the same front end" in {
+    LaTeXParser.diagnose("\\foo{2}").map(_.display) shouldBe Some("\\foo{2}\n^ unknown command \\foo")
+    LaTeXParser.diagnose("7.").map(_.problem) shouldBe Some("expected a digit after the decimal point")
+  }
+
   behavior of "imaginary and complex values (#1080)"
 
   it should "render i and its multiples as the plain grammar reads them, and read them back" in {
