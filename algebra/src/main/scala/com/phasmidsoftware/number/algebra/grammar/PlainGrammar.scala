@@ -118,7 +118,8 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
   // A cell reference comes before the constants, so that "PI1", a column and a row, is not read
   // as pi followed by a 1 (#1037).
   def atom: Parser[E] =
-    function |
+    sequence |
+      function |
       surd |
       number |
       reference |
@@ -149,6 +150,27 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
     vulgarFractions.toSeq.collect {
       case ((n, d), w) if w != sHalf => literal(w) ^^^ algebra.number(RationalNumber(Rational(n, d)))
     }.reduce(_ | _)
+
+  /**
+    * A sequence, or a function of one (#1101): the named sequences "primes" and "fibonacci";
+    * "convergents(x)", the convergents of x's continued fraction; "term(s, n)", "sum(s, n)", "bound(s, n)"
+    * and "take(s, n)" of a sequence s and a whole number n; and "convergent(x, n)", which is
+    * "term(convergents(x), n)".
+    *
+    * NOTE a function takes its arguments in parentheses, not "s[n]", which would clash with "9.810[5]" (#1092).
+    * NOTE the order matters: "convergents" must be tried before "convergent".
+    */
+  def sequence: Parser[E] = {
+    def word(w: String): Parser[String] = (w + """\b""").r
+    val named: Parser[E] = (word("primes") | word("fibonacci")) ^^ algebra.sequence
+    val convergents: Parser[E] = word("convergents") ~> ("(" ~> expr <~ ")") ^^ algebra.convergents
+    val functions: Parser[String] = (Seq("term", "sum", "bound", "take").map(word) :+ word("convergent")).reduce(_ | _)
+    val function: Parser[E] = functions ~ ("(" ~> expr) ~ ("," ~> expr <~ ")") ^^ {
+      case "convergent" ~ x ~ n => algebra.sequenceFunction("term", algebra.convergents(x), n)
+      case f ~ s ~ n => algebra.sequenceFunction(f, s, n)
+    }
+    convergents | function | named
+  }
 
   // NOTE the order matters: "sinh" and "cosh" must be tried before "sin" and "cos".
   def function: Parser[E] = {

@@ -128,6 +128,40 @@ trait MathAlgebra[E] {
     * @return the result for the reference.
     */
   def reference(r: CellReference): E = invalid(s"cannot represent the cell reference ${r.render}")
+
+  /**
+    * A named sequence: "primes" or "fibonacci" (#1101).
+    *
+    * By default an algebra cannot represent one, so this is `invalid`, as for `reference`.
+    *
+    * @param name the name.
+    * @return the result for the sequence.
+    */
+  def sequence(name: String): E = invalid(s"cannot represent the sequence $name")
+
+  /**
+    * The convergents of the continued fraction of x, a sequence (#1101).
+    *
+    * By default an algebra cannot represent one, so this is `invalid`, as for `reference`.
+    *
+    * @param x the value.
+    * @return the result for the sequence.
+    */
+  def convergents(@scala.annotation.unused x: E): E = invalid("cannot represent a sequence of convergents")
+
+  /**
+    * A function of a sequence s and a whole number n (#1101): "term", the nth term from 1; "sum", the sum
+    * of the first n terms; "bound", the error bound of the nth term of a sequence of convergents; and
+    * "take", the first n terms, which is a sequence.
+    *
+    * By default an algebra cannot represent one, so this is `invalid`, as for `reference`.
+    *
+    * @param f the function.
+    * @param s the sequence.
+    * @param n the whole number.
+    * @return the result for the function.
+    */
+  def sequenceFunction(f: String, @scala.annotation.unused s: E, @scala.annotation.unused n: E): E = invalid(s"cannot represent $f of a sequence")
 }
 
 object MathAlgebra {

@@ -7,7 +7,7 @@ package com.phasmidsoftware.number.expression.expr
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager}
 import com.phasmidsoftware.number.algebra.grammar.MathAlgebra
 import com.phasmidsoftware.number.algebra.core.{CellReference, Q, RestrictedContext}
-import com.phasmidsoftware.number.core.inner.{PureNumber, Rational}
+import com.phasmidsoftware.number.core.inner.{ContinuedFraction, PureNumber, Rational}
 import com.phasmidsoftware.number.expression.algebraic.QuadraticEquation
 import scala.util.Try
 
@@ -120,6 +120,53 @@ class ExpressionAlgebra(resolve: CellReference.Resolver) extends MathAlgebra[Exp
   def sinh(x: Expression): Expression = UniFunction(x, Sinh)
 
   def cosh(x: Expression): Expression = UniFunction(x, Cosh)
+
+  /**
+    * A named sequence: "primes" or "fibonacci" (#1101).
+    */
+  override def sequence(name: String): Expression =
+    Sequence.named(name).fold(invalid(s"unknown sequence $name"))(SequenceExpression(_))
+
+  /**
+    * The convergents of x (#1101), where x is an exact rational, whose continued fraction is finite, or one
+    * of the values whose continued fraction Number knows: 𝛗, e, 𝛑, √2, √3 and √19.
+    *
+    * NOTE the convergents of a cell's value, or of another quadratic irrational such as √7, are not yet
+    * supported (#1108).
+    */
+  override def convergents(x: Expression): Expression = {
+    val formula = s"convergents(${x.render})"
+    lazy val known: Option[Sequence] = knownFractions.collectFirst {
+      case (y, cf) if y == x || Try(y.materialize == x.materialize).getOrElse(false) => Sequence.convergents(formula, cf)
+    }
+    if x.references.nonEmpty then Noop(s"the convergents of a cell's value are not supported yet: $formula")
+    else ExactRational.unapply(x).map(Sequence.convergents(formula, _)).orElse(known)
+      .fold(Noop(s"no continued fraction is known for ${x.render}"))(SequenceExpression(_))
+  }
+
+  /**
+    * A function of a sequence and a whole number: "term", "sum", "bound" or "take" (#1101).
+    *
+    * NOTE an argument that refers to a cell is looked up when the function is evaluated. One that does not is
+    * checked here, so that "term(2, 3)" or "term(primes, 0)" fails at once, saying why.
+    */
+  override def sequenceFunction(f: String, s: Expression, n: Expression): Expression = {
+    lazy val index: Option[Int] = ExactRational.unapply(n).flatMap(_.maybeInt)
+    if !SequenceFunction.names.contains(f) then Noop(s"unknown function of a sequence: $f")
+    else if s.references.isEmpty && Sequence.of(s).isEmpty then Noop(s"$f: ${s.render} is not a sequence")
+    else if n.references.isEmpty && !index.exists(_ >= (if f == SequenceFunction.term || f == SequenceFunction.bound then 1 else 0)) then
+      Noop(s"$f: ${n.render} is not a whole number that can index a sequence")
+    else SequenceFunction(f, s, n)
+  }
+
+  /**
+    * The values whose continued fraction Number knows, as this algebra builds them.
+    */
+  private lazy val knownFractions: Seq[(Expression, ContinuedFraction)] = {
+    def root(k: Long): Expression = squareRoot(number(Eager(k)))
+    Seq(phi -> ContinuedFraction.phi, e -> ContinuedFraction.E, pi -> ContinuedFraction.PiSimple,
+      root(2) -> ContinuedFraction.root2, root(3) -> ContinuedFraction.root3, root(19) -> ContinuedFraction.root19)
+  }
 }
 
 /**

@@ -148,6 +148,12 @@ object PlainRendering extends RenderingAlgebra {
 
   /** A cell reference as it is written: "A2" or "Sheet2!A2" (#1037). */
   override def reference(r: CellReference): Rendering = atom(r.render)
+
+  override def sequence(name: String): Rendering = atom(name)
+
+  override def convergents(x: Rendering): Rendering = atom(s"convergents(${x.text})")
+
+  override def sequenceFunction(f: String, s: Rendering, n: Rendering): Rendering = atom(s"$f(${s.text}, ${n.text})")
 }
 
 /**

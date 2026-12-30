@@ -141,6 +141,7 @@ classDiagram
     ...(10 more)
   }
   class ExpressionAlgebra {
+    -def convergents(x:Expression) Expression
     -def cosh(x:Expression) Expression
     -def cosine(x:Expression) Expression
     -def exp(x:Expression) Expression
@@ -150,8 +151,7 @@ classDiagram
     -def negate(x:Expression) Expression
     -def number(x:Eager) Expression
     -def power(a:Expression,b:Expression) Expression
-    -def product(a:Expression,b:Expression) Expression
-    ...(15 more)
+    ...(19 more)
   }
   class ExpressionBiFunction {
     <<abstract>>
@@ -334,6 +334,45 @@ classDiagram
     -val name String
     -val x Eager
   }
+  class Sequence {
+    -def bound(n:Int) Option~Rational~
+    -def render(width:Int) String
+    -def renderTerms(n:Int) String
+    -def sum(n:Int) Option~Rational~
+    -def take(n:Int,formula:String) Option~Sequence~
+    -def term(n:Int) Option~Rational~
+    -val bounds Option~LazyList~Rational~~
+    -val finite Boolean
+    -val name String
+    -val render String
+    ...(1 more)
+  }
+  class SequenceExpression {
+    -def approximation(force:Boolean) Option~Real~
+    -def evaluate(context:Context) Option~Eager~
+    -def isExact Boolean
+    -def isUnity Boolean
+    -def isZero Boolean
+    -def maybeDouble Option~Double~
+    -def maybeRep(context:Context) Option~Representation~
+    -def protectedName Boolean
+    -def signum Int
+    -def simplifyAtomic AutoMatcher~Expression~
+    ...(4 more)
+  }
+  class SequenceFunction {
+    -def approximation(force:Boolean) Option~Real~
+    -def evaluate(context:Context) Option~Eager~
+    -def isExact Boolean
+    -def isUnity Boolean
+    -def isZero Boolean
+    -def maybeDouble Option~Double~
+    -def maybeRep(context:Context) Option~Representation~
+    -def protectedName Boolean
+    -def simplifyAtomic AutoMatcher~Expression~
+    -val f String
+    ...(9 more)
+  }
   class SineCos {
     <<abstract>>
     -def applyExact(x:Eager) Option~Eager~
@@ -433,6 +472,8 @@ classDiagram
   Branched <|-- Root
   Zeroable <|-- Root
   NamedConstant <|-- ScalarConstant
+  AtomicExpression <|-- SequenceExpression
+  AtomicExpression <|-- SequenceFunction
   ExpressionMonoFunction <|-- SineCos
   AtomicExpression <|-- Transcendental
   CompositeExpression <|-- UniFunction
