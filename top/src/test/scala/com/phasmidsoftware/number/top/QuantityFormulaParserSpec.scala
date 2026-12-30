@@ -55,12 +55,23 @@ class QuantityFormulaParserSpec extends AnyFlatSpec with Matchers {
     p("3 ms").isFailure shouldBe true
   }
 
-  it should "add quantities of one dimension in the left operand's unit, Robin's rule on #1074" in {
-    // DERIVED: 2 m + 0.3 m = 2.3 m; 30 cm + 200 cm = 230 cm; 2 m - 0.3 m = 1.7 m; 2 h + 0.5 h = 2.5 h.
+  it should "add quantities of one dimension in the left operand's unit where both convert to a decimal, Robin's rule on #1074" in {
+    // DERIVED: m and cm convert by 100 and 0.01, so the left operand's unit: 2 m + 0.3 m = 2.3 m; 30 cm + 200 cm = 230 cm.
     evaluated("2 m + 30 cm") shouldBe Success(("2.3", "m"))
     evaluated("30 cm + 2 m") shouldBe Success(("230", "cm"))
     evaluated("2 m - 30 cm") shouldBe Success(("1.7", "m"))
-    evaluated("2 h + 30 min") shouldBe Success(("2.5", "h"))
+  }
+
+  it should "add quantities in the unit reached by a factor with an exact decimal, judged by the factor, Robin's rule on #1074" in {
+    // DERIVED: in to mm is 25.4, mm to in is 5/127, so 1 in + 1 mm = 25.4 mm + 1 mm = 26.4 mm.
+    evaluated("1 in + 1 mm") shouldBe Success(("26.4", "mm"))
+    evaluated("1 mm + 1 in") shouldBe Success(("26.4", "mm"))
+    // DERIVED: ft to m is 0.3048, so 2 ft + 1 m = 0.6096 m + 1 m = 1.6096 m.
+    evaluated("2 ft + 1 m") shouldBe Success(("1.6096", "m"))
+    // DERIVED: mi to km is 1.609344, so 1 mi + 1 km = 2.609344 km.
+    evaluated("1 mi + 1 km") shouldBe Success(("2.609344", "km"))
+    // DERIVED: min to h is 1/60, h to min is 60, so the sum is in minutes though 30 min is 0.5 h: 120 + 30 = 150 min.
+    evaluated("2 h + 30 min") shouldBe Success(("150", "min"))
   }
 
   it should "multiply, divide and raise units, writing a unit whose factor is one in base units" in {

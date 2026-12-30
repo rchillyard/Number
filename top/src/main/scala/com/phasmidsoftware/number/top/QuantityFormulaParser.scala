@@ -80,8 +80,9 @@ object QuantityFormulaAlgebra {
       f.maybeRational.fold(Expression(InversePower(f.root, RationalNumber(f.radicand))))(r => Expression(RationalNumber(r)))
     }
 
-    private def isRational(from: Unit[?], to: Unit[?]): Boolean =
-      (Units.conversionFactor(from) / Units.conversionFactor(to)).maybeRational.isDefined
+    // Whether the factor from `from` to `to` has an exact decimal: 25.4 does (in to mm), 5/127 does not (mm to in).
+    private def isDecimal(from: Unit[?], to: Unit[?]): Boolean =
+      (Units.conversionFactor(from) / Units.conversionFactor(to)).maybeRational.exists(_.isDecimal)
 
     // A unit whose conversion factor is one is written in base units; a dimensionless one is Dimensionless.
     private def simplify(u: Unit[?]): Unit[?] =
@@ -128,8 +129,10 @@ object QuantityFormulaAlgebra {
         val (u, v) = (p.unit, q.unit)
         if u.dimensionWitness != v.dimensionWitness then Left(s"cannot add a quantity in ${u.symbol} to one in ${v.symbol}")
         else {
-          // NOTE the left operand's unit, unless only the right operand's is reached exactly (Robin, #1074).
-          val target = if u == v || isRational(v, u) || !isRational(u, v) then u else v
+          // NOTE the unit that both operands reach with a factor that has an exact decimal, judged by the
+          // factor and not the value, so the unit never depends on the numbers; failing that, or where both
+          // do, the left operand's (Robin, #1074). So 1 in + 1 mm is in mm, and 2 h + 30 min in min.
+          val target = if u == v || isDecimal(v, u) || !isDecimal(u, v) then u else v
           def in(w: Quantity[?]): Expression =
             if w.unit == target then Quantity.lazify(w.value) else values.product(Quantity.lazify(w.value), factor(w.unit, target))
           quantity(values.sum(in(p), in(q)), target)
