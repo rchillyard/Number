@@ -68,9 +68,10 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
 
   behavior of "FuzzyNumber.render (explicit bracket/paren notation)"
 
-  // DERIVED: ±0.01 is more than half a unit in the second place, 0.005, so the first place, ±0.05.
-  it should "render 9.81[1] as 9.8*" in {
-    FuzzyNumber.parse("9.81[1]").get.render shouldBe "9.8*" // #874: was "9.81[1]"
+  // DERIVED: ±0.01 is more than half a unit in the second place, 0.005, so an asterisk would have to claim the
+  // first place, ±0.05. A written tolerance that an asterisk cannot state exactly is stated as written (#1109).
+  it should "render 9.81[1] as written" in {
+    FuzzyNumber.parse("9.81[1]").get.render shouldBe "9.81[1]" // #874 to #1109: was "9.8*"
   }
 
   it should "render 2.50[5] as 2.50[5]" in {
@@ -224,14 +225,14 @@ class NumberRenderSpec extends AnyFlatSpec with Matchers {
     reparsed.fuzz shouldBe original.fuzz
   }
 
-  // NOTE since #874 a stated Box is marked, so 9.81[1] renders "9.8*", which reads back as 9.8 ± 0.05:
-  // a coarser fuzz than ±0.01, never a finer one. That string then round-trips exactly.
-  it should "round-trip 9.81[1] through its marked form" in {
+  // NOTE from #874 until #1109 a written Box was marked, so 9.81[1] rendered "9.8*", which reads back as 9.8 ± 0.05,
+  // five times wider. A written tolerance that an asterisk cannot state exactly is now stated as written.
+  it should "round-trip 9.81[1]" in {
     val original = FuzzyNumber.parse("9.81[1]").get
     val reparsed = FuzzyNumber.parse(original.render).get
-    reparsed.render shouldBe original.render
-    reparsed.fuzz shouldBe FuzzyNumber.parse("9.8*").get.fuzz
-    FuzzyNumber.parse(reparsed.render).get shouldBe reparsed
+    reparsed.render shouldBe "9.81[1]"
+    reparsed.fuzz shouldBe original.fuzz
+    reparsed shouldBe original
   }
 
   it should "round-trip 2.50[5]" in {

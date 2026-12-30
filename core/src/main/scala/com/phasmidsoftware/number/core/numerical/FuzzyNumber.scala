@@ -1322,6 +1322,17 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
         if m <= threshold * (1 + 1E-9)
       } yield Notation.renderApproximately(new java.math.BigDecimal(x), threshold)
 
+    // NOTE a Box whose tolerance was written (#1088), and that an asterisk cannot state exactly, is stated as it was
+    // written: 9.810[12] renders as typed, where it was 9.8*, which reads back as ±0.05, four times wider (#1109).
+    // An asterisk states ±5 in the place after its last digit, so 9.810[5] is still 9.81*. A computed Box, which has
+    // no written tolerance, is marked as before. A local def rather than a private method, as markedDigits is.
+    def writtenInexactly(f: Fuzziness[Double]): Boolean = f match {
+      case a@AbsoluteFuzz(m: Double, Box) =>
+        a.statedDecimal.exists(e => !Fuzziness.markedPlaces(m).exists(p => e.compareTo(java.math.BigDecimal.valueOf(5, p + 1)) == 0))
+      case _ =>
+        false
+    }
+
     // NOTE a local def rather than a private method, as markedDigits is.
     def isPercentage(f: Fuzziness[Double]): Boolean = f match {
       case r: RelativeFuzz[Double] @unchecked => r.rendersAsPercentage
@@ -1337,7 +1348,7 @@ case class FuzzyNumber(nominalValue: Value, rep: Representation, fuzz: Option[Fu
       //
       // NOTE strict, every fuzz is stated however fine it is, so 1 + π shows its rounding noise, as
       // 4.14159265358979300[52], rather than hiding it behind an asterisk (#856).
-      case Some(f) if strict || f.shape == Gaussian || isPercentage(f) =>
+      case Some(f) if strict || f.shape == Gaussian || isPercentage(f) || writtenInexactly(f) =>
         f.getQualifiedString(toNominalDouble.getOrElse(0.0))
       case Some(f) =>
         approximateDigits(f) orElse markedDigits(f) match {

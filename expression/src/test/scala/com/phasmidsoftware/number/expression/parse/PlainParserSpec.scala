@@ -247,6 +247,18 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     Eager.parse("9.81±0.005").map(_.render) shouldBe p.apply("9.81±0.005").map(_.materialize.render)
     p.apply("68[1]").isFailure shouldBe true
   }
+  it should "render a written box as it was written, where a star cannot state it exactly (#1109)" in {
+    // DERIVED: a star states ±5 in the place after its last digit, so ±0.005 is 9.81* and ±0.012 has no star of its own:
+    // 9.8* would claim ±0.05.
+    for ((w, x) <- Seq("9.810[5]" -> "9.81*", "9.810[12]" -> "9.810[12]", "9.810[25]" -> "9.810[25]", "9.81[1]" -> "9.81[1]",
+      "9.81±0.012" -> "9.810[12]", "9.81±0.05" -> "9.8*"))
+      withClue(s"$w: ") {
+        materialized(w).map(_._2) shouldBe Success(x)
+      }
+    // NOTE render(width) shows it as written where it fits, and the star, which never understates it, where it does not.
+    p.apply("9.810[12]").map(_.materialize.render(9)) shouldBe Success("9.810[12]")
+    p.apply("9.810[12]").map(_.materialize.render(8)) shouldBe Success("9.8*")
+  }
   it should "read a fuzzy numeral within a formula" in {
     materialized("9.81* + 1").map(_._1) shouldBe Success("Real")
     materialized("(9.81*)").map(_._1) shouldBe Success("Real")
@@ -263,6 +275,8 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
   // Gaussian (#1081). Its render(width) forms, 67.65(41) and 67.7(4), read back as Gaussian.
   it should "read back what render and render(width) write" in {
     val values: Seq[Eager] = Seq(Eager("9.810(5)"), Eager("3.1415927(12)"), Eager("9.81*"), Eager("9.810[5]"),
+      // NOTE a written box that a star cannot state exactly renders as written (#1109).
+      Eager("9.810[12]"), Eager("9.810[25]"), Eager("9.81[1]"),
       Real(Rational(BigInt("676514577348514"), BigInt("10000000000000")), Some(RelativeFuzz(0.0061, Gaussian)))())
     for (v <- values; w <- v.render +: Seq(6, 8, 10, 12, 14, 20).map(v.render(_)) if !w.contains('#'))
       withClue(s"${v.render} as $w: ") {

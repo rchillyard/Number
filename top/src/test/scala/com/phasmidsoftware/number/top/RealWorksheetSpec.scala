@@ -61,7 +61,7 @@ class RealWorksheetSpec extends AnyFlatSpec with should.Matchers {
     // NOTE "1.100*", "1.100..." and "1.1000[5]" are all 1.1 ± 0.0005 (Box), so all three render alike.
     RealField("1.100*").render shouldBe "1.100*" // ends in Asterisk
     RealField("1.100...").render shouldBe "1.100*" // ends in Ellipsis
-    RealField("1.1000[1]").render shouldBe "1.100*" // #874: a Box is marked, and ±0.0001 needs three places; was "1.1000[1]"
+    RealField("1.1000[1]").render shouldBe "1.1000[1]" // #1109: a written Box a star cannot state is stated as written; #874 made it "1.100*"
     RealField("1.1000[5]").render shouldBe "1.100*" // has explicit (box) error bounds
     // NOTE the fewest digits of uncertainty that state it exactly, else two, with the value rounded to match (#1082).
     RealField("1.1000(5)").render shouldBe "1.1000(5)" // has explicit (Gaussian) error bounds, rendered as written
