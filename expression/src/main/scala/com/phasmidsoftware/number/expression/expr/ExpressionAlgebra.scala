@@ -128,19 +128,20 @@ class ExpressionAlgebra(resolve: CellReference.Resolver) extends MathAlgebra[Exp
     Sequence.named(name).fold(invalid(s"unknown sequence $name"))(SequenceExpression(_))
 
   /**
-    * The convergents of x (#1101), where x is an exact rational, whose continued fraction is finite, or one
-    * of the values whose continued fraction Number knows: 𝛗, e, 𝛑, √2, √3 and √19.
+    * The convergents of x (#1101), where x is an exact rational, whose continued fraction is finite, one of the
+    * values whose continued fraction Number knows (𝛗, e, 𝛑, √2, √3 and √19), or any other quadratic irrational,
+    * such as √7 or (1 + √13)/2, whose continued fraction is periodic (#1108).
     *
-    * NOTE the convergents of a cell's value, or of another quadratic irrational such as √7, are not yet
-    * supported (#1108).
+    * Where x refers to a cell, the convergents are found from the cell's value when they are asked for (#1108).
     */
   override def convergents(x: Expression): Expression = {
     val formula = s"convergents(${x.render})"
     lazy val known: Option[Sequence] = knownFractions.collectFirst {
       case (y, cf) if y == x || Try(y.materialize == x.materialize).getOrElse(false) => Sequence.convergents(formula, cf)
     }
-    if x.references.nonEmpty then Noop(s"the convergents of a cell's value are not supported yet: $formula")
-    else ExactRational.unapply(x).map(Sequence.convergents(formula, _)).orElse(known)
+    lazy val quadratic: Option[Sequence] = Try(x.materialize).toOption.flatMap(Sequence.convergentsOf(formula, _))
+    if x.references.nonEmpty then ConvergentsOf(x)
+    else ExactRational.unapply(x).map(Sequence.convergents(formula, _)).orElse(known).orElse(quadratic)
       .fold(Noop(s"no continued fraction is known for ${x.render}"))(SequenceExpression(_))
   }
 
