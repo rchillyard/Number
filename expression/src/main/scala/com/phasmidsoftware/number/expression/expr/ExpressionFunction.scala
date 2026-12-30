@@ -542,7 +542,7 @@ case object Log extends ExpressionBiFunction(Notation.sLog, lift2(RealField.log)
       // NOTE until #956 this refused any base not above one, so the log of 8 to the base ½ fell back
       // to an approximation, Real(-3), rather than the exact WholeNumber(-3). A base in (0, 1) is valid (#935).
       case (_, base: eager.Number) if base.signum <= 0 || base == eager.Number.one =>
-        None // CONSIDER throwing an exception here instead (#443)
+        None // NOTE simplification has already made such a log a Noop that says why (#443)
       case (Eager.one, _) =>
         Some(Eager.zero)
       case (RealField(x@FuzzyNumber(_, Log2, None)), Eager.two) =>

@@ -147,6 +147,9 @@ case class BiFunction(a: Expression, b: Expression, f: ExpressionBiFunction) ext
       em.Match(BiFunction(y, x, f)).flatMap(structuralMatcher)
     case BiFunction(Zero, Infinity, Product) | BiFunction(Infinity, Zero, Product) =>
       em.Match(Noop(BiFunction.zeroTimesInfinity))
+    // NOTE a logarithm to a base of 1, 0 or below is undefined, and fails as ∞ − ∞ does; it materialized to NaN (#443).
+    case BiFunction(_, base, Log) if BiFunction.isInvalidLogBase(base) =>
+      em.Match(Noop(BiFunction.logarithmToBase(base)))
     // NOTE: any other BiFunction involving Infinity results in Infinity
     case BiFunction(Infinity, _, _) | BiFunction(_, Infinity, _) =>
       em.Match(Infinity)
@@ -747,6 +750,15 @@ object BiFunction {
   // NOTE the message a Noop carries for an indeterminate form; a spreadsheet shows it as the cell's error (#1071).
   private[expr] val infinityMinusInfinity: String = "∞ − ∞ is undefined"
   private[expr] val zeroTimesInfinity: String = "0 × ∞ is undefined"
+  private[expr] def logarithmToBase(base: Expression): String = s"a logarithm to base ${base.render} is undefined"
+
+  /**
+    * Whether `base` is one no logarithm can be taken to: 1, 0, or a number known to be negative (#443).
+    * A base that holds a reference stands as a variable and is never judged by its value (#1083);
+    * once its value is substituted, at materialization, it is judged like any other.
+    */
+  private[expr] def isInvalidLogBase(base: Expression): Boolean =
+    base.references.isEmpty && (base.signum < 0 || base.isExact && (base.isZero || base.isUnity))
 
   /**
     * The product of `x`, which is ∞ or -∞, and `y`, where `y` has a known sign (#1071).
