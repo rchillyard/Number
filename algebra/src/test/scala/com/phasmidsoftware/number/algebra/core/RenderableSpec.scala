@@ -6,7 +6,7 @@ package com.phasmidsoftware.number.algebra.core
 
 import cats.Show
 import com.phasmidsoftware.number.algebra.eager.{Angle, Exponential, InversePower, NaturalExponential, RationalNumber, Real, WholeNumber}
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Gaussian, Rational}
+import com.phasmidsoftware.number.core.inner.{Gaussian, Rational, RelativeFuzz}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
 
@@ -24,13 +24,14 @@ class RenderableSpec extends AnyFlatSpec with Matchers {
   behavior of "the one Show instance for Renderable (#755)"
 
   // NOTE the premise of the test below, asserted rather than assumed. `show` and `render` agree
-  // for an exact Angle and disagree for a fuzzy one (#683), so a test that happened to pick an
-  // exact value would report that the rule held whichever method the instance used.
-  private val divergent: Angle = Angle(Real(0.25, Some(AbsoluteFuzz(0.01, Gaussian))))
+  // for an exact Angle and can disagree for a fuzzy one, so a test that happened to pick an exact value
+  // would report that the rule held whichever method the instance used. Since #683 both are in units of 𝛑,
+  // and they differ in how the fuzz is written: render writes 1% of 0.25 as (25), show as a percentage.
+  private val divergent: Angle = Angle(Real(0.25, Some(RelativeFuzz(0.01, Gaussian))))
 
   it should "have a value whose show and render differ" in {
-    divergent.render shouldBe "0.25(1)𝛑" // #1082: as written, one digit states it exactly; #203 made it "0.250(10)𝛑"
-    divergent.show shouldBe "0.785±4%"
+    divergent.render shouldBe "0.2500(25)𝛑" // DERIVED: 1% of 0.25 is 0.0025
+    divergent.show shouldBe "0.250±1%𝛑" // #683: it was 0.785±1%, in radians
     divergent.show should not be divergent.render
   }
 
