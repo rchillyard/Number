@@ -687,7 +687,7 @@ abstract class BinaryFunction(a: Expression, b: Expression, f: ExpressionBiFunct
   // which is the right answer for a method typed `Option[Real]`.
   def approximation(force: Boolean): Option[eager.Real] =
     approximateUnlessExact(force) {
-      // CONSIDER treating empty approximation results as an error. (#419)
+      // NOTE an operand with no approximation has no real one, which is not an error: see the NOTE above (#419).
       for {
         x <- a.approximation(true)
         y <- b.approximation(true)

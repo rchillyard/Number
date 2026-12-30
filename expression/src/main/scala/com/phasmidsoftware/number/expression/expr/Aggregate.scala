@@ -282,7 +282,7 @@ case class Aggregate(function: ExpressionBiFunction, xs: Seq[Expression]) extend
   def approximation(force: Boolean): Option[eager.Real] =
     approximateUnlessExact(force) {
       val identity: Eager = function.maybeIdentityL.getOrElse(Eager.zero) // NOTE should never require the default
-      val vos: Seq[Option[eager.Real]] = xs map (x => x.approximation(true)) // CONSIDER treating empty approximation result as an error (#408)
+      val vos: Seq[Option[eager.Real]] = xs map (x => x.approximation(true)) // NOTE an empty one is no real approximation, not an error: 2 + √-1 has none, yet materializes to (2+i) (#408)
       // NOTE: this used to end in `.asInstanceOf[eager.Real]`, with a TODO (#394). It threw:
       // `function.apply` is `(Eager, Eager) => Eager` and nothing obliges it to return a `Real`.
       // Aggregate(Sum, 2, 3) is the case -- the fold stays a `WholeNumber` all the way. Asking the
