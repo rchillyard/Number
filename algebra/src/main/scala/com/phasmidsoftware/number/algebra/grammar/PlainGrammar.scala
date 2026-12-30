@@ -160,7 +160,8 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
   // only the whitespace before it is skipped here.
   //
   // NOTE a numeral may be followed by a stated tolerance, as `render` writes a relative fuzz:
-  // "67.65±0.61%", or "9.81±0.005" (#1072). Core does not read that form, so the value is built here.
+  // "67.65±0.61%", or "9.81±0.005" (#1072). The value is built here, where the tolerance is read as a separate
+  // token; core's number parser reads the same form, with the same meaning, since #201.
   // A ± states an interval, so it is read as a Box whose half-width is the tolerance. The GUM (JCGM 100:2008
   // §7.2.2) advises against ± for a standard uncertainty for that reason; a standard uncertainty is stated
   // in brackets, "9.810(5)", which is read as Gaussian.

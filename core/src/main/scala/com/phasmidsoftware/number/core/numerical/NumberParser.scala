@@ -5,11 +5,11 @@
 package com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.inner.{BaseRationalParser, ValuableNumber}
 import com.phasmidsoftware.number.core.parse.{SignificantSpaceParserException, Spellings}
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, WithFuzziness}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, RelativeFuzz, WithFuzziness}
 import com.phasmidsoftware.number.core.inner.{CubeRoot, NatLog, PureNumber, Rational, Representation, SquareRoot, Value}
 import com.phasmidsoftware.number.core.inner.Notation.{sCubeRootSign, sCubed, sE, sEItalic, sFourthRootSign, sPower, sSquareRoot, sSquared, sSuperscriptZero}
 import com.phasmidsoftware.number.core.numerical.*
-import com.phasmidsoftware.number.core.inner.Notation.{Approximately, Asterisk, Ellipsis}
+import com.phasmidsoftware.number.core.inner.Notation.{Approximately, Asterisk, Ellipsis, sPlusMinus}
 
 import com.typesafe.config.ConfigFactory
 import scala.util.Try
@@ -57,6 +57,18 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
       // NOTE "0.3≈" is the Double nearest 0.3 with the width the mark claims, the noise threshold at that
       // value, so that it renders as "0.3≈" again (#900).
       case Some(Approximately) => value.toOption.map(_.toDouble).map(x => AbsoluteFuzz[Double](Fuzziness.minimumStatableFuzzAt(x).toDouble, Box))
+      // NOTE a stated tolerance, as render writes a relative fuzz, "67.65±0.61%", or an absolute one, "9.81±0.005" (#201).
+      // ± states an interval, so it is a Box whose half-width is the tolerance, held exactly as written (#1088),
+      // as the plain grammar reads it (#1072).
+      case Some(z) if z.startsWith(sPlusMinus) =>
+        val percent = z.endsWith("%")
+        Try(Rational(BigDecimal(z.drop(sPlusMinus.length).stripSuffix("%")))).toOption.map { t =>
+          if percent then
+            val r = t / 100
+            RelativeFuzz[Double](r.toDouble, Box, Some(r))
+          else
+            AbsoluteFuzz[Double](t.toDouble, Box, Some(t))
+        }
       case Some(z) =>
         val gaussian = """\((\d*)\)""".r
         val box = """\[(\d*)]""".r
@@ -175,8 +187,14 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
     */
   def fuzz: Parser[Option[String]] = {
     val fuzzyDigits = """[\(\[]\d{1,2}[\)\]]""".r
+    // NOTE a tolerance, "±0.61%" or "±0.005" (#201): built from parts, each a plain run of digits, so that no
+    // pattern nests a repetition.
+    val tolerance: Parser[String] =
+      (literal(sPlusMinus) ~ """\d+""".r ~ opt("""\.\d+""".r) ~ opt("""[eE][+-]?\d+""".r) ~ opt(literal("%"))) ^^ {
+        case pm ~ whole ~ f ~ e ~ pc => pm + whole + f.getOrElse("") + e.getOrElse("") + pc.getOrElse("")
+      }
     // NOTE the "≈" of #900 is a literal, not a pattern.
-    ("""\*""".r | """\.\.\.""".r | fuzzyDigits | literal(Approximately)) :| "fuzz" ^^ {
+    ("""\*""".r | """\.\.\.""".r | fuzzyDigits | tolerance | literal(Approximately)) :| "fuzz" ^^ {
       case w@Asterisk => Some(w) // Changed: return Some("*") to distinguish from ellipsis
       case w@Ellipsis => Some(w) // Changed: return Some("...") to mark as ellipsis
       case w => Some(w)

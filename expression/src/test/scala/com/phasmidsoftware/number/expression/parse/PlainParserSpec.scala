@@ -236,6 +236,9 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     fuzzy("9.810[5]E+02") shouldBe Success((Rational(981), Some(AbsoluteFuzz(0.5, Box))))
     materialized("2 * 9.810[5]").map(_._1) shouldBe Success("Real")
     // NOTE 68(1) is a product (#1072); 68[1] has no reading at all, since [ means nothing else here.
+    // And Eager.parse, through core, reads a tolerance the same way as the plain grammar (#201).
+    Eager.parse("67.65±0.61%").map(_.render) shouldBe Success("67.65±0.61%")
+    Eager.parse("9.81±0.005").map(_.render) shouldBe p.apply("9.81±0.005").map(_.materialize.render)
     p.apply("68[1]").isFailure shouldBe true
   }
   it should "read a fuzzy numeral within a formula" in {

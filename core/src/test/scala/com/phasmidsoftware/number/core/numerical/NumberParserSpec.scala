@@ -347,4 +347,24 @@ class NumberParserSpec extends flatspec.AnyFlatSpec with should.Matchers {
     // DERIVED: one zero is not the marker, so sixteen places are uncertain by 5E-17.
     NumberParser.parseValueWithFuzziness("0.1234567890123450").map(_._2) shouldBe Success(Some(AbsoluteFuzz(5.0E-17, Box)))
   }
+
+  behavior of "a stated tolerance (#201)"
+
+  it should "read an absolute or relative tolerance as a Box, as render writes it" in {
+    // DERIVED: ±0.005 is a half-width of 0.005; ±0.61% is a relative half-width of 0.0061; ±1% of 0.01.
+    NumberParser.parseValueWithFuzziness("9.81±0.005") shouldBe Success(Rational(981, 100) -> Some(AbsoluteFuzz(0.005, Box)))
+    NumberParser.parseValueWithFuzziness("67.65±0.61%") shouldBe Success(Rational(6765, 100) -> Some(RelativeFuzz(0.0061, Box)))
+    NumberParser.parseValueWithFuzziness("9.81±1%") shouldBe Success(Rational(981, 100) -> Some(RelativeFuzz(0.01, Box)))
+    NumberParser.parseValueWithFuzziness("9.81±1%").map(_._2.collect { case f: RelativeFuzz[Double] => f.stated }) shouldBe Success(Some(Some(Rational(1, 100))))
+  }
+  it should "read back a percentage that render writes, which failed at the ± (Robin's comment on #201)" in {
+    for (w <- Seq("4.4816890703380645±5.1%", "67.6514577348514±0.66%"))
+      withClue(s"$w: ") {
+        FuzzyNumber.parse(w).map(_.render) shouldBe Success(w)
+      }
+  }
+  it should "not read a tolerance with no digits" in {
+    FuzzyNumber.parse("9.81±").isFailure shouldBe true
+    FuzzyNumber.parse("9.81±%").isFailure shouldBe true
+  }
 }
