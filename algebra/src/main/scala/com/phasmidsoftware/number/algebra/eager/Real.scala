@@ -301,6 +301,39 @@ case class Real(value: Rational, fuzz: Option[Fuzziness[Double]])(val maybeName:
   lazy val render: String = renderWith(Notation.strictGum)
 
   /**
+    * Render this `Real` to a chosen number of decimal places, and optionally with a chosen exponent (#202).
+    *
+    * `render` chooses the places and the notation from the fuzz, so the Foucault pendulum's length renders as
+    * `67.6514577348514±0.66%`; this renders it as `67.65(24)` with two places, `67.7(2)` with one, or
+    * `6.765(24)E+01` with three places and exponent 1. The value is rounded, half-even, to the place chosen
+    * (after dividing by 10 to the exponent), and the fuzz is stated in units of that place, as `render` states
+    * it: a Box gives its half-width in `[]`, rounded up; any other shape its standard uncertainty in `()`, rounded
+    * to nearest. A fuzz too fine to show at that place is stated as one unit, never as zero. A value with no fuzz
+    * is written as it is where the places hold it exactly, else rounded and marked with an asterisk, which reads
+    * back as ±½ unit in the last place. Each form reads back.
+    *
+    * @param places   the number of decimal places, at least zero.
+    * @param exponent the power of ten to write the value in, zero (the default) for none.
+    * @return the rendering.
+    */
+  def renderPlaces(places: Int, exponent: Int = 0): String = {
+    require(places >= 0, s"Real.renderPlaces: places must not be negative: $places")
+    import java.math.{BigDecimal as JBD, MathContext, RoundingMode}
+    val unit = JBD.ONE.scaleByPowerOfTen(exponent - places)
+    val scaled = new JBD(value.n.bigInteger).divide(new JBD(value.d.bigInteger), MathContext.DECIMAL128).scaleByPowerOfTen(-exponent)
+    val rounded = scaled.setScale(places, RoundingMode.HALF_EVEN)
+    val suffix = if exponent == 0 then "" else f"E${if exponent < 0 then "-" else "+"}${math.abs(exponent)}%02d"
+    val stated: Option[String] = for {
+      f <- fuzz
+      case AbsoluteFuzz(m: Double, shape) <- f.normalize(value.toDouble, relative = false)
+      units = new JBD(shape.effectiveMagnitude(m)).divide(unit, MathContext.DECIMAL64)
+      digits = units.setScale(0, if shape == com.phasmidsoftware.number.core.inner.Box then RoundingMode.CEILING else RoundingMode.HALF_UP).max(JBD.ONE)
+    } yield if shape == com.phasmidsoftware.number.core.inner.Box then s"[${digits.toPlainString}]" else s"(${digits.toPlainString})"
+    val mark = if fuzz.isEmpty && rounded.compareTo(scaled) != 0 then Notation.Asterisk else ""
+    rounded.toPlainString + stated.getOrElse(mark) + suffix
+  }
+
+  /**
     * NOTE gated on exactness exactly as `render` is (#738). `show` keeps its own copy of that line
     * because it differs from `render` for a FUZZY value -- `100.0(5)`, `100±1%` -- but for an exact
     * one there is nothing to differ about, and leaving this ungated would have made `show` and

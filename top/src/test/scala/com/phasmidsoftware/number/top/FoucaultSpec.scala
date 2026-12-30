@@ -1,7 +1,7 @@
 package com.phasmidsoftware.number.top
 
 import com.phasmidsoftware.number.algebra.core.FuzzyEq.~=
-import com.phasmidsoftware.number.algebra.eager.Eager
+import com.phasmidsoftware.number.algebra.eager.{Eager, Real}
 import com.phasmidsoftware.number.expression.expr.{Expression, Pi}
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should
@@ -29,6 +29,9 @@ class FoucaultSpec extends AnyFlatSpec with should.Matchers {
     // the half-width by 8%; a linear combination now drops a term only beyond a ratio of 200.
     length.toString shouldBe "Real(67.6514577348514±RelativeFuzz(0.0065702900565285886,Trapezoid(0.08409785932721711)))"
     length.render shouldBe "67.6514577348514±0.66%"
+    // DERIVED: the same length to the places #202 asked for; the Trapezoid's standard uncertainty is 0.24.
+    length.asInstanceOf[Real].renderPlaces(2) shouldBe "67.65(24)"
+    length.asInstanceOf[Real].renderPlaces(1) shouldBe "67.7(2)"
     (length ~= Eager(67.65)) shouldBe true
   }
 }
