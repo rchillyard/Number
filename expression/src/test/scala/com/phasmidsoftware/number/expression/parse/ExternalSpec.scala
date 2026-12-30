@@ -345,8 +345,9 @@ class ExternalSpec extends AnyFlatSpec with should.Matchers {
   behavior of "The reciprocal of a reference to a quadratic value (#1091)"
 
   it should "be exact, as the written-out formula is" in {
-    // DERIVED: 1/𝛗 = 𝛗 - 1 = -½ + √1.25; 2/𝛗 = 2𝛗 - 2 = -1 + √5; 1/(1 + 𝛗) = 1/𝛗² = 2 - 𝛗 = 1.5 - √1.25.
-    for ((formula, expected) <- Seq("1/B22" -> "(-½ + √1.25)", "B22^-1" -> "(-½ + √1.25)", "2/B22" -> "(-1 + √5)", "1/(1+B22)" -> "(1.5 - √1.25)"))
+    // DERIVED: 1/𝛗 = 𝛗 - 1 = (-1 + √5)/2; 2/𝛗 = 2𝛗 - 2 = -1 + √5; 1/(1 + 𝛗) = 1/𝛗² = 2 - 𝛗 = (3 - √5)/2.
+    // Rendered over a common denominator since #1085, where they were (-½ + √1.25) and (1.5 - √1.25).
+    for ((formula, expected) <- Seq("1/B22" -> "(-1 + √5)/2", "B22^-1" -> "(-1 + √5)/2", "2/B22" -> "(-1 + √5)", "1/(1+B22)" -> "(3 - √5)/2"))
       withClue(s"$formula: ") {
         withValues(formula, "B22" -> "𝛗") shouldBe Success(("QuadraticSolution", expected, true))
         withValues(formula.replace("B22", "𝛗")).map(_._2) shouldBe Success(expected)

@@ -811,12 +811,14 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
 
   it should "show the magnitude of the coefficient" in {
     val solution = QuadraticSolution(RationalNumber.half, (RationalNumber(Rational(5, 4))).squareRoot, 3, false)
-    solution.render should include("3·")
+    // DERIVED: ½ + 3√(5/4) = ½ + 3√5/2 = (1 + 3√5)/2; over a common denominator since #1085, where it was "(½ + 3·√1.25)".
+    solution.render shouldBe "(1 + 3√5)/2"
   }
 
   it should "show a negative coefficient with a minus sign and its magnitude" in {
     val solution = QuadraticSolution(RationalNumber.half, (RationalNumber(Rational(5, 4))).squareRoot, -3, false)
-    solution.render should include("- 3·")
+    // DERIVED: ½ - 3√5/2 = (1 - 3√5)/2.
+    solution.render shouldBe "(1 - 3√5)/2"
   }
 
   it should "render a zero coefficient as the base alone" in {

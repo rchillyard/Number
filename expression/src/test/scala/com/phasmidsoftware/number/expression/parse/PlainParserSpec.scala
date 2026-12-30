@@ -196,7 +196,13 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
   it should "give exact powers of 𝛗" in {
     // DERIVED: 𝛗ⁿ = F(n-1) + F(n)·𝛗, so 𝛗³ = 1 + 2𝛗 = 2 + √5, and 𝛗¹⁰ = 34 + 55𝛗 = (123 + 55√5)/2.
     materialized("𝛗^3") shouldBe Success(("QuadraticSolution", "(2 + √5)", true))
-    materialized("𝛗^10") shouldBe Success(("QuadraticSolution", "(61.5 + √3781.25)", true))
+    // DERIVED: 𝛗¹⁰ = (L₁₀ + F₁₀√5)/2 = (123 + 55√5)/2 (OEIS: A000032, A000045); (61.5 + √3781.25) until #1085.
+    materialized("𝛗^10") shouldBe Success(("QuadraticSolution", "(123 + 55√5)/2", true))
+    // And the plain grammar reads that form back, as it reads every form render writes; √8 is 2√2 (#1085).
+    for ((w, x) <- Seq("(123 + 55√5)/2" -> "(123 + 55√5)/2", "(-1 + √5)/2" -> "(-1 + √5)/2", "2*sqrt(2)+1" -> "(1 + 2√2)", "(3 - √5)/2" -> "(3 - √5)/2"))
+      withClue(s"$w: ") {
+        materialized(w).map(_._2) shouldBe Success(x)
+      }
     exactValue("𝛗^10").map(_._1) shouldBe Success((123 + 55 * math.sqrt(5)) / 2)
   }
   it should "give 𝛗² - 𝛙² as √5" in {
