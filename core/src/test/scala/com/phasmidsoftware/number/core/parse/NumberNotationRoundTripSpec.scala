@@ -134,10 +134,10 @@ class NumberNotationRoundTripSpec extends AnyFlatSpec with Matchers {
     val original = "2.5[2]"
     val parsed = numerical.FuzzyNumber.parse(original).get
     parsed.fuzz shouldBe defined
-    // NOTE since #874 a Box is marked rather than stated: ±0.2 needs the units, ±0.5, and 2.5 rounds
-    // half-even to 2. The marked form then round-trips exactly.
-    parsed.render shouldBe "2.*"
-    numerical.FuzzyNumber.parse(parsed.render).get.render shouldBe "2.*"
+    // NOTE from #874 a Box was marked rather than stated: ±0.2 needed the units, ±0.5, so "2.*". A written
+    // tolerance that an asterisk cannot state exactly is now stated as written, and round-trips exactly (#1109).
+    parsed.render shouldBe "2.5[2]"
+    numerical.FuzzyNumber.parse(parsed.render).get shouldBe parsed
   }
 
   it should "round-trip explicit gaussian fuzziness notation" in {
