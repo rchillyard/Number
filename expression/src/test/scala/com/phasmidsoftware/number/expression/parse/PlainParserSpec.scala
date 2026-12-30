@@ -380,6 +380,16 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     materialized("i√2+√3") shouldBe Success(("ExactComplex", "(√3+i√2)", true))
   }
 
+  it should "approximate a product or sum of imaginary roots of different fields, not throw (#1100)" in {
+    // DERIVED: i√2·i√3 = i²√6 = -√6 = -2.449489742783178…; i√2 + i√3 = i(√2 + √3) = 3.146264369941973…i.
+    // NOTE until 1.16.1 each threw "materialize: logic error", since √2 is a root with no complex approximation.
+    // -√6 is exact, but no negative square root is held exactly yet (#1114), so it is approximated.
+    for ((w, x) <- Seq("i√2*i√3" -> "-2.449489742783178≈", "sqrt(-2)*sqrt(-3)" -> "-2.449489742783178≈", "i√2+i√3" -> "3.146264369941973≈i"))
+      withClue(s"$w: ") {
+        materialized(w) shouldBe Success(("FuzzyComplex", x, false))
+      }
+  }
+
   behavior of "a stated fuzz, held exactly (#1088)"
 
   it should "hold the fuzz as it was written" in {

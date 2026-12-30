@@ -320,7 +320,12 @@ sealed abstract class AbstractRoot(equ: Equation, branch: Int, @unused maybeName
     */
   def approximation(force: Boolean): Option[Real] =
     approximateUnlessExact(force)(solution.approximation(true))
-  
+
+  // NOTE a real root is a complex number too; without this the default gave None, so a product or sum of
+  // a root such as √2 with i could not be approximated at all, and materialize threw (#1100).
+  override def approximationComplex(force: Boolean = false): Option[Eager] =
+    solution.approximationComplex(force) orElse approximation(force)
+
   /**
     * Method to render this Structure in a presentable manner.
     *
