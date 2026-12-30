@@ -80,7 +80,7 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
     *   - Reals are adjusted using their double value, with fuzz consideration awaiting implementation.
     *   - Whole numbers are directly handled using their integer representation.
     *
-    * CONSIDER we lose information regarding degrees here (perhaps fix that?) (#529)
+    * The result keeps `degrees`, so an angle entered in degrees renders in degrees once normalized (#529).
     *
     * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the input type is not recognized.
     * @return a new instance of `Angle` representing the normalized value
@@ -108,10 +108,12 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
   lazy val normalize: Angle = number.normalize match {
     // NOTE the modulation is done on the Rational in algebra (#521). Until 1.16.0 it went through core's
     // Radian.modulate, wrapping the Rational in a Value, which reached the same Modulo.normalize.
+    // NOTE until 1.16.0 every case built its result in radians, so 450° normalized to ½𝛑 (#529).
+    // The named instances are in radians, so only a radian result is re-attached to one.
     case WholeNumber(x) =>
-      Angle.named(new Angle(RationalNumber(Angle.modulate(Rational(x))).normalize)())
+      Angle.named(new Angle(RationalNumber(Angle.modulate(Rational(x))).normalize, degrees)())
     case RationalNumber(r, _) =>
-      Angle.named(new Angle(RationalNumber(Angle.modulate(r)).normalize)())
+      Angle.named(new Angle(RationalNumber(Angle.modulate(r)).normalize, degrees)())
     case Real(value, fuzz) =>
       // NOTE the fuzz must be carried across explicitly. Going through Angle(Value) would reach
       // Angle's Double case, which builds Real(x) and so replaces the stated fuzz with whatever
@@ -125,7 +127,7 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
       // to, or it would come to mean a different quantity.
       val r = Angle.modulate(value)
       val carried = if (r == value) fuzz else fuzz.flatMap(_.normalize(value.toDouble, relative = false))
-      new Angle(new Real(r, carried)())()
+      new Angle(new Real(r, carried)(), degrees)()
     case _ =>
       throw AlgebraException(s"normalize: unexpected type $number")
   }
@@ -671,7 +673,7 @@ object Angle {
     * @param a an `Angle` whose number has already been through `Radian.modulate`
     * @return the equivalent named instance where one exists, otherwise `a` unchanged
     */
-  private def named(a: Angle): Angle = a.number match
+  private def named(a: Angle): Angle = if a.degrees then a else a.number match
     case WholeNumber(x) if x == BigInt(1)                       => pi
     case RationalNumber(r, false) if r == Rational.half         => piBy2
     case RationalNumber(r, false) if r == Rational.half.negate  => negPiBy2
