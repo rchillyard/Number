@@ -127,9 +127,10 @@ classDiagram
     +def modulus FuzzyNumber
     +def numberProduct(n:FuzzyNumber) Complex
     +def rotate Complex
+    -def imaginaryPart FuzzyNumber
     -def maybeRep Option~Representation~
-    -val asCartesian ComplexCartesian
-    -val isComplex Boolean
+    -def realPart FuzzyNumber
+    ...(2 more)
   }
   class ComplexAlgebraicInstances {
     <<trait>>
