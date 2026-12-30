@@ -12,12 +12,8 @@ import com.phasmidsoftware.number.algebra.eager.RationalNumber.rationalLatexRend
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.{LatexRendererOps, latexCdot, latexPhi, latexPsi}
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core
-import com.phasmidsoftware.number.core.inner.Operations.doComposeValueDyadic
-import com.phasmidsoftware.number.core.inner.Value.fromRational
 import com.phasmidsoftware.number.core.inner.Notation.{sMiddleDot, sPhi, sPsi}
-import com.phasmidsoftware.number.core.inner.{Composite, DyadicOperationPlus, PureNumber, Rational, Representation}
-import com.phasmidsoftware.number.core.numerical
+import com.phasmidsoftware.number.core.inner.{Composite, PureNumber, Rational, Representation}
 import org.slf4j.{Logger, LoggerFactory}
 
 import scala.math.Fractional.Implicits.infixFractionalOps
@@ -32,7 +28,8 @@ import scala.language.implicitConversions
   * Solutions are subject to various operations such as addition, scaling, and number conversions.
   * Extends the `NumberLike` trait, inheriting behavior common to number-like entities.
   *
-  * CONSIDER why is there so much dependence on the core module here? We shouldn't need that at all! (#521)
+  * NOTE until 1.16.0 `QuadraticSolution.add(Rational)` added to the base through core's `Field`, `Value` and
+  * `Operations`; it uses algebra's own arithmetic now (#521).
   */
 sealed trait Algebraic extends Solution with Unitary with Scalable[Algebraic] {
   /**
@@ -128,7 +125,7 @@ object Algebraic {
     * @param coefficient an integer used in cases where a quadratic solution is required
     * @return an `Algebraic` instance, which is either a `LinearSolution` or a `QuadraticSolution`
     */
-  def apply(base: Structure, offset: Structure, coefficient: Int): Algebraic =
+  def apply(base: Scalar, offset: Structure, coefficient: Int): Algebraic =
     if offset.isZero
     then LinearSolution(base)
     else QuadraticSolution(base, offset, coefficient, false)
@@ -199,7 +196,7 @@ object Algebraic {
   * @param imaginary   true if the offset term is imaginary.
   * @param maybeName   an optional name used for rendering, such as φ.
   */
-case class QuadraticSolution(base: Structure, offset: Structure, coefficient: Int, imaginary: Boolean = false)(val maybeName: Option[String] = None) extends Algebraic {
+case class QuadraticSolution(base: Scalar, offset: Structure, coefficient: Int, imaginary: Boolean = false)(val maybeName: Option[String] = None) extends Algebraic {
 
   /**
     * Normalizes this `Valuable` to its simplest equivalent form.
@@ -214,8 +211,12 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     // NOTE every case below this one reads the offset term as real. Until 1.14.0 an imaginary
     // solution fell into them too, so `0 + i·1` normalized to the real 1 (#915). It reduces only
     // when its offset term vanishes; otherwise it has no simpler form here.
+    // NOTE an imaginary value that is exact is an ExactComplex, whether it is held with the imaginary flag or with a
+    // negative radicand in its offset: 1 + √-3 is 1 + i√3 (#1089). Until 1.16.0 it stayed a QuadraticSolution.
     case (x, y) if imaginary =>
-      if (y.isZero || coefficient == 0) x else this
+      if (y.isZero || coefficient == 0) x else ExactComplex.lift(this).map(_.normalize).getOrElse(this)
+    case _ if ExactComplex.NotReal.unapply(this).isDefined =>
+      ExactComplex.lift(this).map(_.normalize).getOrElse(this)
     case (x: eager.Number, y: eager.Number) =>
       x.add(y * coefficient).getOrElse(this)
     // NOTE the sign is applied by negating, not by scaling (#655). `Scalable.*` on an
@@ -319,26 +320,14 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     * the solution's `offset`, and the resulting solution's conjugate
     * is returned as a new instance of `QuadraticSolution`.
     *
-    * NOTE a base that is not a `Scalar` (an `InversePower` or an `Exponential`) has no negation of its
-    * own kind, so its `Real` approximation is negated instead: -(√2 + 1) is -1.4142135623730951≈ - 1, the
-    * right value, fuzzy in the base. Until 1.15.0 the base's own `negate` threw for it, and in 1.15.0 this
-    * method did (#1011). The base is -p/2 by the quadratic formula, so it is a `Scalar` wherever the
-    * library builds one; only `Algebraic.apply` and the constructor can give it another kind of base.
+    * NOTE the base is a `Scalar` (#1018), so it negates exactly. Until 1.16.0 it was any `Structure`, and
+    * a base such as an `InversePower` was negated through its `Real` approximation, which made it fuzzy (#1011).
     *
     * @return a new QuadraticSolution instance that represents the negation and conjugation
     *         of the current quadratic solution
     */
-  lazy val negate: QuadraticSolution = base match {
-    case b: Scalar =>
-      copy(base = b.negate)(None).conjugate
-    case b =>
-      b.approximation(force = true) match {
-        case Some(r) =>
-          copy(base = r.negate)(None).conjugate
-        case None =>
-          throw AlgebraException(s"QuadraticSolution.negate: the base $b has no Real approximation to negate (#1011)")
-      }
-  }
+  lazy val negate: QuadraticSolution =
+    copy(base = base.negate)(None).conjugate
 
   /**
     * Checks if the solution represented by this instance is equivalent to zero.
@@ -410,15 +399,20 @@ case class QuadraticSolution(base: Structure, offset: Structure, coefficient: In
     *
     * @param addend the `Rational` value to be added to the current solution
     * @return a new `Algebraic` instance representing the sum of the current solution and the given `addend`
+    * NOTE the sum is done in algebra (#521). Until 1.16.0 it went through core's `Field` and `Value`, which also
+    * dropped the fuzz of a `Real` base; it is kept now.
+    *
     * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the addition with the specified solution is unsupported or leads to an error
     */
   def add(addend: Rational): Algebraic = {
-    val zo: Option[Structure] = for
-      case numerical.RealField(n) <- Valuable.valuableToMaybeField(base) if n.rep == PureNumber
-      value <- doComposeValueDyadic(n.nominalValue, fromRational(addend))(DyadicOperationPlus.functions)
-      field = numerical.RealField(numerical.FuzzyNumber(value, PureNumber, None))
-      case m: Structure <- Some(Eager(field))
-    yield m
+    val zo: Option[Scalar] = base match {
+      case q: Q if q.isExact =>
+        Some(RationalNumber(q.toRational + addend).normalize)
+      case r: Real =>
+        Some(r + Real(addend, None)())
+      case _ =>
+        None
+    }
     FP.recover(zo.map(z => copy(base = z)(None)))(AlgebraException(s"QuadraticSolution: add($addend) not supported"))
   }
 
@@ -727,12 +721,12 @@ object QuadraticSolution {
     * Creates a new instance of `QuadraticSolution` using the provided base monotone,
     * offset monotone, and coefficient index.
     *
-    * @param base   the base component of the quadratic solution, represented as a `Structure`
+    * @param base   the base component of the quadratic solution, a `Scalar` (#1018)
     * @param offset the offset component of the quadratic solution, represented as a `Structure`
     * @param coefficient an integer specifying the coefficient of the solution
     * @return a new `QuadraticSolution` instance constructed from the provided parameters
     */
-  def apply(base: Structure, offset: Structure, coefficient: Int, imaginary: Boolean): QuadraticSolution =
+  def apply(base: Scalar, offset: Structure, coefficient: Int, imaginary: Boolean): QuadraticSolution =
     (base.normalize, offset.normalize) match {
       case (b: Scalar, o: Scalar) =>
         new QuadraticSolution(b, o, coefficient, imaginary)(None)

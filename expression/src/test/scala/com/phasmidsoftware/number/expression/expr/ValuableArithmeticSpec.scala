@@ -64,10 +64,11 @@ class ValuableArithmeticSpec extends AnyFlatSpec with should.Matchers {
     (eagerTwo: Valuable).product(eagerThree) shouldBe WholeNumber(6)
   }
 
-  behavior of "Valuable.maybeStructure"
+  behavior of "Eager.maybeStructure"
 
-  it should "be the value itself for a Structure, and None for an expression (#519)" in {
+  // NOTE declared on Eager since 1.16.0 (#1026): an expression has no Structure until it is materialized.
+  it should "be the value itself for a Structure (#519)" in {
     eagerTwo.maybeStructure shouldBe Some(WholeNumber(2))
-    two.maybeStructure shouldBe None
+    two.materialize.maybeStructure shouldBe Some(WholeNumber(2))
   }
 }

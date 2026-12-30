@@ -8,14 +8,13 @@ import cats.implicits.catsSyntaxEq
 import cats.kernel.Eq
 import com.phasmidsoftware.number.algebra.*
 import com.phasmidsoftware.number.algebra.core.*
-import com.phasmidsoftware.number.algebra.core.Valuable.valuableToMaybeField
 import com.phasmidsoftware.number.algebra.util.LatexRenderer.LatexRendererOps
 import com.phasmidsoftware.number.algebra.util.{AlgebraException, LatexRenderer}
 import com.phasmidsoftware.number.core.misc.CoreExceptionWithCause
 import com.phasmidsoftware.number.core.misc.FP
-import com.phasmidsoftware.number.core.inner.Rational
+import com.phasmidsoftware.number.core.inner.{Fuzziness, PureNumber, Rational, Representation, Value}
 import com.phasmidsoftware.number.core.numerical
-import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, Field}
+import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, Field, FuzzyNumber}
 import com.phasmidsoftware.number.core.numerical.NumberParser
 import com.phasmidsoftware.number.{algebra, core}
 
@@ -25,6 +24,64 @@ import scala.language.implicitConversions
 import scala.util.{Failure, Success, Try}
 
 /**
+  * Represents a trait for performing dyadic operations on instances of the `Eager` type.
+  *
+  * This trait provides methods for equality checks, fuzzy comparisons, ordering, and arithmetic operations.
+  *
+  * NOTE until 1.16.0 this was in `algebra.core` (#1026).
+  *
+  * NOTE that compare, fuzzyCompare, and sum are not defined in this trait, have two parameters where one would be sufficient (and probably better).
+  */
+trait DyadicOps:
+  /**
+    * Compares this `Eager` instance with another `Eager` instance for equality.
+    *
+    * @param that the `Eager` instance to be compared against.
+    * @return a `Try[Boolean]` indicating whether the two `Eager` instances are equal.
+    *         A successful result contains `true` if they are equal, or `false` if not.
+    *         If the comparison cannot be performed, a failure with an appropriate exception is returned.
+    */
+  def eqv(that: Eager): Try[Boolean]
+
+  /**
+    * Determines if the current `Eager` instance is approximately equal to another `Eager` instance 
+    * within a specified tolerance.
+    *
+    * @param confidence the tolerance level as a `Double`. A smaller value indicates stricter equality requirements.
+    * @param that the `Eager` instance to compare against.
+    * @return a `Try[Boolean]` indicating the result of the fuzzy equality comparison:
+    *         - `true` if the two instances are approximately equal within the tolerance `p`.
+    *         - `false` otherwise.
+    *         If the comparison cannot be performed, the `Try` contains a failure with an appropriate exception.
+    */
+  def fuzzyEqv(confidence: Double)(that: Eager): Try[Boolean]
+
+  /**
+    * Compares two instances of the `Eager` type and returns the result of the comparison.
+    *
+    * @param x the first `Eager` instance to compare
+    * @param y the second `Eager` instance to compare
+    * @return a `Try[Int]` containing the result of the comparison, where a negative value indicates that `x` is less than `y`, zero indicates equality, and a positive value indicates
+    *         that `x` is greater than `y`
+    */
+  def compare(x: Eager, y: Eager): Try[Int]
+
+  /**
+    * Compares two instances of `Eager` using a fuzzy comparison approach with a specified tolerance.
+    * The comparison determines their relative ordering.
+    *
+    * @param p the tolerance level as a `Double`; smaller values indicate stricter thresholds for comparison.
+    * @param x the first `Eager` instance to compare.
+    * @param y the second `Eager` instance to compare.
+    * @return a `Try[Int]` indicating the result of the comparison:
+    *         - A negative integer if `x` is less than `y`.
+    *         - Zero if `x` is approximately equal to `y` within the specified tolerance `p`.
+    *         - A positive integer if `x` is greater than `y`.
+    *         - A `Failure` containing an exception if the comparison cannot be performed.
+    */
+  def fuzzyCompare(p: Double)(x: Eager, y: Eager): Try[Int]
+
+/**
   * A trait representing `Eager` computations or values, which are eagerly 
   * evaluated and have a canonical form. The `Eager` trait provides mechanisms 
   * for operations such as normalization, comparisons, and arithmetic operations 
@@ -32,6 +89,8 @@ import scala.util.{Failure, Success, Try}
   * (`fuzzy` operations) and exact ones.
   */
 trait Eager extends Valuable with Approximate with DyadicOps:
+
+  override def category: String = "Eager"
 
   /**
     * Retrieves an optional name associated with this instance.
@@ -62,6 +121,51 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     * @return the materialized `Eager` instance representing the resolved value
     */
   lazy val materialize: Eager = this
+
+  /**
+    * The product of this and another value: eager where both are, lazy where either is (#1026).
+    *
+    * @param other the other value.
+    * @return the product.
+    */
+  override def product(other: Valuable): Valuable = other match
+    case e: Eager => multiply(e).get // NOTE this should never fail. Famous last words!
+    case _ => super.product(other)
+
+  /**
+    * The sum of this and another value: eager where both are, lazy where either is (#1026).
+    *
+    * @param other the other value.
+    * @return the sum.
+    * @note throws AlgebraException if two `Eager` instances cannot be added, such as two Euler numbers
+    */
+  override def sum(other: Valuable): Valuable = other match
+    case e: Eager => add(e).get
+    case _ => super.sum(other)
+
+  /**
+    * This `Valuable` instance as a `Structure`, if it is one.
+    *
+    * NOTE until 1.14.0 this was `asMonotone: Structure`, which threw where this is `None` (#519). Until 1.16.0 it was
+    * declared on `Valuable` (#1026); a `Lazy` value has no `Structure` until it is materialized.
+    *
+    * @return `Some` of the current instance if it is a `Structure`, otherwise `None`.
+    */
+  lazy val maybeStructure: Option[Structure] = this match
+    case m: Structure => Some(m)
+    case _ => None
+
+  /**
+    * Attempts to cast this instance to a `Number`.
+    * If the instance is of type `Number`, it is wrapped in an `Option` and returned.
+    * Otherwise, returns `None`.
+    *
+    * @return an `Option` containing the instance as a `Number` if applicable, or `None` if not.
+    */
+  // NOTE until 1.16.0 declared on `Valuable` (#1026).
+  lazy val asNumber: Option[Number] = this match
+    case n: Number => Some(n)
+    case _ => None
 
   /**
     * Attempts to convert the current object to an instance of `Eager` using an approximation method.
@@ -193,7 +297,7 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     * @note Throws [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the conversion is not possible.
     */
   def toField: Field =
-    FP.recover(valuableToMaybeField(this))(AlgebraException(s"Eager.toField: Cannot convert $this to a Field"))
+    FP.recover(Eager.valuableToMaybeField(this))(AlgebraException(s"Eager.toField: Cannot convert $this to a Field"))
 
   /**
     * Attempts to add two Eager instances, returning the result wrapped in a Try.
@@ -204,7 +308,10 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     * @return A Try[Eager] containing the result of the addition if successful, 
     *         or a Failure if the addition cannot be performed.
     */
+  // NOTE an exact complex operand is added, multiplied, subtracted or divided as an ExactComplex, so that i·√3 stays
+  // exact; until 1.16.0 these failed, and the expression was approximated through core's Complex (#1089).
   private def addEagers(x: Eager, y: Eager): Try[Eager] = (x, y) match
+    case ExactComplex.Operands(a, b)  => FP.toTry(a.plus(b).map(_.normalize))(Failure(AlgebraException(s"Cannot add $x and $y exactly")))
     case (a: Structure, b: Structure) => a.add(b)
     case (a: Solution, b: Solution)   => Success(a + b)
     case _                            => Failure(AlgebraException(s"Cannot add $x and $y"))
@@ -218,6 +325,7 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     *         or a Failure with an AlgebraException if the multiplication cannot be performed
     */
   private def multiplyEagers(x: Eager, y: Eager): Try[Eager] = (x, y) match
+    case ExactComplex.Operands(a, b)      => FP.toTry(a.times(b).map(_.normalize))(Failure(AlgebraException(s"Cannot multiply $x and $y exactly")))
     case (a: Structure, b: Structure)     => a.multiply(b)
     case (a: Nat, b: Nat)                 => Success(Nat.natIsSemiring.times(a, b))
     case (a: Algebraic, b: Algebraic)     => Success(a * b)
@@ -236,6 +344,7 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     *         or a failure with an `AlgebraException` if the operation is not supported for the provided inputs
     */
   private def subtractEagers(x: Eager, y: Eager): Try[Eager] = (x, y) match
+    case ExactComplex.Operands(a, b)  => FP.toTry(a.plus(b.negate).map(_.normalize))(Failure(AlgebraException(s"Cannot subtract $y from $x exactly")))
     case (a: Structure, b: Structure) => a.subtract(b)
     case _                            => Failure(AlgebraException(s"Cannot subtract $y from $x"))
 
@@ -251,6 +360,7 @@ trait Eager extends Valuable with Approximate with DyadicOps:
     *         if the operation is not supported for the provided inputs
     */
   private def divideEagers(x: Eager, y: Eager): Try[Eager] = (x, y) match
+    case ExactComplex.Operands(a, b)  => FP.toTry(b.reciprocal.flatMap(a.times).map(_.normalize))(Failure(AlgebraException(s"Cannot divide $x by $y exactly")))
     case (a: Structure, b: Structure) => a.divide(b)
     case _                            => Failure(AlgebraException(s"Cannot divide $x by $y"))
 
@@ -260,6 +370,105 @@ trait Eager extends Valuable with Approximate with DyadicOps:
   * strings, long integers, or specific types of mathematical fields.
   */
 object Eager:
+
+  /**
+    * The value `v` materializes to, as an `Eager`.
+    *
+    * NOTE `Valuable.materialize` gives a `Valuable` since 1.16.0, because `algebra.core` does not know `Eager` (#1026).
+    * `Eager` and `Expression` narrow it; this is for a value whose static type is only `Valuable`.
+    *
+    * @param v any value.
+    * @return its materialized value.
+    * @note throws AlgebraException if it does not materialize to an `Eager`, which no value in this library does.
+    */
+  def materialize(v: Valuable): Eager = v.materialize match
+    case e: Eager => e
+    case x => throw AlgebraException(s"Eager.materialize: $v materialized to $x, which is not Eager")
+  /**
+    * Attempts to convert a given eager `Valuable` instance into an `Option[Field]`.
+    * NOTE until 1.16.0 this, and the extractor `unapply`, were in object `Valuable` (#1026).
+    * This method performs pattern matching on the input `Valuable` object to map
+    * it to a corresponding `Field` representation if possible. If no valid mapping
+    * exists, it returns `None`.
+    *
+    * @param v the `Valuable` instance that is to be converted into an `Option[Field]`.
+    * @return `Some(Field)` if the conversion is successful, or `None` if the
+    *         `Valuable` cannot be converted.
+    */
+  def valuableToMaybeField(v: Valuable): Option[Field] = v match
+    case Complex(complex) =>
+      Some(complex)
+    case Real(x, fo) =>
+      Some(numerical.RealField(realToNumber(x, fo)))
+    case q: Q =>
+      Some(rationalToField(q.toRational, PureNumber))
+    case Angle(radians, _) =>
+      Some(numerical.RealField(numberToField(radians).x.make(core.inner.Radian)))
+    case NaturalExponential(x) =>
+      Some(numerical.RealField(numberToField(x).x.make(core.inner.NatLog)))
+    case i@InversePower(2, x) if x.signum == -1 =>
+      i.asComplex.map(_.complex)
+    case InversePower(n, x) =>
+      Some(numberToField(x).power(FuzzyNumber(Value.fromRational(Rational(n).invert), PureNumber, None)))
+    case _ =>
+      None // NOTE v should be an Expression in this case (but expressions are not known in this package).
+
+  /**
+    * Extractor method to convert a `Valuable` instance into an `Option` containing its corresponding `Field` representation.
+    * This allows for safe pattern matching and handling of `Valuable` objects that may or may not be convertible to a `Field`.
+    *
+    * @param v the `Valuable` instance to be converted into an `Option[Field]`
+    * @return `Some(Field)` if the conversion is successful, or `None` if it fails
+    */
+  def unapply(v: Valuable): Option[numerical.Field] = valuableToMaybeField(v)
+
+  /**
+    * Converts a `Number` into a corresponding `Field` representation.
+    * The input number is matched against various cases to determine its specific type
+    * (e.g., RationalNumber, Real, WholeNumber) and is subsequently converted.
+    * If the conversion is not supported for the given `Number` type, a `AlgebraException` is thrown.
+    *
+    * @param number the `Number` to be converted into a `Field`. It can represent different
+    *               numerical types such as RationalNumber, algebra.Real, or WholeNumber.
+    * @note Throws an [[com.phasmidsoftware.number.algebra.util.AlgebraException]] if the input `Number` cannot be converted into a `Field`.
+    */
+  private def numberToField(number: Number) = number match
+    case RationalNumber(r, _) =>
+      rationalToField(r, PureNumber)
+    case Real(x, fo) =>
+      numerical.RealField(realToNumber(x, fo))
+    case WholeNumber(x) =>
+      numerical.RealField(FuzzyNumber(Value.fromRational(Rational(x)), PureNumber, None))
+    case _ =>
+      throw AlgebraException(s"Valuable.numberToField: Cannot convert $number to a Field")
+
+  /**
+    * Converts a `Rational` value into a `Field` representation, taking into account a specific `Representation`.
+    *
+    * @param rational the `Rational` number to be converted into a `Field`.
+    * @param rep      the scaling `Representation` to be applied to the conversion.
+    * @return a `Real` representation of the `Rational` number scaled by the given `Representation`.
+    */
+  private def rationalToField(rational: Rational, rep: Representation) = numerical.RealField(FuzzyNumber(Value.fromRational(rational), rep, None))
+
+  /**
+    * Convert an algebra `Real`'s value and fuzz into a `numerical.Number`.
+    *
+    * NOTE the two cases are not symmetrical, and that is #682's invariant showing through. An
+    * EXACT Real keeps its Rational, because an `ExactNumber` may hold one. A FUZZY Real cannot:
+    * a fuzzy `numerical.Number` always carries a Double, so any precision beyond that is dropped
+    * here. This is the boundary at which a high-precision constant loses its digits (#689).
+    *
+    * @param x  the value, as a Rational.
+    * @param fo the optional fuzziness.
+    * @return an ExactNumber if fo is None, otherwise a FuzzyNumber.
+    */
+  private def realToNumber(x: Rational, fo: Option[Fuzziness[Double]]): numerical.FuzzyNumber = fo match
+    case Some(_) =>
+      FuzzyNumber(Value.fromDouble(Some(x.toDouble)), PureNumber, fo)
+    case None =>
+      FuzzyNumber(Value.fromRational(x), PureNumber, None)
+
   /**
     * A lazily initialized constant representing the number zero, encapsulated in an `Eager` object.
     * This value is pre-defined and serves as the canonical representation of zero within the `Eager` type.
@@ -382,7 +591,7 @@ object Eager:
   /**
     * Exact value of iPi.
     */
-  lazy val iPi: Eager = Complex(ComplexCartesian(0, numerical.FuzzyNumber.pi))
+  lazy val iPi: Eager = FuzzyComplex(ComplexCartesian(0, numerical.FuzzyNumber.pi))
 
   /**
     * A lazily initialized constant for infinity: an `Eager` instance that encapsulates
@@ -512,7 +721,7 @@ object Eager:
   def apply(field: numerical.Field): Eager =
     field match {
       case numerical.RealField(n) => Structure(n)
-      case c: numerical.Complex   => Complex(c)()
+      case c: numerical.Complex   => FuzzyComplex(c)
       case _                      => throw AlgebraException(s"Valuable.apply: Algebraic not yet implemented: $field")
     }
 
@@ -670,10 +879,19 @@ object Eager:
         summon[DyadicOperator[Nat]].op(f)(a, b)
 
       // Cross-type operations:
+      // NOTE a real Complex is converted, and one that is not is passed on as it is, for f to handle (#1089).
+      // Until 1.16.0 the operands of (Complex, Structure) were swapped, wrong for subtract and divide, and a Complex
+      // that was not real failed here, before f could see it.
       case (a: Structure, b: Complex) =>
-        tryConvertAndOp(f)(a, b)
+        complexToEager(b) match {
+          case Some(e) => op(f)(a, e.asInstanceOf[B])
+          case None => f(a, b)
+        }
       case (a: Complex, b: Structure) =>
-        op(f)(b, a.asInstanceOf[B])
+        complexToEager(a) match {
+          case Some(e) => op(f)(e, b)
+          case None => f(a, b)
+        }
       case (a: Structure, b: Nat) =>
         tryConvertAndOp(f)(a, b)
       case (a: Nat, b: Structure) =>
@@ -713,15 +931,6 @@ object Eager:
   }
 
   private def tryConvertAndOp[T <: Eager, Z](f: (Eager, T) => Try[Z])(s: Structure, e: T): Try[Z] = e match {
-    case c: Complex =>
-      complexToEager(c) match {
-        case Some(struct: Structure) =>
-          f(struct, s.asInstanceOf[T])
-        case Some(other) =>
-          summon[DyadicOperator[Eager]].op(f)(s, other.asInstanceOf[T])
-        case _ =>
-          Failure(AlgebraException(s"Unexpected tryConvertAndOp: ${s.getClass.getSimpleName} === ${e.getClass.getSimpleName}"))
-      }
     case n: Nat =>
       f(WholeNumber(n.toBigInt), s.asInstanceOf[T])
     case _ =>
@@ -736,6 +945,7 @@ object Eager:
     else
       Failure(AlgebraException(s"Eager.tryImaginary: $x is not negative"))
 
-  private def complexToEager(c: Complex): Option[Eager] =
-    FP.whenever(c.complex.isReal && c.complex.isExact)(c.complex.asReal.map(Eager(_)))
+  private def complexToEager(c: Complex): Option[Eager] = c match
+    case e: ExactComplex => Option.when(!e.isComplex)(e.normalize)
+    case _ => FP.whenever(c.complex.isReal && c.complex.isExact)(c.complex.asReal.map(Eager(_)))
 

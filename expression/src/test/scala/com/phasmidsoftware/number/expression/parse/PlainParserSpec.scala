@@ -272,5 +272,64 @@ class PlainParserSpec extends AnyFlatSpec with should.Matchers {
     p.apply("1+2i").map(_.materialize.render(4)) shouldBe Success("1+2i")
     p.apply("1+2i").map(_.materialize.render(3)) shouldBe Success("###")
   }
-}
 
+  behavior of "arithmetic into the complex plane (#1089)"
+
+  it should "keep an imaginary value exact under arithmetic, as the issue's table expects" in {
+    // DERIVED: i·√3 = √3·i = i√3; 2·√-3 = 2i√3; 1 + i√3 and 1 + √-3 are the same value.
+    for ((w, x) <- Seq("i*sqrt(3)" -> "i√3", "sqrt(3)*i" -> "i√3", "2*sqrt(-3)" -> "2i√3", "1+i√3" -> "(1+i√3)", "1+sqrt(-3)" -> "(1+i√3)", "sqrt(-3)" -> "i√3"))
+      withClue(s"$w: ") {
+        materialized(w) shouldBe Success(("ExactComplex", x, true))
+        p.apply(x).map(_.materialize.render) shouldBe Success(x)
+      }
+  }
+
+  it should "give an exact real where the imaginary parts cancel" in {
+    // DERIVED: i·√-3 = i·i√3 = -√3; (1 + i√3)(1 - i√3) = 1 + 3 = 4; (1 + i√3) + (1 - i√3) = 2; (1 + i√3)³ = -8.
+    for ((w, x) <- Seq("i*sqrt(-3)" -> "-√3", "(1+i√3)*(1-i√3)" -> "4", "(1+i√3)+(1-i√3)" -> "2", "(1+i√3)^3" -> "-8"))
+      withClue(s"$w: ") {
+        materialized(w).map(t => (t._2, t._3)) shouldBe Success((x, true))
+      }
+  }
+
+  it should "negate, invert and raise to a whole power exactly" in {
+    // DERIVED: 1/(1 + i) = (1 - i)/2; 2i/(1 + i) = 1 + i; (1 + i)² = 2i; (1 + i)³ = -2 + 2i; (1 + i)^-2 = 1/(2i) = -½i;
+    // ½ - i·√¾ is ½ - i√¾, the value of e^(-i𝛑/3).
+    for ((w, x) <- Seq("-(1+i√3)" -> "(-1-i√3)", "-i√3" -> "-i√3", "1/(1+i)" -> "(½-½i)", "(2*i)/(1+i)" -> "(1+i)",
+      "(1+i)^2" -> "2i", "(1+i)^3" -> "(-2+2i)", "(1+i)^-2" -> "-½i", "1/2-i*sqrt(3/4)" -> "(½-i√¾)"))
+      withClue(s"$w: ") {
+        materialized(w) shouldBe Success(("ExactComplex", x, true))
+        p.apply(x).map(_.materialize.render) shouldBe Success(x)
+      }
+  }
+
+  it should "add an imaginary root to a real root of another field" in {
+    // NOTE each part is in one field, so this is exact; until 1.16.0 it failed with a logic error.
+    materialized("i√2+√3") shouldBe Success(("ExactComplex", "(√3+i√2)", true))
+  }
+
+  behavior of "a stated fuzz, held exactly (#1088)"
+
+  it should "hold the fuzz as it was written" in {
+    // DERIVED: 0.005 = 1/200; 0.61% = 61/10000; 1.234% = 617/50000; (5) in the last of three places is 5/1000 = 1/200.
+    for ((w, x) <- Seq("9.81±0.005" -> Rational(1, 200), "67.65±0.61%" -> Rational(61, 10000), "67.65±1.234%" -> Rational(617, 50000),
+      "9.810(5)" -> Rational(1, 200), "9.81*" -> Rational(1, 200)))
+      withClue(s"$w: ") {
+        p.apply(w).map(_.materialize).collect { case r: Real => r.fuzz.flatMap(_.stated) } shouldBe Success(Some(x))
+      }
+  }
+
+  it should "render a stated percentage as it was written, and read it back" in {
+    // NOTE until 1.16.0 these were 67.65±1.2% and 2.0±0.012%, which read back as narrower intervals.
+    for ((w, x) <- Seq("67.65±1.234%" -> "67.65±1.234%", "2±0.0123%" -> "2.0±0.0123%"))
+      withClue(s"$w: ") {
+        materialized(w).map(_._2) shouldBe Success(x)
+        fuzzy(x) shouldBe fuzzy(w)
+      }
+  }
+
+  it should "not understate a stated percentage to fit a width" in {
+    // NOTE until 1.16.0 this was 67.65±1.2%, which fitted by understating the tolerance; 7.*E+01 claims ±5.
+    p.apply("67.65±1.234%").map(_.materialize.render(10)) shouldBe Success("7.*E+01")
+  }
+}

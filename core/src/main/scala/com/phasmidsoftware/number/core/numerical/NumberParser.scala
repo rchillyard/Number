@@ -71,7 +71,8 @@ abstract class BaseNumberParser extends BaseRationalParser with Spellings {
         }
         zo map (x => {
           val i = getExponent - realNumber.fractionalPart.length
-          AbsoluteFuzz[Double](Rational(x).applyExponent(i).toDouble, shape)
+          val r = Rational(x).applyExponent(i)
+          AbsoluteFuzz[Double](r.toDouble, shape, Some(r))
         })
     }
 

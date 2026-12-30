@@ -31,6 +31,8 @@ import scala.util.{Success, Try}
   * But note that doing that destroys the Peano aspect of this class (keep in mind that we also have WholeNumber).
   */
 sealed trait Nat extends Eager with N {
+
+  override def category: String = "Nat"
   /**
     * Retrieves an optional name associated with this instance.
     *

@@ -12,7 +12,7 @@ classDiagram
     -def wiggle(confidence:Double) T
     -val asPercentage String
     -val magnitude T
-    ...(5 more)
+    ...(7 more)
   }
   class AbstractInfiniteSeries {
     <<abstract>>
@@ -303,6 +303,7 @@ classDiagram
     +def getQualifiedString(t:T,forceScientific:Boolean) Tuple2~Boolean,Strin
     +def normalize(t:T,relative:Boolean) Option~Fuzziness~T~~
     +def normalizeShape Fuzziness~T~
+    +def stated Option~Rational~
     +def thresholdConfidence(x:Double) Double
     +def transform~..~ _
     +def wiggle(confidence:Double) T
@@ -655,7 +656,7 @@ classDiagram
     -def wiggle(confidence:Double) T
     -val normalizeShape Fuzziness~T~
     -val rendersAsPercentage Boolean
-    ...(4 more)
+    ...(5 more)
   }
   class RepeatingDecimal {
     -def value Try~Rational~

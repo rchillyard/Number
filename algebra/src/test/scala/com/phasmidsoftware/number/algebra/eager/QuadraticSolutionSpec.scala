@@ -521,10 +521,12 @@ class QuadraticSolutionSpec extends AnyFlatSpec with Matchers {
     iRootTwo.maybeRep(AnyContext) shouldBe Some(Composite)
   }
 
+  // NOTE until 1.16.0 an imaginary solution normalized to itself; it is an ExactComplex now, and still not real (#1089).
   it should "not normalize an imaginary solution to a real number" in {
-    i.normalize shouldBe i
-    iRootTwo.normalize shouldBe iRootTwo
-    i.copy(base = WholeNumber(3))(None).normalize shouldBe i.copy(base = WholeNumber(3))(None)
+    i.normalize shouldBe ExactComplex.i
+    iRootTwo.normalize.render shouldBe "i√2"
+    i.copy(base = WholeNumber(3))(None).normalize.render shouldBe "(3+i)"
+    for (x <- Seq(i, iRootTwo, i.copy(base = WholeNumber(3))(None))) x.normalize should matchPattern { case c: ExactComplex if c.isComplex => }
   }
 
   it should "normalize an imaginary solution whose offset term vanishes to its base" in {
@@ -870,17 +872,21 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
     LinearSolution(surd)().negate shouldBe QuadraticSolution(WholeNumber.zero, surd, -1, false)
   }
 
-  it should "negate a quadratic solution whose base is a surd through its approximation (#1011)" in {
-    val surd = InversePower(2, WholeNumber(2))
-    val q = new QuadraticSolution(surd, WholeNumber.one, 1)(None)
-    val negated = q.negate
-    negated.base shouldBe a[Real]
-    negated.offset shouldBe WholeNumber.one
-    negated.coefficient shouldBe -1
-    // Wolfram: -(Sqrt[2] + 1) = -2.4142135623730950488...
-    negated.approximate.toDouble shouldBe -2.414213562373095 +- 1E-15
-    // DERIVED: negating twice gives the value back, now with a Real base.
-    negated.negate.approximate.toDouble shouldBe q.approximate.toDouble +- 1E-15
+  it should "not build a quadratic solution whose base is not a Scalar (#1018)" in {
+    // Until 1.16.0 the base was any Structure, and negate made a surd base fuzzy (#1011).
+    "new QuadraticSolution(InversePower(2, WholeNumber(2)), WholeNumber.one, 1)(None)" shouldNot typeCheck
+    "QuadraticSolution(InversePower(2, WholeNumber(2)), WholeNumber.one, 1, false)" shouldNot typeCheck
+  }
+
+  it should "negate a quadratic solution exactly (#1018)" in {
+    // DERIVED: -(1 + √2) = -1 - √2, the base negated and the coefficient flipped.
+    val q = QuadraticSolution(WholeNumber.one, InversePower(2, WholeNumber(2)), 1, false)
+    q.negate shouldBe QuadraticSolution(WholeNumber(-1), InversePower(2, WholeNumber(2)), -1, false)
+    q.negate.isExact shouldBe true
+    q.negate.negate shouldBe q
+    // DERIVED: a Scalar negates to a Scalar, so the base needs no conversion.
+    val minusTwo: Scalar = (WholeNumber(2): Scalar).negate
+    minusTwo shouldBe WholeNumber(-2)
   }
 
   it should "still cancel the surd when the two branches are added" in {
@@ -896,5 +902,26 @@ class LinearSolutionSpec extends AnyFlatSpec with Matchers {
   }
   it should "give a Failure from Eager.multiply when LinearSolution * Rational is unsupported, not throw" in {
     (LinearSolution(WholeNumber(2).squareRoot): Eager).multiply(RationalNumber(3)).isFailure shouldBe true
+  }
+
+  behavior of "QuadraticSolution.add(Rational), done in algebra (#521)"
+
+  it should "add a rational to an exact base exactly" in {
+    // DERIVED: (½ + √5) + ½ = 1 + √5; (1 - √2) + ⅓ = ⅓·4 - √2.
+    val root5 = InversePower(2, WholeNumber(5))
+    QuadraticSolution(RationalNumber(Rational(1, 2)), root5, 1, false).add(Rational(1, 2)) shouldBe QuadraticSolution(WholeNumber(1), root5, 1, false)
+    val root2 = InversePower(2, WholeNumber(2))
+    QuadraticSolution(WholeNumber(1), root2, -1, false).add(Rational(1, 3)) shouldBe QuadraticSolution(RationalNumber(Rational(4, 3)), root2, -1, false)
+  }
+  it should "keep the fuzz of a Real base" in {
+    // NOTE until 1.16.0 the sum went through core's Value and dropped the fuzz, so the result was exact.
+    val root5 = InversePower(2, WholeNumber(5))
+    val sum = QuadraticSolution(Real(1.5, 0.1), root5, 1, false).add(Rational(1, 2))
+    sum match {
+      case QuadraticSolution(r: Real, _, _, _) =>
+        r.value shouldBe Rational(2)
+        r.fuzz.isDefined shouldBe true
+      case x => fail(s"not a QuadraticSolution with a Real base: $x")
+    }
   }
 }

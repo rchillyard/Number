@@ -1,5 +1,7 @@
 // build.sbt for the Number project
 
+import com.typesafe.tools.mima.core._
+
 ThisBuild / organization := "com.phasmidsoftware"
 
 // NOTE a minor version after a release: under pvp 1.16.0 may break binary compatibility with 1.15.6.
@@ -124,12 +126,177 @@ testAll := {
 // across all the Phasmid libraries, so the snippet stays correct if a name is ever capitalised.
 lazy val mimaSettings = Seq(
   mimaPreviousArtifacts := Set(organization.value %% moduleName.value % previousRelease),
-  // NOTE there are no filters: 1.15.0's 124 were retired once it was published (#1016), as 1.14.0's
-  // were (#923), 1.13.0's (#798) and 1.12.0's (#686). A filter kept past the release it was written
-  // for silently excuses the same break happening again. The next deliberate break adds its filters
-  // here, in `mimaBinaryIssueFilters ++= Seq(...)`, copied verbatim from MiMa's own failing output,
-  // and re-adds `import com.typesafe.tools.mima.core._` at the top of this file, which the problem
-  // types need. Number keeps its filters here rather than in src/main/mima-filters/.
+  // NOTE these filters are for 1.16.0 only: retire them once it is published, as 1.15.0's 124 were (#1016),
+  // 1.14.0's (#923), 1.13.0's (#798) and 1.12.0's (#686). A filter kept past the release it was written
+  // for silently excuses the same break happening again. Each deliberate break adds its filters below,
+  // under a heading naming its issue, copied verbatim from MiMa's own failing output.
+  mimaBinaryIssueFilters ++= Seq(
+    // #1026: the algebra.core <-> algebra.eager cycle. Approximate, the Can traits (with Scalable and
+    // CanPower) and DyadicOps moved from algebra.core to algebra.eager; Valuable.materialize gives a
+    // Valuable; Lazy.unit takes a Valuable; maybeStructure, asNumber, valuableToMaybeField and the
+    // Valuable extractor moved to Eager; TypeSafe.category is overridden per category.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Valuable.$init$(com.phasmidsoftware.number.algebra.core.Valuable)Unit"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Valuable.asNumber()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Valuable.maybeStructure()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Valuable.unapply(com.phasmidsoftware.number.algebra.core.Valuable)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Valuable.valuableToMaybeField(com.phasmidsoftware.number.algebra.core.Valuable)scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.AbstractRoot.asNumber()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.AbstractRoot.maybeStructure()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.AbstractTranscendental.asNumber()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.AbstractTranscendental.maybeStructure()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Aggregate.asNumber()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Aggregate.maybeStructure()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.BinaryFunction.asNumber()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.BinaryFunction.maybeStructure()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Euler.asNumber()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Euler.maybeStructure()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Expression.unit(com.phasmidsoftware.number.algebra.eager.Eager)com.phasmidsoftware.number.algebra.core.Lazy"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.External.asNumber()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.External.maybeStructure()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Noop.asNumber()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.Noop.maybeStructure()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.UniFunction.asNumber()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.UniFunction.maybeStructure()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ValueExpression.asNumber()scala.Option"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.expression.expr.ValueExpression.maybeStructure()scala.Option"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.core.Lazy.unit(com.phasmidsoftware.number.algebra.eager.Eager)com.phasmidsoftware.number.algebra.core.Lazy"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.AbstractRoot.unit(com.phasmidsoftware.number.algebra.eager.Eager)com.phasmidsoftware.number.algebra.core.Lazy"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.AbstractTranscendental.unit(com.phasmidsoftware.number.algebra.eager.Eager)com.phasmidsoftware.number.algebra.core.Lazy"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Aggregate.unit(com.phasmidsoftware.number.algebra.eager.Eager)com.phasmidsoftware.number.algebra.core.Lazy"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.BinaryFunction.unit(com.phasmidsoftware.number.algebra.eager.Eager)com.phasmidsoftware.number.algebra.core.Lazy"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Euler.unit(com.phasmidsoftware.number.algebra.eager.Eager)com.phasmidsoftware.number.algebra.core.Lazy"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.External.unit(com.phasmidsoftware.number.algebra.eager.Eager)com.phasmidsoftware.number.algebra.core.Lazy"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.Noop.unit(com.phasmidsoftware.number.algebra.eager.Eager)com.phasmidsoftware.number.algebra.core.Lazy"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.UniFunction.unit(com.phasmidsoftware.number.algebra.eager.Eager)com.phasmidsoftware.number.algebra.core.Lazy"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.expression.expr.ValueExpression.unit(com.phasmidsoftware.number.algebra.eager.Eager)com.phasmidsoftware.number.algebra.core.Lazy"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.core.Valuable.materialize()com.phasmidsoftware.number.algebra.eager.Eager"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.Angle.*(Int)com.phasmidsoftware.number.algebra.core.Scalable"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.InversePower.*(Int)com.phasmidsoftware.number.algebra.core.Scalable"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.LinearSolution.*(Int)com.phasmidsoftware.number.algebra.core.Scalable"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.*(Int)com.phasmidsoftware.number.algebra.core.Scalable"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber.*(Int)com.phasmidsoftware.number.algebra.core.Scalable"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.Real.*(Int)com.phasmidsoftware.number.algebra.core.Scalable"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.*(Int)com.phasmidsoftware.number.algebra.core.Scalable"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.expression.algebraic.LinearEquation.*(Int)com.phasmidsoftware.number.algebra.core.Scalable"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.expression.algebraic.QuadraticEquation.*(Int)com.phasmidsoftware.number.algebra.core.Scalable"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.expression.algebraic.Equation.*(com.phasmidsoftware.number.core.inner.Rational)com.phasmidsoftware.number.algebra.eager.Scalable"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.expression.expr.AtomicExpression.approximation(Boolean)scala.Option"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.expression.expr.CompositeExpression.approximation(Boolean)scala.Option"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.expression.expr.Expression.approximation(Boolean)scala.Option"),
+    ProblemFilters.exclude[InheritedNewAbstractMethodProblem]("com.phasmidsoftware.number.expression.expr.Multiple.approximation(Boolean)scala.Option"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.Approximate"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.Can"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.CanAdd"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.CanAddAndSubtract"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.CanMultiply"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.CanMultiplyAndDivide"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.CanNegate"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.CanPower"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.DyadicOps"),
+    ProblemFilters.exclude[MissingClassProblem]("com.phasmidsoftware.number.algebra.core.Scalable"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Algebraic"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Angle"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.BinaryExponential"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Complex"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Eager"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.ExactNumber"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Exponential"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Functional"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.InversePower"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.LinearSolution"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Nat"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.NatZero$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.NaturalExponential"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Number"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Radians"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.RationalValued"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Real"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Real$Infinity$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Scalar"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Solution"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Succ"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.Transformed"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.algebraic.Equation"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.algebraic.LinearEquation"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.algebraic.QuadraticEquation"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.AbstractRoot"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.AbstractTranscendental"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Aggregate"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.AtomicExpression"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.BiFunction"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.BinaryFunction"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.CompositeExpression"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.E$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Euler"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.EulerMascheroni$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Expression"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.External"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Half$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.I$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Infinity$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.L2$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.LgE$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.LinearRoot"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Literal"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.MinusOne$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Multiple"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.NamedConstant"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Noop"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.One$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Pi$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.QuadraticRoot"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Root"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.ScalarConstant"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Transcendental"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Two$"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.UniFunction"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.ValueExpression"),
+    ProblemFilters.exclude[MissingTypesProblem]("com.phasmidsoftware.number.expression.expr.Zero$"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Lazy.unit(com.phasmidsoftware.number.algebra.core.Valuable)com.phasmidsoftware.number.algebra.core.Lazy"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.core.Valuable.materialize()com.phasmidsoftware.number.algebra.core.Valuable"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Eager.com$phasmidsoftware$number$algebra$eager$Eager$$super$product(com.phasmidsoftware.number.algebra.core.Valuable)com.phasmidsoftware.number.algebra.core.Valuable"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Eager.com$phasmidsoftware$number$algebra$eager$Eager$$super$sum(com.phasmidsoftware.number.algebra.core.Valuable)com.phasmidsoftware.number.algebra.core.Valuable"),
+    // #1027: the expression.algebraic <-> expression.expr cycle. An Equation is a Branched[Solution]: its
+    // branch is the solution itself, not a Literal of it.
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.expression.algebraic.LinearEquation.branched(Int)com.phasmidsoftware.number.expression.expr.Expression"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.expression.algebraic.QuadraticEquation.branched(Int)com.phasmidsoftware.number.expression.expr.Expression"),
+    // #1089: algebra's Complex is a trait. The case class that wrapped core's Complex is FuzzyComplex, and an exact
+    // complex value made from algebra's types is an ExactComplex. MiMa reports the class-to-trait change once, and
+    // no longer checks the members of the class it replaces.
+    ProblemFilters.exclude[IncompatibleTemplateDefProblem]("com.phasmidsoftware.number.algebra.eager.Complex"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Complex.apply(com.phasmidsoftware.number.core.numerical.Complex,scala.Option)com.phasmidsoftware.number.algebra.eager.Complex"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.Complex.unapply(com.phasmidsoftware.number.algebra.eager.Complex)com.phasmidsoftware.number.algebra.eager.Complex"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Complex.<init>$default$2(com.phasmidsoftware.number.core.numerical.Complex)scala.Option"),
+    // #1018: QuadraticSolution.base is a Scalar, in the constructor, copy, apply and Algebraic.apply.
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.Algebraic.apply(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int)com.phasmidsoftware.number.algebra.eager.Algebraic"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.<init>$default$5(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int,Boolean)scala.Option"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.apply(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int,Boolean)com.phasmidsoftware.number.algebra.eager.QuadraticSolution"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.apply(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int,Boolean,scala.Option)com.phasmidsoftware.number.algebra.eager.QuadraticSolution"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.copy(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int,Boolean,scala.Option)com.phasmidsoftware.number.algebra.eager.QuadraticSolution"),
+    ProblemFilters.exclude[IncompatibleMethTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.this(com.phasmidsoftware.number.algebra.eager.Structure,com.phasmidsoftware.number.algebra.eager.Structure,Int,Boolean,scala.Option)Unit"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution._1()com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.QuadraticSolution.copy$default$1()com.phasmidsoftware.number.algebra.eager.Structure"),
+    // #1018: Scalar is Negatable[Scalar], so negate gives a Scalar, where it gave a Structure.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.algebra.eager.Scalar.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.Angle.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.RationalNumber.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.algebra.eager.WholeNumber.negate()com.phasmidsoftware.number.algebra.eager.Structure"),
+    // #1088: AbsoluteFuzz and RelativeFuzz hold the fuzz as stated, a third field with a default; the extractors
+    // still match two fields, and equality and hashing ignore it.
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AbsoluteFuzz.apply(java.lang.Object,com.phasmidsoftware.number.core.inner.Shape,com.phasmidsoftware.number.core.inner.HasValue)com.phasmidsoftware.number.core.inner.AbsoluteFuzz"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AbsoluteFuzz.copy(java.lang.Object,com.phasmidsoftware.number.core.inner.Shape,com.phasmidsoftware.number.core.inner.HasValue)com.phasmidsoftware.number.core.inner.AbsoluteFuzz"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.AbsoluteFuzz.this(java.lang.Object,com.phasmidsoftware.number.core.inner.Shape,com.phasmidsoftware.number.core.inner.HasValue)Unit"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.apply(Double,com.phasmidsoftware.number.core.inner.Shape,com.phasmidsoftware.number.core.inner.HasValue)com.phasmidsoftware.number.core.inner.RelativeFuzz"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.copy(Double,com.phasmidsoftware.number.core.inner.Shape,com.phasmidsoftware.number.core.inner.HasValue)com.phasmidsoftware.number.core.inner.RelativeFuzz"),
+    ProblemFilters.exclude[DirectMissingMethodProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.this(Double,com.phasmidsoftware.number.core.inner.Shape,com.phasmidsoftware.number.core.inner.HasValue)Unit"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.inner.AbsoluteFuzz.unapply(com.phasmidsoftware.number.core.inner.AbsoluteFuzz)com.phasmidsoftware.number.core.inner.AbsoluteFuzz"),
+    ProblemFilters.exclude[IncompatibleResultTypeProblem]("com.phasmidsoftware.number.core.inner.RelativeFuzz.unapply(com.phasmidsoftware.number.core.inner.RelativeFuzz)com.phasmidsoftware.number.core.inner.RelativeFuzz"),
+    ProblemFilters.exclude[ReversedMissingMethodProblem]("com.phasmidsoftware.number.core.inner.Fuzziness.stated()scala.Option")
+  )
 )
 
 // ============================================================================
@@ -204,12 +371,15 @@ lazy val root = (project in file("."))
       // back, something has reached back up: read docs/architecture/package-dependencies.md
       // before adding it.
       //
-      // Approximate, Can, Context, TypeSafe and Valuable are meant to be the abstractions, and
-      // all five name concrete eager types (Eager, Complex, Real, Nat, Structure) directly.
-      Set("algebra.core", "algebra.eager"),
-      // Equation and QuadraticEquation are stated in terms of Expression, and Root, BiFunction
-      // and ExpressionExtractors pattern-match on them.
-      Set("expression.algebraic", "expression.expr")
+      // NOTE algebra.core <-> algebra.eager is UNTIED as of #1026 (1.16.0): Approximate, the Can traits
+      // and DyadicOps, which are stated in terms of the eager types, moved down into algebra.eager;
+      // Valuable.materialize gives a Valuable, which Eager and Expression narrow; and the method bodies
+      // that matched on eager types (category, the Field conversion, render(width)) moved to those types.
+      //
+      // NOTE expression.algebraic <-> expression.expr is UNTIED as of #1027 (1.16.0): an Equation's
+      // branch is its Solution, not a Literal of it, and the equations throw AlgebraException. So the
+      // list is empty: there is no package cycle in Number. A new one fails the build.
+      //
       // NOTE expression.mill <-> expression.parse, the parser-beside-its-type knot that #643
       // untied inside core, is UNTIED as of #768: the mill evaluates through MathAlgebra, so it
       // and its two parsers moved down into one package, algebra.grammar.mill, and both

@@ -671,4 +671,37 @@ class FuzzinessSpec extends AnyFlatSpec with should.Matchers {
     val sum = RealField(fuzzy).add(RealField(fuzzy))
     fuzzOf(sum) should matchPattern { case Some(AbsoluteFuzz(_, _: Trapezoid)) => }
   }
+
+  behavior of "a stated fuzz (#1088)"
+
+  it should "hold a fuzz built from written digits exactly, beside its Double" in {
+    // DERIVED: half the last of two places is 5·10⁻³ = 1/200; 67 in the last of four places is 67/10000.
+    Fuzziness.halfLastPlace(2).stated shouldBe Some(Rational(1, 200))
+    Fuzziness.lastPlaceDigits(67, 4).stated shouldBe Some(Rational(67, 10000))
+    Fuzziness.halfLastPlace(2) shouldBe AbsoluteFuzz(0.005, Box)
+  }
+
+  it should "leave the stated value out of equality, hashing, toString and the extractor" in {
+    val stated = AbsoluteFuzz(0.005, Box, Some(Rational(1, 200)))
+    val computed = AbsoluteFuzz(0.005, Box)
+    stated shouldBe computed
+    stated.hashCode shouldBe computed.hashCode
+    stated.toString shouldBe "AbsoluteFuzz(0.005,Box)"
+    stated match { case AbsoluteFuzz(m, s) => (m, s) shouldBe (0.005, Box) }
+    val relative = RelativeFuzz[Double](0.0061, Box, Some(Rational(61, 10000)))
+    relative shouldBe RelativeFuzz[Double](0.0061, Box)
+    relative.toString shouldBe "RelativeFuzz(0.0061,Box)"
+    relative match { case RelativeFuzz(t, s) => (t, s) shouldBe (0.0061, Box) }
+  }
+
+  it should "drop the stated value when a fuzz is computed from it" in {
+    Fuzziness.halfLastPlace(2).normalize(2.0, relative = true).flatMap(_.stated) shouldBe None
+    Fuzziness.halfLastPlace(2).normalize(2.0, relative = false).flatMap(_.stated) shouldBe Some(Rational(1, 200))
+  }
+
+  it should "write a stated percentage as it was stated" in {
+    // NOTE without the stated value, a percentage is written to about two significant figures.
+    RelativeFuzz[Double](0.01234, Box, Some(Rational(617, 50000))).asPercentage shouldBe "1.234%"
+    RelativeFuzz[Double](0.01234, Box).asPercentage shouldBe "1.2%"
+  }
 }

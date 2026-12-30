@@ -7,6 +7,7 @@ package com.phasmidsoftware.number.expression.expr
 import cats.Show
 import com.phasmidsoftware.matchers.{LogLevel, MatchLogger}
 import com.phasmidsoftware.number.algebra.core.*
+import com.phasmidsoftware.number.algebra.eager.Approximate
 import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, InversePower, RationalNumber, WholeNumber}
 import com.phasmidsoftware.number.algebra.grammar.MathAlgebra
@@ -106,14 +107,17 @@ trait Expression extends Lazy with Approximate {
   }
 
   /**
-    * Transforms an instance of the `Eager` type into a `Lazy` instance, allowing for deferred
-    * computation or evaluation.
+    * Transforms a value into a `Lazy` instance, allowing for deferred computation or evaluation.
     * NOTE that this method ignores `this`.
     *
-    * @param x an instance of `Eager` that is to be converted into a `Lazy` representation
+    * @param x an `Eager` value, which becomes a `Literal`, or a `Lazy` one, which is returned as it is.
     * @return a `Lazy` instance representing the deferred computation or evaluation of the input
+    * @note throws ExpressionException for a value that is neither, which `Valuable` does not allow.
     */
-  def unit(x: Eager): Lazy = Literal(x)
+  def unit(x: Valuable): Lazy = x match
+    case e: Eager => Literal(e)
+    case l: Lazy => l
+    case _ => throw ExpressionException(s"Expression.unit: $x is neither Eager nor Lazy")
 
   /**
     * Evaluates this `Expression` in the context of `AnyContext` without simplification or representation-based conversion.
@@ -206,6 +210,12 @@ trait Expression extends Lazy with Approximate {
     *
     * A spreadsheet can use these to find which cells a formula depends on, and so what to
     * recalculate, without evaluating anything.
+    *
+    * NOTE a reference is mutable: its cell may be given another value at any time. So simplification
+    * never uses the value a reference has now, and the conditions that test `references.isEmpty` are
+    * what ensure it; a reference stands as a variable. An identity that holds for any value applies to
+    * a reference too: A1 - A1 is 0, A1 + A1 is 2·A1 and A1/A1 is 1, the last by convention, since it
+    * does not hold where A1 is 0 (#1083). Materializing uses the values, for rendering only (#1059).
     *
     * @return the set of references, empty for an expression that has none.
     */
@@ -340,6 +350,9 @@ trait Expression extends Lazy with Approximate {
     */
   private def normalizeIfAppropriate(e: Eager) = e match {
     case x: Angle => x
+    // NOTE an exact imaginary root materializes as an ExactComplex: √-3 is i√3 (#1089).
+    case x@eager.InversePower(2, _) if eager.ExactComplex.NotReal.unapply(x).isDefined =>
+      eager.ExactComplex.lift(x).fold(x.normalize)(_.normalize)
     case x =>
       x.normalize
   }

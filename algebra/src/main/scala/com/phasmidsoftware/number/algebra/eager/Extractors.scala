@@ -1,6 +1,6 @@
 package com.phasmidsoftware.number.algebra.eager
 
-import com.phasmidsoftware.number.algebra.core.{CanPower, Q, Z}
+import com.phasmidsoftware.number.algebra.core.{Q, Z}
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.Complex.convertToCartesian
 import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, ComplexPolar}

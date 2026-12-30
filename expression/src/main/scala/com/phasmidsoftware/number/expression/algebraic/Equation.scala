@@ -4,10 +4,10 @@
 
 package com.phasmidsoftware.number.expression.algebraic
 
-import com.phasmidsoftware.number.algebra.core.{Branched, Renderable, Scalable}
+import com.phasmidsoftware.number.algebra.core.{Branched, Renderable}
+import com.phasmidsoftware.number.algebra.eager.Scalable
 import com.phasmidsoftware.number.algebra.eager.{Eager, Solution}
 import com.phasmidsoftware.number.core.inner.Rational
-import com.phasmidsoftware.number.expression.expr.Expression
 
 /**
   * The `Equation` trait represents a mathematical equation that may have multiple solutions or branches.
@@ -15,7 +15,9 @@ import com.phasmidsoftware.number.expression.expr.Expression
   * This type of equation is typically of the form `P(x) = 0` where `P(x)` is a monic polynomial in `x` and where the
   * coefficients `Pi` (i.e., the `i`th coefficient of `P`) are `Rational` numbers.
   */
-trait Equation extends Branched[Expression] with Scalable[Equation] with Renderable {
+// NOTE until 1.16.0 this was a Branched[Expression], whose branch was a Literal of its solution. That made this
+// package depend on expression.expr, which depends on it: a package cycle (#1027). A branch is now the solution itself.
+trait Equation extends Branched[Solution] with Scalable[Equation] with Renderable {
 
   /**
     * Attempts to find a solution for a mathematical equation corresponding to the given branch.

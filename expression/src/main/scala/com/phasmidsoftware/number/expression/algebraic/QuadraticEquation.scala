@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.expression.algebraic
 
-import com.phasmidsoftware.number.algebra.core.{Q, Valuable}
+import com.phasmidsoftware.number.algebra.core.Q
 import com.phasmidsoftware.number.algebra.eager.*
 import com.phasmidsoftware.number.algebra.eager.RationalNumber.convRationalRationalNumber
 import com.phasmidsoftware.number.core.misc.FP
@@ -12,7 +12,7 @@ import com.phasmidsoftware.number.core.inner.{Rational, SquareRoot, Value}
 import com.phasmidsoftware.number.core.inner.Notation.sPower
 import com.phasmidsoftware.number.core.numerical
 import com.phasmidsoftware.number.core.numerical.{ComplexCartesian, FuzzyNumber, Field}
-import com.phasmidsoftware.number.expression.expr.{Expression, ExpressionException, Literal}
+import com.phasmidsoftware.number.algebra.util.AlgebraException
 
 /**
   * Represents a (monic) equation of the form `x² + p*x + q = 0`, where `p` and `q` are rational coefficients.
@@ -44,7 +44,7 @@ case class QuadraticEquation(p: Rational, q: Rational) extends Equation {
     * @return the element of type `T` at the specified branch index.
     *         If the index is out of range, the behavior is implementation-specific.
     */
-  def branched(index: Int): Expression = Literal(solve(index))
+  def branched(index: Int): Solution = solve(index)
 
   /**
     * Attempts to find a solution for a mathematical equation corresponding to the given branch.
@@ -98,26 +98,26 @@ case class QuadraticEquation(p: Rational, q: Rational) extends Equation {
             case scala.util.Success(solution: QuadraticSolution) =>
               solution.add(q)
             case scala.util.Success(eager: Eager) =>
-              eager.add(RationalNumber(q)).getOrElse(throw ExpressionException(s"QuadraticEquation: cannot evaluate $solution"))
+              eager.add(RationalNumber(q)).getOrElse(throw AlgebraException(s"QuadraticEquation: cannot evaluate $solution"))
             case scala.util.Failure(x) =>
-              throw ExpressionException(s"QuadraticEquation: cannot evaluate $solution: because of $x")
+              throw AlgebraException(s"QuadraticEquation: cannot evaluate $solution: because of $x")
           }
         case (Some(z: Number), r: Algebraic) =>
           r.add(z).map(_.normalize) match {
             case scala.util.Success(solution: QuadraticSolution) =>
               solution.add(q)
             case scala.util.Success(eager: Eager) =>
-              eager.add(RationalNumber(q)).getOrElse(throw ExpressionException(s"QuadraticEquation: $solution"))
+              eager.add(RationalNumber(q)).getOrElse(throw AlgebraException(s"QuadraticEquation: $solution"))
             case x =>
-              throw ExpressionException(s"QuadraticEquation: cannot evaluate $solution: because of $x")
+              throw AlgebraException(s"QuadraticEquation: cannot evaluate $solution: because of $x")
           }
         case _ =>
-          throw ExpressionException(s"QuadraticEquation: cannot evaluate $solution")
+          throw AlgebraException(s"QuadraticEquation: cannot evaluate $solution")
       }
     case Complex(c) =>
       Eager(c.square + c * p + q)
     case _ =>
-      throw ExpressionException(s"QuadraticEquation: cannot evaluate $solution because it is not a QuadraticSolution")
+      throw AlgebraException(s"QuadraticEquation: cannot evaluate $solution because it is not a QuadraticSolution")
   }
 
   /**
@@ -236,7 +236,7 @@ case class LinearEquation(r: Rational) extends Equation {
     * @return the element of type `T` at the specified branch index.
     *         If the index is out of range, the behavior is implementation-specific.
     */
-  def branched(index: Int): Expression = Literal(solve(index))
+  def branched(index: Int): Solution = solve(index)
 
   /**
     * Attempts to find a solution for a mathematical equation corresponding to the given branch.
@@ -272,7 +272,7 @@ case class LinearEquation(r: Rational) extends Equation {
     case LinearSolution(x: Number) =>
       (x + r).normalize
     case _ =>
-      throw ExpressionException(s"LinearEquation: cannot evaluate $s")
+      throw AlgebraException(s"LinearEquation: cannot evaluate $s")
   }
 
   /**
@@ -396,23 +396,23 @@ object QuadraticEquation {
     * @return a `ComplexCartesian` object representing the complex root in Cartesian form.
     */
   def solveAsComplex(branch: Int, branches: Int, realCoefficient: Rational, imagCoefficient: Structure, equation: QuadraticEquation): ComplexCartesian = {
-    val realPart = Valuable.valuableToMaybeField(RationalNumber(realCoefficient)).flatMap(x => x.asNumber)
+    val realPart = Eager.valuableToMaybeField(RationalNumber(realCoefficient)).flatMap(x => x.asNumber)
     val coefficient = Solution.quadraticOffsetCoefficient(branch, branches)
     imagCoefficient match {
       case scalar: Scalar =>
-        val imaginaryPart = Valuable.valuableToMaybeField(scalar * Rational(coefficient)).flatMap(x => x.asNumber)
+        val imaginaryPart = Eager.valuableToMaybeField(scalar * Rational(coefficient)).flatMap(x => x.asNumber)
         FP.recover(
           for (x <- realPart; y <- imaginaryPart) yield ComplexCartesian(x, y))(
-          ExpressionException(s"Quadratic equation has bad complex roots: $equation")
+          AlgebraException(s"Quadratic equation has bad complex roots: $equation")
         )
       case InversePower(2, q: Q) =>
         val imag = FuzzyNumber(Value.fromRational(q.toRational), SquareRoot, None).doMultiple(coefficient)
         FP.recover(
           for (x <- realPart) yield ComplexCartesian(x, imag))(
-          ExpressionException(s"Quadratic equation has bad complex roots: $equation")
+          AlgebraException(s"Quadratic equation has bad complex roots: $equation")
         )
       case x =>
-        throw ExpressionException(s"QuadraticEquation: cannot create complex roots: imaginary coefficient is not a scalar: $x")
+        throw AlgebraException(s"QuadraticEquation: cannot create complex roots: imaginary coefficient is not a scalar: $x")
     }
   }
 

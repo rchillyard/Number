@@ -123,7 +123,8 @@ class QuantitySpec extends AnyFlatSpec with Matchers {
     // DERIVED 2 m^½ = 2/√0.3048 ft^½ = √(4 · 1250/381) ft^½
     Quantity(2, Meter.sqrt).in(Foot.sqrt).get.value shouldBe InversePower(2, RationalNumber(5000, 381))
     // A negative root is not an InversePower, so a negative value is approximate.
-    Quantity(-1, Foot.sqrt).in(Meter.sqrt).get.value.asNumber.map(_.toDouble).get shouldBe -0.5520869497 +- 1E-9
+    // NOTE asNumber is declared on Eager since 1.16.0 (#1026); a Quantity holds any Valuable.
+    Quantity(-1, Foot.sqrt).in(Meter.sqrt).get.value.asInstanceOf[Number].toDouble shouldBe -0.5520869497 +- 1E-9
     Quantity(0, Foot.sqrt).in(Meter.sqrt).get.value shouldBe WholeNumber.zero
   }
 
@@ -131,7 +132,7 @@ class QuantitySpec extends AnyFlatSpec with Matchers {
     val converted = Quantity(Real(2.0, 0.01), Foot.sqrt).in(Meter.sqrt)
     converted shouldBe defined
     // DERIVED 2√0.3048 = 1.104173...
-    converted.get.value.asNumber.map(_.toDouble).get shouldBe 1.1041738993 +- 1E-9
+    converted.get.value.asInstanceOf[Number].toDouble shouldBe 1.1041738993 +- 1E-9
   }
 
   it should "multiply quantities with different units" in {

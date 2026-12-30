@@ -4,7 +4,6 @@
 
 package com.phasmidsoftware.number.algebra.core
 
-import com.phasmidsoftware.number.algebra.eager.{Eager, Nat}
 import com.phasmidsoftware.number.core.inner
 import com.phasmidsoftware.number.core.inner.*
 
@@ -71,7 +70,8 @@ trait Context extends CoreContext {
     * @return `true` if the `HasValue` qualifies; otherwise, throws a `AlgebraException` for unsupported types
     */
   def valuableQualifies(v: Valuable): Boolean = (this, v) match {
-    case (_, _: Nat) =>
+    // NOTE `N`, the natural numbers, which only `Nat` extends: this package does not know `Nat` (#1026).
+    case (_, _: N) =>
       true
     case (AnyContext, _) =>
       true
@@ -91,7 +91,7 @@ trait Context extends CoreContext {
     * @return an optional `Scalar` that qualifies, or `None` if either the input is `None`
     *         or the representation does not meet the qualification criteria
     */
-  def qualifyingEagerValue(so: Option[Eager]): Option[Eager] =
+  def qualifyingEagerValue[V <: Valuable](so: Option[V]): Option[V] =
     for
       s <- so
       value <- s.maybeRep(this) if repQualifies(value)

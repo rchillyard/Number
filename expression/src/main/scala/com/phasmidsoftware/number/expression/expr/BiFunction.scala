@@ -6,6 +6,7 @@ package com.phasmidsoftware.number.expression.expr
 
 import cats.implicits.catsSyntaxEq
 import com.phasmidsoftware.number.algebra.core.*
+import com.phasmidsoftware.number.algebra.eager.CanPower
 import com.phasmidsoftware.number.algebra.eager
 import com.phasmidsoftware.number.algebra.eager.{Angle, Complex, Eager, InversePower, IsInfinite, IsInteger, QuadraticSolution, RationalNumber, WholeNumber}
 import com.phasmidsoftware.number.core.inner.{PureNumber, Radian, Rational, Representation}

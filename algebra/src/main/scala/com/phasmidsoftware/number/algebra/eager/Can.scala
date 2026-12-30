@@ -2,10 +2,9 @@
  * Copyright (c) 2025. Phasmid Software
  */
 
-package com.phasmidsoftware.number.algebra.core
+package com.phasmidsoftware.number.algebra.eager
 
 import algebra.ring.*
-import com.phasmidsoftware.number.algebra.eager.{ExactNumber, Structure}
 import com.phasmidsoftware.number.core.inner.Rational
 
 

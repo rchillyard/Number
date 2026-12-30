@@ -60,7 +60,7 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
     val G = PhysicalConstants.G
     G.value.isExact shouldBe false
     // G = 6.67430(15) × 10⁻¹¹ m³/(kg·s²)
-    G.value.materialize.~=(Eager(6.67428E-11)) shouldBe true
+    Eager.materialize(G.value).~=(Eager(6.67428E-11)) shouldBe true
     G.unit.dimensionWitness shouldBe Kepler.dimensionWitness
     G.unit shouldBe Kepler
   }
@@ -69,7 +69,7 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
     val alpha = PhysicalConstants.alpha
     // α = 7.2973525693(11) × 10⁻³
     alpha.value.isExact shouldBe false
-    alpha.value.materialize.~=(Real(7.2973525693e-3)) shouldBe true
+    Eager.materialize(alpha.value).~=(Real(7.2973525693e-3)) shouldBe true
     alpha.unit shouldBe Dimensionless
     alpha.unit.dimensionWitness shouldBe DimensionWitness.dimensionless
   }
@@ -78,7 +78,7 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
     val Rinf = PhysicalConstants.R_inf
     // R∞ = 10973731.568160(21) m⁻¹
     Rinf.value.isExact shouldBe false
-    Rinf.value.materialize.~=(Real(10973731.568160)) shouldBe true
+    Eager.materialize(Rinf.value).~=(Real(10973731.568160)) shouldBe true
     Rinf.unit shouldBe Meter.invert
     Rinf.unit.dimensionWitness shouldBe DimensionWitness.length.pow(Rational(-1))
   }
@@ -87,7 +87,7 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
     val me = PhysicalConstants.m_e
     // mₑ = 9.1093837015(28) × 10⁻³¹ kg
     me.value.isExact shouldBe false
-    me.value.materialize.~=(Real(9.1093837015e-31)) shouldBe true
+    Eager.materialize(me.value).~=(Real(9.1093837015e-31)) shouldBe true
     me.unit shouldBe Kilogram
     me.unit.dimensionWitness shouldBe DimensionWitness.mass
   }
@@ -96,7 +96,7 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
     val mp = PhysicalConstants.m_p
     // mₚ = 1.67262192369(51) × 10⁻²⁷ kg
     mp.value.isExact shouldBe false
-    mp.value.materialize.~=(Real(1.67262192369E-27)) shouldBe true
+    Eager.materialize(mp.value).~=(Real(1.67262192369E-27)) shouldBe true
     mp.unit shouldBe Kilogram
     mp.unit.dimensionWitness shouldBe DimensionWitness.mass
   }
@@ -105,7 +105,7 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
     val eps0 = PhysicalConstants.epsilon_0
     // ε₀ = 8.8541878128(13) × 10⁻¹² F/m
     eps0.value.isExact shouldBe false
-    eps0.value.materialize.~=(Real(8.8541878128e-12)) shouldBe true
+    Eager.materialize(eps0.value).~=(Real(8.8541878128e-12)) shouldBe true
     eps0.unit shouldBe (Farad / Meter)
   }
 
@@ -113,7 +113,7 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
     val mu0 = PhysicalConstants.mu_0
     // μ₀ = 1.25663706212(19) × 10⁻⁶ H/m
     mu0.value.isExact shouldBe false
-    mu0.value.materialize.~=(Real(1.25663706212e-6)) shouldBe true
+    Eager.materialize(mu0.value).~=(Real(1.25663706212e-6)) shouldBe true
     mu0.unit shouldBe (Henry / Meter)
   }
 
@@ -123,7 +123,7 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
     val sigma = PhysicalConstants.sigma
     // σ = 5.670374419... × 10⁻⁸ W/(m²·K⁴)
     // This is exact in principle but involves π⁵
-    sigma.value.materialize.~=(Real(5.670374419e-8))
+    Eager.materialize(sigma.value).~=(Real(5.670374419e-8))
     sigma.unit shouldBe (Watt / (Meter.squared * Kelvin.squared.squared))
     sigma.unit.dimensionWitness shouldBe (
       DimensionWitness.power /
@@ -136,7 +136,7 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
     val R = PhysicalConstants.R
     // R = 8.31446261815324 J/(mol·K)
     // Exact (product of k and Na)
-    R.value.materialize.~=(Real(8.31446261815324)) shouldBe true
+    Eager.materialize(R.value).~=(Real(8.31446261815324)) shouldBe true
     R.unit shouldBe (Joule / (Mole * Kelvin))
     R.unit.dimensionWitness shouldBe (
       DimensionWitness.energy /
@@ -154,7 +154,7 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
 
     val q: Quantity[MulDim[MulDim[Permittivity, Permeability], MulDim[Velocity, Velocity]]] = eps0 * mu0 * c.squared
     q.unit.dimensionWitness shouldBe DimensionWitness.dimensionless
-    q.value.materialize.~=(WholeNumber(1)) shouldBe true
+    Eager.materialize(q.value).~=(WholeNumber(1)) shouldBe true
   }
 
   it should "have proton-to-electron mass ratio" in {
@@ -164,7 +164,7 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
 
     val q: Quantity[Dimensionless] = mp / me
     q.unit.dimensionWitness shouldBe DimensionWitness.dimensionless
-    q.value.materialize.~=(expectedRatio) shouldBe true
+    Eager.materialize(q.value).~=(expectedRatio) shouldBe true
   }
 
   behavior of "PhysicalConstants - Unit Dimensions"
@@ -209,7 +209,7 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
   it should "have conventional μ₀ = 4π × 10⁻⁷ H/m (approximately)" in {
     val mu0 = PhysicalConstantsConventional.mu_0
 
-    val value = mu0.value.materialize
+    val value = Eager.materialize(mu0.value)
     value shouldBe Angle(RationalNumber(Rational.exponent(-7) * 4))
     // Should be close to 4π × 10⁻⁷ ≈ 1.25663706144e-6
     value.approximation(true).get.toDouble shouldBe 1.25663706144e-6 +- 1E-12
@@ -227,7 +227,7 @@ class PhysicalConstantsSpec extends AnyFlatSpec with should.Matchers {
 
     val q = eps0 * mu0 * c.squared
     q.unit.dimensionWitness shouldBe DimensionWitness.dimensionless
-    q.value.materialize shouldBe WholeNumber(1)
+    Eager.materialize(q.value) shouldBe WholeNumber(1)
   }
 
   behavior of "Expression evaluation"

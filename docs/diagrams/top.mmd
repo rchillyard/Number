@@ -16,10 +16,18 @@ classDiagram
   class QuantityException {
     -val message String
   }
+  class QuantityFormulaException {
+    -val message String
+  }
+  class QuantityFormulaParser {
+    -val resolve Function1~CellReference,Option~Quantity~_~~~
+  }
   class exampleMainProgram
   %% cross-module parents
+  class QuantityGrammar
   class Renderable {
     <<trait>>
   }
 
   Renderable <|-- Quantity
+  QuantityGrammar <|-- QuantityFormulaParser

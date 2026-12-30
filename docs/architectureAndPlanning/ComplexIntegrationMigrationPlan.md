@@ -1,5 +1,7 @@
 # Complex Integration Migration Plan
 
+> **NOTE (1.16.0, #1089):** `algebra.eager.Complex` is now a trait. The wrapper described here is `FuzzyComplex`; an exact complex value made from algebra's own types (rationals, square roots, real quadratic values) is an `ExactComplex`, whose arithmetic stays exact in ℚ(√p). Imaginary `InversePower` and `QuadraticSolution` values normalize to it.
+
 ## Overview
 
 This document provides a step-by-step plan for migrating from the current wrapper pattern (`algebra.eager.Complex` wrapping `core.numerical.Complex`) to a more integrated design where Complex types are native to the algebra module.

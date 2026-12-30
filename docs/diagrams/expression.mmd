@@ -135,7 +135,7 @@ classDiagram
     -def approximateUnlessExact(force:Boolean) _
     -def multiply(other:Lazy) Lazy
     -def normalizeIfAppropriate(e:Eager) Eager
-    -def unit(x:Eager) Lazy
+    -def unit(x:Valuable) Lazy
     -val approximation Option~Real~
     -val approximationComplex Option~Eager~
     ...(10 more)
@@ -228,7 +228,7 @@ classDiagram
   }
   class LinearEquation {
     -def *(factor:Rational) Equation
-    -def branched(index:Int) Expression
+    -def branched(index:Int) Solution
     -def branches Int
     -def evaluate(s:Solution) Eager
     -def invert Equation
@@ -294,7 +294,7 @@ classDiagram
   }
   class QuadraticEquation {
     -def *(x:Rational) Equation
-    -def branched(index:Int) Expression
+    -def branched(index:Int) Solution
     -def branches Int
     -def conjugateProduct Rational
     -def conjugateSum Rational
