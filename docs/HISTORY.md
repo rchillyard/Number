@@ -1,7 +1,20 @@
 # Migration and Version History
 
 ## Versions
-* Version 1.16.1 (in progress; a patch release, binary-compatible with 1.16.0). MiMa checks it against 1.16.0 with no filters. So far:
+* Version 1.16.1 (sequences and series in formulas, convergents of any quadratic irrational): a patch release, binary-compatible with 1.16.0. MiMa checks it against 1.16.0 with no filters. **In brief:**
+  - **Sequences in formulas:** `primes`, `fibonacci` and `convergents(x)`, with `term`, `sum`, `take`, `bound` and `convergent`: `term(primes, 10)` is 29 and `convergent(pi, 4)` is 355/113 (#1101). They work in formulas with units too, as dimensionless quantities: `term(primes, 10) * 2 m` is 58 m (#1111).
+  - **Convergents of any quadratic irrational:** `convergents(√7)` is 2, 3, 5/2, 8/3, 37/14, …; and of a cell's value, `convergents(A1)` (#1108).
+  - **Series in formulas:** `taylor(sin|cos|exp, a, x)` and `series(s)`, with `limit(s, ε)` summing to within ε: `limit(taylor(sin, 0, pi/6), 10^-10)` is ½ to within 10⁻¹⁰ (#1113).
+  - **Rendering to chosen places:** `Real.renderPlaces(2)` renders the Foucault length as `67.65(24)` (#202).
+  - **LaTeX reads scientific notation:** `8.8541878128 \times 10^{-12}` is one number, as Number writes it (#176).
+  - **Results that change:**
+    - A written Box tolerance that an asterisk cannot state exactly renders as written: `9.810[12]` is `9.810[12]`, where it was `9.8*` (#1109).
+    - A fuzzy Angle shows in units of 𝛑: `0.25(1)𝛑`, where `show` gave `0.785±4%` (#683).
+    - i√2·i√3 materializes as -2.449489742783178 and i√2 + i√3 as 3.146264369941973i, where each threw (#1100).
+
+    Every issue closed in 1.16.1, with a line on its fix, is listed in [the 1.16.1 release notes](releaseNotes/1_16_1.md).
+
+  In detail:
   - **Sequences in the plain grammar** (#1101). A formula can hold a lazy, possibly infinite sequence of exact rationals: `primes`, `fibonacci` (from F(1)), and `convergents(x)`, where x is an exact rational or a value whose continued fraction Number knows (𝛗, e, 𝛑, √2, √3, √19). `term(s, n)` is the nth term from 1, `sum(s, n)` the sum of the first n, `take(s, n)` the first n as a sequence, `bound(s, n)` the error bound of the nth convergent, and `convergent(x, n)` is `term(convergents(x), n)`. So `term(primes, 10)` is 29, `convergent(pi, 4)` is 355/113 and `bound(convergents(pi), 4)` is 1/3740526. Either argument may be a cell reference, which the formula keeps in its `references`: `term(A1, B1)`, with A1 holding `primes`, is looked up when it is evaluated. A sequence renders as its formula, which reads back; `Sequence.of` gives its terms, and `Sequence.render(width)` as many as fit, as "2, 3, 5, 7, …". It does not materialize, since it has no single value. The convergents of any other quadratic irrational, and of a cell's value, followed in #1108. Not a binary break: `MathAlgebra` gains `sequence`, `convergents` and `sequenceFunction`, each defaulting to `invalid`, and `expression.expr` gains `Sequence`, `SequenceExpression` and `SequenceFunction`.
   - **A written box tolerance renders as written** (#1109). **Rendered strings change.** A Box whose tolerance was written, and which an asterisk cannot state exactly, is stated as written, where #874 marked it with a wider asterisk: `9.810[12]` renders `9.810[12]`, where it was `9.8*`, which reads back as ±0.05; `9.81[1]` and `9.80665[35]` render as written, where they were `9.8*` and `9.807*`. An asterisk still renders a tolerance it states exactly (`9.810[5]` is `9.81*`), and a computed Box, which has no written tolerance, is still marked. `render(width)` shows the written form where it fits and the asterisk where it does not.
   - **Sequences in formulas with units** (#1111). `QuantityFormulaParser` read none of #1101's sequence formulas, failing each with "cannot represent …". A sequence and its terms are now dimensionless quantities, so `term(primes, 10) * 2 m` is 58 m. The argument of `convergents` and the sequence and index of `term`, `sum`, `bound` and `take` must be dimensionless: `convergents(2 m)` and `term(primes, 3 s)` are refused, saying so.
