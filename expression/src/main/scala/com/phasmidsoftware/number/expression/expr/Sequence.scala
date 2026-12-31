@@ -407,15 +407,35 @@ case class SequenceFunction(f: String, s: Expression, n: Expression) extends Ato
     else None
 
   /**
-    * The value this function gives, for "term", "sum" and "bound"; `None` for "take".
+    * The series this function gives, for "take" of a series (#1113); `None` otherwise.
     */
-  private lazy val value: Option[Eager] =
-    (for (x <- Sequence.of(s); k <- index; r <- f match {
+  lazy val summation: Option[Summation] =
+    if f == SequenceFunction.take then for (x <- Summation.of(s); k <- index; y <- x.take(k, render)) yield y
+    else None
+
+  /**
+    * The value this function gives, for "term", "sum", "bound" and "limit"; `None` for "take".
+    *
+    * NOTE term and sum take from a series as from a sequence; limit needs a series, and its second argument is a
+    * tolerance, not an index (#1113).
+    */
+  private lazy val value: Option[Eager] = {
+    lazy val ofSequence = (for (x <- Sequence.of(s); k <- index; r <- f match {
       case SequenceFunction.term => x.term(k)
       case SequenceFunction.sum => x.sum(k)
       case SequenceFunction.bound => x.bound(k)
       case _ => None
     }) yield RationalNumber(r).normalize).collect { case e: Eager => e }
+    lazy val tolerance: Option[Double] =
+      Try(n.materialize).toOption.collect { case q: Q => q.toRational.toDouble }
+    lazy val ofSeries: Option[Eager] = for (x <- Summation.of(s); r <- f match {
+      case SequenceFunction.term => index.flatMap(x.term)
+      case SequenceFunction.sum => index.flatMap(x.sum)
+      case SequenceFunction.limit => tolerance.flatMap(x.limit)
+      case _ => None
+    }) yield if r.fuzz.isEmpty then RationalNumber(r.value).normalize.asInstanceOf[Eager] else r
+    if Sequence.of(s).nonEmpty then ofSequence else ofSeries
+  }
 
   def evaluate(context: Context): Option[Eager] =
     value.filter(context.valuableQualifies)
@@ -449,6 +469,8 @@ case class SequenceFunction(f: String, s: Expression, n: Expression) extends Ato
     throw ExpressionException(
       if f == SequenceFunction.take then s"materialize: $render is a sequence, which has no single value: Sequence.of gives its terms"
       else if unresolved.nonEmpty then s"materialize: unresolved references: ${unresolved.map(_.render).mkString(", ")}"
+      else if f == SequenceFunction.limit then
+        s"materialize: $render has no value: ${s.render} is not a series whose remainder is known, or ${n.render} is not a positive tolerance"
       else s"materialize: $render has no value: ${s.render} is not a sequence, or has no term ${n.render}")
   }
 
@@ -469,9 +491,10 @@ object SequenceFunction {
   val sum = "sum"
   val bound = "bound"
   val take = "take"
+  val limit = "limit"
 
   /**
-    * The functions of a sequence and a whole number.
+    * The functions of a sequence and a whole number, and "limit", of a series and a tolerance (#1113).
     */
-  val names: Seq[String] = Seq(term, sum, bound, take)
+  val names: Seq[String] = Seq(term, sum, bound, take, limit)
 }

@@ -61,7 +61,8 @@ object QuantityFormulaAlgebra {
     *  - an exponent must be dimensionless, and where the base has units, an exact rational;
     *  - a function such as sin or exp needs a dimensionless argument;
     *  - a sequence (#1101) is dimensionless, and so must be the argument of convergents and the index of
-    *    term, sum, bound and take (#1111): term(primes, 10) * 2 m is 58 m.
+    *    term, sum, bound and take (#1111): term(primes, 10) * 2 m is 58 m;
+    *  - a series (#1113) is dimensionless, and so must be the arguments of taylor and series, and the tolerance of limit.
     *
     * @param resolve the values of cell references.
     * @return the algebra.
@@ -202,9 +203,19 @@ object QuantityFormulaAlgebra {
 
     override def sequenceFunction(f: String, s: QE, n: QE): QE = for {
       a <- dimensionless(s"the sequence of $f")(s)
-      b <- dimensionless(s"the index of $f")(n)
+      b <- dimensionless(if f == "limit" then "the tolerance of limit" else s"the index of $f")(n)
       r <- checked(values.sequenceFunction(f, a, b))
     } yield r
+
+    // A series (#1113) is dimensionless, and so must be its arguments: taylor(sin, 0, 2 m) is refused.
+    override def taylor(f: String, a: QE, x: QE): QE = for {
+      p <- dimensionless(s"the point a Taylor series of $f is about")(a)
+      q <- dimensionless(s"the point a Taylor series of $f is at")(x)
+      r <- checked(values.taylor(f, p, q))
+    } yield r
+
+    override def series(s: QE): QE =
+      dimensionless("the sequence of series")(s).flatMap(v => checked(values.series(v)))
   }
 }
 

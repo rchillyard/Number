@@ -153,12 +153,35 @@ class ExpressionAlgebra(resolve: CellReference.Resolver) extends MathAlgebra[Exp
     */
   override def sequenceFunction(f: String, s: Expression, n: Expression): Expression = {
     lazy val index: Option[Int] = ExactRational.unapply(n).flatMap(_.maybeInt)
+    lazy val positive: Boolean = Try(n.materialize).toOption.exists(x => x.signum > 0)
     if !SequenceFunction.names.contains(f) then Noop(s"unknown function of a sequence: $f")
-    else if s.references.isEmpty && Sequence.of(s).isEmpty then Noop(s"$f: ${s.render} is not a sequence")
+    else if f == SequenceFunction.limit then
+      if s.references.isEmpty && Summation.of(s).isEmpty then Noop(s"limit: ${s.render} is not a series")
+      else if n.references.isEmpty && !positive then Noop(s"limit: ${n.render} is not a positive tolerance")
+      else SequenceFunction(f, s, n)
+    else if s.references.isEmpty && Sequence.of(s).isEmpty && Summation.of(s).isEmpty then Noop(s"$f: ${s.render} is not a sequence")
     else if n.references.isEmpty && !index.exists(_ >= (if f == SequenceFunction.term || f == SequenceFunction.bound then 1 else 0)) then
       Noop(s"$f: ${n.render} is not a whole number that can index a sequence")
     else SequenceFunction(f, s, n)
   }
+
+  /**
+    * The Taylor series of f about a, at x (#1113), where f is sin, cos or exp. An argument that refers to a cell is
+    * looked up when the series is asked for; one that does not is checked here.
+    */
+  override def taylor(f: String, a: Expression, x: Expression): Expression = {
+    val t = Taylor(f, a, x)
+    if !Taylor.names.contains(f) then Noop(s"taylor: no Taylor series is known for $f")
+    else if t.references.isEmpty && t.summation.isEmpty then Noop(s"taylor: ${t.render} has no value at ${x.render} about ${a.render}")
+    else t
+  }
+
+  /**
+    * The series of the terms of a sequence (#1113).
+    */
+  override def series(s: Expression): Expression =
+    if s.references.isEmpty && Sequence.of(s).isEmpty then Noop(s"series: ${s.render} is not a sequence")
+    else SeriesOfSequence(s)
 
   /**
     * The values whose continued fraction Number knows, as this algebra builds them.

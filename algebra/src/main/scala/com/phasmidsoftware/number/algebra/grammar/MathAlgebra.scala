@@ -162,6 +162,28 @@ trait MathAlgebra[E] {
     * @return the result for the function.
     */
   def sequenceFunction(f: String, @scala.annotation.unused s: E, @scala.annotation.unused n: E): E = invalid(s"cannot represent $f of a sequence")
+
+  /**
+    * The Taylor series of the function f about a, at x (#1113): f is "sin", "cos" or "exp".
+    *
+    * By default an algebra cannot represent one, so this is `invalid`, as for `reference`.
+    *
+    * @param f the function.
+    * @param a the point the series is about.
+    * @param x the point it is at.
+    * @return the result for the series.
+    */
+  def taylor(f: String, @scala.annotation.unused a: E, @scala.annotation.unused x: E): E = invalid(s"cannot represent the Taylor series of $f")
+
+  /**
+    * The series whose terms are those of the sequence s (#1113).
+    *
+    * By default an algebra cannot represent one, so this is `invalid`, as for `reference`.
+    *
+    * @param s the sequence.
+    * @return the result for the series.
+    */
+  def series(@scala.annotation.unused s: E): E = invalid("cannot represent a series")
 }
 
 object MathAlgebra {

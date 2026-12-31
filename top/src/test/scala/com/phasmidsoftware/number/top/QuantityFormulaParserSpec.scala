@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.top
 
 import com.phasmidsoftware.number.algebra.core.CellReference
-import com.phasmidsoftware.number.algebra.eager.WholeNumber
+import com.phasmidsoftware.number.algebra.eager.{Eager, Real, WholeNumber}
 import com.phasmidsoftware.number.dimensions.core.*
 import com.phasmidsoftware.number.parse.UnitsParser
 import org.scalatest.flatspec.AnyFlatSpec
@@ -133,5 +133,18 @@ class QuantityFormulaParserSpec extends AnyFlatSpec with Matchers {
     failure("term(primes, 3 s)") shouldBe Some("the index of term must be dimensionless, not in s")
     failure("term(primes, 1/2)").exists(_.contains("is not a whole number")) shouldBe true
     failure("term(primes, 0)").exists(_.contains("is not a whole number")) shouldBe true
+  }
+
+  it should "read a series and its limit as dimensionless quantities, as #1113 asks" in {
+    // DERIVED: sin(𝛑/6) = ½, so twice it in metres is 1 m, to within the tolerance.
+    p("taylor(sin, 0, pi/6)").map(_.unit) shouldBe Success(Dimensionless)
+    p("limit(taylor(sin, 0, pi/6), 10^-10) * 2 m").map(q => (math.abs(Eager.materialize(q.value).asInstanceOf[Real].value.toDouble - 1) < 1E-9, q.unit.symbol)) shouldBe Success((true, "m"))
+    // DERIVED: 2 + 3 + 5 = 10.
+    evaluated("limit(series(take(primes, 3)), 1)") shouldBe Success(("10", ""))
+  }
+
+  it should "refuse a series whose arguments have units (#1113)" in {
+    failure("taylor(sin, 0, 2 m)") shouldBe Some("the point a Taylor series of sin is at must be dimensionless, not in m")
+    failure("limit(taylor(sin, 0, 1), 3 s)") shouldBe Some("the tolerance of limit must be dimensionless, not in s")
   }
 }

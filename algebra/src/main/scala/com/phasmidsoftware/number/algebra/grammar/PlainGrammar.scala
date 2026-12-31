@@ -164,12 +164,17 @@ class PlainGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
     def word(w: String): Parser[String] = (w + """\b""").r
     val named: Parser[E] = (word("primes") | word("fibonacci")) ^^ algebra.sequence
     val convergents: Parser[E] = word("convergents") ~> ("(" ~> expr <~ ")") ^^ algebra.convergents
-    val functions: Parser[String] = (Seq("term", "sum", "bound", "take").map(word) :+ word("convergent")).reduce(_ | _)
+    val functions: Parser[String] = (Seq("term", "sum", "bound", "take", "limit").map(word) :+ word("convergent")).reduce(_ | _)
     val function: Parser[E] = functions ~ ("(" ~> expr) ~ ("," ~> expr <~ ")") ^^ {
       case "convergent" ~ x ~ n => algebra.sequenceFunction("term", algebra.convergents(x), n)
       case f ~ s ~ n => algebra.sequenceFunction(f, s, n)
     }
-    convergents | function | named
+    // NOTE a series (#1113): the Taylor series of sin, cos or exp, about a, at x; and the series of a sequence.
+    val taylor: Parser[E] = word("taylor") ~> ("(" ~> (word("sin") | word("cos") | word("exp"))) ~ ("," ~> expr) ~ ("," ~> expr <~ ")") ^^ {
+      case f ~ a ~ x => algebra.taylor(f, a, x)
+    }
+    val series: Parser[E] = word("series") ~> ("(" ~> expr <~ ")") ^^ algebra.series
+    convergents | taylor | series | function | named
   }
 
   // NOTE the order matters: "sinh" and "cosh" must be tried before "sin" and "cos".

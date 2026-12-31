@@ -231,6 +231,7 @@ trait Expression extends Lazy with Approximate {
     // NOTE a function of a sequence is atomic, but it keeps its arguments, which may refer to cells (#1101).
     case f: SequenceFunction => f.s.externals ++ f.n.externals
     case c: ConvergentsOf => c.x.externals
+    case s: SummationExpression => s.arguments.flatMap(_.externals)
     case _ => Nil
   }
 
