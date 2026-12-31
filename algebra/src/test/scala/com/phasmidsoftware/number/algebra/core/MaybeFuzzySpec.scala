@@ -67,12 +67,12 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   // 0.785398 ± 0.031416, two digits 0.785(31), which asAbsolute gives in scientific form.
   // Relative, 0.01/0.25 is 4%.
   //
-  // NOTE `render` and `show` disagree here, where they agree for an exact angle (#683): `render`
-  // keeps the value in units of 𝛑, while `show` converts it to radians.
+  // NOTE `show` keeps the value in units of 𝛑, as `render` does (#683); until 1.16.1 it converted a fuzzy
+  // angle to radians, 0.785±4%, while an exact one kept its 𝛑.
   it should "render, show and asAbsolute a fuzzy Angle with absolute fuzz" in {
     val a = Angle(Real(0.25, Some(AbsoluteFuzz(0.01, Gaussian))))
     a.render shouldBe "0.25(1)𝛑" // #1082; #203 made it "0.250(10)𝛑"
-    a.show shouldBe "0.785±4%"
+    a.show shouldBe "0.25(1)𝛑"
     a.asAbsolute shouldBe "7.85(31)E-01"
   }
 
@@ -81,10 +81,11 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   // because the replacement fuzz for Real(0.25) was ±0.005, which is exactly 2% of 0.25. The
   // coincidence only came to light when Real(0.25) became exact (#618).
   //
-  // DERIVED: 2% of 0.785398 is u = 0.015708, two digits 0.785(16).
+  // DERIVED: 2% of 0.25 is 0.005, so 0.250(5) of a 𝛑 (#683: it was 0.785±2%, in radians); 2% of 0.785398
+  // is u = 0.015708, two digits 0.785(16).
   it should "show and asAbsolute a fuzzy Angle with relative fuzz" in {
     val a = Angle(Real(0.25, Some(RelativeFuzz(0.02, Gaussian))))
-    a.show shouldBe "0.785±2%"
+    a.show shouldBe "0.250(5)𝛑"
     a.asAbsolute shouldBe "7.85(16)E-01"
   }
 
@@ -92,7 +93,7 @@ class MaybeFuzzySpec extends AnyFlatSpec with Matchers {
   // match. 1% of 0.25 is ±0.0025, which Real(0.25) would never have produced (#530).
   it should "carry a fuzz that the old reconstruction could not have reproduced" in {
     val a = Angle(Real(0.25, Some(RelativeFuzz(0.01, Gaussian))))
-    a.show shouldBe "0.785±1%"
+    a.show shouldBe "0.250±1%𝛑" // #683: it was 0.785±1%, in radians
   }
 
   behavior of "MaybeFuzzy rendering of InversePower"

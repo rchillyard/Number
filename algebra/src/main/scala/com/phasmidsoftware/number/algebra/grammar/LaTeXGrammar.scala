@@ -69,15 +69,26 @@ class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
 
   private def unitSuffix: Parser[String] = s"[%$sDegree]".r
 
+  // The exponent of "\times 10^{-12}" or "\times 10^3", where the numeral before it has none (#176).
+  private def scientific: Parser[String] = {
+    val exponent = "[+-]?[0-9]+".r ^^ (_.stripPrefix("+"))
+    ws ~> """\times""" ~> ws ~> "10" ~> ws ~> "^" ~> ws ~> (("{" ~> ws ~> exponent <~ ws <~ "}") | exponent)
+  }
+
+
   // ── Number ────────────────────────────────────────────────────────────────
 
   // NOTE a numeral that core cannot read, such as "1e3" (core wants "1.0e3"), used to throw out of
   // `parse`, because `Eager.apply` throws (#779). Without a suffix it now fails to parse, as in
   // `PlainGrammar`; with one it is `invalid`, as an unreadable percentage already was.
+  // NOTE a numeral followed by \times 10^{n} is one number in scientific notation, as RationalNumber's
+  // LaTeX writes a very small or large decimal: 6.62607015 \times 10^{-34} (#769). It is read back as the
+  // numeral 6.62607015E-34 (#176). Any other \times is a product.
   def number: Parser[E] =
-    ("-".? ~ numeral ~ unitSuffix.?) >> {
-      case sign ~ w ~ unitPart =>
-        val numStr = sign.getOrElse("") + w
+    ("-".? ~ numeral ~ scientific.? ~ unitSuffix.?) >> {
+      case sign ~ w ~ maybeExponent ~ unitPart =>
+        val mantissa = maybeExponent.fold(w)(_ => if w.contains('.') then w else w + ".0")
+        val numStr = sign.getOrElse("") + mantissa + maybeExponent.fold("")("E" + _)
         def invalid = algebra.invalid(s"unable to parse LaTeX: $numStr${unitPart.getOrElse("")}")
         unitPart match {
           case Some("%") =>
@@ -201,7 +212,7 @@ class LaTeXGrammar[E](using algebra: MathAlgebra[E]) extends RegexParsers with S
 
   private def term: Parser[E] = {
     val operator: Parser[(E, E) => E] =
-      ("*" ^^^ algebra.product) | (latexCdot ^^^ algebra.product) | ("/" ^^^ quotient)
+      ("*" ^^^ algebra.product) | (latexCdot ^^^ algebra.product) | ("""\times""" ^^^ algebra.product) | ("/" ^^^ quotient)
     (implicitMul ~ rep((ws ~> operator) ~ (ws ~> implicitMul))) ^^ {
       case first ~ rest =>
         rest.foldLeft(first) {

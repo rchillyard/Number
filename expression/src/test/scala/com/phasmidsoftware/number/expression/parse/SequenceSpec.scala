@@ -131,8 +131,20 @@ class SequenceSpec extends AnyFlatSpec with should.Matchers {
     value("bound(convergents(0.75), 3)") shouldBe Success("0")
     value("bound(primes, 1)").isFailure shouldBe true
   }
+  it should "give the periodic convergents of any quadratic irrational (#1108)" in {
+    // OEIS: A041008/A041009, √7 = [2; 1, 1, 1, 4, ...].
+    terms("convergents(√7)") shouldBe Some("2, 3, 5/2, 8/3, 37/14, 45/17, 82/31, 127/48, 590/223, 717/271, …")
+    // DERIVED: (1 + √13)/2 = [2; 3, 3, 3, ...], since it is 2 + 1/x where x = (3 + √13)/2 = [3; 3, 3, ...].
+    terms("take(convergents((1+√13)/2), 4)") shouldBe Some("2, 7/3, 23/10, 76/33")
+    // DERIVED: -√2 = [-2; 1, 1, 2, 2, ...], whose first coefficient is the floor, as for -3/4.
+    terms("take(convergents(-√2), 5)") shouldBe Some("-2, -1, -3/2, -7/5, -17/12")
+    // DERIVED: the bound is the gap to the next convergent: |3 - 2| = 1, and |8/3 - 5/2| = 1/6.
+    value("bound(convergents(√7), 1)") shouldBe Success("1")
+    value("bound(convergents(√7), 3)") shouldBe Success("⅙")
+    value("convergent(sqrt(7), 9)") shouldBe Success("590/223")
+  }
   it should "say so where it does not know a continued fraction" in {
-    value("convergents(√7)").failed.map(_.getMessage) shouldBe Success("materialize: no continued fraction is known for √7")
+    value("convergents(∛2)").failed.map(_.getMessage) shouldBe Success("materialize: no continued fraction is known for ∛2")
     value("convergents(1.5*)").isFailure shouldBe true
   }
 
@@ -150,9 +162,22 @@ class SequenceSpec extends AnyFlatSpec with should.Matchers {
     PlainParser("term(A1, 3)").map(_.materialize).failed.map(_.getMessage) shouldBe
       Success("materialize: unresolved references: A1")
   }
-  it should "not take the convergents of a cell's value yet (#1108)" in {
-    PlainParser("convergents(A1)").map(_.render) shouldBe
-      Success("Noop: not an Expression: the convergents of a cell's value are not supported yet: convergents(A1)")
+  it should "take the convergents of a cell's value, found when they are asked for (#1108)" in {
+    // DERIVED: as above, for √7, 3/4 and 𝛗.
+    val cells = resolver("A1" -> PlainParser("√7").get, "B1" -> PlainParser("0.75").get, "C1" -> PlainParser("(1+√5)/2").get)
+    val q = new PlainParser(cells)
+    q.apply("convergents(A1)").map(_.render) shouldBe Success("convergents(A1)")
+    q.apply("convergents(A1)").map(_.references) shouldBe Success(Set(CellReference("A1")))
+    q.apply("convergents(A1)").toOption.flatMap(Sequence.of).map(_.render) shouldBe
+      Some("2, 3, 5/2, 8/3, 37/14, 45/17, 82/31, 127/48, 590/223, 717/271, …")
+    q.apply("convergents(B1)").toOption.flatMap(Sequence.of).map(_.render) shouldBe Some("0, 1, 3/4")
+    q.apply("take(convergents(C1), 5)").toOption.flatMap(Sequence.of).map(_.render) shouldBe Some("1, 2, 3/2, 5/3, 8/5")
+    q.apply("term(convergents(A1), 9)").map(_.materialize.render) shouldBe Success("590/223")
+    q.apply("convergents(A1)").map(_.materialize).isFailure shouldBe true
+  }
+  it should "give no convergents for a cell with no value, or none Number can find" in {
+    PlainParser("convergents(A1)").toOption.flatMap(Sequence.of) shouldBe None
+    PlainParser("term(convergents(A1), 2)").map(_.materialize).isFailure shouldBe true
   }
 
   behavior of "the plain rendering algebra"

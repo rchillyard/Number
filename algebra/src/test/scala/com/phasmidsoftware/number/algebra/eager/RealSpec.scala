@@ -9,7 +9,7 @@ import com.phasmidsoftware.number.algebra.eager.Real.realIsRing
 import com.phasmidsoftware.number.algebra.core.Convertible
 import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, Real, WholeNumber}
 import cats.kernel.Eq
-import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, PureNumber, Rational, RelativeFuzz}
+import com.phasmidsoftware.number.core.inner.{AbsoluteFuzz, Box, Fuzziness, Gaussian, PureNumber, Rational, RelativeFuzz, Trapezoid}
 import scala.util.Success
 import com.phasmidsoftware.number.core.numerical.Constants.gammaDigits
 import com.phasmidsoftware.number.core.numerical.FuzzyNumber as CoreNumber
@@ -464,5 +464,47 @@ class RealSpec extends AnyFlatSpec with Matchers {
     val x = Angle(RationalNumber(Rational(1, 3))).approximate(4)
     x.value shouldBe Rational(1047, 1000)
     x.fuzz shouldBe Some(AbsoluteFuzz(5.0E-4, Box))
+  }
+
+  behavior of "renderPlaces (#202)"
+
+  // The Foucault pendulum's length, as FoucaultSpec computes it: 9.81* × (16.5* / 2𝛑)², whose fuzz is a Trapezoid.
+  private val foucault = Real(Rational(676514577348514L, 10000000000000L), Some(RelativeFuzz(0.0065702900565285886, Trapezoid(0.08409785932721711))))()
+
+  it should "render the Foucault length to the places and exponent asked for, as #202 wants" in {
+    // DERIVED: the Trapezoid's standard uncertainty is 0.24 (its stated form in render's terms), so two places
+    // state it as (24), one as (2), and none as (1), never (0); with exponent 1 the value is 6.765 tens.
+    foucault.render shouldBe "67.6514577348514±0.66%"
+    foucault.renderPlaces(2) shouldBe "67.65(24)"
+    foucault.renderPlaces(1) shouldBe "67.7(2)"
+    foucault.renderPlaces(0) shouldBe "68(1)"
+    foucault.renderPlaces(3, 1) shouldBe "6.765(24)E+01"
+  }
+
+  it should "state a Box rounded up in brackets, and any other shape rounded to nearest in parentheses" in {
+    // DERIVED: 9.810[12] is ±0.012, which is 1.2 hundredths, rounded up to [2]; 9.810(5) is σ = 0.005, half a
+    // hundredth, rounded half-up to (1); in units of 10⁻¹ the value is 98.1 tenths.
+    Eager("9.810[12]").asInstanceOf[Real].renderPlaces(2) shouldBe "9.81[2]"
+    Eager("9.810[12]").asInstanceOf[Real].renderPlaces(4) shouldBe "9.8100[120]"
+    Eager("9.810(5)").asInstanceOf[Real].renderPlaces(2) shouldBe "9.81(1)"
+    Eager("9.81*").asInstanceOf[Real].renderPlaces(1, -1) shouldBe "98.1[1]E-01"
+  }
+
+  it should "write a value with no fuzz as it is, or rounded with an asterisk" in {
+    // DERIVED: 5/2 is 2.500 exactly; 1/3 is not, so 0.333 is marked, reading back as ±0.0005.
+    Real(Rational(5, 2), None)().renderPlaces(3) shouldBe "2.500"
+    Real(Rational(1, 3), None)().renderPlaces(3) shouldBe "0.333*"
+  }
+
+  it should "read back what it renders" in {
+    for (w <- Seq(foucault.renderPlaces(2), foucault.renderPlaces(3, 1), "9.81[2]", "98.1[1]E-01", "0.333*"))
+      withClue(s"$w: ") {
+        Eager.parse(w).isSuccess shouldBe true
+      }
+    Eager.parse(foucault.renderPlaces(3, 1)).map(_.asInstanceOf[Real].value) shouldBe Success(Rational(6765, 100))
+  }
+
+  it should "refuse a negative number of places" in {
+    an[IllegalArgumentException] should be thrownBy foucault.renderPlaces(-1)
   }
 }

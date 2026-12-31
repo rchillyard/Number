@@ -4,7 +4,7 @@
 
 package com.phasmidsoftware.number.expression.parse
 
-import com.phasmidsoftware.number.algebra.eager.{Angle, RationalNumber, WholeNumber}
+import com.phasmidsoftware.number.algebra.eager.{Angle, Eager, RationalNumber, WholeNumber}
 import com.phasmidsoftware.number.core.inner.Rational
 import com.phasmidsoftware.number.expression.expr.*
 import com.phasmidsoftware.number.expression.parse.ExpressionParser.puremath
@@ -254,16 +254,32 @@ class LaTeXParserSpec extends AnyFlatSpec with should.Matchers {
   // NOTE that the latex parser cannot understand uncertainty.
   behavior of "exponents"
 
-  it should "parse 8.8541878128 \\times 10^{-12}" in {
-    // NOTE #176. This body held nothing but `pending`: it is an EMPTY body of the #674
-    // population wearing a pending, not a disabled assertion, so there was never anything for
-    // the pending to hold back. It gets no `pendingUntilFixed`, because that needs a statement
-    // of the right answer and the parse tree this should produce is not recorded anywhere --
-    // guessing one would make a wrong guess look exactly like the defect.
-    //
-    // Instead this pins what is true today, as a live test: the input does not parse. That
-    // fails the moment #176 makes it parse, which is the same notification by the other route.
-    assertFails("""8.8541878128 \times 10^{-12}""")
+  it should "parse 8.8541878128 \\times 10^{-12} as one number in scientific notation (#176)" in {
+    // DERIVED: 8.8541878128 × 10⁻¹² is the numeral 8.8541878128E-12, as RationalNumber's LaTeX writes it (#769).
+    assertParses("""8.8541878128 \times 10^{-12}""", Expression(Eager("8.8541878128E-12")))
+    assertParses("""6.62607015 \times 10^{-34}""", Expression(Eager("6.62607015E-34")))
+    // NOTE a leading minus negates, as it does for -1.
+    assertParses("""-2.5 \times 10^{3}""", UniFunction(Expression(Eager("2.5E3")), Negate))
+    assertParses("""2 \times 10^3""", Expression(Eager("2.0E3")))
+    assertParses("""2\times10^{+3}""", Expression(Eager("2.0E3")))
+  }
+
+  it should "read back the scientific notation that RationalNumber's LaTeX writes (#176)" in {
+    for (w <- Seq("6.62607015E-34", "8.8541878128E-12", "1.602176634E-19", "1.380649E-23"))
+      withClue(s"$w: ") {
+        val x = Eager(w)
+        val latex = summon[com.phasmidsoftware.number.algebra.util.LatexRenderer[Eager]].toLatex(x)
+        latex should include ("""\times 10^{""")
+        LaTeXParser.parse(latex).map(_.materialize) match {
+          case LaTeXParser.Success(y, next) if next.atEnd => y shouldBe x
+          case f => fail(s"$latex did not parse: $f")
+        }
+      }
+  }
+
+  it should "read any other \\times as a product (#176)" in {
+    assertParses("""2 \times \pi""", BiFunction(Two, Pi, Product))
+    assertParses("""2 \times 10""", BiFunction(Two, Literal(WholeNumber(10))(Some("10")), Product))
   }
 
   behavior of "old Expression.parse string"

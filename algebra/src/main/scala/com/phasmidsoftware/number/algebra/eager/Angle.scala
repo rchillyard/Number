@@ -293,18 +293,16 @@ case class Angle private[algebra](number: Number, degrees: Boolean = false)(val 
       Angle.withPi(value.render)
   }
 
-  // NOTE the representative, as for render (#1061).
+  // NOTE the representative, as for render (#1061), and in units of 𝛑 whether the angle is exact or fuzzy,
+  // as render is: until #683 a fuzzy angle showed in decimal radians, 0.785±4%, where render gave 0.25(1)𝛑.
+  // The coefficient shows as a pure number would, so a fuzzy one shows as its own show does: 0.25±4%𝛑.
   override lazy val show: String = maybeName getOrElse {
     val value = number
     if degrees
     then
       (value * r180).show + sDegree
-    else if value.isExact then
+    else
       Angle.withPi(value.show)
-    else {
-      val maybeReal = convert(Real.zero)
-      maybeReal.map(_.show) getOrElse "Angle.show: logic error"
-    }
   }
 
   /**

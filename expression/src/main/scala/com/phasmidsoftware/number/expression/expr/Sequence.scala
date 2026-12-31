@@ -5,7 +5,7 @@
 package com.phasmidsoftware.number.expression.expr
 
 import com.phasmidsoftware.number.algebra.core.{Context, Q, RestrictedContext, Valuable}
-import com.phasmidsoftware.number.algebra.eager.{Eager, RationalNumber, Real}
+import com.phasmidsoftware.number.algebra.eager.{Eager, InversePower, QuadraticSolution, RationalNumber, Real}
 import com.phasmidsoftware.number.core.inner.{ContinuedFraction, Primes, PureNumber, Rational, RationalStyle, Representation}
 import com.phasmidsoftware.number.expression.expr.Expression.em
 
@@ -165,11 +165,87 @@ object Sequence {
       if q == 0 then LazyList.empty
       else {
         // NOTE floor division, so that a negative rational's first coefficient is its floor.
-        val (d, m) = p /% q
-        val a = if m < 0 then d - 1 else d
+        val a = floorDivide(p, q)
         a #:: coefficients(q, p - a * q)
       }
 
+    fromCoefficients(formula, coefficients(r.n, r.d), finite = true)
+  }
+
+  /**
+    * The convergents of the quadratic irrational a + sign·√r, whose continued fraction is periodic (#1108).
+    *
+    * The value is written as (P + √D)/Q in whole numbers, with Q dividing D - P², and each coefficient is
+    * found by the standard recurrence: a = ⌊(P + √D)/Q⌋, then P' = aQ - P and Q' = (D - P'²)/Q. Where r is a
+    * perfect square, the value is rational, and its continued fraction is finite.
+    *
+    * @param formula the formula, such as "convergents(√7)".
+    * @param a       the rational part.
+    * @param r       the radicand, which must not be negative.
+    * @param sign    the sign of the root: 1 or -1.
+    * @return an infinite sequence, or a finite one where the value is rational.
+    */
+  def convergents(formula: String, a: Rational, r: Rational, sign: Int): Sequence = {
+    require(r.signum >= 0, s"Sequence.convergents: the radicand must not be negative: $r")
+    val m = r.n * r.d
+    val root = isqrt(m)
+    if root * root == m then convergents(formula, a + Rational(root, r.d) * sign)
+    else {
+      // a + sign·√(m)/r.d, over the common denominator l of a and the root.
+      val l = lcm(a.d, r.d)
+      val k = l / r.d
+      val (p0, d0, q0) = (a.n * (l / a.d), k * k * m, l)
+      val (p1, q1) = if sign < 0 then (-p0, -q0) else (p0, q0)
+      // NOTE the recurrence needs Q to divide D - P²; where it does not, scale P, Q by |Q| and D by Q².
+      val (p, d, q) = if (d0 - p1 * p1) % q1 == 0 then (p1, d0, q1) else (p1 * q1.abs, d0 * q1 * q1, q1 * q1.abs)
+      val s = isqrt(d)
+
+      def coefficients(p: BigInt, q: BigInt): LazyList[BigInt] = {
+        // NOTE √D is irrational, so ⌊(P + √D)/Q⌋ is ⌊(P + ⌊√D⌋)/Q⌋ where Q is positive, and one less than the
+        // ceiling of that where Q is negative.
+        val c = if q > 0 then floorDivide(p + s, q) else -(floorDivide(p + s, -q) + 1)
+        val pNext = c * q - p
+        c #:: coefficients(pNext, (d - pNext * pNext) / q)
+      }
+
+      fromCoefficients(formula, coefficients(p, q), finite = false)
+    }
+  }
+
+  /**
+    * The convergents of a value, where its continued fraction can be found: an exact rational, a square root of
+    * one, or a quadratic irrational a ± √r with a and r rational (#1108).
+    *
+    * @param formula the formula, such as "convergents(A1)".
+    * @param x       the value.
+    * @return `Some` sequence, or `None` for any other value.
+    */
+  def convergentsOf(formula: String, x: Eager): Option[Sequence] = {
+    def rational(y: Any): Option[Rational] = y match {
+      case q: (Eager & Q) @unchecked if q.isExact => Some(q.toRational)
+      case _ => None
+    }
+
+    def surd(y: Any): Option[Rational] = y match {
+      case InversePower(2, n) => rational(n).filter(_.signum >= 0)
+      case _ => None
+    }
+
+    x match {
+      case q: Q if q.isExact => Some(convergents(formula, q.toRational))
+      case y: InversePower => surd(y).map(convergents(formula, Rational.zero, _, 1))
+      case QuadraticSolution(base, offset, c, false) =>
+        for (a <- rational(base); o <- surd(offset).orElse(rational(offset).map(z => z * z))) yield
+          convergents(formula, a, o * Rational(c) * Rational(c), c.sign)
+      case _ => None
+    }
+  }
+
+  /**
+    * The convergents of a continued fraction's coefficients, each bound by the distance to the next convergent,
+    * which is 1/(kₙkₙ₊₁), and the last, where there is one, by zero.
+    */
+  private def fromCoefficients(formula: String, as: LazyList[BigInt], finite: Boolean): Sequence = {
     def inner(h2: BigInt, h1: BigInt, k2: BigInt, k1: BigInt, as: LazyList[BigInt]): LazyList[Rational] = as match {
       case a #:: tail =>
         val h = a * h1 + h2
@@ -179,9 +255,18 @@ object Sequence {
         LazyList.empty
     }
 
-    val xs = inner(0, 1, 1, 0, coefficients(r.n, r.d))
-    new Sequence(formula, xs, true, Some(xs.zip(xs.drop(1)).map { case (x, y) => (y - x).abs } :+ Rational.zero))
+    val xs = inner(0, 1, 1, 0, as)
+    new Sequence(formula, xs, finite, Some(xs.zip(xs.drop(1)).map { case (x, y) => (y - x).abs } :+ Rational.zero))
   }
+
+  private def floorDivide(p: BigInt, q: BigInt): BigInt = {
+    val (d, m) = p /% q
+    if m != 0 && (m < 0) != (q < 0) then d - 1 else d
+  }
+
+  private def isqrt(n: BigInt): BigInt = n.bigInteger.sqrt()
+
+  private def lcm(a: BigInt, b: BigInt): BigInt = a / a.gcd(b) * b
 
   /**
     * The sequence that `x` is, or that it refers to.
@@ -193,6 +278,7 @@ object Sequence {
     case SequenceExpression(s) => Some(s)
     case f: SequenceFunction => f.sequence
     case e: External => e.resolved.flatMap(of)
+    case c: ConvergentsOf => c.sequence
     case _ => None
   }
 }
@@ -241,6 +327,56 @@ case class SequenceExpression(sequence: Sequence) extends AtomicExpression {
 }
 
 /**
+  * The convergents of a value that refers to a cell, such as "convergents(A1)" (#1108).
+  *
+  * Like a function of a sequence, it keeps its argument, so its `references` name the cells it depends on, and
+  * it finds the sequence when it is asked for one, from the value the cell has then. A value with no
+  * continued fraction that Number can find, or a reference with no value, gives no sequence.
+  *
+  * @param x the value, which refers to a cell.
+  */
+case class ConvergentsOf(x: Expression) extends AtomicExpression {
+
+  /**
+    * The convergents of x's value now, where it has one whose continued fraction can be found.
+    */
+  def sequence: Option[Sequence] =
+    Try(x.materialize).toOption.flatMap(Sequence.convergentsOf(render, _))
+
+  def isExact: Boolean = false
+
+  def isZero: Boolean = false
+
+  def isUnity: Boolean = false
+
+  def signum: Int = 0
+
+  def maybeRep(context: Context): Option[Representation] = None
+
+  def evaluate(context: Context): Option[Eager] = None
+
+  def maybeDouble: Option[Double] = None
+
+  def approximation(force: Boolean): Option[Real] = None
+
+  lazy val render: String = s"convergents(${x.render})"
+
+  /**
+    * A sequence has no single value, so this fails, saying so.
+    */
+  override lazy val materialize: Eager =
+    throw ExpressionException(s"materialize: $render is a sequence, which has no single value: Sequence.of gives its terms")
+
+  lazy val maybeName: Option[String] = Some(render)
+
+  override def protectedName: Boolean = true
+
+  def simplifyAtomic: em.AutoMatcher[Expression] = em.Matcher[Expression, Expression]("ConvergentsOf:simplifyAtomic") {
+    e => em.Miss[Expression, Expression]("ConvergentsOf: a sequence does not simplify", e)
+  }
+}
+
+/**
   * A function of a sequence and a whole number (#1101):
   *
   * - "term", the nth term, counting from 1;
@@ -271,15 +407,35 @@ case class SequenceFunction(f: String, s: Expression, n: Expression) extends Ato
     else None
 
   /**
-    * The value this function gives, for "term", "sum" and "bound"; `None` for "take".
+    * The series this function gives, for "take" of a series (#1113); `None` otherwise.
     */
-  private lazy val value: Option[Eager] =
-    (for (x <- Sequence.of(s); k <- index; r <- f match {
+  lazy val summation: Option[Summation] =
+    if f == SequenceFunction.take then for (x <- Summation.of(s); k <- index; y <- x.take(k, render)) yield y
+    else None
+
+  /**
+    * The value this function gives, for "term", "sum", "bound" and "limit"; `None` for "take".
+    *
+    * NOTE term and sum take from a series as from a sequence; limit needs a series, and its second argument is a
+    * tolerance, not an index (#1113).
+    */
+  private lazy val value: Option[Eager] = {
+    lazy val ofSequence = (for (x <- Sequence.of(s); k <- index; r <- f match {
       case SequenceFunction.term => x.term(k)
       case SequenceFunction.sum => x.sum(k)
       case SequenceFunction.bound => x.bound(k)
       case _ => None
     }) yield RationalNumber(r).normalize).collect { case e: Eager => e }
+    lazy val tolerance: Option[Double] =
+      Try(n.materialize).toOption.collect { case q: Q => q.toRational.toDouble }
+    lazy val ofSeries: Option[Eager] = for (x <- Summation.of(s); r <- f match {
+      case SequenceFunction.term => index.flatMap(x.term)
+      case SequenceFunction.sum => index.flatMap(x.sum)
+      case SequenceFunction.limit => tolerance.flatMap(x.limit)
+      case _ => None
+    }) yield if r.fuzz.isEmpty then RationalNumber(r.value).normalize.asInstanceOf[Eager] else r
+    if Sequence.of(s).nonEmpty then ofSequence else ofSeries
+  }
 
   def evaluate(context: Context): Option[Eager] =
     value.filter(context.valuableQualifies)
@@ -313,6 +469,8 @@ case class SequenceFunction(f: String, s: Expression, n: Expression) extends Ato
     throw ExpressionException(
       if f == SequenceFunction.take then s"materialize: $render is a sequence, which has no single value: Sequence.of gives its terms"
       else if unresolved.nonEmpty then s"materialize: unresolved references: ${unresolved.map(_.render).mkString(", ")}"
+      else if f == SequenceFunction.limit then
+        s"materialize: $render has no value: ${s.render} is not a series whose remainder is known, or ${n.render} is not a positive tolerance"
       else s"materialize: $render has no value: ${s.render} is not a sequence, or has no term ${n.render}")
   }
 
@@ -333,9 +491,10 @@ object SequenceFunction {
   val sum = "sum"
   val bound = "bound"
   val take = "take"
+  val limit = "limit"
 
   /**
-    * The functions of a sequence and a whole number.
+    * The functions of a sequence and a whole number, and "limit", of a series and a tolerance (#1113).
     */
-  val names: Seq[String] = Seq(term, sum, bound, take)
+  val names: Seq[String] = Seq(term, sum, bound, take, limit)
 }

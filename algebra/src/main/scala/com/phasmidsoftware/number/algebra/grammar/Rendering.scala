@@ -154,6 +154,10 @@ object PlainRendering extends RenderingAlgebra {
   override def convergents(x: Rendering): Rendering = atom(s"convergents(${x.text})")
 
   override def sequenceFunction(f: String, s: Rendering, n: Rendering): Rendering = atom(s"$f(${s.text}, ${n.text})")
+
+  override def taylor(f: String, a: Rendering, x: Rendering): Rendering = atom(s"taylor($f, ${a.text}, ${x.text})")
+
+  override def series(s: Rendering): Rendering = atom(s"series(${s.text})")
 }
 
 /**
