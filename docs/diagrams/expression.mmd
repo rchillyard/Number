@@ -5,6 +5,7 @@ classDiagram
     <<abstract>>
     +def pure(equ:Equation,branch:Int) Root
     -def approximation(force:Boolean) Option~Real~
+    -def approximationComplex(force:Boolean) Option~Eager~
     -def evaluate(context:Context) Option~Eager~
     -def isUnity Boolean
     -def isZero Boolean
@@ -12,8 +13,7 @@ classDiagram
     -def negate Expression
     -def power(r:Rational) Expression
     -def reciprocal Expression
-    -def signum Int
-    ...(11 more)
+    ...(12 more)
   }
   class AbstractTranscendental {
     <<abstract>>
@@ -105,6 +105,19 @@ classDiagram
     -val isZero Boolean
     ...(4 more)
   }
+  class ConvergentsOf {
+    -def approximation(force:Boolean) Option~Real~
+    -def evaluate(context:Context) Option~Eager~
+    -def isExact Boolean
+    -def isUnity Boolean
+    -def isZero Boolean
+    -def maybeDouble Option~Double~
+    -def maybeRep(context:Context) Option~Representation~
+    -def protectedName Boolean
+    -def sequence Option~Sequence~
+    -def signum Int
+    ...(5 more)
+  }
   class Equation {
     <<trait>>
     +def evaluate(s:Solution) Eager
@@ -151,7 +164,7 @@ classDiagram
     -def negate(x:Expression) Expression
     -def number(x:Eager) Expression
     -def power(a:Expression,b:Expression) Expression
-    ...(19 more)
+    ...(21 more)
   }
   class ExpressionBiFunction {
     <<abstract>>
@@ -371,7 +384,13 @@ classDiagram
     -def protectedName Boolean
     -def simplifyAtomic AutoMatcher~Expression~
     -val f String
-    ...(9 more)
+    ...(10 more)
+  }
+  class SeriesOfSequence {
+    -def arguments Seq~Expression~
+    -def summation Option~Summation~
+    -val render String
+    -val s Expression
   }
   class SineCos {
     <<abstract>>
@@ -379,6 +398,41 @@ classDiagram
     -def paramContext(context:Context) Context
     -val parity Parity
     -val sine Boolean
+  }
+  class Summation {
+    -def limit(epsilon:Double) Option~Real~
+    -def render(width:Int) String
+    -def renderTerms(n:Int) String
+    -def sum(n:Int) Option~Real~
+    -def take(n:Int,formula:String) Option~Summation~
+    -def term(n:Int) Option~Real~
+    -val finite Boolean
+    -val name String
+    -val remainder Option~Function1~Int,Double~~
+    -val render String
+    ...(1 more)
+  }
+  class SummationExpression {
+    <<trait>>
+    +def arguments Seq~Expression~
+    +def summation Option~Summation~
+    -def approximation(force:Boolean) Option~Real~
+    -def evaluate(context:Context) Option~Eager~
+    -def isExact Boolean
+    -def isUnity Boolean
+    -def isZero Boolean
+    -def maybeDouble Option~Double~
+    -def maybeRep(context:Context) Option~Representation~
+    -def protectedName Boolean
+    ...(4 more)
+  }
+  class Taylor {
+    -def arguments Seq~Expression~
+    -def summation Option~Summation~
+    -val a Expression
+    -val f String
+    -val render String
+    -val x Expression
   }
   class Transcendental {
     <<trait>>
@@ -447,6 +501,7 @@ classDiagram
   BinaryFunction <|-- BiFunction
   Multiple <|-- BinaryFunction
   Expression <|-- CompositeExpression
+  AtomicExpression <|-- ConvergentsOf
   Branched <|-- Equation
   Scalable <|-- Equation
   Renderable <|-- Equation
@@ -474,7 +529,10 @@ classDiagram
   NamedConstant <|-- ScalarConstant
   AtomicExpression <|-- SequenceExpression
   AtomicExpression <|-- SequenceFunction
+  SummationExpression <|-- SeriesOfSequence
   ExpressionMonoFunction <|-- SineCos
+  AtomicExpression <|-- SummationExpression
+  SummationExpression <|-- Taylor
   AtomicExpression <|-- Transcendental
   CompositeExpression <|-- UniFunction
   AtomicExpression <|-- ValueExpression
